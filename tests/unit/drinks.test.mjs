@@ -84,6 +84,14 @@ test("water: 'Ångra' = 0 calls and the number goes back; a second log within 20
   w.W.DRINKS.soft("vatten"); await w.go(6000); assert.equal(w.W.DRINKS.soft("vatten"), false); assert.match(w.toasts.at(-1), /Vänta en halv minut/);
   w.W.DRINKS.soft("ol0", { force: true }); await w.go(60000); assert.equal(w.n("post_soft"), 2); assert.equal(w.ls["olnu.softq"], undefined);
 });
+test("water: the button 'Ångra' stands exactly as long as it works (js/msgs.js gives every 'Ångra' 10 s, the undo has 5 s: 5 s with a dead button)", async () => {
+  const m = {}; vm.runInNewContext(functionSource(rd("js/msgs.js"), "words") + functionSource(rd("js/msgs.js"), "ms") + "m.ms = ms;", { m, hour: () => 23, UNDO: /^(Ångra|Undo)$/, Math, String });
+  const w = world(); w.W.DRINKS.soft("vatten"); assert.equal(m.ms(w.toasts[0], w.last, 23), 5000); const undo = w.last.action.fn; await w.go(4900); undo(); await w.go(30000); assert.equal(w.n("post_soft"), 0, "it works to the end");
+});
+test("water on paper from the tap: an app that is killed in the 5 s of 'Ångra' loses nothing; after 'Ångra' nothing is left", async () => {
+  const a = world(); a.W.DRINKS.soft("vatten"); await a.go(1000); const b = world({ ls: { ...a.ls }, now: new Date(a.now + 60e3).toISOString() }); b.W.DRINKS.onPoll(); await b.go(30000); assert.equal(b.n("post_soft"), 1); assert.equal(b.ls["olnu.softq"], undefined);
+  const c = world(); c.W.DRINKS.soft("vatten"); c.W.DRINKS.onPoll(); await c.go(1000); assert.equal(c.n("post_soft"), 0, "a poll does not send it while 'Ångra' stands"); c.last.action.fn(); assert.equal(c.ls["olnu.softq"], undefined);
+});
 test("no signal: water waits in the phone and goes out later; the night before is not sent", async () => {
   const w = world(); w.offline = true; w.W.DRINKS.soft("vatten"); await w.go(6000); assert.equal(w.n("post_soft"), 0); assert.match(w.toasts.at(-1), /Ingen täckning/); w.offline = false; w.W.DRINKS.onPoll(); await w.go(1000); assert.equal(w.n("post_soft"), 1);
   const o = world({ ls: { "olnu.softq": JSON.stringify([{ k: "vatten", at: Date.parse("2026-11-12T20:00:00Z") }]) } }); o.W.DRINKS.onPoll(); await o.go(1000); assert.equal(o.n("post_soft"), 0);

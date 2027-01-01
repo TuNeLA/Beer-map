@@ -343,9 +343,10 @@
     var was = use(), w0 = n.w;
     add(n, kind, 1, now); n.at = now; if (kind === "vatten") n.w = now; keepNote(n); used(kind);
     sh = { kind: kind, at: now, w0: w0, was: { last: was.last, at: was.at } };
+    var q = queue(); q.push({ k: kind, at: now }); U.ls.setJSON(QKEY, q);   // on paper from the tap: pump() leaves it alone while "Ångra" stands
     buzz(12, o.via === "main");
     var t = o.text || softText(kind, count(n, kind));
-    toast(t, { id: "water", cls: kind === "vatten" ? "water dk-w" : "water", ms: HOLD_MS, urgent: !!o.text, action: o.undo === false ? o.action || null : { label: L("Ångra", "Undo"), fn: softUndo } });
+    toast(t, { id: "water", cls: kind === "vatten" ? "water dk-w" : "water", ms: HOLD_MS, exact: o.undo !== false, urgent: !!o.text, action: o.undo === false ? o.action || null : { label: L("Ångra", "Undo"), fn: softUndo } });
     say(t);
     clearTimeout(shT); shT = setTimeout(softSend, HOLD_MS);
     repaint();
@@ -353,26 +354,27 @@
   }
   function softUndo() {
     if (!sh) return;
-    var x = sh, n = note(); clearTimeout(shT); sh = null;
+    var x = sh, n = note(); clearTimeout(shT); sh = null; unqueue(x);
     add(n, x.kind, -1); n.at = 0; if (x.kind === "vatten") n.w = x.w0; keepNote(n); unused(x.kind, x.was);
     toast(cap(two(THE, x.kind)) + L(" togs bort.", " was removed."), { ms: 3000, id: "water", ok: true });
     repaint();
   }
   function queue() { var q = U.ls.getJSON(QKEY, []), nk = night(); return (Array.isArray(q) ? q : []).filter(function (x) { return x && SOFT.indexOf(x.k) >= 0 && night(+x.at) === nk; }).slice(-10); }
+  function unqueue(x) { var l = queue().filter(function (y) { return y.at !== x.at; }); if (l.length) U.ls.setJSON(QKEY, l); else U.ls.del(QKEY); }
   function softSend() {
     clearTimeout(shT); if (!sh) return;
-    var q = queue(); q.push({ k: sh.kind, at: sh.at }); U.ls.setJSON(QKEY, q); sh = null;
+    sh = null;
     if (offline()) late(L("Ingen täckning. Det räknas när du är online igen.", "No signal. It counts when you are back online."), { id: "water", cls: "water", ms: 5000 });
     pump();
   }
   var pumpAt = 0;
   function pump() {
-    var q = queue(); clearTimeout(pumpT);
-    if (!q.length) { U.ls.del(QKEY); return; }
+    var q = queue().filter(function (x) { return !sh || x.at !== sh.at; }); clearTimeout(pumpT);
+    if (!q.length) { if (!sh) U.ls.del(QKEY); return; }
     if (pumping || offline() || !PN.s.authed) return;
     var wait = pumpAt + GAP_MS - Date.now(); if (wait > 0) { pumpT = setTimeout(pump, wait); return; }   // the server takes one in 20 s
     pumping = true; var x = q[0];
-    var out = function (drop1) { pumping = false; if (drop1) { var l = queue().filter(function (y) { return y.at !== x.at; }); if (l.length) U.ls.setJSON(QKEY, l); else U.ls.del(QKEY); } };
+    var out = function (drop1) { pumping = false; if (drop1) unqueue(x); };
     PN.rpc("post_soft", { p_kind: x.k === "vatten" ? "vatten" : "lask" }).then(function (r) {
       if (!r.error) { pumpAt = Date.now(); out(true); keepNote(merge(note(), PN.parseData(r.data) || {})); if (queue().length) pump(); return; }
       if (U.missing(r.error)) { softOff = true; out(true); U.ls.del(QKEY); late(I.t("softOff"), { ms: 5000 }); return; }
