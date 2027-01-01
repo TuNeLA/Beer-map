@@ -90,6 +90,7 @@ async function landing(b) {
   const c = await page.evaluate(() => JSON.parse(JSON.stringify(__ld)));
   ok(c.face === 1 && c.lamp === 1, "a friend new at a bar in the next poll: one face falls; he is the third: the lamp goes on", { a, c });
   ok(c.tag.length === 1 && c.tag[0] === "Tre vänner på Pitchers", "one tag over the sign: 'Tre vänner på Pitchers'", c.tag); ok(await faces(page, PIT) === 3, "after the landing the row has three faces");
+  const open1 = await page.evaluate(() => { const n = document.querySelectorAll(".ld-tag").length; L.popup().setLatLng([60.1500, 15.1850]).setContent("x").openOn(__map); return [n, document.querySelectorAll(".ld-tag").length]; }); ok(open1[1] === 0, "a card opens: the tag goes at once, it never lies on a card", open1); await page.evaluate(() => __map.closePopup());
   await wait(page, 5600); const d = await page.evaluate(() => ({ fx: document.querySelectorAll(".ld-fx").length, live: PN.landing._live() })); ok(d.fx === 0 && d.live === 0, "5 s later: nothing of it is left on the map", d);
   await poll(page, S); await wait(page, 900); ok((await page.evaluate(() => __ld.face + __ld.lamp)) === 2, "the next poll with the same people: no landing, no breath");
   const s1 = await page.evaluate(() => PN.since.map(GLBARS._parts("n3472634175").row.find((f) => f.name === "Ida"))); ok(s1 === "nyss", "this phone saw Ida come: 'nyss' without a check-in", s1);

@@ -219,9 +219,9 @@
   }
   function out(ll, html) { var m = fx(ll, 704, html); setTimeout(function () { try { PN.map.removeLayer(m); } catch (e) {} }, 240); }
 
-  // the map moves: every scene ends at once and the picture is right (a finger never waits for an animation)
+  // the map moves or a card opens: every scene ends at once and the picture is right (a finger never waits for an animation, a tag never lies on a card)
   var hooked = null;
-  function hook() { if (hooked === PN.map || !PN.map || !PN.map.on) return; hooked = PN.map; PN.map.on("movestart zoomstart", function () { if (live.length || queue.length) drop(); }); }
+  function hook() { if (hooked === PN.map || !PN.map || !PN.map.on) return; hooked = PN.map; PN.map.on("movestart zoomstart popupopen", function () { if (live.length || queue.length) drop(); }); }
   D.addEventListener("visibilitychange", function () { if (D.hidden) drop(); });
   PN.landing = { data: data, go: go, glide: glide, leave: leave, did: function (id) { return !!did[id]; }, stats: stats, busy: busy, _text: text, _live: function () { return live.length; }, _queue: function () { return queue; }, _diff: diff, _reset: function () { last = null; beers0 = cis0 = null; gone = {}; did = {}; } };
 })();
