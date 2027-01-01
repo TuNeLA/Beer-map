@@ -85,6 +85,9 @@ test("my answer did not go through: the card comes back and says so (the clock o
     a.g.call = call; a.p.btn(re).click(); await a.p.settle(); assert.equal(a.p.card(), null);
   }
 });
+test("'Ja, jag är hemma' right after the app was opened (it does not know the walk yet): the walk ends too", async () => {
+  const a = asked({ walk: null }); a.q(); a.p.btn(/^Ja, jag är hemma/).click(); await a.p.settle(); assert.deepEqual(a.p.rpcs("walk_end").map((c) => c.body.p_id), [9]); assert.equal(a.p.rpcs("mark_home").length, 1);
+});
 test("the walk alarm is off only when the server says so", async () => {
   const go = async (answer) => { let pick; const said = [], el = () => ({ appendChild() {}, textContent: "" }), wt = { mine: { walk_id: 5, minutes: 20, due_at: "x" } };
     loadFunctions(["walkTimerNode"], { authed: () => true, off: {}, wt, h: el, MINS: [[0, "Av"], [20, "20 min"]], hm: () => "01:40", seg: (a, b, c, f) => { pick = f; return el(); }, call: () => Promise.resolve(answer), data: (r) => r.data, schedule() {}, toast: (t) => said.push(t), I18N: { L: (s) => s } }).walkTimerNode({ id: 5, live: true }); pick(0); await Promise.resolve(); await Promise.resolve(); return [said[0], !!wt.mine]; };

@@ -81,12 +81,19 @@
   function state() { var s = said(); return { out: out(), home: !!s, at: s ? s.at : null, pend: !!(s && waits(s)), via: s ? s.via : "" }; }
   function walkWaits(s) { return !!(s && s.wid) && safe(function () { return W.LATER.has("walk:" + s.wid); }, false); }
   function waits(s) { return s.todo.length > 0 || walkWaits(s); }
-  function outSince(ms) {   // a check-in or a drink after that moment
-    var c = bar(), n = safe(function () { return api().myNight(); }, null), q = safe(function () { return W.OUTBOX.list(); }, []);
-    return !!(c && +c.at > ms + 60000) || !!(n && +n.lastTap > ms) || q.some(function (x) { return x.at > ms; });
+  function outSince(ms) {   // a check-in or a drink after that moment. Not olnu.night.lastTap: a beer that waited has the time when it arrived there
+    var r = ls(KEY), q = safe(function () { return W.OUTBOX.list(); }, []);
+    return !!(r && (r.undone || r.over) && r.at >= ms && r.n > Date.now()) || newer(bar(), ms, null) || q.some(function (x) { return x.at > ms; });
   }
-  function again() {   // a new drink or a new check-in after "home" = I am out again
-    var s = said(), c = bar(); if (s && c && +c.at > s.at + 60000) outAgain();
+  // Is this check-in from after that moment? It has the time of the phone at first and the time of the server after the next poll, and the
+  // clock of a phone can be hours wrong. was = the check-in that I had then: the same one is newer only when both readings say so.
+  function newer(c, ms, was) {
+    if (!c) return false;
+    var sk = safe(function () { return +W.X8.server().skew; }, 0) || 0, a = +c.at, b = a - sk;
+    return (was && was.id === String(c.id) ? Math.min(a, b) : Math.max(a, b)) > ms + 60000;
+  }
+  function again() {   // a new check-in after "home" = I am out again (a new drink: drank, onBeerAccepted)
+    var s = said(); if (s && newer(bar(), s.at, s.was && s.was.ci)) outAgain();
   }
   // Out again after a "hemma" that the server has: the group list, "Kom alla hem?" and the medals must forget it. unmark_home: a server that
   // does not have it yet answers "missing", and that counts as done.
@@ -176,7 +183,7 @@
     sending = true;
     var left = [], i = 0, list = s.todo.slice();
     (function next() {
-      if (i >= list.length || said() !== s) { sending = false; if (said() === s) end(left.length, left); return; }
+      if (i >= list.length || said() !== s) { sending = false; if (said() === s) end(left.length, left); else flush(); return; }   // else: "Ångra" and "Jag är hemma" again in the meantime
       var k = list[i++];
       Promise.resolve().then(function () { return STEP[k] ? STEP[k](a) : null; }).then(next, function (r) { left.push(k); if (noNet(r)) { left = left.concat(list.slice(i)); i = list.length; } next(); });
     })();
@@ -204,8 +211,10 @@
   function lineNow(o) {
     var s = said(); if (!s) return "";
     if (waits(s) && off()) return L("Sparat. Vi säger till gruppen när du har täckning.", "Saved. We tell the group when you have signal.");
-    if (o.walk || s.wid) return L("De som följde dig vet att du är hemma. Sov gott.", "The people who followed you know that you are home. Sleep well.");
-    if (waits(s)) return sending ? L("Säger till gruppen …", "Telling the group …") : L("Ingen kontakt med servern. Vi försöker igen.", "No contact with the server. We try again.");
+    var walked = L("De som följde dig vet att du är hemma. Sov gott.", "The people who followed you know that you are home. Sleep well."); if (o.walk) return walked;
+    var first = !s.todo.length && safe(function () { return W.LATER.list().some(function (j) { return j.key === "walk:" + s.wid && !j.n; }); }, false);   // the end of the walk is on its way for the first time
+    if (waits(s)) return sending || first ? L("Säger till gruppen …", "Telling the group …") : L("Ingen kontakt med servern. Vi försöker igen.", "No contact with the server. We try again.");
+    if (s.wid) return walked;
     if (s.told > 0) return L("Gruppen vet att du är hemma. Sov gott.", "Your group knows that you are home. Sleep well.");
     return s.told === 0 ? L("Det syns för gruppen att du är hemma. Sov gott.", "Your group can see that you are home. Sleep well.") : L("Sov gott.", "Sleep well.");
   }
@@ -283,7 +292,7 @@
       r.text ? groups().then(function (g) { return g && !g.length ? -1 : g ? tell(r.text, { groups: g }) : 0; }) : -1, step(r.mark, "unmark_home")]).then(function (v) {
       backing = false; var c = kept(); if (!c) return null;
       if (v[0]) { if (c.pin) safe(function () { a.refresh(); }); c.pin = 0; } if (v[1]) c.text = ""; if (v[2]) c.mark = 0;
-      var left = c.pin || c.text || c.mark; ls(KEY, left ? c : c.back ? { over: 1, n: c.n, back: 1 } : null);
+      var left = c.pin || c.text || c.mark; ls(KEY, left ? c : { over: 1, n: c.n, at: c.at, back: c.back ? 1 : 0 });   // stays for the night: outSince(), and the next "hemma"
       if (r.late && r.text && v[1] > 0) say(L("Nu vet gruppen att du inte är hemma.", "Now your group knows that you are not home."), { ms: 8000, urgent: 1 });
       if (c.text && !c.late) { c.late = 1; ls(KEY, c); }
       return v[1];
@@ -311,7 +320,9 @@
       qClose(); g.call("walk_timer_ok", { p_walk_id: id }).then(function (r) { if (noNet(r)) { retry(); return; } g.set(null); then(); });
     };
     var athome = function () {   // the end of the walk switches the alarm off too, and it has its own way through a bad network (js/later.js)
-      qClose(); g.call("walk_timer_ok", { p_walk_id: id }).then(function (r) { if (!noNet(r)) g.set(null); }); arrived("alarm", { sure: true });
+      qClose(); g.call("walk_timer_ok", { p_walk_id: id }).then(function (r) { if (!noNet(r)) g.set(null); });
+      if (!walk()) safe(function () { W.LATER.put("walk", { id: id }); });   // the app has just been opened and does not know the walk yet
+      arrived("alarm", { sure: true });
     };
     var closed = function () { ls("olnu.homeLate", id + "@" + m.alert_at); };
     var help = { t: L("Jag behöver hjälp", "I need help"), icon: "sos", cls: "red", fn: function () { qClose(); if (PN.sos) PN.sos.open({ via: "alarm" }); } };

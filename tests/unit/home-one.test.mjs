@@ -75,6 +75,24 @@ test("a new beer before the net is back: 'hemma' is forgotten, but the walk stil
   const p = await offlineHome({ fix: { ...FAR, acc: 20, at: Date.parse("2026-11-21T00:40:00Z") } }); p.w.PNHOME.onBeerAccepted({}, {}); assert.equal(p.PN.home.state().home, false); p.A.myNight = () => ({ count: 7, expires: p.S.end, lastTap: p.now() + 1 });
   await p.online(true); await p.run(4000); assert.equal(p.rpcs("walk_end").length, 1); assert.equal(p.rpcs("mark_home").length, 0, "out again"); assert.equal(p.PN.home.state().home, false);
 });
+test("the card never says 'they know' while the end of the walk still waits: no contact is no contact", async () => {
+  const p = phone({ online: false, walk: { ...WALK } }); p.w.X8 = { off: () => false }; p.PN.home.kept(); await p.run(500); assert.match(p.text(), /Ingen kontakt med servern\. Vi försöker igen\./); assert.doesNotMatch(p.text(), /vet att du är hemma/);
+  p.w.X8 = null; await p.online(true); await p.run(3000); assert.match(p.text(), /De som följde dig vet att du är hemma/);
+  let open; const q = phone({ walk: { ...WALK }, wrongFlag: true, rpc: { walk_end: () => new Promise((r) => { open = () => r({ data: {} }); }) } }); q.w.X8 = { off: () => false }; q.PN.home.kept(); await q.run(500); assert.match(q.text(), /Säger till gruppen …/); open(); await q.settle(); assert.match(q.text(), /De som följde dig vet/);
+});
+test("a beer that had waited lands before the end of the walk: it is no new evening, 'hemma' is still marked", async () => {
+  const p = phone({ online: false, walk: null }); p.w.LATER.put("walk", { id: 5 }); await p.settle(); p.A.myNight = () => ({ count: 7, expires: p.S.end, lastTap: p.now() + 2000 });   // app-hud.js saveNight: lastTap = when it landed
+  await p.run(1000); await p.online(true); await p.run(4000); assert.equal(p.rpcs("walk_end").length, 1); assert.equal(p.rpcs("mark_home").length, 1); assert.equal(p.PN.home.state().home, true);
+});
+test("the clock of the phone is 2 hours behind: my check-in from before 'hemma' is not a new one; a real new one is", async () => {
+  const at = Date.parse("2026-11-21T00:32:00Z"), ci = { id: "b1", name: "Pitchers", lat: 60.14997, lng: 15.18679, at: at - 50 * 60e3 }, p = phone({ now: at - 2 * H1, ci, rpc: { check_out: { error: { message: "500" } } } });   // the server still has it
+  p.w.X8 = { off: () => false, server: () => ({ skew: 2 * H1 }) }; p.PN.home.arrived("night", { sure: true }); await p.settle(); p.w.PNHOME.onPoll(); await p.settle(); assert.equal(p.PN.home.state().home, true);
+  await p.run(30 * 60e3); p.S.ci = { ...ci, id: "b2", at: p.now() + 2 * H1 - 60e3 }; p.w.PNHOME.onPoll(); await p.settle(); assert.equal(p.PN.home.state().home, false);
+});
+test("'Ångra' and 'Jag är hemma' again while the first call hangs: the second one goes out too", async () => {
+  let open; let n = 0; const p = phone({ rpc: { mark_home: () => (n++ ? { data: { ok: true } } : new Promise((r) => { open = () => r({ data: { ok: true } }); })) } });
+  p.PN.home.door().click(); await p.settle(); p.btn(/Ångra/).click(); await p.settle(); p.PN.home.arrived("night", { sure: true }); await p.settle(); open(); await p.run(500); assert.equal(p.PN.home.state().pend, false); assert.equal(p.pushes("home").length, 1);
+});
 test("Ångra before the net is back: the walk goes on as before, its end never goes out", async () => {
   const p = await offlineHome(); p.btn(/Ångra/).click(); await p.settle(); await p.online(true); await p.run(60e3);
   assert.equal(p.rpcs("walk_end").length, 0); assert.doesNotMatch(p.toasts.map((t) => t.t).join(" "), /Delningen är av/);
