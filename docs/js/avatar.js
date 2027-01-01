@@ -624,7 +624,7 @@
       case 19: return { f: SLICK, l: "M35.6,29 C44,26 56,26 64.4,29", sh: "M40,24.4 C45,21.6 55,21.6 60,24.4" };
       case 20: var pts = [], cs; for (var i = 0; i <= 10; i++) { var a = Math.PI * (1.08 + 0.84 * i / 10); pts.push([f2(50 + 20.4 * Math.cos(a)), f2(40 + 17.6 * Math.sin(a)), 4]); }
         pts.push([50, 22.4, 4.4], [42, 24, 4.4], [58, 24, 4.4]);
-        return { f: BUZZ + circles(pts) };
+        return { f: BUZZ + circles(pts).replace(/ 0 1,0 /g, " 0 1,1 ") };   // the same turning as BUZZ: else the overlap is a hole
       case 21: return { z: BUZZ, f: "M31,36 C30,22 40,16 52,16 C64,16 71,22 70,33 C70,35 68,36 66,35 C60,33 54,33.5 48,35 C42,36.5 36,37 31,36Z", l: "M38,24 C46,20 56,19 64,22 M36,30 C44,27 54,26 62,28" };
       case 22: return { b: "M27,40 C27,22 38,17 50,17 C62,17 73,22 73,40 L76,80 L62,76 L62,52 L38,52 L38,76 L24,80Z",
         f: "M50,22 C44,24 38,28 34,36 C31,42 30.5,52 31.5,62 L27,62 C26,50 26.5,42 28,34 C31,24 40,19 50,19 C60,19 69,24 72,34 C73.5,42 74,50 73,62 L68.5,62 C69.5,52 69,42 66,36 C62,28 56,24 50,22Z", l: "M50,19.4 L50,22.4" };
@@ -844,7 +844,7 @@
   }
 
   /* ---------- Tops ---------- */
-  var SHOULDERS = "M4,100 C6,84 22,77 38,75 L62,75 C78,77 94,84 96,100Z";
+  var SHOULDERS = "M4,100 C6,84 22,77 38,75 L62,75 C78,77 94,84 96,100Z", SH0 = SHOULDERS, SHFIG = "M-10,60 H110 V124 H-10Z";   // SHFIG: the full figure cuts the cloth itself, so no edge in the middle of the belly
   function rankMark(r, x, y, col) {   // small rank insignia
     r = r | 0; var h = "";
     if (r >= 20) { h += C(x, y, 2.2, "#ffc24d") + C(x + 5, y, 2.2, "#ffc24d") + S("M" + (x - 3) + "," + (y + 3.5) + " L" + (x + 8) + "," + (y + 3.5), "#ffc24d", 1); }
@@ -1050,7 +1050,7 @@
   }
 
   /* ---------- Held item (viewer's left: the wearer's right hand) ---------- */
-  function heldSVG(hi, s, skin) {
+  function heldSVG(hi, s, skin, only) {   // only = the thing without the arm and the hand (js/avatar-figure.js)
     if (!hi) return "";
     var sl = topMain(s) || skin, it = "", glass = "rgba(220,240,255,.55)";
     switch (hi) {
@@ -1077,7 +1077,7 @@
     var big = hi === 5;
     var hand = cel(big ? dR(14.4, 62, 11, 11, 4.4) : dR(13.4, 82, 15, 11, 5), skin, { w: [1, 0.8], v: [0.6, 0.6] }) + S(big ? "M16.6,65 L23.6,65 M16.6,68 L23.6,68" : "M16.4,85 L26.4,85 M16.4,88 L26.4,88 M16.6,91 L25.6,91", shade(skin, -0.25), 0.7);
     var arm = cel(big ? "M15,70 L25,70 L18,100 L6,100Z" : "M14,92 L28,92 L30,100 L12,100Z", sl, { w: [1, 0.8], v: [0.6, 0.6] });
-    return it + arm + hand;
+    return only ? it : it + arm + hand;
   }
 
   /* ---------- Frame ring (+ rank badge) ---------- */
@@ -1121,11 +1121,11 @@
     if (!spec || spec.ms == null) s.ms = 1;
     migrate(s);
     var small = !!o.small, md = s.ms ? (o.md || []).filter(mdStore) : [];
-    ID = "__ID__"; CN = 0; LITE = small; SWK = small ? 1.3 : 1;
+    ID = "__ID__"; CN = 0; LITE = small; SWK = small ? 1.3 : 1; SHOULDERS = XH.SHOULDERS = o.fig ? SHFIG : SH0;
     var defs = [], skin = SKIN[s.sk], sh = shade(skin, -0.14), F = hairFills(s, defs), hcol = F.base;
     var browCol = browOn(skin, s.hr === 0 && s.hc < 3 && !s.hx ? "#3b2618" : shade(hcol, -0.1));
     var mask = s.gl === 6 && !OLDFIT, lim = HCLIP[s.hw] || (s.hw && !OLDFIT ? HAIRTOP : 0), hs = hairStyle(s.hr);
-    if (OLDFIT) { hs = Object.assign({}, hs); if (hs.t) { hs.f = (hs.f || "") + hs.t; delete hs.t; } }
+    if (o.hair && o.hair[s.hr]) hs = Object.assign({}, hs, o.hair[s.hr]); if (OLDFIT) { hs = Object.assign({}, hs); if (hs.t) { hs.f = (hs.f || "") + hs.t; delete hs.t; } }
     if (s.hw && !OLDFIT) { hs = Object.assign({}, hs, hs.hat || {}); delete hs.t; delete hs.tl; delete hs.tx; }
     var ht = tf(HAIRT[s.fs]), jt = tf(JAWT[s.fs]), cut = lim ? ' clip-path="url(#' + ID + 'h)"' : "", cutB = OLDFIT ? (lim ? ' clip-path="url(#' + ID + 'hb)"' : "") : cut, cutM = OLDFIT ? "" : cut;
     var out = [], add = function (n, x) { if (x) out.push([n, x]); };
@@ -1279,7 +1279,7 @@
   }
   function isSmall(el) { var c = el.classList; return c.contains("av-pic") || c.contains("av-40") || c.contains("av-face"); }
   function paintEl(el) {
-    var avk = el.getAttribute("data-avk"), p = lookup(avk);
+    var avk = el.getAttribute("data-avk"), p = lookup(avk), FU = el.hasAttribute("data-fig") && window.PN && PN.figureUI; if (FU && FU.paint(el, el.querySelector(":scope > .av-pf-in") || el, p, !!me && !me.spec)) return;   // the full figure (js/figure-ui.js)
     var sig = p ? JSON.stringify([p.a, p.seed, p.r, p.md]) : "";
     var tgt = el.querySelector(":scope > .av-pf-in") || el;
     if (!p) {
@@ -1389,8 +1389,8 @@
     forFriends();
   }
   function faces(box, out, g) {
-    if (off || !box || !g || !g.id) return;
-    var els = box.querySelectorAll(".gpg-face");
+    if (off || !box || !g || !g.id) return; var GP = window.PN && PN.groupPic, els = box.querySelectorAll(".gpg-face");   // the members as full figures in a row (js/groupic.js)
+    if (GP && GP.row(box, out, g, !!(groups[g.id] && groups[g.id].data))) { Promise.all([forGroup(g.id), me ? 0 : loadMe()]).then(function () { if (box.isConnected) GP.row(box, out, g, true); }); return; }
     for (var i = 0; i < els.length; i++) {
       var p = out[i]; if (!p) continue;
       var f = els[i];
@@ -1405,9 +1405,9 @@
   function profileAv(initial) {
     if (off) return null;
     if (!me) loadMe();
-    // No SVG in this string: profile.js builds the hero with innerHTML and an <svg> there switches Chrome off its fast
-    // parser path, which then un-nests the medal ribbon buttons. The SVG is painted into the element right after.
+    // No SVG in this string: an <svg> in the hero's innerHTML makes Chrome un-nest the medal ribbon buttons. It is painted into the element right after.
     setTimeout(repaint, 0);
+    if (window.PN && PN.figure && PN.figureUI) return '<div class="pf-av av av-pf fig-w" data-fig="1" data-avk="me" data-avi="' + esc(initial || "?") + '"><span class="av-pf-in"></span><button type="button" class="av-pen" data-av-edit="1" aria-label="' + esc(L("Ändra din karaktär", "Edit your character")) + '">✎</button></div>';
     return '<div role="button" tabindex="0" class="pf-av av av-pf" data-avk="me" data-avi="' + esc(initial || "?") + '" data-av-edit="1" aria-label="' +
       esc(me && !me.spec ? L("Skapa din karaktär", "Create your character") : L("Ändra din karaktär", "Edit your character")) + '"><span class="av-pf-in"></span><span class="av-pen" aria-hidden="true">✎</span></div>';
   }
@@ -1887,7 +1887,7 @@
   function reduced() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
 
   window.AVATAR = {
-    svg: svg, defaultSpec: defaultSpec, LOCKS: LOCKS, MAX: MAX, NAMES: N, SLOTS: SLOTS, PREMIUM_LATER: PREMIUM_LATER,
+    svg: svg, parts: layers, XH: XH, topMain: topMain, held: function (h, s, skin) { return heldSVG(h, s, skin, 1); }, defaultSpec: defaultSpec, LOCKS: LOCKS, MAX: MAX, NAMES: N, SLOTS: SLOTS, PREMIUM_LATER: PREMIUM_LATER,
     unlocked: unlocked, lockText: lockText, rarity: rarity, tileVB: tileVB, clean: clean, addPart: addPart, addPath: addPath, equip: equip,
     me: function () { return me && me.spec ? me : null; }, on: function () { return !off; },
     // v3 (avwiz.js)
@@ -1896,7 +1896,7 @@
     gf: function () { return grandfathered(me && me.facts); }, PAL: { SKIN: SKIN, HAIRC: HAIRC, TOPC: TOPC, EYEC: EYEC, BGC: BGC },
     VB: { FACE: FACE_VB, EYE: EYE_VB, NECK: NECK_VB, HAND: HAND_VB }, rankTitle: rankTitle,
     chatSeen: chatSeen, chatDecorate: chatDecorate, statusRow: statusRow, friendRow: friendRow, faces: faces, profileAv: profileAv,
-    openEditor: openEditor, forGroup: forGroup, forFriends: forFriends, repaint: repaint, focusSpec: focusSpec, focusPill: focusPill,
+    openEditor: openEditor, forGroup: forGroup, forFriends: forFriends, repaint: repaint, paintEl: paintEl, lookup: lookup, focusSpec: focusSpec, focusPill: focusPill,
     // avpins.js (map pins): the loaded caches {at, byName, byK, me}, friends first
     _caches: function () { var o = []; if (friends && friends.data) o.push(friends.data); Object.keys(groups || {}).forEach(function (g) { if (groups[g] && groups[g].data) o.push(groups[g].data); }); return o; },
     init: function (api) { A = api; },

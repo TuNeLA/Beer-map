@@ -127,6 +127,7 @@
       var spec = d.a || (AV.defaultSpec ? AV.defaultSpec(d.seed || "n:" + (d.name || v.o.name), d.r) : null); if (!spec) return;
       v.av.removeAttribute("data-avk"); v.av.classList.remove("av-ph");
       v.av.innerHTML = AV.svg(spec, { r: d.r, md: d.md || [] });
+      if (window.PN && PN.figureUI) PN.figureUI.page(v, spec, d);   // lane figure: the whole person, a tap = a wave
     } catch (e) {}
   }
   function rankLine(v, r) {
