@@ -57,6 +57,7 @@
 .evs-face:first-child{margin-left:0}
 .evs-face-me{background:var(--ds-amber);color:var(--ds-on-amber)}
 .evs-face.evs-face-av{background:var(--ds-raised);overflow:hidden}   /* the friend's own character (js/barkit.js face) */
+.evs-face-me.evs-face-av{box-shadow:0 0 0 2px var(--ds-amber)}
 .evs-face.evs-face-av svg{width:100%;height:100%;display:block}
 .evs-d-who .evs-face{width:32px;height:32px}
 /* rows: time · title · Går */

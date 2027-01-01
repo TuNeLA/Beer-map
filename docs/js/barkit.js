@@ -43,7 +43,8 @@
   function paint(el, p) {
     try { el.innerHTML = W.AVATAR.svg(p.a, { r: p.r, md: p.md, small: true }); el.classList.add("evs-face-av"); return true; } catch (e) { return false; }
   }
-  function face(el, name) {
+  function face(el, name, me) {
+    if (me) { var m = el && W.AVATAR && W.AVATAR.me && W.AVATAR.me(); if (m && m.spec) paint(el, { a: m.spec, r: m.facts ? m.facts.r : 1, md: [] }); return; }   // lane polish: my own face, not the word "DU"
     if (!el || !name || !W.AVATAR || !W.AVATAR.svg) return;
     var p = person(name); if (p) { paint(el, p); return; }
     if (!W.AVATAR.forFriends || Date.now() - asked < 60000) return;

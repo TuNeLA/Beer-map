@@ -136,3 +136,8 @@ test("a help text begins with a capital letter when nothing stands before it", (
   const m = /m === "on" \? I18N\.L\("([^"]+)", "([^"]+)"\) : I18N\.L\("([^"]+)", "([^"]+)"\)\) \+ I18N\.L\("([^"]+)", "([^"]+)"/.exec(read("js/pnlog.js")).slice(1);
   assert.match(m[0] + m[4], /^Under betan: din position max/); assert.match(m[2] + m[4], /^Din position max/); assert.match(m[3] + m[5], /^Your position at most/);
 });
+test("events: one family of icons, every kind has a picture of ours, no emoji", () => {
+  const c = vm.createContext({ document: { addEventListener() {}, createElement: () => ({ getContext: () => ctx2d }) } }); c.window = c; for (const f of ["js/mapart.js", "js/pnicons.js", "js/pnicons-more.js"]) vm.runInContext(read(f), c, { filename: f });
+  const src = read("js/evsheet.js"), ICON = (0, eval)("(" + /var ICON = (\{[^\n]*?\});/.exec(src)[1] + ")");
+  for (const [k, v] of Object.entries(Object.assign({ tv: "tv" }, ICON))) assert.ok(c.PNI.has(v) && /<svg/.test(c.PNI.svg(v)), k + " -> " + v);
+});

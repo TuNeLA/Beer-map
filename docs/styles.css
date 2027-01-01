@@ -501,7 +501,7 @@ body.ghost-chip-on .locate-btn{top:calc(var(--sat) + 192px + var(--chaos-h,0px))
 .pp-rank{color:var(--gold);font-family:var(--body);font-weight:600;font-size:var(--fs-14)}
 .rx-row{display:flex;gap:6px;margin-top:8px}
 .rx-btn{flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;gap:3px;cursor:pointer;font-size:var(--fs-16);padding:0 4px;
-  background:var(--night);border:1px solid var(--line-soft);color:var(--text)}
+  background:var(--ds-raised);border:1px solid transparent;border-radius:var(--r-md);color:var(--text)}
 .rx-btn .rx-n{font-family:var(--hud);font-size:var(--fs-14);color:var(--amber-2);min-width:6px}
 .rx-btn.on{border-color:var(--amber);background:rgba(245,166,35,.18)}
 .rx-btn:active{transform:scale(.95)}

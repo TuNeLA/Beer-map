@@ -299,7 +299,7 @@
     wake();
   }
   function pDown(e) {
-    if (!S || e.target === S.x || e.target === S.snd) return;
+    if (!S || e.target === S.x || S.snd.contains(e.target)) return;
     S.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, g0: S.simG, b0: S.simB };
     try { S.root.setPointerCapture(e.pointerId); } catch (x) {}
     S.holdEl.classList.add("og-holding");
@@ -385,7 +385,7 @@
   /* ---------- sound (optional, default off) ---------- */
   var actx = null;
   function sndOn() { return lsGet(SND_KEY) === "1" && !(window.FX && window.FX.muted && window.FX.muted()); }
-  function setSnd() { if (!S) return; var on = sndOn(); S.snd.textContent = on ? "🔊" : "🔇"; S.snd.setAttribute("aria-pressed", String(on)); }
+  function setSnd() { if (!S) return; var on = sndOn(); var P = window.PNI; if (P && P.has && P.has("speaker-off")) S.snd.innerHTML = P.svg(on ? "speaker" : "speaker-off"); else S.snd.textContent = on ? "🔊" : "🔇"; S.snd.setAttribute("aria-pressed", String(on)); }
   function audio(make) {
     try {
       if (!actx && make) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }

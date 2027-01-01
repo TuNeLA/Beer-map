@@ -1820,7 +1820,7 @@
   /* 2. Logga ut row in Konto (Profil tab) */
   function logoutRow() {
     var body = $("sheet-body"), A = W.ACCOUNT;
-    if (!body || !A || !A.logout || !body.classList.contains("pn-pfmode") || body.querySelector(".acct-logout, .pn-logout")) return;
+    if (!body || !A || !A.logout || !body.classList.contains("pn-pfmode") || body.querySelector(".acct-logout, .pn-logout, .avw, .ave")) return;   // .avw / .ave = the character guide / editor inside the profile sheet: "Logga ut" stood right under "Klar!" (lane polish)
     try { var a = JSON.parse(localStorage.getItem("olnu.auth") || "null"); if (!a || !a.refresh_token) return; } catch (e) { return; }
     var sec = body.querySelector(':scope > section.ds-section[data-ds="konto"]');
     if (!sec) {

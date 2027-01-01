@@ -596,7 +596,7 @@
         if (r.error || !Array.isArray(gs)) return;
         if (gs.length) { lsSet("olnu.pnOb", "had"); lsSet("olnu.pnAha", "1"); return; }
         if (sheetOpen()) { lsSet("olnu.pnOb", null); return; }   // try again next start
-        openOnboard();
+        if (window.OLNU_STRIP && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { if (!sheetOpen()) openOnboard(); }); return; } openOnboard();   // lane polish: never over "Vilken öl?": one question at a time
       });
     }, 900);
     return true;

@@ -9,9 +9,10 @@
   }   /* T-63 (FX-17): no blur; a darker solid disc instead (.55 -> .8) */
 .og-x{right:12px}
 .og-snd{right:68px;font-size:var(--fs-18)}
+.og-snd .pi{display:block;width:22px;height:22px;margin:0 auto;pointer-events:none}
 .og-x:focus-visible,.og-snd:focus-visible{outline:2px solid var(--amber-2,#ffc24d);outline-offset:2px}
 .og-hint{position:absolute;left:16px;right:136px;top:calc(env(safe-area-inset-top,0px) + 14px);padding:8px 12px;border-radius:var(--r-md);
-  background:rgba(20,14,8,.85);color:var(--foam);font-size:var(--fs-14);line-height:18px;transition:opacity var(--m-8) var(--e-std)}
+  background:var(--ds-bg);color:var(--foam);font-size:var(--fs-14);line-height:18px;transition:opacity var(--m-8) var(--e-std)}
 .og-hint.og-hint-off{opacity:0}
 /* hold 1 s anywhere = close: a slow ring fill at the bottom (no flashing) */
 .og-hold{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);width:56px;height:56px;margin-left:-28px;border-radius:50%;

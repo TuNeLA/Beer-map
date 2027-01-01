@@ -6,7 +6,7 @@
 .bd-row,.bd-wrow{cursor:default}
 .bd-row:active,.bd-wrow:active{transform:none}
 .bd-row.bd-anon .top-name{font-style:italic;opacity:.85}
-.bd-wrow .top-sub{white-space:normal;overflow:visible;text-overflow:clip}
+.bd-wrow .top-sub,.af-lrow .top-sub{white-space:normal;overflow:visible;text-overflow:clip}
 .bd-ico{font-size:var(--fs-18);min-width:30px;text-align:center}
 .bd-gap{text-align:center;color:var(--muted);line-height:1;padding:0}
 .bd-optin{margin-top:12px;padding:6px 10px;border:1px dashed var(--line);background:var(--night)}

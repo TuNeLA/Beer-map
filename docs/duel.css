@@ -99,8 +99,8 @@
 .ws-l{display:block;font-size:var(--fs-12);color:var(--muted);margin:10px 0 4px}
 .ws-ta{width:100%;box-sizing:border-box;resize:vertical;min-height:78px;font-family:var(--body)}
 .ws-cnt{display:block;text-align:right;font-family:var(--hud);font-size:var(--fs-12);color:var(--muted);margin:2px 0}
-.ws-chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
-.ws-chip{min-height:38px;padding:0 11px;border:1px solid var(--line);background:var(--night-3);color:var(--text);font-family:var(--body);font-weight:600;font-size:var(--fs-14);cursor:pointer}
+.ws-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:4px 0 12px}
+.ws-chip{min-height:44px;padding:0 var(--sp-4);border:1px solid var(--ds-border-2);border-radius:var(--r-pill);background:var(--ds-raised);color:var(--text);font-family:var(--body);font-weight:600;font-size:var(--fs-14);cursor:pointer}
 .ws-chip.on{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
 .ws-name{display:flex;align-items:center;gap:8px;min-height:40px;font-size:var(--fs-14);cursor:pointer;margin-bottom:4px}
 .ws-send{margin-top:6px}

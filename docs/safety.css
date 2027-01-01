@@ -70,7 +70,7 @@ html body .btn.sf-off{display:none !important}
 .sf-set-row{gap:8px;flex-wrap:wrap}
 .sf-set-row a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .sf-blist{list-style:none;padding:0;margin:4px 0 10px}
-.sf-blist li:not(.pn-st){display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border-bottom:1px solid var(--line-soft,#2a2e35)}
+.sf-blist li:not(.pn-st){display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:60px;padding:4px 0;box-sizing:border-box;border-bottom:1px solid var(--ds-border)}
 /* 🏪 store build: user-written drink deals are web only (store-compliance B6) */
 html.olnu-store .bp-of, html.olnu-store [data-bpa="offer"]{display:none !important}
 @media (prefers-reduced-motion: no-preference){.sf-ov{animation:sfIn var(--m-4) var(--e-in)}@keyframes sfIn{from{opacity:0}to{opacity:1}}}
