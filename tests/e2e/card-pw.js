@@ -90,7 +90,8 @@ async function open(b, o = {}) {
   return { ctx, page, errs, S };
 }
 const clear = (page) => page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove())).catch(() => {});
-const shot = async (page, n, keep) => { if (!SHOTS) return; if (!keep) await clear(page); fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: SHOTS.replace(/\/?$/, "/") + n + (TAG ? "-" + TAG : "") + ".png" }); console.log("shot", n); };
+let made = 0;
+const shot = async (page, n, keep) => { if (!SHOTS) return; made++; if (!keep) await clear(page); fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: SHOTS.replace(/\/?$/, "/") + n + (TAG ? "-" + TAG : "") + ".png" }); console.log("shot", n); };
 const origin = (page) => page.evaluate(() => { const r = __map.getContainer().getBoundingClientRect(); return { x: r.left, y: r.top }; });
 // the face number i beside a bar (GL): a point near its right edge (the face before it lies on top of its left part)
 const facePt = async (page, id, i) => { const o = await origin(page), q = await page.evaluate(([id, i]) => { const p = GLBARS._parts && GLBARS._parts(id); return p ? p.parts.filter((x) => x.sel.indexOf('data-fi="' + i + '"') >= 0).map((x) => [i ? x.r - 4 : (x.l + x.r) / 2, (x.t + x.b) / 2, x.r - x.l])[0] : null; }, [id, i]); return q ? { x: o.x + q[0], y: o.y + q[1], w: q[2] } : null; };
@@ -104,7 +105,10 @@ const card = (page) => page.evaluate(() => {
 });
 const close = async (page) => { await page.evaluate(() => { try { PN.closeSheet("cancel"); } catch (e) {} try { __map.closePopup(); } catch (e) {} }); await wait(page, 500);
   await page.waitForFunction(() => !history.state || !history.state.olnuNav, null, { timeout: 4000, polling: 50 }).catch(() => {}); await wait(page, 200); };   // the step back of a closed sheet is async (R-64, repaired in r26): open nothing before it has landed
-const openFriend = async (page, id) => { await page.evaluate((id) => { const b = PN.s.beers.find((x) => String(x.id) === String(id)); return window.PN.friendCard ? PN.friendCard.open(b) : PROFCARD.open({ pin: String(id), name: b.friend_name, is_me: false, live: true, n: b.beer_count }); }, id); await wait(page, 900); };
+// the sheet has stopped: three looks in a row at the same place, on the screen (a slow machine needs longer than any fixed time)
+const still = (page) => page.waitForFunction(() => { const s = document.getElementById("sheet"), p = document.querySelector("#sheet-body .pc-page"); if (!s || s.hidden || !p) return false;
+  const q = s.getBoundingClientRect(), r = p.getBoundingClientRect(), k = [q.top, q.height, r.left, r.top].map(Math.round).join(); window.__stN = window.__stK === k ? (window.__stN | 0) + 1 : 0; window.__stK = k; return window.__stN >= 3 && q.top < innerHeight - 50; }, null, { timeout: 6000, polling: 80 }).catch(() => {});
+const openFriend = async (page, id) => { await page.evaluate((id) => { const b = PN.s.beers.find((x) => String(x.id) === String(id)); return window.PN.friendCard ? PN.friendCard.open(b) : PROFCARD.open({ pin: String(id), name: b.friend_name, is_me: false, live: true, n: b.beer_count }); }, id); await wait(page, 300); await still(page); await wait(page, 250); };
 const skals = (S) => S.calls.filter((c) => c[0] === "skal");
 
 module.exports = { open, shot, card, close, openFriend, facePt, skals, wait, ok, scene, CIS, pin, PARMA, PIT, prof, SPEC, ago, J, WK, SHOTS, TAG, PORT, sum: () => ({ pass, fail }) };
@@ -112,7 +116,7 @@ if (require.main === module) (async () => {
   const b = await (WK ? pw.webkit : pw.chromium).launch(WK ? {} : launchOpts());
   const P = require("./card-parts.js");
   for (const n of PARTS) { if (!P[n]) { console.log("no part " + n); continue; } try { await P[n](b); } catch (e) { ok(n + " ran", false, String(e && e.stack).slice(0, 500)); } }
-  await b.close(); if (SHOTS) ok("pictures in " + SHOTS, fs.existsSync(SHOTS) && fs.readdirSync(SHOTS).length > 0);
+  await b.close(); if (made) ok(made + " pictures in " + SHOTS, fs.readdirSync(SHOTS).length > 0);
   console.log("\ncard-pw: " + pass + " pass, " + fail + " fail");
   process.exit(fail ? 1 : 0);
 })();
