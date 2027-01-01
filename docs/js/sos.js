@@ -1,0 +1,426 @@
+/* PintsNow — PN.sos (lane home, 1 January 2027; research R8 6.D): an SOS that ALWAYS goes out, and a friend who can act.
+   Before: no position = "inget larm gick ut". And the friend who opened it saw a red dot: no name, no time, no button.
+   THE SENDER (3 steps: the row in Ta dig hem, this card with "Skicka SOS", "SOS nådde 4 telefoner"):
+   - The place = the newest exact thing that the phone knows (place()): a fix now, the last fix, my check-in, my pin. At most 6 h old,
+     and its time always goes with it. A rough fix (> 100 m) is never an exact point: it goes as an area. Nothing known = "unknown".
+   - It waits at most 3 s for a new fix, then it goes. A better fix that comes later is sent after it, as a chat line with its push.
+   - The server (notify-group "sos") takes only numbers: lat, lng. So the kind of place is in the decimals (code() / read()):
+     5 decimals = exact, 2 = within about 1 km, 1 = within about 10 km, 0,0 = the place is unknown.
+   - One chat line in each group (max 6) says it in words: "Jag checkade in på Pitchers kl 00:40". It starts with the same four
+     characters as the server's own line, so the server writes no second one. At home the line has no map link (no home in a chat).
+   - No network, no group, or no phone reached: the card says so at once, with 112, an sms with the place and "Försök igen". It tries
+     again by itself while the card is open.
+   THE FRIEND: link() (the push, or an SOS that waits since the app was closed: sw.js keeps it) opens a card over everything:
+     "Lisa behöver hjälp", when, where or the last place, and Ring Lisa (only a number that the group already sees in the shared tab),
+     Jag går dit (a chat line, so that Lisa and the others know), Visa vägen, Ring 112 + what to say. The newest chat lines show on
+     both phones. "Jag är okej" from the sender turns the friend's card green.
+   silent(): the friend's alarm of Följ mig hem, "Oskar har inte svarat" (gw.js paintAlerts) in the same look.
+   Plain words, no joke, no dialect. PN.sos = { open, link, silent, place, code, read, line }. */
+(function () {
+  "use strict";
+  var W = window, D = document, PN = W.PN = W.PN || {};
+  var HEAD = String.fromCodePoint(0x1F198) + " SOS. ", LINK = "https://maps.google.com/?q=";
+  var MAX_AGE = 6 * 3600e3, NOW_MS = 2 * 60e3, EXACT_M = 100, WAIT_MS = 3000, TRY_MS = 10000;
+  var A = null, me = null, fr = null, fixes = [], asked = 0;
+
+  function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
+  function safe(f, d) { try { var v = f(); return v === undefined ? d : v; } catch (e) { return d; } }
+  function el(tag, cls, text) { var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function ic(n) { return safe(function () { return W.PNI.svg(n, ""); }, ""); }
+  function log(x) { safe(function () { W.PNLOG.event("sos", x); }); }   // never a place, never a name
+  function api() { return A || (A = safe(function () { return W.PNDS._A(); }, null)); }
+  function num(x) { return typeof x === "number" && isFinite(x); }
+  function hhmm(ms) { return PN.home ? PN.home.hhmm(ms) : ""; }
+  function offline() { return navigator.onLine === false; }
+  function dist(a, b) { return W.U.haversine(a.lat, a.lng, b.lat, b.lng); }
+  function how(m) { return m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (m / 1000).toFixed(1).replace(".", L(",", ".")) + " km"; }
+  function row(icon, text, cls) { var r = el("p", "so-row" + (cls ? " " + cls : "")), i = el("span", "so-ri"); i.setAttribute("aria-hidden", "true"); i.innerHTML = ic(icon); r.appendChild(i); r.appendChild(el("span", "", text)); return r; }
+
+  /* ---------- where am I (pure: tests/unit/home-sos.test.mjs) ---------- */
+  // x = { now, fixes: [{lat, lng, acc, at}], ci: {lat, lng, name, at} | null, pin: {lat, lng, at, acc} | null }
+  function place(x) {
+    var best = null, rough = null;
+    function ok(p) { return !!p && num(p.lat) && num(p.lng) && !(p.lat === 0 && p.lng === 0) && num(p.at) && x.now - p.at <= MAX_AGE && p.at <= x.now + 60000; }
+    (x.fixes || []).concat(x.pin || []).forEach(function (f) {
+      if (!ok(f)) return;
+      var fine = num(f.acc) && f.acc >= 0 && f.acc <= EXACT_M;
+      if (fine && (!best || f.at > best.at)) best = { kind: "fix", lat: f.lat, lng: f.lng, acc: f.acc, at: f.at };
+      if (!fine && num(f.acc) && f.acc <= 10000 && (!rough || f.at > rough.at)) rough = { lat: f.lat, lng: f.lng, acc: f.acc, at: f.at };
+    });
+    if (ok(x.ci) && (!best || x.ci.at > best.at)) best = { kind: "bar", lat: x.ci.lat, lng: x.ci.lng, acc: 30, at: x.ci.at, name: x.ci.name || "" };
+    if (best && rough && rough.at > best.at + 60000 && dist(best, rough) > rough.acc + EXACT_M) best = null;   // I have moved since: the newer area is the truth
+    if (best) return { kind: best.kind === "bar" ? "bar" : x.now - best.at <= NOW_MS ? "now" : "last", lat: best.lat, lng: best.lng, at: best.at, name: best.name || "" };
+    if (rough) return { kind: "area", lat: rough.lat, lng: rough.lng, acc: rough.acc, at: rough.at, name: "" };
+    return { kind: "none", lat: 0, lng: 0, at: 0, name: "" };
+  }
+  function whole(v, k) { return Math.abs(v * k - Math.round(v * k)) < 1e-4; }   // v is a multiple of 1/k
+  function code(p) {
+    if (p.kind === "none") return [0, 0];
+    if (p.kind === "area") { var k = p.acc <= 1000 ? 100 : 10; return [Math.round(p.lat * k) / k, Math.round(p.lng * k) / k]; }
+    var la = Math.round(p.lat * 1e5) / 1e5, ln = Math.round(p.lng * 1e5) / 1e5;
+    if (whole(la, 100) && whole(ln, 100)) la = Math.round(la * 1e5 + 1) / 1e5;   // 1 m north, so that it is not read as an area
+    return [la, ln];
+  }
+  function read(s) {   // the link of the push → { kind: exact | area | none, lat, lng, r } or null
+    var p = String(s || "").split(","), la = parseFloat(p[0]), ln = parseFloat(p[1]);
+    if (p.length !== 2 || !num(la) || !num(ln) || Math.abs(la) > 85 || Math.abs(ln) > 180) return null;
+    if (la === 0 && ln === 0) return { kind: "none", lat: 0, lng: 0, r: 0 };
+    if (whole(la, 10) && whole(ln, 10)) return { kind: "area", lat: la, lng: ln, r: 10000 };
+    if (whole(la, 100) && whole(ln, 100)) return { kind: "area", lat: la, lng: ln, r: 1000 };
+    return { kind: "exact", lat: la, lng: ln, r: 0 };
+  }
+  // The chat line. o = { home: true at my own home (then no link) }
+  function line(p, o) {
+    var c = code(p), url = p.kind === "none" || (o && o.home) ? "" : LINK + c[0] + "," + c[1], t = hhmm(p.at), bar = String(p.name || "").slice(0, 28).trim(), w;
+    if (o && o.home) w = L("Platsen finns i larmet.", "The place is in the alarm.");
+    else if (p.kind === "none") w = L("Jag vet inte var jag är.", "I do not know where I am.");
+    else if (p.kind === "bar") w = L("Jag checkade in på ", "I checked in at ") + bar + L(" kl ", " at ") + t + ": " + url;
+    else if (p.kind === "last") w = L("Jag var här kl ", "I was here at ") + t + ": " + url;
+    else if (p.kind === "area") w = L("Jag är ungefär här: ", "I am about here: ") + url;
+    else w = L("Jag är här: ", "I am here: ") + url;
+    return (HEAD + L("Jag behöver hjälp. ", "I need help. ") + w + L(" Ring mig.", " Call me.")).slice(0, 140);
+  }
+
+  function gather() {
+    var a = api(), list = fixes.slice(), F = W.FASTPOS && W.FASTPOS.last, c = F && F.pos && F.pos.coords, ci = safe(function () { return a.myCheckin(); }, null), b = safe(function () { return a.myBeer(); }, null);
+    if (c) list.push({ lat: c.latitude, lng: c.longitude, acc: +c.accuracy, at: F.at });
+    var t = safe(function () { return W.HEMFOLJ._track().fix; }, null); if (t) list.push({ lat: t.lat, lng: t.lng, acc: +t.acc, at: t.at });
+    var l = safe(function () { return W.U.ls.getJSON("olnu.lastFix", null); }, null); if (l) list.push({ lat: +l.lat, lng: +l.lng, acc: l.acc == null ? NaN : +l.acc, at: +l.at });
+    var n = safe(function () { return W.U.ls.getJSON("olnu.night", null); }, null);
+    return { now: Date.now(), fixes: list, ci: ci ? { lat: +ci.lat, lng: +ci.lng, name: ci.name, at: +ci.at } : null,
+      pin: b ? { lat: +b.lat, lng: +b.lng, at: n && +n.lastTap ? +n.lastTap : Date.parse(b.created_at), acc: b.precise === false ? 600 : 50 } : null };
+  }
+  function here() { return place(gather()); }
+  function atHome(p) { return p.kind !== "none" && p.kind !== "area" && !!safe(function () { return W.PRIVACY.inHome(p.lat, p.lng); }, false); }
+  // A new fix. before = true: only when the phone will not ask "may PintsNow use your position?" (that box would cover the SOS button).
+  function locate(before, cb) {
+    var g = navigator.geolocation; if (!g || (Date.now() - asked < 8000 && before)) return;
+    var ask = function () {
+      asked = Date.now();
+      g.getCurrentPosition(function (p) { fixes.push({ lat: p.coords.latitude, lng: p.coords.longitude, acc: +p.coords.accuracy, at: Date.now() }); cb(); }, function () {}, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    };
+    if (!before || (W.FASTPOS && W.FASTPOS.last)) { ask(); return; }
+    safe(function () { navigator.permissions.query({ name: "geolocation" }).then(function (s) { if (s.state === "granted") ask(); }, function () {}); });
+  }
+  // the place in words, for a person: "vid Pitchers, Ludvika"
+  function words(lat, lng) {
+    var r = safe(function () { return W.BARS.around(lat, lng, 70); }, null), l = r ? (r.bars || []).concat(r.places || []).sort(function (a, b) { return a.d - b.d; })[0] : null;
+    var town = safe(function () { return PN.towns.areaNow(lat, lng); }, "") || "";
+    return [l && l.bar && l.bar.name ? L("vid ", "at ") + l.bar.name : "", typeof town === "string" ? town : ""].filter(Boolean).join(", ");
+  }
+
+  /* ---------- the sender ---------- */
+  function open(o) {
+    if (me) return;
+    me = { step: "ask", p: here(), n: -1, groups: null, off: null, heard: [], told: null, via: (o && o.via) || "" };
+    log({ act: "open", p: me.p.kind });
+    paintMe(); locate(true, moved);
+    PN.home.groups().then(function (g) { if (!me || !g) return; me.groups = g; if (me.step === "ask") paintMe(); });   // no answer: never say "no group"
+  }
+  function shutMe() { if (!me) return; clearInterval(me.iv); clearTimeout(me.again); me.off(); me = null; }
+  function moved() {   // a new fix came
+    if (!me) return;
+    var p = here(), was = me.p; me.p = p;
+    if (me.step === "ask") paintMe();
+    else if (me.step === "sent" && p.kind === "now" && was.kind !== "now" && !me.better) {   // the first SOS had an old place or none
+      me.better = true; me.told = p;
+      PN.home.tell(HEAD + L("Nu är jag här: ", "Now I am here: ") + (atHome(p) ? "" : LINK + code(p).join(",")) + L(" Ring mig.", " Call me."));
+      paintMe();
+    }
+  }
+  function placeText(p, sent) {
+    if (p.kind === "now") return sent ? L("De ser var du är.", "They see where you are.") : L("De får se var du är nu.", "They get to see where you are now.");
+    if (p.kind === "bar") return L("Din incheckning: " + p.name + " kl " + hhmm(p.at) + ".", "Your check-in: " + p.name + " at " + hhmm(p.at) + ".");
+    if (p.kind === "last") return L("Din senaste plats, kl " + hhmm(p.at) + ".", "Your last place, at " + hhmm(p.at) + ".");
+    if (p.kind === "area") return L("Bara ungefär var du är.", "Only about where you are.");
+    return L("Telefonen vet inte var du är. De får veta det.", "The phone does not know where you are. They are told that.");
+  }
+  function who() {
+    var g = me.groups; if (!g) return L("Vi larmar alla i dina grupper.", "We alert everybody in your groups.");
+    return g.length === 1 ? L("Vi larmar alla i ", "We alert everybody in ") + g[0].name + "." : L("Vi larmar alla i dina " + g.length + " grupper.", "We alert everybody in your " + g.length + " groups.");
+  }
+  function smsHref() {
+    var p = me.p, c = code(p), t = L("Jag behöver hjälp.", "I need help.") + (p.kind === "none" ? "" : (p.kind === "now" ? L(" Jag är här: ", " I am here: ") : L(" Jag var här kl ", " I was here at ") + hhmm(p.at) + ": ") + LINK + c[0] + "," + c[1]);
+    return "sms:?&body=" + encodeURIComponent(t);
+  }
+  var c112 = function (cls) { var b = PN.alarm.call112(); if (cls) b.cls = cls; return b; };
+  function paintMe() {
+    var s = me.step, o = null;
+    if (s === "ask" && me.groups && !me.groups.length) { me.step = s = "none"; me.why = "nogroup"; }
+    if (s === "ask") o = { kind: "sos", icon: "sos", title: L("Skicka SOS?", "Send an SOS?"), sub: who(), body: [row("pin", placeText(me.p))],
+      btns: [{ t: L("Skicka SOS", "Send SOS"), icon: "sos", cls: "hot big", fn: send }, c112(), { t: L("Avbryt", "Cancel"), cls: "txt", fn: shutMe }] };
+    else if (s === "send") o = { kind: "sos", icon: "sos", title: L("Skickar SOS …", "Sending SOS …"), sub: L("Håll appen öppen.", "Keep the app open."), btns: [c112()] };
+    else if (s === "sent") o = { kind: "sos", icon: "check", title: reached(), sub: L("Kl ", "At ") + hhmm(me.at) + ". " + placeText(me.told || me.p, true), body: [feed()],
+      btns: [c112(), { t: L("Jag är okej nu", "I am OK now"), s: L("Gruppen får veta.", "Your group is told."), icon: "check", cls: "green", fn: okay }, { t: L("Stäng", "Close"), cls: "txt", fn: shutMe }] };
+    else o = nobody();
+    var c = PN.alarm.card(o); c.classList.add("so-" + s); c.setAttribute("data-step", s);
+    var off = PN.alarm(c, { key: "sos-me", kind: "sos" }); me.off = off; me.card = c;
+  }
+  function reached() {
+    var n = me.n, p = me.people;
+    return p ? (n === 1 ? L("SOS nådde 1 kompis", "Your SOS reached 1 friend") : L("SOS nådde " + n + " kompisar", "Your SOS reached " + n + " friends"))
+      : n === 1 ? L("SOS nådde 1 telefon", "Your SOS reached 1 phone") : L("SOS nådde " + n + " telefoner", "Your SOS reached " + n + " phones");
+  }
+  // Nobody was reached. The truth first, then the ways that work without us.
+  function nobody() {
+    var w = me.why, t = w === "offline" ? L("Inget nät", "No signal") : w === "fail" ? L("Ditt SOS gick inte iväg", "Your SOS was not sent") : w === "nogroup" ? L("Ingen att larma", "Nobody to alert") : L("Ingen fick ditt SOS", "Nobody got your SOS");
+    var x = w === "offline" ? L("Ditt SOS är inte skickat. Vi försöker igen så länge den här rutan är öppen.", "Your SOS is not sent. We keep trying while this box is open.")
+      : w === "fail" ? L("Servern svarade inte. Vi försöker igen så länge den här rutan är öppen.", "The server did not answer. We keep trying while this box is open.")
+      : w === "nogroup" ? L("Du är inte med i någon grupp i appen.", "You are not in a group in the app.")
+      : me.chat ? L("Det står i gruppchatten, men ingen telefon tog emot larmet.", "It is in the group chat, but no phone received the alert.") : L("Ingen telefon i gruppen tog emot larmet.", "No phone in the group received the alert.");
+    var b = [c112("hot big"), { t: me.p.kind === "none" ? L("Sms:a en kompis", "Text a friend") : L("Sms:a din plats till en kompis", "Text your place to a friend"), icon: "mail", href: smsHref() }];
+    if (navigator.contacts && navigator.contacts.select) b.push({ t: L("Ring en kompis", "Call a friend"), icon: "phone", fn: pickFriend });
+    if (w !== "nogroup") b.push({ t: L("Försök igen nu", "Try again now"), icon: "refresh", fn: send });
+    b.push({ t: L("Stäng", "Close"), cls: "txt", fn: shutMe });
+    return { kind: "sos", icon: "warn", title: t, sub: x, btns: b };
+  }
+  function pickFriend() { navigator.contacts.select(["name", "tel"], { multiple: false }).then(function (c) { var t = c && c[0] && c[0].tel && c[0].tel[0]; if (t) location.href = "tel:" + String(t).replace(/[^\d+]/g, ""); }).catch(function () {}); }
+
+  // Pure: what the answer of the server means (same words as the waiting release, R-01)
+  function verdict(r) {
+    var d = (r && r.data) || {}, n = +d.sent, why = d.reason || "";
+    if (!r || r.error) return { ok: false, why: "fail" };
+    if (why === "no_group") return { ok: false, why: "nogroup" };
+    if (why === "slow_down") return { ok: false, why: "slow" };
+    if (why === "bad_location") return { ok: false, why: "fail" };
+    if (!(n > 0)) return { ok: false, why: "zero" };
+    return { ok: true, n: +d.people > 0 ? +d.people : n, people: +d.people > 0 };
+  }
+  function send() {
+    if (!me || me.busy) return;
+    me.busy = true; clearTimeout(me.again); me.step = "send"; paintMe();
+    var S = me, t0 = Date.now();
+    if (offline()) { setTimeout(function () { fail("offline"); }, 300); return; }
+    (function wait() {
+      if (me !== S) return;
+      var p = here();
+      if (p.kind !== "now" && Date.now() - t0 < WAIT_MS) { if (p.kind !== "none" || asked) { setTimeout(wait, 250); return; } }
+      S.p = S.told = p; go(p);
+    })();
+    function go(p) {
+      if (!S.groups) PN.home.groups().then(function (g) { if (g) S.groups = g; });   // it was opened with no signal
+      var a = api(), c = code(p), chat = S.chat ? Promise.resolve(S.chat) : PN.home.tell(line(p, { home: atHome(p) }), { noPush: true });
+      log({ act: "send", p: p.kind });
+      chat.then(function (n) { S.chat = S.chat || n; });
+      a.invoke("notify-group", { event: "sos", lat: c[0], lng: c[1] }).then(function (r) {
+        if (me !== S) return;
+        var v = verdict(r);
+        if (v.ok) { S.busy = false; S.n = v.n; S.people = v.people; S.at = Date.now(); S.step = "sent"; log({ act: "sent", n: v.n }); safe(function () { navigator.vibrate([80, 40, 80]); }); paintMe(); listen(S); if (p.kind !== "now") locate(false, moved); return; }
+        if (v.why === "slow" && S.n > 0) { S.busy = false; S.step = "sent"; paintMe(); return; }
+        // the SOS push did not work: the chat push is the second way
+        chat.then(function (n) {
+          if (!n || v.why === "nogroup") { fail(v.why); return; }
+          Promise.all((S.groups || []).map(function (g) { return a.invoke("notify-group", { event: "msg", group_id: g.id }).then(function (x) { return x && x.data ? +x.data.sent || 0 : 0; }, function () { return 0; }); })).then(function (l) {
+            var k = l.reduce(function (x, y) { return x + y; }, 0); if (me !== S) return;
+            if (k > 0) { S.busy = false; S.n = k; S.people = false; S.at = Date.now(); S.step = "sent"; paintMe(); listen(S); } else fail(v.why === "slow" ? "zero" : v.why);
+          });
+        });
+      });
+    }
+    function fail(why) {
+      if (me !== S) return;
+      S.busy = false; S.step = "none"; S.why = why; log({ act: "nobody", why: why }); paintMe();
+      if (why === "offline" || why === "fail") { S.tries = (S.tries || 0) + 1; if (S.tries < 60) S.again = setTimeout(send, TRY_MS); }
+      if (why !== "nogroup") locate(false, moved);
+    }
+  }
+  function okay() {
+    PN.home.tell(L("Jag är okej nu. Tack för att ni kollade.", "I am OK now. Thank you for checking."));
+    log({ act: "okay" }); shutMe();
+    api().toast(L("Gruppen får veta att du är okej.", "Your group is told that you are OK."), { id: "sos-ok", kind: "safety", ok: true, ms: 5000 });
+  }
+  W.addEventListener("online", function () { if (me && me.step === "none" && me.why === "offline") send(); });
+
+  /* ---------- the newest chat lines, on both cards ---------- */
+  // S = me or fr. S.heard = [{ id, name, body, at, me }], drawn in S.box. Lines that people wrote after the SOS.
+  function feed() { var b = el("div", "so-feed"); b.setAttribute("aria-live", "polite"); (me || fr).box = b; drawFeed(me || fr); return b; }
+  function short(t) { return String(t || "").replace(/https?:\/\/\S+/g, "").replace(HEAD, "").replace(/\s+/g, " ").trim(); }
+  function drawFeed(S) {
+    if (!S || !S.box) return;
+    S.box.textContent = "";
+    var l = S.heard.slice(-3);
+    if (!l.length) { S.box.appendChild(el("p", "so-wait", S === me ? L("Väntar på svar. Det kommer här.", "Waiting for an answer. It comes here.") : "")); S.box.hidden = S !== me; return; }
+    S.box.hidden = false;
+    l.forEach(function (m) { var p = el("p", "so-msg"); p.appendChild(el("b", "", m.name || L("Någon", "Somebody"))); p.appendChild(el("span", "", short(m.body))); p.appendChild(el("small", "", hhmm(m.at))); S.box.appendChild(p); });
+  }
+  function msgs(gid, after) {
+    return api().rpc("group_msgs", { p_group_id: gid, p_after_id: after || 0 }).then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data : []; }, function () { return []; });
+  }
+  function listen(S) {   // the sender: each of my groups in turn, one call every 4 s
+    var i = 0; clearInterval(S.iv);
+    S.iv = setInterval(function () {
+      var g = S.groups || []; if (me !== S || D.hidden || !g.length || offline()) return;
+      var x = g[i++ % g.length];
+      msgs(x.id, x._last || 0).then(function (l) {
+        l.forEach(function (m) {
+          x._last = Math.max(x._last || 0, +m.id || 0); var at = Date.parse(m.created_at);
+          if (m.is_me || at < S.at - 30000 || S.heard.some(function (y) { return y.id === m.id; })) return;
+          S.heard.push({ id: m.id, name: m.name, body: m.body, at: at });
+        });
+        S.heard.sort(function (a, b) { return a.at - b.at; }); if (me === S) drawFeed(S);
+      });
+    }, 4000);
+  }
+
+  /* ---------- the friend ---------- */
+  function kept() {   // sw.js puts the last SOS push here: { title, tag, url, at }
+    return safe(function () { return caches.open("olnu-pending").then(function (c) { return c.match("./__sos"); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }); }, null) || Promise.resolve(null);
+  }
+  function fromPush(k) {   // the name and the time that the push has
+    var n = /^\S+\s+(.{1,40}?) behöver hjälp/.exec(String((k && k.title) || "")), t = /^olnu-sos-(\d{10,})$/.exec(String((k && k.tag) || ""));
+    return { name: n ? n[1] : "", at: t ? +t[1] : k ? +k.at || 0 : 0 };
+  }
+  function seenKey(at, s) { return String(at || "") + "|" + String(s || ""); }
+  function seenList() { return safe(function () { return W.U.ls.getJSON("olnu.sosSeen", []) || []; }, []); }
+  function setSeen(k) { var l = seenList(); if (l.indexOf(k) < 0) l.push(k); safe(function () { W.U.ls.setJSON("olnu.sosSeen", l.slice(-20)); }); forget(); }
+  function forget() { safe(function () { caches.open("olnu-pending").then(function (c) { return c["delete"]("./__sos"); }).catch(function () {}); }); }   // no place of a friend stays on my phone
+  // s = "lat,lng" of the push link. true = handled here, nothing exact to mark on the map (social.js showSosLink asks).
+  function link(s, k) {
+    var p = read(s); if (!p || !PN.alarm) return false;
+    var start = function (k) {
+      var i = fromPush(k && String(k.url || "").indexOf(String(s)) >= 0 ? k : null);
+      if (fr && fr.s === s) { if (!fr.name && i.name) { fr.name = i.name; fr.at = fr.at || i.at; paintFr(); } return; }
+      if (fr) shutFr();
+      fr = { s: s, p: p, name: i.name, at: i.at, gid: null, text: "", heard: [], box: null, tel: "", going: false, ok: false, last: 0 };
+      log({ act: "friend", p: p.kind }); paintFr(); find(fr, 0);
+    };
+    if (k) start(k); else kept().then(start);
+    if (p.kind === "area") area(p);
+    return p.kind !== "exact";
+  }
+  function area(p) {   // about here: a circle, never a dot
+    safe(function () {
+      var m = api().map, l = W.L.circle([p.lat, p.lng], { radius: p.r, color: "var(--ds-red-t)", weight: 2, fillColor: "var(--ds-red)", fillOpacity: 0.12, interactive: false }).addTo(m);
+      m.setView([p.lat, p.lng], p.r > 2000 ? 11 : 14, { animate: false }); setTimeout(function () { l.remove(); }, 3600e3);
+    });
+  }
+  function shutFr() { if (!fr) return; clearInterval(fr.iv); setSeen(seenKey(fr.at, fr.s)); fr.off(); fr = null; }
+  function mine() {   // my own place, for "450 m från dig"
+    var F = W.FASTPOS && W.FASTPOS.last, c = F && F.pos && F.pos.coords; if (c && Date.now() - F.at < 15 * 60e3 && c.accuracy <= 500) return { lat: c.latitude, lng: c.longitude };
+    var l = safe(function () { return api().lastLoc(); }, null); return l && num(+l.lat) && num(+l.lng) ? { lat: +l.lat, lng: +l.lng } : null;
+  }
+  function wayHref(p) { return "https://www.google.com/maps/dir/?api=1&destination=" + p.lat.toFixed(5) + "," + p.lng.toFixed(5) + "&travelmode=walking"; }
+  function whenText(at) {
+    if (!at) return "";
+    var m = Math.max(0, Math.round((Date.now() - at) / 60000));
+    return m >= 60 ? L("Larmet är från kl ", "The alarm is from ") + hhmm(at) + "." : L("Larm kl ", "Alarm at ") + hhmm(at) + (m < 1 ? L(", nyss.", ", just now.") : L(", för " + m + " min sedan.", ", " + m + " min ago."));
+  }
+  function paintFr() {
+    var f = fr, nm = f.name || L("En vän", "A friend"), body = [], btns = [], m = mine(), p = f.p, at = p.kind === "exact" ? words(p.lat, p.lng) : "", said = short(f.text).replace(/^(Jag behöver hjälp\.|I need help\.)\s*/, "").replace(/:\s+(Ring mig|Call me)/, ". $1");
+    if (f.ok) {
+      f.off = PN.alarm(PN.alarm.card({ kind: "help", icon: "check", title: nm + L(" är okej nu", " is OK now"), sub: L("Hen skrev det i gruppen kl ", "They wrote it in the group at ") + hhmm(f.ok) + ".", btns: [{ t: L("Skönt", "Good"), icon: "check", cls: "green big", fn: shutFr }] }), { key: "sos-fr", kind: "help" });
+      safe(function () { D.querySelector("#pn-alarm .al-help").classList.add("al-okay"); }); return;
+    }
+    if (p.kind === "none") body.push(row("help", L("Platsen är okänd. Ring " + (f.name || "din vän") + ".", "The place is unknown. Call " + (f.name || "your friend") + "."), "so-big"));
+    else body.push(row("pin", [m ? (p.kind === "area" ? L("Ungefär ", "About ") : "") + how(dist(m, p)) + L(" från dig", " from you") : "", at].filter(Boolean).join(" · ") || L("Platsen är på kartan.", "The place is on the map."), "so-big"));
+    if (p.kind === "area") body.push(row("area", L("Platsen är bara ungefärlig, inom ", "The place is only rough, within ") + how(p.r) + ".", ""));
+    if (said) { var q = el("p", "so-quote"); q.appendChild(el("b", "", nm + ":")); q.appendChild(el("span", "", " " + said)); body.push(q); }
+    f.box = null; body.push(feed2(f));
+    var pri = !f.tel;
+    if (f.tel) btns.push({ t: L("Ring ", "Call ") + nm, s: f.telText, icon: "phone", cls: "pri big", href: "tel:" + f.tel });
+    if (p.kind !== "none") {
+      btns.push(f.going ? { t: L("Du är på väg", "You are on your way"), s: f.goSent ? nm + L(" och gruppen vet det.", " and the group know it.") : "", icon: "check", cls: "green", fn: function () {} }
+        : { t: L("Jag går dit", "I am going there"), s: f.gid ? nm + L(" och gruppen får veta.", " and the group are told.") : "", icon: "walk", cls: pri ? "pri big" : "", fn: going });
+      btns.push({ t: L("Visa vägen", "Show the way"), icon: "route-home", href: wayHref(p), ext: true });
+    } else if (f.gid) btns.push({ t: L("Skriv till " + nm, "Write to " + nm), icon: "chat", cls: pri ? "pri big" : "", fn: write });
+    btns.push(c112());
+    btns.push({ t: L("Stäng", "Close"), cls: "txt", fn: shutFr });
+    var c = PN.alarm.card({ kind: "help", icon: "sos", title: nm + L(" behöver hjälp", " needs help"), sub: whenText(f.at), body: body, btns: btns });
+    if (p.kind === "exact") c.appendChild(el("p", "so-112", L("Säg till 112: ", "Tell 112: ") + (at ? at + ". " : "") + p.lat.toFixed(5) + ", " + p.lng.toFixed(5)));
+    f.off = PN.alarm(c, { key: "sos-fr", kind: "help", tones: !f.shown, seen: f.shown ? null : function () { f.shown = true; setSeen(seenKey(f.at, f.s)); } });
+  }
+  function feed2(f) { var b = el("div", "so-feed"); b.setAttribute("aria-live", "polite"); f.box = b; drawFeed(f); return b; }
+  function going() {
+    var f = fr; if (!f || f.going) return;
+    f.going = true; log({ act: "going" }); paintFr();
+    if (!f.gid) return;
+    say(f.gid, L("Jag går till " + (f.name || "dig") + " nu.", "I am going to " + (f.name || "you") + " now.")).then(function (ok) { if (fr === f) { f.goSent = ok; paintFr(); } });
+  }
+  function say(gid, text) {   // one chat line + its push. An unread rules sheet never stops it: then nothing is written.
+    var a = api(); if (safe(function () { return W.SAFETY.needTerms("post_group_msg"); }, false)) return Promise.resolve(false);
+    return a.rpc("post_group_msg", { p_group_id: gid, p_body: text }).then(function (r) { if (!r || r.error) return false; if (a.PUSH_ON) a.invoke("notify-group", { event: "msg", group_id: gid }); return true; }, function () { return false; });
+  }
+  function write() { var g = fr && fr.gid; shutFr(); if (g) safe(function () { W.SOCIAL.openChatLink(g); }); }
+  // Name, time, words and the group of the SOS: the newest SOS line in my group chats (the place in it, else the same name, else the newest).
+  function find(f, n) {
+    var a = api();
+    if (fr !== f) return;
+    if (!a || !a.LIVE || (a.authed && !a.authed())) { if (n < 60) setTimeout(function () { find(f, n + 1); }, 1000); return; }   // the app has just been opened by the push
+    PN.home.groups(12).then(function (gs) {
+      return Promise.all((gs || []).map(function (g) { return msgs(g.id, 0).then(function (l) { return l.map(function (m) { m._g = g; return m; }); }); }));
+    }).then(function (all) {
+      if (fr !== f) return;
+      var l = [].concat.apply([], all).filter(function (m) { return !m.is_me && String(m.body).indexOf(HEAD) === 0 && Date.now() - Date.parse(m.created_at) < MAX_AGE; }).sort(function (x, y) { return Date.parse(y.created_at) - Date.parse(x.created_at); });
+      var hit = l.filter(function (m) { return f.p.kind !== "none" && m.body.indexOf(f.s.replace(/0+(?=,|$)/g, "").split(",")[0]) >= 0; })[0] || l.filter(function (m) { return f.name && m.name === f.name; })[0] || l[0];
+      if (hit) { f.name = f.name || hit.name; f.at = f.at || Date.parse(hit.created_at); f.text = hit.body; f.gid = hit._g.id; f.last = +hit.id; paintFr(); watch(f); phone(f); }
+      else if (n < 3) setTimeout(function () { find(f, n + 1); }, 4000);   // the line can come a second after the push
+    });
+  }
+  function watch(f) {
+    clearInterval(f.iv);
+    var ask = function () {
+      if (fr !== f || D.hidden || offline()) return;
+      msgs(f.gid, f.last).then(function (l) {
+        if (fr !== f || !l.length) return;
+        l.forEach(function (m) {
+          f.last = Math.max(f.last, +m.id || 0); if (m.is_me) return;
+          if (m.name === f.name && /^(Jag är okej|I am OK)/.test(m.body)) f.ok = Date.parse(m.created_at);
+          else f.heard.push({ id: m.id, name: m.name, body: m.body, at: Date.parse(m.created_at) });
+        });
+        if (f.ok) { clearInterval(f.iv); paintFr(); } else drawFeed(f);
+      });
+    };
+    ask(); f.iv = setInterval(ask, 6000);
+  }
+  // "Ring Lisa": only a number that Lisa has saved for this group and that the group already sees in the shared tab (rundan.js).
+  function phone(f) {
+    api().rpc("rnd_group", { p_group_id: f.gid }).then(function (r) {
+      var d = r && !r.error ? api().parseData(r.data) : null, m = d && (d.members || []).filter(function (x) { return !x.is_me && x.name === f.name && /^0\d{6,}$/.test(String(x.swish || "")); })[0];
+      if (!m || fr !== f) return;
+      f.tel = String(m.swish); f.telText = f.tel.slice(0, 3) + "-" + f.tel.slice(3, 6) + " " + f.tel.slice(6, 8) + " " + f.tel.slice(8); paintFr();
+    }, function () {});
+  }
+
+  /* ---------- "Oskar har inte svarat" (Följ mig hem): gw.js paintAlerts hands each new alarm over ---------- */
+  // a = { walk_id, name, due_at, alert_at, last_lat, last_lng, last_at }; seen() stores it, only after it was in sight.
+  function silent(a, seen) {
+    var nm = a.name || L("Din kompis", "Your friend"), off, m = mine(), has = a.last_lat != null && num(+a.last_lat), p = { lat: +a.last_lat, lng: +a.last_lng }, body = [], gid = null;
+    var close = function () { seen(); off(); }, at = has ? words(p.lat, p.lng) : "";
+    body.push(has ? row("pin", [m ? how(dist(m, p)) + L(" från dig", " from you") : "", at, L("kl ", "at ") + hhmm(Date.parse(a.last_at))].filter(Boolean).join(" · "), "so-big") : row("help", L("Vi har ingen plats.", "We have no place."), "so-big"));
+    var go = { t: L("Jag kollar till ", "I check on ") + nm, s: L("Gruppen får veta.", "Your group is told."), icon: "walk", cls: "pri big", fn: function () {
+      groupOf(a).then(function (g) { if (g) say(g, L("Jag kollar till " + nm + " nu.", "I am checking on " + nm + " now.")); }); close();
+      if (has) show(p, nm); } };
+    var btns = [go];
+    if (has) btns.push({ t: L("Visa senaste plats", "Show the last place"), icon: "map", fn: function () { close(); show(p, nm); } });
+    btns.push({ t: L("Skriv till ", "Write to ") + nm, icon: "chat", fn: function () { close(); groupOf(a).then(function (g) { if (g) safe(function () { W.SOCIAL.openChatLink(g); }); else safe(function () { api().showGroups(); }); }); } });
+    btns.push(c112()); btns.push({ t: L("Stäng", "Close"), cls: "txt", fn: close });
+    var c = PN.alarm.card({ kind: "quiet", icon: "bell", title: nm + L(" har inte svarat", " has not answered"), sub: L("Skulle vara hemma kl ", "Should be home at ") + hhmm(Date.parse(a.due_at)) + L(". Ring först.", ". Call first."), body: body, btns: btns });
+    off = PN.alarm(c, { key: "silent-" + a.walk_id, kind: "quiet", tones: true, seen: seen });
+    return off;
+  }
+  function show(p, nm) { safe(function () { var a = api(); if (a.sheetOpen()) a.closeSheet(); a.map.setView([p.lat, p.lng], 17, { animate: false }); W.L.circle([p.lat, p.lng], { radius: 40, color: "var(--ds-amber-t)", weight: 3, fill: false, interactive: false }).addTo(a.map).bindTooltip(nm); }); }
+  function groupOf(a) {   // the group that we share: the one of the walk, else one where somebody has that name
+    var w = safe(function () { return W.HEMFOLJ._poll().watching.filter(function (x) { return String(x.id) === String(a.walk_id); })[0]; }, null);
+    return PN.home.groups(12).then(function (gs) {
+      var g = w && w.group_name && (gs || []).filter(function (x) { return x.name === w.group_name; })[0]; if (g) return g.id;
+      return api().rpc("home_status", { p_last: false }).then(function (r) { var h = ((r && r.data) || []).filter(function (x) { return !x.is_me && a.name && (x.name === a.name || String(x.name).indexOf(a.name + " ") === 0); })[0]; return h ? h.group_id : null; }, function () { return null; });
+    });
+  }
+
+  /* ---------- an SOS that came while the app was closed or open ---------- */
+  function waiting() {   // the app was opened by its icon, not by the push: the SOS must still be seen
+    kept().then(function (k) {
+      var u = k && /[?&]sos=([-\d.]+,[-\d.]+)/.exec(String(k.url || "")), i = fromPush(k);
+      if (u && Date.now() - (i.at || 0) > 3600e3) { forget(); return; }
+      if (!u || seenList().indexOf(seenKey(i.at, u[1])) >= 0 || (fr && fr.s === u[1])) return;
+      safe(function () { W.SOCIAL.showSosLink(u[1]); });
+    });
+  }
+  safe(function () {
+    navigator.serviceWorker.addEventListener("message", function (e) { var d = e.data || {}; if (d.type === "olnu-push" && /^olnu-sos-/.test(String(d.tag || ""))) setTimeout(waiting, 50); });
+  });
+  D.addEventListener("visibilitychange", function () { if (!D.hidden) { waiting(); safe(function () { if (W.GW._wt().mine) W.GW._tick(); }); } });
+  PN.sos = { open: open, link: link, silent: silent, place: place, code: code, read: read, line: line, verdict: verdict, HEAD: HEAD, _me: function () { return me; }, _fr: function () { return fr; }, _waiting: waiting, _wait: function (ms) { WAIT_MS = ms; } };
+  W.PNSOS = { init: function (a) { A = a; }, onAuthed: function () { setTimeout(waiting, 1200); }, openWalkLink: function () { safe(function () { W.GW._tick(); }); } };   // ?walk=ID&chk=1 in an open app: ask the alarm clock at once, 30 s are short
+  if (PN.mod) PN.mod("PNSOS");
+})();
