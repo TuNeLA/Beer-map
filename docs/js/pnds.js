@@ -467,7 +467,7 @@
     var g = $("pn-ghost");
     if (g && !g.hasAttribute("data-vis")) { var on = ghostOn(); g.setAttribute("aria-pressed", String(on)); g.title = on ? I18N.L("Spökläge på (du syns inte)", "Ghost mode on (you are hidden)") : I18N.L("Spökläge av", "Ghost mode off"); g.setAttribute("aria-label", g.title); }
     var e = $("pn-evs"), b = document.querySelector("#btn-evs .evs-badge");
-    if (e) { var d = e.querySelector(".pn-rail-dot"); if (d) d.hidden = !(b && !b.hidden && (b.textContent || "0") !== "0"); }
+    if (e) { var d = e.querySelector(".pn-rail-dot"); if (d) { d.hidden = !(b && !b.hidden && (b.textContent || "0") !== "0"); e.setAttribute("aria-label", I18N.L("Event ikväll", "Events tonight") + (d.hidden ? "" : I18N.L(", något nytt", ", something new"))); } }   // the red dot is said aloud too
   }
   var t = 0;
   function soon() { clearTimeout(t); t = setTimeout(function () { kaos(); rail(); place(); }, 30); }

@@ -588,7 +588,7 @@
   function maybeOnboard() {
     if (ls("olnu.pnOb") || !A.LIVE) return false;
     if (W("JOIN") && W("JOIN").handled && safe(function () { return W("JOIN").handled(); }, false)) return false;
-    if (/[?&](chat|rally|sos|status|join|ev|flytt|friend|film|inv)=/.test(location.search)) return false;
+    if (PN.fromLink()) return false;   // js/links.js
     setTimeout(function () {
       call("my_groups", {}).then(function (r) {
         var gs = data(r);

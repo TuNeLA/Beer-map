@@ -65,7 +65,7 @@
     $("live-count").setAttribute("data-out", hn == null ? "" : String(hn | 0));
     var f = friendsDrinking(), badge = $("groups-badge");
     badge.textContent = String(f); badge.hidden = f === 0;
-    $("btn-groups").setAttribute("aria-label", t("groups") + (f ? " — " + t("friendsNow", f) : ""));
+    window.HANDS.groupsName(t("groups") + (f ? " — " + t("friendsNow", f) : ""));   // + the red number (js/inbox.js), said aloud too
     var mine = myBeer();
     $("btn-stop").hidden = true; // Hidden from the dock (user asked). Still reachable in ⚙️ Inställningar.
     // v14: all drinks count. Server "me" first (also right when the pin is hidden), then the pin, then the phone.
