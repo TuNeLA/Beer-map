@@ -76,12 +76,16 @@
 
   /* ---------- how it is drawn: the "extra" of mapart.js barOps / crowdOps ---------- */
   function short(n, max) { n = String(n || "").trim(); return n.length > max ? n.slice(0, max - 1).replace(/\s+$/, "") + "…" : n; }
+  // the name tag: [[name, time]]. From zoom 14.5 the names of 1 or 2 people; from zoom 16 also since when (js/sincewhen.js). "ute sen 19:10" is
+  // long: one friend gets it on a line of its own, with two friends only a time at this place stands behind the name
   function lines(row, z, now) {
     if (z < NAME_Z || !row.length || row.length > 2) return [];
-    var two = row.length > 1, t = function (f) { return f.me || !PN.since ? "" : PN.since.map(f, now); };
-    if (z >= HI_Z && row.some(function (f) { return t(f); })) return row.map(function (f) { return [short(f.name, 10), t(f)]; });
-    return [[row.map(function (f) { return short(f.name, two ? 8 : 10); }).join(" & "), ""]];
+    var two = row.length > 1, t = z < HI_Z ? [] : row.map(function (f) { var k = f.me || !PN.since ? "" : PN.since.of(f, now).kind; return k && (!two || k === "place" || k === "last") ? { k: k, s: PN.since.map(f, now) } : null; });
+    if (!two) return t[0] && t[0].s ? t[0].k === "place" ? [[short(row[0].name, 10), t[0].s]] : [[short(row[0].name, 12), ""], ["", t[0].s]] : [[short(row[0].name, 12), ""]];
+    if (t.some(Boolean)) return row.map(function (f, i) { return [short(f.name, 10), t[i] ? t[i].s : ""]; });
+    return [[row.map(function (f) { return short(f.name, 8); }).join(" & "), ""]];
   }
+  function pale(f, now) { return !f.me && !!PN.since && PN.since.of(f, now).kind === "last"; }   // no sign for 3 h, and we are sure
   // the bar's name under a friends' row: one short line. "La Parma Pub & Restaurang" → "La Parma", "Lobbybaren (Grand Hotel Elektra)" →
   // "Lobbybaren". Only a pair of type words at the end goes ("Grekiska Grill & Bar" stays: what is left must be 2 words or more, or 6 letters)
   var PAIR_RX = /[\s,]+(?:pub|bar|restaurang|restaurant|krog|k[öo]k|matsal|kafé|café|cafe|grill|pizzeria|nattklubb|ölhall|vinbar|steakhouse)\s*(?:&|och|and|\+)\s*(?:pub|bar|restaurang|restaurant|krog|k[öo]k|matsal|kafé|café|cafe|grill|pizzeria|nattklubb|ölhall|vinbar|steakhouse)\s*$/i;
@@ -92,10 +96,10 @@
   // row = rowOf(c) or a town lantern's people; faceOf(row) = glmap.js (the loaded character, or the initial)
   function extra(row, z, faceOf, up) {
     if (!row || !row.length || !W.PNPINS || !W.PNPINS.faceGeo) return null;
-    var g = W.PNPINS.faceGeo(row.length), hi = z >= HI_Z, ls = lines(row, z, Date.now());
-    var faces = row.slice(0, g.faces).map(function (f) { var x = faceOf(f.row) || {}; return { img: x.img, k: x.k, me: !!f.me, tag: f.me ? f.name : "", fi: f.fi, n: hi ? f.n : 0 }; });
+    var g = W.PNPINS.faceGeo(row.length), hi = z >= HI_Z, now = Date.now(), ls = lines(row, z, now);
+    var faces = row.slice(0, g.faces).map(function (f) { var x = faceOf(f.row) || {}; return { img: x.img, k: x.k, me: !!f.me, tag: f.me ? f.name : "", fi: f.fi, n: hi ? f.n : 0, pale: pale(f, now) }; });
     return { faces: faces, more: g.rest, lines: ls, counts: hi, up: !!up,
-      fk: faces.map(function (f) { return f.k + (f.me ? "m" : f.fi) + (hi && g.faces < 3 ? "n" + f.n : ""); }).join(".") + "+" + g.rest + (up ? "^" : "") + ls.map(function (l) { return "~" + l.join("·"); }).join("") };
+      fk: faces.map(function (f) { return f.k + (f.me ? "m" : f.fi) + (f.pale ? "p" : "") + (hi && g.faces < 3 ? "n" + f.n : ""); }).join(".") + "+" + g.rest + (up ? "^" : "") + ls.map(function (l) { return "~" + l.join("·"); }).join("") };
   }
 
   /* ---------- the free side ----------
@@ -136,7 +140,7 @@
   }
   function rowIcon(cluster) {
     var row = kidsRow(cluster.getAllChildMarkers()), ls = lines(row, NAME_Z, 0);
-    return W.L.divIcon({ html: W.PNPINS.rowHTML(row.map(function (f) { return { me: !!f.me, ap: !!f.b && !f.b.precise, av: avHTML(f.b) }; }), ls.length ? ls[0][0] : ""),
+    return W.L.divIcon({ html: W.PNPINS.rowHTML(row.map(function (f) { return { me: !!f.me, ap: !!f.b && !f.b.precise, old: pale(f), av: avHTML(f.b) }; }), ls.length ? ls[0][0] : ""),
       className: "olnu-cl cl-f pp-f", iconSize: [0, 0], iconAnchor: [0, 0] });
   }
   function rowTap(e) {   // face number i = friend number i; "+N" = the list; my own face = my own pin's card

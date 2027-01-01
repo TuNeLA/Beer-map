@@ -368,7 +368,7 @@
     if (f && f.me) circle(ops, cx, cy, d / 2 + 1, { fill: "#FFFFFF" });   // me: white edge + blue ring, as my own marker
     circle(ops, cx, cy, d / 2, { fill: f && f.me ? K.blue : K.green });
     circle(ops, cx, cy, d / 2 - rw, { fill: K.navy2 });
-    if (f && f.img) ops.push({ o: "i", img: f.img, x: cx, y: cy, r: d / 2 - rw });
+    if (f && f.img) ops.push({ o: "i", img: f.img, x: cx, y: cy, r: d / 2 - rw, al: f.pale ? 0.55 : 1 });   // pale = no sign for 3 h (js/sincewhen.js "last")
     else glyph(ops, "person", cx, cy + 0.5, Math.round(d * 0.54), "rgba(255,250,240,0.88)", K.navy2);
   }
   // a friend's own count (owner A13), zoom >= 16 only: mug + number on ink, top right of the face (amber body + people sign = people)
@@ -424,7 +424,7 @@
   function lamp(ops, y0, y1, w, up) { ops.unshift({ o: "cn", y0: y0, w0: up ? w * 0.5 : 24, y1: y1, w1: w + 8, rgb: "255,194,77", a: 0.8 }); }
   // the name tag "Lisa · 20 min" over the lower edge of the face(s), y = its top, h = its height (17 px for each line + 3)
   function nameTag(ops, y, lines, h) {
-    var px = 14, w = 0, m = lines.map(function (l) { var a = String(l[0] || ""), t = l[1] ? " · " + l[1] : "", wa = tw(a, px, 600), wt = t ? tw(t, px, 600) : 0; w = Math.max(w, wa + wt); return [a, t, wa, wt]; });
+    var px = 14, w = 0, m = lines.map(function (l) { var a = String(l[0] || ""), t = l[1] ? (a ? " · " : "") + l[1] : "", wa = tw(a, px, 600), wt = t ? tw(t, px, 600) : 0; w = Math.max(w, wa + wt); return [a, t, wa, wt]; });
     w = Math.ceil(w) + 14; var x = Math.round(-w / 2);
     rrect(ops, x - 1, y - 1, w + 2, h + 2, 11, { fill: "rgba(61,220,132,0.75)", sh: true }); rrect(ops, x, y, w, h, 10, { fill: K.ink });
     m.forEach(function (l, j) { var lx = -(l[2] + l[3]) / 2, ly = y + 2 + j * 17 + 8;
@@ -709,7 +709,7 @@
           g.fillStyle = lg; g.beginPath(); g.moveTo(-ca, o.y0); g.lineTo(ca, o.y0); g.lineTo(cb, o.y1); g.lineTo(-cb, o.y1); g.closePath(); g.fill();
         }
       } else if (o.o === "i") {   // maplight: a round face (an avatar image), clipped to its circle
-        try { g.beginPath(); g.arc(o.x, o.y, o.r, 0, Math.PI * 2); g.clip(); g.drawImage(o.img, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2); } catch (e) {}
+        try { if (o.al) g.globalAlpha = o.al; g.beginPath(); g.arc(o.x, o.y, o.r, 0, Math.PI * 2); g.clip(); g.drawImage(o.img, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2); } catch (e) {}
       } else if (o.o === "t") {
         g.font = o.wt + " " + o.px + "px " + FONT; g.textBaseline = "middle"; g.textAlign = o.align || "left";
         if (o.halo) { g.lineJoin = "round"; g.lineWidth = o.haloW; g.strokeStyle = o.halo; g.strokeText(o.t, o.x, o.y + 0.5); }
@@ -781,7 +781,8 @@
     ".pn-tag{position:absolute;left:50%;top:calc(100% - 4px);transform:translateX(-50%);display:none;padding:1px 7px 2px;border-radius:10px;background:#0A0F24;box-shadow:0 0 0 1px rgba(61,220,132,.75),0 1px 3px rgba(0,0,0,.5);" +
       "font:600 13px/16px var(--body,'Chakra Petch',system-ui,sans-serif);color:#FFFAF0;white-space:nowrap;text-align:center;pointer-events:none}" +
     ".pn-m>.pn-tag{background:#2B6FD6;box-shadow:0 0 0 1.5px #FFFFFF,0 1px 3px rgba(0,0,0,.5)}.olnu-znm .pn-tag{display:block}" +
-    ".pn-nm{display:block;max-width:110px;overflow:hidden;text-overflow:ellipsis}.pn-tm{display:none;color:#A9E5C2;font-size:12px;line-height:14px}.tz-hi .pn-tm{display:block}.pn-m .pn-tm{color:#FFFFFF}" +
+    ".pn-nm{display:block;max-width:110px;overflow:hidden;text-overflow:ellipsis}.pn-tm{display:none;color:#A9E5C2;font-size:12px;line-height:14px}.pn-tm::after{content:attr(data-t)}.tz-hi .pn-tm{display:block}" +
+    ".pn-p.pn-old>.pn-d,.pn-rf.old>*{opacity:.55}" +   // no sign for 3 h: pale
     // strangers close together: one round count bubble (stack cue = a second ring)
     ".pn-cl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);min-width:28px;height:28px;padding:0 6px;box-sizing:border-box;border-radius:14px;background:#0A0F24;" +
       "border:2px solid #F5A623;box-shadow:3px -3px 0 -1px rgba(30,43,102,.95),3px -3px 0 0 rgba(255,250,240,.5),0 1px 3px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;gap:2px;" +
@@ -802,12 +803,12 @@
   function hesc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function cnt(n) { n = Math.max(0, n | 0); return n > 99 ? "99+" : String(n); }
   // the name tag: name from zoom 14.5, the time under it from zoom 16
-  function tagHTML(name, time) { return name ? '<span class="pn-tag"><span class="pn-nm">' + hesc(name) + "</span>" + (time ? '<span class="pn-tm">' + hesc(time) + "</span>" : "") + "</span>" : ""; }
-  // o = { n, lvl, friend, mine, approx, avatar (an <img> html or ""), name, time ("ute sen 19:10"), nc (no number for strangers: SAFE),
+  function tagHTML(name, time) { return name ? '<span class="pn-tag"><span class="pn-nm">' + hesc(name) + "</span>" + (time ? '<span class="pn-tm" data-t="' + hesc(time) + '"></span>' : "") + "</span>" : ""; }
+  // o = { n, lvl, friend, mine, approx, avatar (an <img> html or ""), name, time ("ute sen 19:10"; CSS text, so a new time is not a new pin: pnds.js pinKey), old (pale), nc (no number for strangers: SAFE),
   //       beer (lane mybeer I-146: the mini bottle html from js/mybeer.js forPin; only for me or a group mate, never a stranger) }
   function personHTML(o) {
     pcss(); o = o || {};
-    var cls = "pn-p lv" + (o.lvl | 0) + (o.mine ? " pn-m" : o.friend ? " pn-f" : " pn-s") + (o.approx ? " pn-a" : "");
+    var cls = "pn-p lv" + (o.lvl | 0) + (o.mine ? " pn-m" : o.friend ? " pn-f" : " pn-s") + (o.approx ? " pn-a" : "") + (o.old ? " pn-old" : "");
     var face = o.avatar ? String(o.avatar) : PERSON;
     return '<div class="' + cls + '"><span class="pn-d">' + face + "</span>" + (o.nc ? "" : '<b class="pn-c">' + cnt(o.n) + "</b>") +
       tagHTML(o.name, o.time) + (o.beer && (o.mine || o.friend) ? String(o.beer) : "") + "</div>";
@@ -816,10 +817,10 @@
     pcss(); o = o || {};
     return '<div class="pn-cl lv' + (o.lvl | 0) + '"><b>' + (o.n >= 1000 ? (Math.floor(o.n / 100) / 10).toString().replace(".", ",") + "k" : cnt(o.n)) + "</b></div>";
   }
-  // friends (and me) who stand close together, not at a bar: list = [{ av (html), me, ap (rough place) }] in the drawn order, name = the tag for 1-2 people
+  // friends (and me) who stand close together, not at a bar: list = [{ av (html), me, ap (rough place), old (pale) }] in the drawn order, name = the tag for 1-2 people
   function rowHTML(list, name) {
     pcss(); var g = faceGeo(list.length), h = "", i;
-    for (i = 0; i < g.faces; i++) h += '<span class="pn-rf' + (list[i].me ? " me" : "") + (list[i].ap ? " ap" : "") + '" data-ri="' + i + '" style="--i:' + i + ";z-index:" + (g.faces - i) + '">' + (list[i].av || PERSON) + "</span>";
+    for (i = 0; i < g.faces; i++) h += '<span class="pn-rf' + (list[i].me ? " me" : "") + (list[i].ap ? " ap" : "") + (list[i].old ? " old" : "") + '" data-ri="' + i + '" style="--i:' + i + ";z-index:" + (g.faces - i) + '">' + (list[i].av || PERSON) + "</span>";
     return '<div class="pn-cl pn-mates pn-f" style="--d:' + g.d + "px;--st:" + g.step + "px;--w:" + g.w + 'px">' + h + (list.length > 2 ? '<i class="pn-tbl"></i>' : "") +
       (g.rest ? '<b class="pn-rn" data-ri="-1">+' + Math.min(99, g.rest) + "</b>" : "") + (list.length < 3 ? tagHTML(name) : "") + "</div>";
   }

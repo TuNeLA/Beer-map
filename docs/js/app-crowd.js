@@ -159,7 +159,7 @@
       var ul = el("ul", { class: "crowd-list" });
       list.forEach(function (b) {
         var l = U.level(U.drinks(b));
-        var sub = t("since", U.timeHM(b.created_at)) + (b.precise ? "" : " · " + t("crowdApprox"));
+        var sub = PN.since.line(b);   // lane people: what we really know (js/sincewhen.js)
         var main = el("button", { type: "button", class: "cr-main", "aria-label": t("crowdShow", whoOf(b)), onclick: function () { showBeer(b); } }, [
           el("span", { class: "cr-name", text: whoOf(b) }),
           b.friend_name && !b.is_mine ? el("span", { class: "cr-g pn-fh-gl", html: fhLabel(fhGroups(b)) }) : null,   // folkhar: dot + shared group
@@ -266,7 +266,7 @@
     if (named && !g) g = '<span class="pn-fh-van"><i></i>' + U.esc(tl("Vän", "Friend")) + "</span>";
     return '<div class="pn-fh-mh"><span class="pn-fh-face' + (named ? " fr" : "") + '">' + (named && av ? av.outerHTML : '<span class="pn-fh-av">' + fhIc("user") + "</span>") + "</span>" +
       '<div class="pn-fh-mn">' + U.esc(name) + "</div>" + (g ? '<div class="pn-fh-mg">' + g + "</div>" : "") +
-      '<div class="pn-fh-mc">' + U.esc((named ? fhCount(U.drinks(b)) + " · " : "") + tl("här sedan ", "here since ") + hm) + "</div></div>";
+      '<div class="pn-fh-mc">' + U.esc((named ? fhCount(U.drinks(b)) + " · " : "") + (PN.since.line(b) || hm)) + "</div></div>";
   }
   function fhRow(icon, text, fn) {
     var r = document.createElement("button"); r.type = "button"; r.className = "pn-fh-mr";

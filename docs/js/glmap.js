@@ -1161,7 +1161,7 @@
         var x = parts[id], p = map.latLngToContainerPoint(x.ll); if (x.crowd || p.x < 0 || p.y < 0 || p.x > size.x || p.y > size.y) return;
         var ico = x.im.parts.filter(function (q) { return q.sel === ".bar-ico"; })[0], s = x.s;
         out.push({ id: id, full: !!x.t, empty: !!x.e, sel: x.sel, x: p.x, y: p.y, n: s.p ? +s.p.n || 0 : 0, friend: !!(s.p && s.p.f), crowd: !!s.cw,
-          lv: x.lv || 0, pill: !!(x.t && s.p), dem: !!x.dem, icoW: ico ? +((ico.bb[2] - ico.bb[0]) * x.sz * zk(z)).toFixed(1) : 0, lbl: !!placed[id], name: s.name,
+          lv: x.lv || 0, pill: !!(x.t && s.p), dem: !!x.dem, icoW: ico ? +((ico.bb[2] - ico.bb[0]) * x.sz * zk(z)).toFixed(1) : 0, lbl: !!placed[id] || !!(x.t && x.nf), name: s.name,
           shown: !!x.t || (x.pin ? z >= DOT_Z : clShown(id)) });
       });
       return out;

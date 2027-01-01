@@ -43,6 +43,7 @@
     // mbx (owner: "no long pills: avatar + small badge count"): a round face + the count badge (js/mapart.js)
     if (window.PNPINS && window.PNPINS.personHTML) html = window.PNPINS.personHTML({ n: n, lvl: U.level(n), friend: !!b.friend_name, mine: !!b.is_mine,
       approx: !b.precise, avatar: avi, name: b.friend_name || (old ? I18N.L("Senaste", "Last") : b.is_mine ? t("you") : ""), nc: !!b._nc,
+      time: b.friend_name ? PN.since.map(b) : "", old: !!b.friend_name && PN.since.of(b).kind === "last",   // lane people: since when (js/sincewhen.js)
       beer: window.MYBEER && (b.is_mine || b.friend_name) ? window.MYBEER.forPin(b) : "" });   // lane mybeer I-146: my / a group mate's beer
     return L.divIcon({ html: html, className: b.friend_name || b.is_mine ? "pp-f" : "", iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -18] });
   }
@@ -130,7 +131,7 @@
   function beerPopup(b) {
     if (b && b._demo && window.DEMO) return window.DEMO.popup(b);   // 🎞️ visningsläge
     var h = '<div class="pp-title">' + U.esc(b._nc ? "🍺 Ute ikväll" : t("beerNo", U.drinks(b))) + "</div>" +   // SAFE: no number for strangers
-      '<div class="pp-data">' + U.esc(t("since", U.timeHM(b.created_at))) + "</div>";
+      '<div class="pp-data">' + U.esc(PN.since.line(b)) + "</div>";
     h += levelLine(U.level(U.drinks(b)), b);
     if (b.is_mine) h += '<div class="pp-mine">' + U.esc(t("you")) + '</div><div class="pp-skal">' + U.esc(t("skalN", skalCount(b))) + "</div>";
     if (b.friend_name) h += '<div class="pp-friend">' + U.esc(b.friend_name) + "</div>";
