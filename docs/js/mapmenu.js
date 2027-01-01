@@ -127,12 +127,13 @@
       body.appendChild(el("label", { class: "ev-l", text: L("Notering", "Note") })); body.appendChild(note);
       var warn = el("div", { class: "pl-warn", hidden: "" });
       body.appendChild(warn);
-      var go = A.btn(L("📤 Skicka", "📤 Send"), "btn-green btn-block", function () { send(false); });
+      var go = A.btn(L("📤 Skicka", "📤 Send"), "btn-green btn-block", function () { if (ready()) send(false); else window.HANDS.say(go, L("Välj en typ och skriv ett namn.", "Choose a type and write a name.")); });
       body.appendChild(go);
       body.appendChild(el("p", { class: "muted ev-legal", text: L("Max 5 om dan. Bara riktiga ställen – ägaren kollar varje förslag.", "Max 5 a day. Real places only.") }));
       // polish3 I-69: the sender sees what happened to the places they sent (my_place_suggestions, 0513)
       if (!off.my_place_suggestions) body.appendChild(A.btn(L("Mina förslag", "My suggestions"), "btn-small btn-ghost pl-mine-b", mySuggestions));
-      function upd() { go.disabled = !(type && name.value.trim().length >= 2); }
+      function ready() { return !!type && name.value.trim().length >= 2; }
+      var upd = window.HANDS.needs(go, ready);   // lane hands (T1-buttons 15): grey, but a tap says what is missing
       name.addEventListener("input", function () { warn.hidden = true; upd(); });
       upd();
       function send(force) {

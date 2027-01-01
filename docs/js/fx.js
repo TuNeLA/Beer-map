@@ -50,22 +50,39 @@
   // iOS only; a disabled button disables its overlay; scrolls that start on it still scroll (touch-action).
   // Only on buttons whose click handlers do not call preventDefault() (that would undo the switch toggle):
   // ÖL! and ANNAT. Other taps keep the programmatic tick (works up to iOS 26.4).
-  function hapticTrigger(el) {
+  function hapticTrigger(el, sw) {   // sw = a switch: its own touch area of 60 x 48 px (ds.css), not round
     try {
       if (!el || !U.isIOS || !U.isIOS() || el.querySelector("[data-haptic]")) return;
       var inp = document.createElement("input");
       inp.type = "checkbox"; inp.setAttribute("switch", ""); inp.setAttribute("data-haptic", ""); inp.setAttribute("aria-hidden", "true"); inp.tabIndex = -1;
       inp.style.cssText = "position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;clip-path:inset(0 round 999px);touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;z-index:9";   // T-19 (FX-05): z 9 = above the label (z 2), the mug and the GLÖGG line, so a tap on the WORD hits the switch (native haptic)
+      if (sw) inp.style.cssText += ";inset:-8px 0 -8px -8px;width:calc(100% + 8px);max-width:none;height:calc(100% + 16px);clip-path:none";   // grows to the left, as in profile.css (a sheet has max-width:100% on each input)
       if (getComputedStyle(el).position === "static") el.style.position = "relative";
       inp.disabled = !!el.disabled;
       inp.addEventListener("click", function () { iosOverlayAt = Date.now(); setTimeout(function () { inp.checked = false; }, 0); });
+      inp.addEventListener("focus", function () { inp.blur(); });   // it is no text field: "is somebody typing?" must stay no
       el.appendChild(inp);
       if (window.MutationObserver) new MutationObserver(function () { inp.disabled = !!el.disabled; }).observe(el, { attributes: true, attributeFilter: ["disabled"] });
     } catch (e) {}
   }
+  // lane hands (R12-design 6.1 c, T1-buttons 20): on an iPhone each switch in a sheet and the button in a pop-up text ("Ångra") give the system
+  // tick too. Only the small switch itself gets the overlay, never its whole row: a scroll that starts on a row stays a scroll.
+  function hap(root, sel) {
+    if (!root || !U.isIOS || !U.isIOS() || U.ls.get("olnu.vib", "1") === "0") return;
+    [].forEach.call(root.querySelectorAll(sel), function (el) { hapticTrigger(el, el.classList.contains("switch")); });
+  }
+  // Five ticks with names. Android: the pattern (ms). iPhone: the one system tick, and only when the finger hit a real switch (above).
+  //   step = one step · ok = the tap changed something · sent = it went to other people · warn = before something big · stop = it did not work
+  var FEEL = { step: 8, ok: 15, sent: [12, 40, 20], warn: [30, 60, 30], stop: 60 };
+  function feel(name) { if (FEEL[name]) window.FX.vibrate(FEEL[name]); }
   (function hapticAuto() {
     if (!U.isIOS || !U.isIOS()) return;
-    var go = function () { ["btn-beer", "btn-other"].forEach(function (id) { hapticTrigger(document.getElementById(id)); }); };
+    var tm = 0, go = function () {
+      ["btn-beer", "btn-other"].forEach(function (id) { hapticTrigger(document.getElementById(id)); });
+      var sh = document.getElementById("sheet"), to = document.getElementById("toasts"); if (!sh || !to || !window.MutationObserver) return;
+      var mo = new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(function () { hap(sh, ".switch"); hap(to, ".toast .btn"); }, 250); });
+      mo.observe(sh, { childList: true, subtree: true }); mo.observe(to, { childList: true });
+    };
     if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
   })();
 
@@ -318,7 +335,7 @@
   /* ---------- T-01: no level pops (3, 7, 13, 16, 20) and no edge glow when #my-streak turns hot / medevac ---------- */
   function levelPop() {}
 
-  window.FX = { hapticTrigger: hapticTrigger, vibrate: vibrate, unlock: unlock, sound: sound, splash: splash, takeover: takeover, levelPop: levelPop,
+  window.FX = { hapticTrigger: hapticTrigger, hap: hap, feel: feel, FEEL: FEEL, vibrate: vibrate, unlock: unlock, sound: sound, splash: splash, takeover: takeover, levelPop: levelPop,
     muted: muted, setMuted: setMuted, reduced: reduced, store: store, say: say,
     ambient: ambient, ambientStop: ambientStop,
     variants: { 1: ["care"], 2: ["care"], beer: ["foam", "bubbles", "clink"] } };

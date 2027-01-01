@@ -712,9 +712,9 @@
         // People
         var pkBox = el("div", { class: "inv-pk" }); pkBox.__g = o.g;
         body.appendChild(pkBox);
-        var go = A.btn(L("📨 Skicka inbjudan", "📨 Send invite"), "btn-amber btn-block inv-send", function () { send(); });
-        var pk = picker(pkBox, { keys: o.keys, onChange: function (n) { go.textContent = L("📨 Skicka inbjudan", "📨 Send invite") + (n ? " (" + n + ")" : ""); go.disabled = !n; } });
-        go.disabled = !(o.keys && o.keys.length);
+        var go = A.btn(L("📨 Skicka inbjudan", "📨 Send invite"), "btn-amber btn-block inv-send", function () { if (pk.count()) send(); else window.HANDS.say(go, L("Välj minst en person.", "Choose at least one person.")); });
+        var pk = picker(pkBox, { keys: o.keys, onChange: function (n) { go.textContent = L("📨 Skicka inbjudan", "📨 Send invite") + (n ? " (" + n + ")" : ""); if (grey) grey(); } });
+        var grey = window.HANDS.needs(go, function () { return pk.count() > 0; });   // lane hands (T1-buttons 15): grey, but a tap says what is missing
         body.appendChild(el("p", { class: "muted inv-hint", text: L("Bara dina vänner och gruppkompisar kan bjudas in. De inbjudna kan bjuda in sina vänner.", "Only friends and group-mates. Invited people can invite their friends.") }));
         body.appendChild(go);
         function send() {
@@ -724,8 +724,8 @@
           if (st.lat == null && !o.event) {
             var wsel = whereBox.querySelector(".inv-sel");
             if (wsel && wsel.value === "gps") {   // fixC N-16: the shown default is the real choice
-              var n0 = pk.count(); go.disabled = true;
-              gpsPick(wsel, "gps", function (okPos) { go.disabled = !n0; if (okPos && st.lat != null) send(); });
+              go.disabled = true;
+              gpsPick(wsel, "gps", function (okPos) { go.disabled = false; if (okPos && st.lat != null) send(); });
               return;
             }
             A.toast(L("Välj var.", "Pick a place."), { err: true }); return;
@@ -863,6 +863,7 @@
     A.openSheet(L("📨 Bjud in fler", "📨 Invite more"), function (body) {
       body.appendChild(A.el("p", { class: "muted", text: j.title + " · " + whenText(j.starts_at) }));
       var go = A.btn(L("📨 Skicka", "📨 Send"), "btn-amber btn-block", function () {
+        if (!pk.count()) { window.HANDS.say(go, L("Välj minst en person.", "Choose at least one person.")); return; }
         go.disabled = true;
         call("invite_add", { p_id: j.id, p_keys: pk.keys(), p_group_ids: pk.groupIds(), p_name: myName() }).then(function (r) {
           go.disabled = false;
@@ -873,8 +874,8 @@
           showInvite(d);
         });
       });
-      var pk = picker(body, { onChange: function (n) { go.disabled = !n; go.textContent = L("📨 Skicka", "📨 Send") + (n ? " (" + n + ")" : ""); } });
-      go.disabled = true;
+      var pk = picker(body, { onChange: function (n) { go.textContent = L("📨 Skicka", "📨 Send") + (n ? " (" + n + ")" : ""); if (grey) grey(); } });
+      var grey = window.HANDS.needs(go, function () { return pk.count() > 0; });
       body.appendChild(A.el("p", { class: "muted inv-hint", text: L("Redan inbjudna hoppas över.", "Already invited people are skipped.") }));
       body.appendChild(go);
     }, { now: true });

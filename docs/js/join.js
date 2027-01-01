@@ -429,9 +429,9 @@
   function askAge(btn, then) {
     if (act.querySelector(".jn-age")) return;
     var cb = h("input", { type: "checkbox", hidden: true });
-    var go = bigBtn(L("Fortsätt", "Continue"), "btn-amber ds-btn-primary jn-age-go", function () { if (!cb.checked) return; box.remove(); btn.hidden = false; try { paintPrev(); } catch (e) {} then(); });
-    go.disabled = true;
-    cb.addEventListener("change", function () { go.disabled = !cb.checked; if (cb.checked) { try { paintPrev(); } catch (e) {} } });   // names show once 18+ is known
+    var go = bigBtn(L("Fortsätt", "Continue"), "btn-amber ds-btn-primary jn-age-go", function () { if (!cb.checked) { window.HANDS.askYear(go); return; } box.remove(); btn.hidden = false; try { paintPrev(); } catch (e) {} then(); });
+    window.HANDS.needYear(go, cb);   // grey, but alive: a tap says what is missing (T1-buttons 15)
+    cb.addEventListener("change", function () { if (cb.checked) { try { paintPrev(); } catch (e) {} } });   // names show once 18+ is known
     var box = h("div", { class: "jn-age" }, [window.SAFETY.ageWidget(cb), go]);
     btn.hidden = true;
     act.insertBefore(box, btn);
