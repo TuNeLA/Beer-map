@@ -178,7 +178,11 @@
     if (o.burst && W.PNSky && W.PNSkyFx) { c = m.project(places(o)[0].p); W.PNSky.add(W.PNSkyFx.fireworks({ from: { x: c.x, y: c.y } })); }   // four small rockets (js/seasonfw.js)
     if (typeof o.tap === "function") o.tap(o); else if (o.tap && A && A.toast) A.toast(o.tap, { ms: 4000 });
   }
-  function where(id) { var o = on[id]; return !o || o.gone ? null : o.many ? o.many[Math.floor(o.many.length / 2)].p : o.spot ? o.spot.p : o.at || null; }   // [lng, lat] of a sign, for "Visa på kartan"
+  // [lng, lat] of a sign, or of its item number k (js/seasoncard.js "Visa på kartan", js/seasonshow.js the star)
+  function where(id, k) {
+    var o = on[id], q = o && !o.gone && o.spot, i = q && k != null && o.items[k]; if (!o || o.gone) return null; if (o.many) return o.many[Math.floor(o.many.length / 2)].p; if (!q) return o.at || null;
+    return i ? [q.p[0] + i[1] * q.s / kx(q.p[1]), q.p[1] + i[2] * q.s / KY] : q.p;
+  }
   function today() {   // the calendar: take away what is over, show what is on
     if (!A) return; var s = S().now(), want = off() || !s.env ? [] : plan(s, view), keep = {}; want.forEach(function (q) { keep[q.id] = 1; });
     Object.keys(on).forEach(function (id) { if (off()) drop(id); else if (on[id].cal && !keep[id]) hide(id); }); want.forEach(show); live();
@@ -203,6 +207,6 @@
     return true;
   }
   W.PNMapObj = { show: show, hide: hide, move: move, country: country, where: where, data: load, plan: plan, stats: stats, init: function (api) { if (!S() || !api || !api.map) return; A = api; api.map.on("click", tap); S().on(today); W.setInterval(live, 30000); var n = 0, t = W.setInterval(function () { if (hook() || ++n > 120) { W.clearInterval(t); today(); } }, 500); },
-    _spec: spec, _place: place, _geo: geo, _on: function () { return on; }, _today: today, _live: live, _tap: tap };
+    _spec: spec, _view: function () { return view; }, _place: place, _geo: geo, _on: function () { return on; }, _today: today, _live: live, _tap: tap };
   if (W.PN && W.PN.mod) W.PN.mod("PNMapObj");
 })();

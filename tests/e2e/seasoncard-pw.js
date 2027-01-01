@@ -4,6 +4,7 @@
 //         day), a tap on it = the sheet: picture, three lines, greetings with the right letters, a tap sends one, "Visa på kartan"
 //  knut   13 January 20:00: the goat hat, no lights, the tree lies on the street; a tap throws it out, and it stays away
 //  lunar  6 February 20:00: the lion, strings of lanterns over the street and none at a bar's door, the red envelope and its wish
+//  show   the first star lights up over the star on the lake when it is dark (once a day); 20 February: paper lanterns rise
 //  days   the looks of each day; the semla and the hearts; a phone in Moscow and one in Seoul; reduced motion; Levande karta off
 // Stub Mapbox (no token) + the __PN_SEASON_TILES hook. usage: node seasoncard-pw.js <port> [sections regex]   env SHOTS=<dir>: pictures
 const { H, launchOpts } = require("./map3-lib.js"); const { chromium } = require("playwright"); const fs = require("fs");
@@ -77,6 +78,14 @@ async function lunar(b) {
   ok(/新年快乐/.test(e.t) && /Gott nytt år/.test(e.t) && e.lang === "zh-Hans" && e.in && e.op === "1" && e.top, "the red envelope opens: the wish of the day in front, inside its box", e); ok(e.hi.includes("Chúc mừng năm mới!") && e.hi.includes("새해 복 많이 받으세요!"), "greetings for China, Vietnam, Korea and Mongolia", e.hi);
   await page.click(".hol-env"); await wait(page, 300); ok(/新年快乐 Gott nytt år/.test(await page.evaluate(() => __sent.join())), "a second tap sends the wish on"); ok(errs.length === 0, "lunar: no page errors", errs); await ctx.close();
 }
+async function show(b) {
+  const run = (page, id) => page.waitForFunction((id) => PNSky.stats.started.includes(id), id, { timeout: 25000 }).then(() => true, () => false);
+  { const { ctx, page, errs } = await open(b, "?date=2027-01-05T20:00&wx=none&light=0"); await view(page, TOWN, 14.8); await put(page, "star"); ok(await run(page, "firststar"), "5 January 20:00: the first star lights up over the star on the lake"); await wait(page, 2600); await shot(page, "first-star");
+    const r = await page.evaluate(() => ({ n: PNSky.stats.started.filter((x) => x === "firststar").length, k: localStorage.getItem("pn.show"), again: PNSeasonShow._want(PNSeason.now(), __gm()) })); await page.waitForFunction(() => !PNSky.active().includes("firststar"), null, { timeout: 15000 }).catch(() => {}); await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await wait(page, 5500);
+    ok(r.n === 1 && r.k === "2027-1-5star" && (await page.evaluate(() => PNSky.stats.started.filter((x) => x === "firststar").length)) === 1 && !(await page.evaluate(() => PNSky.active().includes("firststar"))), "it ends by itself and comes once a day", r);
+    await page.evaluate(() => PNSeason._force({ date: "2027-01-06T13:00" })); ok((await page.evaluate(() => PNSeasonShow._want(PNSeason.now(), __gm()))) === "", "not in daylight (6 January 13:00)"); ok(errs.length === 0, "first star: no page errors", errs); await ctx.close(); }
+  { const { ctx, page, errs } = await open(b, "?date=2027-02-20T19:00&wx=none&light=0"); await view(page, TOWN, 14.8); ok(await run(page, "lanterns"), "20 February: paper lanterns rise over the town"); for (const i of [1, 2, 3]) { await wait(page, 3500); await shot(page, "lantern-night-" + i); } ok(errs.length === 0, "lantern night: no page errors", errs); await ctx.close(); }
+}
 async function days(b) {
   const { ctx, page, errs } = await open(b, "?date=2027-02-09T18:00&wx=none&light=0"); await view(page, TOWN, 14.8, 0, 2500); await shot(page, "semla-town"); const f = (o) => page.evaluate((o) => { PNSeason._force(Object.assign({ tz: "", langs: null }, o)); return [PNDress.state().dress, PNDress.state().color].join(); }, o);
   ok((await f({ date: "2027-02-09T18:00" })) === "semla,semla", "9 February: the semla"); await page.evaluate(() => PNHoliday.sheet("semla")); await wait(page, 1200); await shot(page, "semla-sheet"); await page.evaluate(() => document.getElementById("sheet-close").click()); await wait(page, 700);
@@ -88,6 +97,6 @@ async function days(b) {
 }
 (async () => {
   const b = await chromium.launch(launchOpts());
-  for (const [n, f] of [["star", star], ["knut", knut], ["lunar", lunar], ["days", days]]) if (ONLY.test(n)) { try { await f(b); } catch (e) { ok(false, n + " crashed: " + String(e && e.message).slice(0, 300)); } }
+  for (const [n, f] of [["star", star], ["knut", knut], ["lunar", lunar], ["show", show], ["days", days]]) if (ONLY.test(n)) { try { await f(b); } catch (e) { ok(false, n + " crashed: " + String(e && e.message).slice(0, 300)); } }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });

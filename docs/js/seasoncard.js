@@ -34,11 +34,11 @@
       li: [L("Omkring 250 miljoner människor firar jul den 7 januari.", "About 250 million people celebrate Christmas on 7 January."),
         L("Kyrkorna följer den gamla kalendern. Den ligger 13 dagar efter vår.", "The churches follow the old calendar. It is 13 days behind ours."),
         L("Sångare går från hus till hus med en stjärna och får mat som tack.", "Singers go from house to house with a star and get food as thanks.")], hi: JUL7 },
-    knut: { mark: "horns", pic: ["bock", "gran"], sign: "knut", head: L("Tjugondag Knut", "Knut's Day"), text: L("I kväll åker granen ut. Tack för i år, granen!", "Tonight the tree goes out. Thanks for everything, tree!"),
+    knut: { mark: "horns", pic: ["bock", "gran"], sign: "knut", head: L("Tjugondag Knut", "Knut's Day"), text: L("I kväll åker granen ut. Tack för den här gången, granen!", "Tonight the tree goes out. Thanks for everything, tree!"),
       li: [L("Tjugondag Knut är sista dagen på julen. Granen plundras och åker ut.", "Knut's Day is the last day of Christmas. The tree is stripped and goes out."),
         L("På 1900-talet hände det att folk kastade ut granen genom fönstret.", "In the 1900s some people threw the tree out of the window."),
         L("I Gimo går folk med masker och vagnar. I Finland gick nuuttipukki, en man med horn och päls.", "In Gimo people walk with masks and carts. In Finland there was nuuttipukki, a man with horns and fur.")],
-      hi: [OWN(L("Tack för i år, granen!", "Thanks for everything, tree!"))] },
+      hi: [OWN(L("Tack för den här gången, granen!", "Thanks for everything, tree!"))] },
     oldny: { mark: "paperstar", pic: ["zirka"], sign: "oldny", head: L("Gamla nyåret", "Old New Year"), text: L("Gott nytt år igen! Nu firas det gamla nyåret.", "Happy New Year, again! Now it is the Old New Year."),
       li: [L("I den gamla kalendern börjar året den 14 januari.", "In the old calendar the year begins on 14 January."),
         L("Därför säger man gott nytt år en gång till.", "That is why people say happy new year once more."),
@@ -64,7 +64,7 @@
   // the small pieces of js/seasonmap.js: one line, no sheet
   var PIECE = { tree: [L("Stadens gran", "The town tree"), L("Granen står på gatan till tjugondag Knut, den 13 januari.", "The tree stands on the street until 13 January.")], advent: ["Advent", L("Ett ljus tänds varje söndag fram till jul.", "One candle is lit every Sunday until Christmas.")],
     lucia: ["Lucia", L("Ljuset är på väg tillbaka.", "The light is on its way back.")], pole: [L("Midsommarstången", "The Midsummer pole"), L("Ta någon i handen och dansa ett varv.", "Take somebody's hand and dance one round.")],
-    fire: [L("Valborgsbrasan", "The Valborg fire"), L("Elden brinner. Håll avstånd!", "The fire burns. Keep your distance!")], treedown: [L("Ut med granen!", "Out with the tree!"), L("Julen är slut. Tack för i år.", "Christmas is over. Thanks for everything.")] };
+    fire: [L("Valborgsbrasan", "The Valborg fire"), L("Elden brinner. Håll avstånd!", "The fire burns. Keep your distance!")], treedown: [L("Ut med granen!", "Out with the tree!"), L("Julen är slut. Tack för den här gången.", "Christmas is over. Thanks for everything.")] };
   // the wish in the red envelope: one for each day, the same for everybody that day: [simplified, traditional, how to say it, what it means]
   var WISH = [["新年快乐", "新年快樂", "xīnnián kuàilè", L("Gott nytt år", "Happy new year")], ["万事如意", "萬事如意", "wànshì rúyì", L("Må allt gå din väg", "May everything go your way")], ["心想事成", "心想事成", "xīnxiǎng shìchéng", L("Må dina önskningar slå in", "May your wishes come true")],
     ["身体健康", "身體健康", "shēntǐ jiànkāng", L("God hälsa", "Good health")], ["大吉大利", "大吉大利", "dàjí dàlì", L("Stor lycka", "Great luck")], ["三羊开泰", "三羊開泰", "sānyáng kāitài", L("Tre getter öppnar för bättre tider", "Three goats open for better times")],
