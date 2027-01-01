@@ -154,7 +154,7 @@
     box.setAttribute("role", "group"); box.setAttribute("aria-label", L("Mina kläder", "My clothes"));
     s.keep = btn("rm-keep", L("Spara som", "Save as")); row.appendChild(s.keep); s.keep.addEventListener("click", function () { s.saving = !s.saving; fits(s); });
     box.__b = FITS.map(function (x) { var nm = x[1](), b = btn("rm-fit", '<span class="rm-fit-a" aria-hidden="true"></span><span class="rm-fit-n">' + nm + "</span>"); b.addEventListener("click", function () { tapFit(s, x[0], nm); }); row.appendChild(b); return b; });
-    box.appendChild(row);
+    box.appendChild(el("p", "rm-fit-h", L("Mina kläder", "My clothes"))); box.appendChild(row);
     return box;
   }
 
@@ -177,8 +177,9 @@
     s.seg = el("div", "ds-seg rm-seg"); s.seg.setAttribute("role", "radiogroup"); s.seg.setAttribute("aria-label", L("Del av karaktären", "Part of the character"));
     ROOMS.forEach(function (r) { var b = btn("", r[1]()); b.setAttribute("role", "radio"); b.setAttribute("data-r", r[0]); b.addEventListener("click", function () { enter(s, r[0]); }); s.seg.appendChild(b); });
     s.tabs.parentNode.insertBefore(s.seg, s.tabs);
-    s.fits = fitRow(s); x.pane.parentNode.insertBefore(s.fits, x.pane);
+    s.fits = fitRow(s);
     [".ave-rank", ".ave-acts"].forEach(function (q) { var n = s.wrap.querySelector(q); if (n) x.pane.parentNode.insertBefore(n, x.pane.nextSibling); });   // the step by step guide and the count of special items: after the tiles
+    x.pane.parentNode.insertBefore(s.fits, x.pane.nextSibling);   // the three saved outfits too: over the tiles they took the place of a row of clothes, and "Spara" hid half of the only one (review 1 Jan 2027)
     sync(s, x.k());
     return true;
   }

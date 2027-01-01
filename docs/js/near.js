@@ -176,7 +176,7 @@
   function celebrate(s) {
     var me = name(), ns = (s.names || []).slice(0, 5), g = s.group_name || L("Gruppen", "The group"), who = ns.map(function (n) { return n === me ? L("du", "you") : n; }), more = (s.n | 0) - ns.length, p = s.place || "";
     var line = (more > 0 ? who.concat("+" + more) : who).join(", ").replace(/, ([^,]+)$/, L(" och ", " and ") + "$1");
-    if (window.PN && PN.celebrate) { PN.celebrate({ kind: "gang", key: s.id, g: s.group_id, names: ns, me: me, title: g + L(" är samlade", " is together"), sub: line + (p ? " · " + p : "") }); return; }
+    if (window.PN && PN.celebrate) { PN.celebrate({ kind: "gang", key: s.id, g: s.group_id, names: ns, me: me, title: L("Gänget är samlat!", "The gang is together!"), sub: g + " · " + line + (p ? " · " + p : "") }); return; }
     A.toast(squadHead(s), { ms: 7000 });
   }
   function squadGroup(gid) {

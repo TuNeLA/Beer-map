@@ -36,6 +36,7 @@
 @media (max-width:339px){#sheet-body .pf-hero:has(.fig-w)>.pf-rank{grid-column:1 / -1;grid-row:auto}}   /* 320 px: a long rank stands below, in one line */
 /* people to start from */
 .fig-start{display:flex;flex-direction:column;gap:2px;min-width:0}
+#sheet-body:has(.fig-start) .avw-cta{display:none !important}   /* the people to start from are the door: no second and third door to the same room (review 1 Jan 2027) */
 .fig-start b{font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
 .fig-start small{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .fig-row{display:flex;gap:var(--sp-2);margin:var(--sp-2) calc(-1 * var(--sp-4)) 0;padding:2px var(--sp-4) 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding-left:var(--sp-4)}
@@ -155,6 +156,7 @@
 .rm-store .ave-tile[data-k="hi"]:is([data-i="1"],[data-i="2"],[data-i="6"],[data-i="11"],[data-i="13"],[data-i="14"]){display:none}
 /* Mina kläder: three places for clothes, in one row */
 .rm-fits[hidden]{display:none}
+.rm-fit-h{margin:var(--sp-4) 0 var(--sp-2);font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
 .rm-fit-r{display:flex;align-items:center;gap:var(--sp-2);padding:2px 0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .rm-fit-r::-webkit-scrollbar{display:none}
 .rm button.rm-fit{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-1);height:48px;margin:0;padding:0 var(--sp-3) 0 var(--sp-1);border:1px solid var(--ds-border);border-radius:var(--r-md);background:var(--ds-card);

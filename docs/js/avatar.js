@@ -430,7 +430,7 @@
       default: return both(function (x) { return iris(x, 46, 2.3); });
     }
   }
-  function browOn(skin, c) { var y = lum(skin); return y >= 0.36 || Math.abs(lum(c) - y) > 0.24 ? c : y < 0.2 ? mix(skin, "#ffe0cc", 0.25) : shade(c, -0.55); }   // dark brows on dark skin: darker, on the darkest skin lighter
+  function browOn(skin, c) { var y = lum(skin); return y >= 0.36 || Math.abs(lum(c) - y) > 0.24 ? c : y < 0.2 ? mix(skin, "#b5713f", 0.38) : shade(c, -0.55); }   // dark brows on dark skin: darker; on the darkest skin a warm brown (a light tone looked grey, and a young man old: review 1 Jan 2027)
   function browsSVG(b, col) {
     switch (b) {
       case 1: return S("M38.5,40.5 L45.5,40.5 M54.5,40.5 L61.5,40.5", col, fw(1.6));

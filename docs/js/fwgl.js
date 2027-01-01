@@ -110,7 +110,7 @@
     }
     useSoft();
     plan.hearts.forEach(function (q) { u = (t - q.t) / 0.3; if (u < 0 || u > 1) return; var c = plan.cols[q.c], f = (1 - u) * (1 - u) * a, r = q.r * (0.75 + 0.5 * u) * v.k * 1.5; soft(v.x + q.x * v.k, v.y - q.y * v.k, r, r, [(0.55 + 0.45 * c[0]) * f, (0.55 + 0.45 * c[1]) * f, (0.55 + 0.45 * c[2]) * f, 0.7 * f], 2); });
-    if (holes.length) { g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); pins(holes, 6, 1, v); }
+    if (holes.length) { g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); pins(holes, stats.lod < 2 ? 6 : 18, 1, v); }   // lod 2 has no soft cut in the dark above: a wider edge here, else each bar stands in a hard pale box
     i = W.performance.now() - t0; stats.frames++; stats.ms += i; stats.max = Math.max(stats.max, i);
     return true;
   }

@@ -20,7 +20,7 @@ const CASES = [   // what we know, the clock, the map, the card
   ["two check-ins: the one where the pin stands", pin(), [ci(PIT, "19:20"), ci(PARMA, "21:35")], "22:05", "30 min", "här sedan 21:35"],
   ["only the first drink", pin(), [], "20:00", "ute sen 19:10", "ute sedan 19:10"],
   ["a rough place", pin({ precise: false }), [], "20:00", "ungefär här", "ungefär här · ute sedan 19:10"],
-  ["one drink, no sign for more than 3 h: the last sign", pin({ beer_count: 1 }), [], "22:30", "sist 19:10", "sist 19:10"],
+  ["one drink, no sign for more than 3 h: the last sign", pin({ beer_count: 1 }), [], "22:30", "sist sedd 19:10", "sist sedd 19:10"],
   ["more drinks: a later sign exists that we do not know", pin({ beer_count: 3 }), [], "23:30", "ute sen 19:10", "ute sedan 19:10"],
   ["no valid time: no text", pin({ created_at: null }), [], "20:00", "", ""],
   ["somebody else's check-in there", pin(), [ci(PARMA, "21:35", { name: "Ida" })], "22:00", "ute sen 19:10", "ute sedan 19:10"],

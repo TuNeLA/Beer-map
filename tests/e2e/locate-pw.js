@@ -235,7 +235,7 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
       const q = sent[n] || null, t = await page.evaluate(() => (document.querySelector("#sheet-body .pk") || {}).textContent || ""); ok(q && (where ? Math.abs(q.p_lat - ME[0]) < 1e-4 && q.p_acc === 20 : q.p_lat === null && q.p_lng === null) && text.test(t), "'Hämta mig', no GPS answer, a place " + (where ? min + " min old: it goes out with ±20 m" : "from yesterday: NO place goes out, and it says so (old: yesterday's place)"), { q, t });
       if (!where) await shot(page, "06-hamta-mig-" + (await page.evaluate(() => (window.LOCATE ? "after" : "before")))); await ctx.close();
     };
-    await run(24 * 60, /Vi vet inte var du är\. Skriv var du står\./); await run(3, /Din position delas till/, true);
+    await run(24 * 60, /Vi vet inte var du är\. Berätta det i chatten\.[\s\S]*Skriv var du står/); await run(3, /Din position delas till/, true);
   }
   if (SHOTS && process.env.PICS && ONLY.test("pics")) {   // the same four views on the old and on the new code (the owner decides with his eyes)
     const t0 = new Date("2026-11-12T19:00:00Z").getTime(), fr = [PIN(11, [60.15124, 15.18797], 3, "Oskar"), PIN(12, [60.15126, 15.18799], 2, "Lisa"), PIN(13, [60.14997, 15.18679], 2, "Ida"), PIN(14, [60.14998, 15.1868], 1, null), PIN(15, [60.1545, 15.196], 4, "Robban")];

@@ -4,7 +4,7 @@
      place  the time at THIS place: the friend's check-in here, or this phone saw the friend come here (js/bordet.js, from poll to poll)
      night  only the first drink of the night (created_at): "ute sen 19:10". Never "här", never "20 min"
      rough  an area pin (over 100 m): "ungefär här"
-     last   one drink, no check-in, nothing seen since, more than 3 h ago: that drink is the last sign for sure: "sist 19:10" (pale on the
+     last   one drink, no check-in, nothing seen since, more than 3 h ago: that drink is the last sign for sure: "sist sedd 19:10" (pale on the
             map). With more drinks a later sign exists that the poll does not tell: then it stays "night"
    No valid time = no text: a wrong time is worse than none. No timer: the texts change with the poll and with the map (steps of 10 min,
    half hours from 1 h). x = a pin (live_beers row) or a person in a row { b: pin, ci: check-in, name }. */
@@ -42,7 +42,7 @@
     var h = Math.floor(m / 30) / 2; return Math.floor(h) + (h % 1 ? "½" : "") + " h";
   }
   function out(t, short) { return T(short ? "ute sen " : "ute sedan ", "out since ") + hm(t); }   // the map has little room: "sen"; a card and a list write "sedan"
-  function last(t) { return T("sist ", "last ") + hm(t); }
+  function last(t) { return T("sist sedd ", "last seen ") + hm(t); }
   // the map: under the name, from zoom 16
   function map(x, now) {
     now = now || Date.now(); var s = of(x, now);

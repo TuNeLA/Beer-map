@@ -224,7 +224,7 @@
         var keys = people.filter(function (p) { return sel[p.key]; }).map(function (p) { return p.key; });
         var gids = groups.filter(function (g) { return sel["g:" + g.id]; }).map(function (g) { return g.id; });
         fix(8000).then(function (p) {
-          go.textContent = "Skickar…"; sentBar = (p && p.bar) || "";
+          go.textContent = "Skickar…"; sentBar = (p && p.bar) || ""; sentG = groups.filter(function (g) { return sel["g:" + g.id]; })[0] || null;
           return call("pickup_start", { p_lat: p ? p.lat : null, p_lng: p ? p.lng : null, p_acc: p ? p.acc : null, p_keys: keys, p_group_ids: gids, p_minutes: mins, p_name: myName() });
         }).then(function (r) {
           if (r.error) { A.toast(errText(r.error), { err: true }); refresh(); return; }
@@ -244,7 +244,7 @@
     a.forEach(function (x) { ul.appendChild(h("li", { class: x.ans === "kommer" ? "yes" : "no", text: (x.ans === "kommer" ? "🙋 " : "✋ ") + x.name + (x.ans === "kommer" ? ": Jag kommer" : ": Kan int'") + " · " + ago(x.at) })); });
     return ul;
   }
-  var openBox = null, sentBar = "";   // sentBar = the place that went out is the bar where I am checked in (the GPS did not answer)
+  var openBox = null, sentBar = "", sentG = null;   // sentBar = the place that went out is the bar where I am checked in (the GPS did not answer) · sentG = the first group that I asked
   function liveSheet() {
     var m = P && P.mine; if (!m) return;
     A.openSheet(m.kind === "skjuts" ? "🚗 Skjuts?" : "🚘 Hämta mig", function (body) {
@@ -259,8 +259,10 @@
     if (m.live) {
       box.appendChild(h("p", { class: "pk-lead", text: m.kind === "skjuts" ? "🚗 Du har frågat " + (m.driver || "föraren") + " om skjuts." : "🚘 Din fråga ä skickad till " + (m.n | 0) + (m.n === 1 ? " person." : " personer.") }));
       box.appendChild(h("p", { class: "pk-muted", text: (m.has_pos ? "📍 Din position delas till " : "Gäller till ") + hm(m.ends_at) + "." }));
-      if (m.has_pos === false || sentBar) box.appendChild(h("p", { class: "pk-lead pk-where", text: m.has_pos === false ? LL("Vi vet inte var du är. Skriv var du står.", "We do not know where you are. Write where you stand.")
+      if (m.has_pos === false || sentBar) box.appendChild(h("p", { class: "pk-lead pk-where", text: m.has_pos === false ? LL("Vi vet inte var du är. Berätta det i chatten.", "We do not know where you are. Tell them in the chat.")
         : LL("Vi skickar " + sentBar + " som plats. Där checkade du in.", "We send " + sentBar + " as the place. You checked in there.") }));   // T17 spec B (a toast waits behind the sheet: nobody saw it)
+      if (m.has_pos === false) box.appendChild(h("button", { type: "button", class: "btn btn-amber btn-block pk-write", text: LL("Skriv var du står", "Write where you stand"), onclick: function () {   // "Skriv var du står" had nowhere to write (review 1 Jan 2027)
+        if (sentG && window.SOCIAL && window.SOCIAL.openChat) { window.SOCIAL.openChat({ id: sentG.id, name: sentG.name }); return; } A.closeSheet(); var b = document.getElementById("btn-groups"); if (b) b.click(); } }));
       box.appendChild(answersEl(m));
       box.appendChild(h("button", { type: "button", class: "btn btn-block pk-stop", text: m.kind === "skjuts" ? "⏹ Avbryt frågan" : "⏹ Stoppa – jag har skjuts nu", onclick: function (e) { stop(e.currentTarget); } }));
       box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Håll appen öppen så uppdateras din position och du ser svaren." }));

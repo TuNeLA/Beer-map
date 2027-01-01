@@ -136,7 +136,7 @@ async function people(b) {
   await page.waitForFunction(() => !document.querySelector(".pcl-card,.pcl-conf"), null, { timeout: 12000 }).catch(() => {});
   await page.evaluate((s) => { __ev.length = 0; PN.celebrate._reset(); PN.popq._reset(); NEAR._celebrate({ ...s, id: "sq2" }); }, squads[0]); await page.waitForSelector(".pcl-card", { timeout: 30000 }).catch(() => {}); await T(page, 700);
   const g = await page.evaluate(() => ({ ev: __ev.slice(), n: PN.confetti.stats.n })), gc = g.ev.filter((x) => x.card)[0] || {};
-  ok(gc.t === "Ludvika Lager är samlade" && gc.s === "du, Oskar, Lisa och Ida · Pitchers" && gc.faces === 4 && gc.pe === "none" && g.ev.filter((x) => x.conf).length === 1 && !g.ev.some((x) => x.oldconf), "the gang is together: faces, one line, one confetti, no tap is taken", g); await shot(page, "gang");
+  ok(gc.t === "Gänget är samlat!" && gc.s === "Ludvika Lager · du, Oskar, Lisa och Ida · Pitchers" && gc.faces === 4 && gc.pe === "none" && g.ev.filter((x) => x.conf).length === 1 && !g.ev.some((x) => x.oldconf), "the gang is together: faces, one line, one confetti, no tap is taken", g); await shot(page, "gang");
   await page.waitForFunction(() => !document.querySelector(".pcl-card") && !document.querySelector(".pcl-conf"), null, { timeout: 12000 }).catch(() => {}); ok(await page.evaluate(() => !document.querySelector(".pcl-card,.pcl-conf")), "it ends by itself");
   // a new friend: my own tap, also over a sheet
   await page.evaluate(() => { PN.celebrate._reset(); __ev.length = 0; PN.celebrate({ kind: "friend", key: "f1", tap: true, names: ["Anton", "Sara"], me: "Anton", title: "Du och Sara är vänner nu" }); }); await T(page, 650);

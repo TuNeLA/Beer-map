@@ -44,8 +44,10 @@
   }
   function punch() {
     if (!holes.length) return;
-    g.save(); g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0,1)"; g.shadowColor = "rgba(0,0,0,1)"; g.shadowBlur = 8 * R;
-    for (var i = 0; i < holes.length; i++) { var h = holes[i], p = 3; g.beginPath(); if (g.roundRect) g.roundRect(h[0] - p, h[1] - p, h[2] - h[0] + 2 * p, h[3] - h[1] + 2 * p, 10); else g.rect(h[0] - p, h[1] - p, h[2] - h[0] + 2 * p, h[3] - h[1] + 2 * p); g.fill(); }
+    g.save(); g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0,1)";
+    for (var i = 0; i < holes.length; i++) [[15, 0.3], [11, 0.35], [7, 0.5], [3, 1]].forEach(function (e) {   // four steps = a soft edge: a paper lantern was cut in half by a hard box (review 1 Jan 2027)
+      var h = holes[i], p = e[0]; g.globalAlpha = e[1]; g.beginPath(); if (g.roundRect) g.roundRect(h[0] - p, h[1] - p, h[2] - h[0] + 2 * p, h[3] - h[1] + 2 * p, 8 + p); else g.rect(h[0] - p, h[1] - p, h[2] - h[0] + 2 * p, h[3] - h[1] + 2 * p); g.fill(); });
+    g.globalAlpha = 1;
     g.restore();
   }
 
