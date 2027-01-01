@@ -91,7 +91,7 @@
     if (job.kind !== "walk") return false;
     try { if (PN.PUSH_ON && PN.s.client) Promise.resolve(PN.s.client.functions.invoke("notify-group", { body: { event: "walk_home", walk_id: job.d.id } })).catch(function () {}); } catch (e) {}
     try { W.GW.walkHome(job.d.id); } catch (e) {}
-    try { return !!(PN.home && PN.home.done && PN.home.done("walk", { walk: true, auto: true })); } catch (e) { return false; }   // lane home: pin away, group list, ONE card
+    try { return !!(PN.home && PN.home.done && PN.home.done("walk", { walk: true, auto: true, id: job.d.id, at: job.at })); } catch (e) { return false; }   // lane home: pin away, group list, ONE card
   }
   // a tap that went out later (or never): the person gets ONE line about it
   function said(job, yes) {

@@ -60,6 +60,29 @@ test("the phone says 'offline' but the network works: 'Jag är hemma' goes out, 
 test("no answer: the round ends at the first step (five steps of 15 s each would be a minute of 'Säger till gruppen')", async () => {
   const p = phone({ online: false }); p.PN.home.door().click(); await p.settle(); assert.equal(p.calls.length, 1); assert.equal(p.PN.home.state().pend, true);
 });
+const WALK = { id: 5, live: true, group_id: "g1" };
+const offlineHome = async (o) => { const p = phone({ online: false, walk: { ...WALK }, ...o }); p.PN.home.arrived("walk", { sure: true }); await p.settle(); return p; };
+test("'hemma' with no network in Följ mig hem, then the phone kills the app: the walk ends with the first contact, and the friends get their push", async () => {
+  const a = await offlineHome(); assert.match(a.text(), /Sparat. Vi säger till gruppen när du har täckning/); assert.equal(a.S.ended, 1, "the sharing is over on this phone at once");
+  const b = phone({ now: a.now() + 20 * 60e3, end: a.S.end, store: Object.fromEntries(a.store), walk: null });   // the new start does not know the walk yet: no walk_poll has been answered
+  b.w.PNHOME.onAuthed(); await b.run(4000);
+  assert.deepEqual(b.rpcs("walk_end").map((c) => [c.body.p_id, c.body.p_reason]), [[5, "home"]]); assert.deepEqual(b.pushes("walk_home").map((c) => c.body.walk_id), [5]);
+  assert.deepEqual([b.rpcs("mark_home").length, b.rpcs("stop_beer").length, b.pushes("home").length], [1, 1, 1]); assert.equal(b.PN.home.state().pend, false);
+  await b.run(30 * 60e3); assert.deepEqual([b.rpcs("walk_end").length, b.rpcs("mark_home").length, b.pushes("home").length], [1, 1, 1], "once");
+});
+test("a new beer before the net is back: 'hemma' is forgotten, but the walk still ends (the friends must not get an alarm)", async () => {
+  const p = await offlineHome(); p.w.PNHOME.onBeerAccepted({}, {}); assert.equal(p.PN.home.state().home, false); p.A.myNight = () => ({ count: 7, expires: p.S.end, lastTap: p.now() + 1 });
+  await p.online(true); await p.run(4000); assert.equal(p.rpcs("walk_end").length, 1); assert.equal(p.rpcs("mark_home").length, 0, "out again"); assert.equal(p.PN.home.state().home, false);
+});
+test("Ångra before the net is back: the walk goes on as before, its end never goes out", async () => {
+  const p = await offlineHome(); p.btn(/Ångra/).click(); await p.settle(); await p.online(true); await p.run(60e3);
+  assert.equal(p.rpcs("walk_end").length, 0); assert.doesNotMatch(p.toasts.map((t) => t.t).join(" "), /Delningen är av/);
+});
+test("I have said 'hemma' and it waits: the alarm clock asks no question, it sends the answer", async () => {
+  const p = await offlineHome(); await p.online(true); p.calls.length = 0;
+  p.PN.home.question({ walk_id: 5, reminded_at: new Date(p.now()).toISOString() }, { skew: () => 0, tick() {}, call: () => Promise.resolve({}), data: () => null, set() {} }); await p.settle();
+  assert.equal(p.card(), null); assert.equal(p.rpcs("walk_end").length, 1);
+});
 test("the signal comes back after 05:00: nothing old is sent", async () => {
   const p = phone({ online: false });
   p.PN.home.door().click(); await p.settle();

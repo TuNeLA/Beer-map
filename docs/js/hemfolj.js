@@ -488,6 +488,6 @@
     },
     open: openStart,
     // tests
-    _poll: function () { return P; }, _mine: function () { return mine; }, _arrive: arrive, _track: function () { return track; }
+    _poll: function () { return P; }, _mine: function () { return mine; }, _arrive: arrive, _ended: function () { onMine(null); }, _track: function () { return track; }
   };
 })();

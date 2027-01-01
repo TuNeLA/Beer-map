@@ -60,7 +60,7 @@ export function phone(o = {}) {
     I18N: { lang: o.lang || "sv" }, PNI: { svg: () => "" }, PNLOG: { event: (n, p) => log.push([n, p]) },
     U: { haversine, missing: () => false, next5am: () => new Date(S.end), ls: { del: (k) => store.delete(k), getJSON: (k, d) => (store.has(k) ? JSON.parse(store.get(k)) : d), setJSON: (k, v) => store.set(k, JSON.stringify(v)) } },
     PNUI: { _ikvRaw: () => ({ d: { mine: ikv } }), setIkv: (v) => { if (w.PN.home && w.PN.home.onIkv(v)) return; log.push(["ikv", v]); ikv = ikv === v ? null : v; } },
-    HEMFOLJ: { _mine: () => S.walk, _track: () => ({ fix: null }), _arrive: () => { S.arrived++; }, onPoll() {} }, GW: { walkHome() {} },
+    HEMFOLJ: { _mine: () => S.walk, _track: () => ({ fix: null }), _arrive: () => { S.arrived++; }, _ended: () => { S.walk = null; S.ended = (S.ended | 0) + 1; }, onPoll() {} }, GW: { walkHome() {} },
     HOMEZONE: { home: () => (o.home === undefined ? HOME : o.home) }, PRIVACY: { inHome: (a, b) => { const h = o.home === undefined ? HOME : o.home; return !!h && haversine(a, b, h.lat, h.lng) < 200; } },
     BARS: { around: (a, b, r) => ({ bars: [{ name: "Pitchers", lat: 60.14997, lng: 15.18679 }, { name: "La Parma", ...LA_PARMA }].map((x) => ({ bar: x, d: haversine(a, b, x.lat, x.lng) })).filter((x) => x.d <= r).sort((x, y) => x.d - y.d), places: [] }) },
     FASTPOS: { last: o.fix === null ? null : { at: (o.fix && o.fix.at) || now - 5000, pos: { coords: { latitude: (o.fix || HOME).lat, longitude: (o.fix || HOME).lng, accuracy: (o.fix && o.fix.acc) || 20 } } } },
