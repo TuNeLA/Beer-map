@@ -66,6 +66,7 @@
 #sheet .gb .pn-gp-mi>.gpg-face.gb-f{position:relative;display:block;width:50px !important;height:96px !important;border-radius:0;overflow:visible;background:none;box-shadow:none !important}
 #sheet .gb .gb-f>svg{position:absolute;left:50%;bottom:-4px;width:48.4px;height:96px;margin-left:-24.2px;overflow:visible}
 #sheet .pn-gp-mem-l.gb[data-sea="w"]{--gb-sky1:#111a38;--gb-sky2:#2d4378;--gb-snow:#e4edfa;--gb-snow2:#c9d8ee;--gb-ink:#22305a;--gb-ink2:#41507c}   /* snow */
+#sheet .gb[data-sea="w"] .pn-gp-mc svg{color:var(--gb-ink2) !important}   /* lane polish: a yellow mug on white snow could not be seen */
 #sheet .pn-gp-mem-l.gb[data-sea="s"]{--gb-sky1:#24407c;--gb-sky2:#a8708c;--gb-snow:#36743c;--gb-snow2:#2b5f31}   /* a light summer evening */
 /* the ring on the ground: green = out now, amber = me. Not out = pale and no ring */
 #sheet .gb .gb-f::before{content:"";position:absolute;left:3px;right:3px;bottom:-4px;height:12px;border-radius:50%;background:var(--ds-green-soft);border:2px solid var(--ds-green)}
@@ -75,7 +76,6 @@
 #sheet .gb .pn-gp-mn{margin-top:var(--sp-2);max-width:100%;font:600 var(--fs-14)/18px var(--ds-sans);color:var(--gb-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet .gb .pn-gp-mc{color:var(--gb-ink2);line-height:18px}
 #sheet .gb .pn-gp-mc b{color:var(--gb-ink)}
-#sheet .gb[data-sea="w"] .pn-gp-mc svg{color:var(--gb-ink2) !important}   /* lane polish: a yellow mug on white snow could not be seen */
 /* "Dela bild": on the title line, left of the arrow to Medlemmar (social2.css .pn-gp-mem-more) */
 #sheet .gpg-now>.pn-gp-mem-h{position:relative}
 #sheet .pn-gp-mem-h>.gb-share{position:absolute;top:calc(-1 * var(--sp-2));right:32px;display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--ds-amber-t);cursor:pointer}

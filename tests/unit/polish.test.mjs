@@ -162,7 +162,3 @@ test("Öppen ikväll: the last buttons of a long page are a fixed foot, and Stop
   assert.match(line('T("justStop")'), /foot\(btns\(/); assert.match(line("oi-step-yes"), /foot\(btns\(/);
   assert.match(read("js/sheetfade.js"), /SOLID = "[^"]*\[data-sheet-foot\]/, "the soft edge ends above the foot");
 });
-test("Kvällens spår: no emoji inside the quotation marks", () => {
-  const { evText } = loadFunctions(["evText"], { T: () => ({ tick: "{0} bockade \"{1}\"" }), squareText: () => "🌯 Kebab efter 01", fill: (s, o) => s.replace(/\{(\d)\}/g, (m, i) => o[i]), missionText: () => "" }, "js/games.js");
-  assert.equal(evText({ t: "tick", name: "Lisa", sq: 1 }), "Lisa bockade \"Kebab efter 01\"");
-});

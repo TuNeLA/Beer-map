@@ -120,7 +120,7 @@ body:has(#sk-banner:not([hidden])) .dl-cap:not(.af-med-cap),body:has(#fm-banner:
 
 /* ---------- Accent cards: the old square "border-left:3px" boxes become rounded cards with an inset accent ---------- */
 .bp-own,.bp-sb,.eta-me,.gg-warn,.gg-card,.gm-card,.gm-m,.medal.on,.cr-alone,.nr-in .nr-req,.cr-head,.nr-tile{border-radius:var(--r-m);border:1px solid var(--hair);border-left-width:1px}
-.bp-own,.gg-card,.medal.on{box-shadow:inset 3px 0 0 var(--gold)}
+.bp-own,.gg-card,.gm-card,.medal.on{box-shadow:inset 3px 0 0 var(--gold)}
 .bp-sb,.gm-m,.cr-head{box-shadow:inset 3px 0 0 var(--amber)}
 .eta-me,.nr-in .nr-req{box-shadow:inset 3px 0 0 var(--green)}
 .gg-warn{box-shadow:inset 3px 0 0 var(--fire)}
