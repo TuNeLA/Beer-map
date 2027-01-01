@@ -132,6 +132,4 @@ body:has(#sk-banner:not([hidden])) .dl-cap:not(.af-med-cap),body:has(#fm-banner:
 .sk-banner,.fm-banner{bottom:calc(var(--dock-h,180px) + 24px)}
 body.chief-on .sk-banner,body.sk-on .fm-banner,body.chief-on:not(.sk-on) .fm-banner{bottom:calc(var(--dock-h,180px) + 88px)}
 body.chief-on.sk-on .fm-banner{bottom:calc(var(--dock-h,180px) + 152px)}
-body:has(#sk-banner:not([hidden])):not(.barsheet-open):not(:has(.bp-strip:not([hidden]))) .toasts,
-body:has(#fm-banner:not([hidden])):not(.barsheet-open):not(:has(.bp-strip:not([hidden]))) .toasts{bottom:calc(var(--dock-h,180px) + 100px) !important}
 body:has(.bp-strip:not([hidden])) .sk-banner,body:has(.bp-strip:not([hidden])) .fm-banner{visibility:hidden}

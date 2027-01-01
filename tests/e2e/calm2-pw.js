@@ -2,7 +2,7 @@
 //  A  a burst of 13 medals + a "+1 merit" + a done mission = at most ONE toast line, and only when idle on the map
 //  B  one Skål tap = exactly ONE toast (the answer); the merit, mission and medal news after it do not pop up
 //  C  no medal toast while a sheet is open + the chat input is focused (even right after a tap); no unlock sheet over a sheet
-//  D  "Ingen data här ikväll än": max once per night per phone; never when the header already says nobody is out
+//  D  "Ingen data här ikväll än" never shows any more (lane messages, 1 Jan 2027, research T3): the card of the empty map says it (js/mapempty.js)
 //  K  the chat input stays above a 300 px keyboard (DM): resizes-visual (visualViewport mock) and resizes-content (viewport)
 // Mocked Supabase (ds-helpers). Each check FAILS on the base (e9481e4) and PASSES on calm2. usage: node calm2-pw.js <port> [only]
 const { ctxFor, boot, wait } = require("./ds-helpers.js");
@@ -127,7 +127,7 @@ const MEDALS13 = () => { for (let i = 0; i < 13; i++) PN.toast(i === 5 ? "🎖�
         setTimeout(() => { document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()); PN.toast(nd, { id: "pn-nodata", ms: 5000, cls: "pn-nodata" }); }, 600);
         setTimeout(() => res(window.__toasts.filter((x) => /Ingen data/.test(x)).length), 1500);
       }), ND);
-      ok("D 'Ingen data här' max once per night (2 map moves = 1 toast)", n === 1, n);
+      ok("D 'Ingen data här' is no message (2 map moves = 0)", n === 0, n);
       await page.reload(); await wait(page, 4000);
       const n2 = await page.evaluate((nd) => new Promise((res) => {
         window.__toasts = []; PN.toast(nd, { id: "pn-nodata", ms: 5000, cls: "pn-nodata" });

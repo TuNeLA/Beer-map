@@ -172,23 +172,15 @@
       extraHTML: taxi, actions: careActions(), hint: t("tapClose"), onClose: opts.onClose, ms: 9000 });
     return true;
   }
-  // ds42 (ux3): no GPS → the location toast offers "Räkna ölen ändå". Checked in = the pin at your bar; else NO pin (p_hidden,
-  // the spökläge path: the drink counts for you and your group). The point sent then is only a stand-in inside Sweden (your
-  // last known spot, your home zone or Stockholm) and is never shown (hidden). Not offered on an old server (no post_beer_v2).
+  // No position: count first, ask never (lane messages, 1 Jan 2027, T3 chapter 6). Before: "Räkna ölen ändå?" for 9 s, and no answer = the beer was lost (the
+  // phone was in the pocket by then). Checked in = at your bar; else with NO pin (p_hidden, the spökläge path: it counts for you and your group). The point
+  // that is sent then is only a stand-in inside Sweden (your last known spot, your home zone or Stockholm) and is never shown. One line says how it was
+  // counted (beerDone); "Ångra" stands on the button for 2 minutes. An old server (no post_beer_v2) has no such way: the location error, as before.
   function noGpsSpot(err) {
-    return new Promise(function (resolve) {
-      var done = false, fin = function (v) { if (!done) { done = true; resolve(v); } };
-      if (postV2 === "missing") { locError(err); fin({ _skip: true }); return; }
-      var ci = myCheckin();
-      var msg = err && err.code === 1 ? t("locDenied") : err && err.code === 3 ? t("locTimeout") : t("locFail");
-      toast(msg + (ci ? " Räkna den på " + ci.name + "?" : " Räkna ölen ändå, utan pin på kartan?"), { err: true, id: "loc", ms: 9000,
-        action: { label: ci ? "Ja, på " + String(ci.name).slice(0, 18) : "Räkna ölen ändå", fn: function () {
-          if (ci) fin({ lat: +ci.lat, lng: +ci.lng, precise: true, _bar: ci.id });
-          else { var h = U.ls.getJSON("olnu.home", null), p = PN.s.lastLoc || (h && isFinite(h.lat) ? h : null) || { lat: 59.3326, lng: 18.0649 };
-            fin({ lat: +p.lat, lng: +p.lng, precise: false, _nopin: true }); }
-        } } });
-      setTimeout(function () { fin({ _skip: true }); }, 9500);
-    });
+    if (postV2 === "missing") { locError(err); return Promise.resolve({ _skip: true }); }
+    var ci = myCheckin(), h = U.ls.getJSON("olnu.home", null), p = ci || PN.s.lastLoc || (h && isFinite(h.lat) ? h : null) || { lat: 59.3326, lng: 18.0649 };
+    return Promise.resolve({ lat: +p.lat, lng: +p.lng, precise: !!ci, _nopin: !ci, _noGps: { err: err, text: ci ? tl("Räknad på " + ci.name + ". Telefonen hittar dig inte just nu.", "Counted at " + ci.name + ". The phone cannot find you now.")
+      : tl("Räknad utan plats. Ingen pin på kartan.", "Counted without a place. No pin on the map.") } });
   }
   /* ---------- Post: post_beer_v2 (v13) with fallback to post_beer ---------- */
   var postV2 = "unknown";   // "unknown" | "on" | "missing"
@@ -250,7 +242,7 @@
   // button any more (the old round ↩ sat on top of Annat). The server's own window (2 min) stays open in 📊 Min kväll.
   // T-15 (review 13 Dec): "Ångra" stays on the button for the WHOLE server window (2 min, undo_until; the driver sheet says
   // "Du kan ångra en öl bara i 2 minuter"), with the time left under the word; then the wait timer. Was: 10 s only.
-  var UNDO_GUARD_MS = 1000, UNDO_AFTER_MS = 600, UNDO_SETTLE_MS = 500;
+  var UNDO_GUARD_MS = 2500, UNDO_AFTER_MS = 600, UNDO_SETTLE_MS = 1000;   // lane messages (T3): was 1000 and 500. A second hard press (the answer is slow) took the beer back
   var undoSt = null, undoLate = null, undoOnT = null, tapAt = 0, undoUntilMs = 0;   // undoUntilMs: the end of the server's window for the last beer of this phone
   function clearUndo() {
     clearTimeout(undoTimer); clearTimeout(undoMiniTimer); clearTimeout(undoOnT); undoTimer = undoMiniTimer = undoOnT = null;
@@ -259,8 +251,8 @@
     if (undoSt) { undoSt = null; tickCooldown(); }
   }
   // An accepted beer with an undo window. Order on screen: tap → number + effect → "Ångra" 10 s → timer.
-  // The state starts 0.6 s after the tap at the earliest (the number is in by then). Taps do nothing in the first 1.0 s
-  // after the ÖL! tap and the first 0.5 s of the state (people tap twice fast; a card-close tap can land here too).
+  // The state starts 0.6 s after the tap at the earliest (the number is in by then). Taps do nothing in the first 2.5 s
+  // after the ÖL! tap and the first 1.0 s of the state (people tap twice fast; a card-close tap can land here too).
   function showUndo(d) {
     clearUndo();
     var until = Date.parse(d.undo_until), left = isFinite(until) ? until - Date.now() : 120000;
@@ -504,6 +496,8 @@
     // One answer per tap. 5 / 10 / 15: the card (I-105). Web build: the count burst (I-114, owner 15 Nov: "the number that comes
     // up on the screen with some effects is better" than a pop-up). Store build / no mycount.js: ONE plain fact toast.
     var say = function () {
+      var np = spot._noGps;   // no position: say how it was counted; the phone says no to the place = the help is one tap away
+      if (np && !big) { beerSay(np.text, { ms: 8000, action: np.err && np.err.code === 1 ? { label: tl("Slå på plats", "Turn on"), fn: function () { locError(np.err); } } : null }); srSay(fact); return; }
       if (big) beerSayClear();
       else if (burstOn()) { beerSayClear(); srSay(fact); }
       else beerSay(fact, { ms: 5000 });

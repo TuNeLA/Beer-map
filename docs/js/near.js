@@ -47,7 +47,7 @@
       "Truppen är samlad. Radion kan vila.", "Alla i samma bunker. Så ska det se ut, gubbar.", "Mönstringen godkänd. Skål på er!",
       "Formeringen sitter. Dalregementet nickar.", "Ingen saknas i strid ikväll – i alla fall inte just nu.",
       "Sammanstrålning bekräftad. Högkvarteret är nöjt.", "Gänget är på plats. Nu börjar operationen på riktigt.",
-      "Plutonen är hel. Nån bjuder väl på nästa?", "Samling vid lägerelden! Fast med öl.", "Rapport: truppen är fulltalig. Över.",
+      "Plutonen är hel. Ingen blir ensam ikväll.", "Samling vid lägerelden! Fast med öl.", "Rapport: truppen är fulltalig. Över.",
       "Kamrater i vapen – och i kön till baren.", "Spaningen klar: alla här. Bra jobbat, korpraler."]),
     squadFlavorEn: ["The whole platoon in one spot. Cheers!", "Formation complete. The party is on.", "Squad assembled. Over."],
     friendAdded: DIALEKT.list("near.friendAdded", ["🤝 Vänförfrågan skickad till {namn}. Nu väntar vi på svar från fronten.", "🤝 Förfrågan är ute hos {namn}. Håll ställningarna.",
@@ -230,7 +230,7 @@
       markSeen(SEEN_FR, k);
       if (minsAgo(f.at) > 24 * 60) return;
       A.toast(sv() ? fill(pick("fin", T.friendIn), { namn: f.name || "Någon" }) : "🤝 " + (f.name || "Someone") + " wants to be your friend!", {
-        action: { label: L("Visa", "Show"), fn: function () { openFriends(); } }, ms: 9000 });
+        who: f.name, action: { label: L("Visa", "Show"), fn: function () { openFriends(); } }, ms: 9000 });
     });
   }
   function friendRow(f, onChange) {

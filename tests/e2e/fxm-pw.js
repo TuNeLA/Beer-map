@@ -204,11 +204,8 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     await p.evaluate(() => window.PNSTART && window.PNSTART.calm()); await wait(p, 300);
     await p.evaluate(() => { document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()); window.PNDS._A().map.setView([59.3326, 18.0649], 15, { animate: false }); /* the app map: window.__map = the last L.map made (the Hemzon mini map here) */ }); await wait(p, 3500);
     const nd = await p.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent).join(" | "));
-    const ndWhy = /Ingen data här ikväll/.test(nd) ? "" : JSON.stringify(await p.evaluate(() => { const A = window.PNDS && window.PNDS._A && window.PNDS._A(), m = A.map;
-      return { z: m.getZoom(), sheet: !document.getElementById("sheet").hidden, live: !!(A && A.LIVE), beers: A && A.beers ? (A.beers() || []).filter((x) => m.getBounds().contains([x.lat, x.lng])).length : null, calm: window.__pnCalm, cs: window.CALM && window.CALM._state ? window.CALM._state() : null }; }));
-    // calm2 I-82 (owner 13 Nov): never when the header already says nobody is out ("lugnt"), else max once per night per phone
-    const ndQuiet = await p.evaluate(() => { const lc = document.getElementById("live-count"), o = lc && lc.getAttribute("data-out"); return !!lc && ((o != null && o !== "" && +o === 0) || /lugnt|quiet|ingen ute|nobody/i.test(lc.textContent || "")); });
-    ok(ndQuiet ? !/Ingen data här ikväll/.test(nd) : /Ingen data här ikväll/.test(nd), "no crowd data in view (Stockholm) → 'Ingen data här ikväll än' only when the header does not already say 'lugnt' (quiet=" + ndQuiet + ", " + nd.slice(0, 90) + ") " + ndWhy.slice(0, 600));
+    // lane messages (1 Jan 2027, T3): no message "Ingen data här … Bli först!" any more: the card of the empty map says it (js/mapempty.js, mapfix5-pw.js)
+    ok(!/Ingen data här/.test(nd), "no crowd data in view (Stockholm): no message on top of the map " + nd.slice(0, 90));
     await p.screenshot({ path: SP + "fxm-shots/t-nodata-sthlm-390.png" });
     // ds41: at zone zoom (html[data-zones]) people pins + clusters are not drawn (friends are in the zone pills)
     await p.evaluate(() => window.PNDS._A().map.setView([60.1505, 15.1872], 15, { animate: false })); await wait(p, 2500);   // back where the friends are
@@ -238,10 +235,10 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     // ÖL! without GPS: the browser denies the position
     await t.ctx.clearPermissions(); await p.evaluate(() => { if (window.FASTPOS) window.FASTPOS.last = null;   /* I-104: no kept fix, else the tap uses it and never asks */ navigator.geolocation.getCurrentPosition = (ok, bad) => setTimeout(() => bad({ code: 1, message: "denied" }), 50); localStorage.removeItem("olnu.checkin"); localStorage.setItem("olnu.night", JSON.stringify({ count: 6, expires: Date.now() + 3600e3, lastTap: Date.now() - 3600e3 })); });
     await p.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((x) => x.remove()));
-    await p.evaluate(() => document.getElementById("btn-beer").click()); await wait(p, 1200);
-    const tb = await p.evaluate(() => [...document.querySelectorAll("#toasts .toast button")].map((b) => b.textContent));
-    ok(tb.some((x) => /Räkna ölen ändå/.test(x)), "ÖL! without GPS: the toast offers 'Räkna ölen ändå' " + JSON.stringify(tb));
-    await p.evaluate(() => { const b = [...document.querySelectorAll("#toasts .toast button")].find((x) => /Räkna ölen ändå/.test(x.textContent)); if (b) b.click(); }); await wait(p, 2500);
+    // lane messages (1 Jan 2027, T3): counted at once. Before: "Räkna ölen ändå?" for 9 s, and with no answer the beer was lost
+    await p.evaluate(() => document.getElementById("btn-beer").click()); await p.waitForFunction(() => /Räknad utan plats/.test(document.getElementById("toasts").textContent), null, { timeout: 8000 }).catch(() => {});
+    const tb = await p.evaluate(() => document.getElementById("toasts").textContent);
+    ok(/Räknad utan plats/.test(tb) && /Slå på plats/.test(tb), "ÖL! without GPS: it counts at once, one line says 'Räknad utan plats' with the help one tap away " + JSON.stringify(tb));
     const pb = calls(t.srv, "post_beer_v2").pop();
     ok(pb && pb.body.p_hidden === true, "ÖL! without GPS: posted with NO pin (p_hidden) " + JSON.stringify(pb && pb.body));
     await t.ctx.close();

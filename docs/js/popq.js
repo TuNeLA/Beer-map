@@ -66,7 +66,7 @@
   function cardUp() { return Array.prototype.some.call(document.querySelectorAll(".leaflet-popup, .mapboxgl-popup, [role=dialog]:not(#sheet), [role=alertdialog]"), shown); }
   // The map is idle: nothing open, nothing typed, no tap in the last IDLE_MS.
   function idle() {
-    return !document.hidden && !sheetUp() && !stripUp() && !introUp() && !typing() && !cardUp() && now() - lastUser >= IDLE_MS;
+    return !document.hidden && !sheetUp() && !stripUp() && !introUp() && !typing() && !cardUp() && !/\b(sk-on|chief-on)\b/.test(document.body.className) && now() - lastUser >= IDLE_MS;   // sk-on, chief-on: a friend asks for something
   }
   function capOk() {
     var t = now(); autoAt = autoAt.filter(function (x) { return t - x < WIN_MS; });
@@ -78,9 +78,12 @@
       ms: o.ms || 0, what: String(o.what || o.key || "").slice(0, 60), toasts: o.toasts !== false,
       idle: live ? false : o.idle == null ? p <= PRIO.social : !!o.idle, cap: live ? false : o.cap == null ? p <= PRIO.social : !!o.cap };
   }
+  // I walk home and friends follow me (js/hemfolj.js): only safety and what is for me (a message, the result of my own act). The rest waits or is dropped.
+  function walkHome() { try { var m = window.HEMFOLJ && window.HEMFOLJ._mine(); return !!(m && m.live); } catch (e) { return false; } }
   // May item x show now? (does not take the slot)
   function allowed(x) {
     if (x.p >= PRIO.safety) return true;
+    if (walkHome() && (x.p <= PRIO.social || x.live)) return false;   // lane messages (T3 rule 5): like a cockpit at take-off
     if (now() - t0 < QUIET_MS) return false;                // rule 5: nothing in the first 10 s but safety
     if (busy(!x.toasts)) return false;                      // rule 1: one at a time (toasts: false = app-ui.js orders toast vs toast)
     if (x.p === PRIO.tip && tipsUsed() >= TIP_MAX) return false;

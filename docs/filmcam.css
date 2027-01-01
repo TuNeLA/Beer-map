@@ -155,8 +155,6 @@
 .fc-cap-s{min-height:20px;margin:var(--sp-2,8px) 0;text-align:center;font-size:var(--fs-14);line-height:20px;color:var(--ds-text-2,#c9d0cd)}
 .fc-cap-one{min-height:44px}
 .fc-cap-one[hidden]{visibility:hidden;display:inline-flex}
-/* while the camera is open: other toasts wait (filmcam.js); the camera's own toasts sit at the top, away from the shutter */
-body.fm-camon .toasts{top:calc(var(--sat,0px) + 8px) !important;bottom:auto !important}
 @media (prefers-reduced-motion:reduce){.fm-st,.fm-st-ok,.fm-save{transition:none}}
 /* cm FILMRULLAR END */
 /* polish3 I-65: no emoji row under each photo. Chips only when a photo has reactions; the hold picker has fixed round

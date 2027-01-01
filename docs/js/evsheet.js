@@ -458,10 +458,10 @@
     btnEl.addEventListener("click", function () { try { if (window.FX && FX.haptic) FX.haptic(10); } catch (e) {} open(); });
     btnEl.hidden = !(A && A.LIVE);
   }
-  function badge() {
+  function badge(look) {   // lane messages (T3 chapter 7): the dot = an event of tonight that you have not seen. It goes when you open the list (look); it was on all night
     if (!btnEl) return;
-    var n = tonightRows().length, b = btnEl.querySelector(".evs-badge");
-    b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n);
+    var ids = tonightRows().map(function (e) { return String(e.id != null ? e.id : e.title + e.starts_at); }), n = ids.length, b = btnEl.querySelector(".evs-badge"), M = window.PN && window.PN.msgs;
+    b.hidden = !(M ? M.fresh("olnu.evSeen", ids, look) : n); b.textContent = n > 9 ? "9+" : String(n);
     btnEl.setAttribute("aria-label", two("title") + (n ? " – " + n + " " + L("ikväll", "tonight") : ""));
   }
   /* ---------- the sheet ---------- */
@@ -471,7 +471,7 @@
   function two(k) { return L(T[k][0], T[k][1]); }
   var listBox = null, bodyEl = null, segEl = null, chipsEl = null, toolsEl = null, frEl = null, tipEl = null, detailEl = null, detailId = null, detailTimer = 0;
   var tvOpen = {}, jumpedOnce = false, jumpNote = "", userTime = false, emptyAsked = false;   // fixD P-21: userTime = the user picked a range
-  function open() {
+  function open() { badge(true);
     if (!A) return;
     A.openSheet(two("title"), function (body) {
       bodyEl = body; detailEl = null; detailId = null; tvOpen = {}; emptyAsked = false;

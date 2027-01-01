@@ -4474,7 +4474,7 @@
     "Ingen saknas i strid ikväll – i alla fall int' just nu.",
     "Sammanstrålning bekräftad. Högkvarteret ä nöjt.",
     "Gänget ä på plats. Nu börjar operationen på riktigt.",
-    "Plutonen ä hel. Nån bjuder väl på nästa?",
+    "Plutonen ä hel. Ingen blir ensam ikväll.",
     "Samling vid lägerelden! Fast med öl.",
     "Rapport: truppen ä fulltalig. Över.",
     "Kamrater i vapen – och i kön till baren.",

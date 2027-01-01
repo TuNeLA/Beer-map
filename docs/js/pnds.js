@@ -1258,7 +1258,7 @@
     var v = Math.round(innerHeight - t + 8) + "px", R = document.documentElement;
     if (R.style.getPropertyValue("--pn-toast-b") !== v) R.style.setProperty("--pn-toast-b", v);
     // the precision bubble goes over the toasts when both show (never on top of each other)
-    var tt = top("#toasts > .toast", 0), h = Math.round(innerHeight - Math.min(t, tt) + 8) + "px";
+    var tt = top("#toasts > .toast", 0.35), h = Math.round(innerHeight - Math.min(t, tt) + 8) + "px";
     if (R.style.getPropertyValue("--pn-hint-b") !== h) R.style.setProperty("--pn-hint-b", h);
     var dk = document.querySelector(".dock"), db = dk && dk.getClientRects().length ? Math.max(0, Math.round(innerHeight - dk.getBoundingClientRect().bottom)) + "px" : "";   // ds43: the bubble is absolute in the dock, whose bottom is (normally) the screen bottom
     if (db && R.style.getPropertyValue("--pn-dock-top-b") !== db) R.style.setProperty("--pn-dock-top-b", db);
@@ -1369,15 +1369,15 @@
   function tick() {
     var m = modal(); if (document.body.classList.contains("pn-modal-on") !== m) document.body.classList.toggle("pn-modal-on", m);
     if (m) lastMove = Date.now();
-    if (!q.length || busy() || Date.now() - lastMove < 1500) return;
+    if (!q.length || busy() || Date.now() - lastMove < 1500 || (rowUp() && !care(q[0]))) return;
     var cap = document.getElementById("dl-cap"); if (cap && cap.classList.contains("dl-in")) return;   // one at a time
-    var o = q.shift(); try { orig(o); } catch (e) {}
+    var o = q.shift(); if (care(o)) careT = Date.now() + (o.ms || 6000); try { orig(o); } catch (e) {}
   }
-  var orig = null;
+  var orig = null, careT = 0, rowUp = function () { return /\b(sk-on|chief-on)\b/.test(document.body.className); }, care = function (o) { return /\baf-med-cap\b/.test(o.cls || ""); };   // lane messages: a friend asks for something (the report, Skåltimmen): the fun waits. "Kolla till Oskar" is care: at once over a fun card, after an other care card (careT = the end of its time), first in the line, never dropped
   function wrap() {
     var D = window.DELIGHT; if (wrapped || !D || typeof D.caption !== "function") return; wrapped = true;
     orig = D.caption.bind(D);
-    D.caption = function (o) { if (!o) return; if (busy() || q.length) { if (q.length < 3) q.push(o); return; } return orig(o); };
+    D.caption = function (o) { if (!o) return; var c = care(o); if (busy() || (!c && (q.length || rowUp()))) { if (c) q.splice(q.filter(care).length, 0, o); else if (q.length < 3) q.push(o); return; } if (c) { o.now = Date.now() > careT; careT = Date.now() + (o.ms || 6000); } return orig(o); };
   }
   function start() {
     wrap(); setTimeout(wrap, 2000);

@@ -299,9 +299,9 @@
     var x = tq.shift();
     if (!x) { tqBusy = false; return; }
     tqBusy = true;
-    A.toast(x[0], x[1]);
+    var el = A.toast(x[0], x[1]), on = el && el.isConnected && el._olnuT;
     if (x[1].fx) fx(x[1].fx);
-    setTimeout(nextToast, Math.max(2400, Math.min(4500, (x[1].ms || 4000) - 600)));
+    setTimeout(nextToast, on ? on.opts.ms + 300 : 2400);   // lane messages: the next one comes when this one has had its time to be read (js/msgs.js)
   }
 
   /* ---------- Seen keys (per night, so a toast never repeats after a reload) ---------- */
@@ -376,7 +376,7 @@
     }
     if (SHOW.agent) (me.agent || []).forEach(function (a) {
       once("ag:" + a.group_id, true, function () {
-        queueToast(T("agentYouToast", a.group_name || "", agentText(a.mission)), { cls: "promo", ms: 10000, fx: "quiet",
+        queueToast(T("agentYouToast", a.group_name || "", agentText(a.mission)), { cls: "promo", ms: 10000, fx: "quiet", see: ".gm-agdone",
           action: { label: "🕵️", fn: function () { openGroup({ id: a.group_id, name: a.group_name }, "agent"); } } });
       });
     });
@@ -671,7 +671,7 @@
     (d.groups || []).forEach(function (g) {
       if (g.agent && g.agent.is_me && !k["ag:" + g.id]) {
         k["ag:" + g.id] = 1; changed = true;
-        queueToast(T("agentYouToast", g.name || "", agentText(g.agent.mission)), { cls: "promo", ms: 10000, fx: "quiet",
+        queueToast(T("agentYouToast", g.name || "", agentText(g.agent.mission)), { cls: "promo", ms: 10000, fx: "quiet", see: ".gm-agdone",
           action: { label: T("tabs").agent, fn: function () { openGroup(g, "agent"); } } });
       }
       (g.events || []).forEach(function (e) {

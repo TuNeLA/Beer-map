@@ -136,7 +136,9 @@ const timer = (page) => page.evaluate(() => {
       ({ ctx, page, errs, calls } = await open(browser));
       await page.evaluate(() => document.getElementById("btn-beer").click());
       await page.waitForFunction(() => document.getElementById("btn-beer").classList.contains("undo"), null, { timeout: 5000 }).catch(() => {});
-      await wait(page, 1500);
+      // lane messages (T3): a second hard press in the first 2.5 s does not take the beer back (the guard was 1 s)
+      await page.click("#btn-beer"); const g = await page.evaluate(() => ({ st: window.PN.beerUndo.state(), night: JSON.parse(localStorage.getItem("olnu.night")).count })); ok("undo: a double press keeps the beer (the guard is 2.5 s from the tap)", g.st && !g.st.busy && g.st.guard > 0 && g.night === 7, g);
+      await wait(page, 2600);
       const b4 = await page.evaluate(() => ({ night: JSON.parse(localStorage.getItem("olnu.night")).count, me: window.PN.s.meState && window.PN.s.meState.beer_count, open: window.PN.beerUndo.open() }));
       ok("undo: the beer is counted (7) and the undo window is open", b4.night === 7 && b4.open === true, b4);
       await page.click("#btn-beer");   // a real pointer tap on "Ångra"
@@ -158,17 +160,17 @@ const timer = (page) => page.evaluate(() => {
     if (PARTS.includes("guard")) {
       ({ ctx, page, errs, calls } = await open(browser));
       // people tap twice (and more) fast: a tap every 100 ms from the ÖL! tap until "Ångra" has been on screen for 0.35 s
-      // (all inside the guard time: 1.0 s after the ÖL! tap, and the first 0.5 s of the state)
+      // and the clock is at 2.3 s (all inside the guard time: 2.5 s after the ÖL! tap, and the first 1.0 s of the state; lane messages, was 1.0 and 0.5)
       const g = await page.evaluate(() => new Promise((res) => {
         const b = document.getElementById("btn-beer"), t0 = performance.now(), seen = []; let onAt = 0;
         b.click();
         const iv = setInterval(() => { const t = performance.now() - t0, on = b.classList.contains("undo");
           if (on && !onAt) onAt = t;
-          if ((onAt && t - onAt > 350) || t > 6000) { clearInterval(iv); setTimeout(() => res({ seen, onAt: Math.round(onAt), undo: b.classList.contains("undo"), label: document.getElementById("beer-label").textContent }), 250); return; }
+          if ((onAt && t - onAt > 350 && t > 2300) || t > 6000) { clearInterval(iv); setTimeout(() => res({ seen, onAt: Math.round(onAt), undo: b.classList.contains("undo"), label: document.getElementById("beer-label").textContent }), 250); return; }
           seen.push([Math.round(t), on, b.disabled]); b.click(); }, 100);
       }));
-      await wait(page, 500);
-      ok("guard: taps in the first 1.0 s after the ÖL! tap do nothing (1 beer, no undo)", n(calls, "post_beer_v2") === 1 && n(calls, "undo_beer") === 0, { calls: calls.map((c) => c[0]), g });
+      await wait(page, 800);
+      ok("guard: taps in the first 2.3 s after the ÖL! tap do nothing (1 beer, no undo)", n(calls, "post_beer_v2") === 1 && n(calls, "undo_beer") === 0, { calls: calls.map((c) => c[0]), g });
       ok("guard: 'Ångra' was on screen for some of those taps and is still there", g.seen.some((s) => s[1] && !s[2]) && g.undo && g.label === "Ångra", g);
       await page.click("#btn-beer"); await wait(page, 600);
       ok("guard: a tap after the guard time does undo", n(calls, "undo_beer") === 1, calls.map((c) => c[0]));

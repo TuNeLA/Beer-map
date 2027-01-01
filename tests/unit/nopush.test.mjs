@@ -20,6 +20,7 @@ export const BANNED = [
   /bara att köra/i, /skicka en hyllning/i, /legendrapport/i, /legend report/i, /legend mode!/i, /entered legend mode/i,
   /you go hard/i, /en öl till och/i, /one more and it burns/i, /one beer from/i, /drinking at full speed/i, /dricker för fullo/i,
   /hela byn väntar på din femte/i, /beställ en till/i,
+  /bjuder väl på nästa/i,   // lane messages (1 Jan 2027, T3)
   // shame for staying home / pausing (POLICY-GAPS critical pools)
   /sitta hemma/i, /sitter i soffan\?/i, /still on the couch/i, /tråkmåns/i, /svag insats/i, /öltorsk/i, /tappat räkningen/i, /lost count/i,
   /nån måste ta första ölen/i, /nån som tar första ölen/i, /väntar på en hjälte/i, /törsten kommer tillbaka/i, /thirst comes back/i, /beer drought/i,

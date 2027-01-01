@@ -191,7 +191,7 @@
       var b = e.target.closest("button"); if (!b) return;
       var id = box.getAttribute("data-id"), h = byId(id); if (!h) return;
       if (b.hasAttribute("data-shoot")) shoot(h);
-      else if (b.hasAttribute("data-hide")) { once(HIDE_KEY, String(id)); render(); }
+      else if (b.hasAttribute("data-hide")) { once(HIDE_KEY, String(id)); render(); try { A.updateCounts(); } catch (x) {} }   // now the chip next to "Ute" is the way back
       else if (b.hasAttribute("data-open")) openHour(id);
     });
     return box;
@@ -209,6 +209,7 @@
         '<b class="sk-cd" data-skcd="' + esc(String(Date.parse(h.ends_at))) + '">' + U.mmss(msLeft(h)) + "</b>" +
         '<button type="button" class="sk-b-go" data-shoot="1">' + esc(L("📸 Visa", "📸 Show")) + "</button>" +
         '<button type="button" class="sk-b-x" data-hide="1" aria-label="' + esc(L("Dölj", "Hide")) + '">✕</button>';
+      if (window.PN && PN.msgs) PN.msgs.sign(b, "cheers", "camera", h.group_name, h.by);   // lane messages: one look for the rows over the dock, drawn icons, the time on the button
     }
     startTick();
   }
@@ -233,7 +234,7 @@
     }
   }
   function chipHTML() {
-    if (state !== "on") return "";
+    if (state !== "on" || (box && !box.hidden)) return "";   // lane messages: one event = one place. The row over the dock says it; the chip comes when you hide the row
     var h = todo(false);
     if (!h) return "";
     return '<button type="button" class="hx-chip hx-urgent hx-skal" data-hx="skal" aria-label="' + esc(L("Skåltimmen: visa din dricka", "Cheers hour: show your drink")) + '">🍻 <b data-skcd="' +

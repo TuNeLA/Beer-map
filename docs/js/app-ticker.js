@@ -311,66 +311,19 @@
     newsPrev = items.map(function (x) { return x.text; });
     tickPending = items;
   }
-  // Known pins (friends) keep their numeric id: compare by id. Strangers get a new opaque id every
-  // 10 min and only the map view is polled: count strangers per level inside the part of the map both
-  // polls covered, and toast only when that count went up (an id change or a pan never toasts).
-  var prevLevels = null, prevStr = null, prevBox = null;
-  function strangerLevels(box) {
-    var c = { 1: [], 2: [] };
-    PN.s.beers.forEach(function (b) {
-      if (b.is_mine || b.friend_name || b.is_friend) return;
-      if (box && !(b.lat >= box[0] && b.lat <= box[2] && b.lng >= box[1] && b.lng <= box[3])) return;
-      var l = U.level(U.drinks(b)); if (l) c[l].push(b);
-    });
-    return c;
-  }
-  // sweepB T-13 / T-04: a friend's level line is a pop-up nobody tapped for. Level 2 ("med", care: Kolla till) is safety and
-  // shows at once; level 1 ("hot") is social: POPQ shows it only when idle on the map, else it is dropped after 1 min.
-  // Before 18+ is confirmed: nothing.
-  function streakPop(text, l) {
-    if (ageWait()) return;
-    var o = { ms: 5000, cls: l === 2 ? "med" : "hot" }, P = window.PN && window.PN.popq;
-    if (!P || P.safe(text, o)) { toast(text, o); return; }
-    P.offer({ key: "streak", prio: "social", wait: 60000, what: "streak", show: function () { return toast(text, o); } });
-  }
-  function streakAlerts(box) {
+  // Lane messages (1 Jan 2027, T3 rule 21): how much somebody else drinks is no pop-up. One case is left: a friend gets to 10 ("med", care: "Kolla
+  // till"). That is safety and shows at once. Gone: a line for each friend at 5, and for strangers at 5 and 10. Before 18+ is confirmed: nothing.
+  var prevLevels = null;
+  function streakAlerts() {
     var now = {};
-    PN.s.beers.forEach(function (b) { if (b.is_mine || b.friend_name || b.is_friend) now[b.id] = U.level(U.drinks(b)); });
-    if (prevLevels) {
-      PN.s.beers.forEach(function (b) {
-        if (b.is_mine || now[b.id] == null) return;
-        var before = prevLevels[b.id] | 0, l = now[b.id];
-        if (l > before) {
-          var who = whoOf(b), where = whereOf(b);
-          streakPop(streakToastText(b, l, who, where), l);
-        }
-      });
-    }
+    PN.s.beers.forEach(function (b) { if (!b.is_mine && (b.friend_name || b.is_friend)) now[b.id] = U.level(U.drinks(b)); });   // a friend's pin keeps its id
+    if (prevLevels && !ageWait()) PN.s.beers.forEach(function (b) {
+      if (now[b.id] === 2 && (prevLevels[b.id] | 0) < 2) toast(streakToastText(b, 2, whoOf(b), whereOf(b)), { ms: 5000, cls: "med", who: b.friend_name });
+    });
     prevLevels = now;
-    // Strangers: overlap of the previous and the current poll box (whole world when there is no box).
-    var inter = null;
-    if (box && prevBox) inter = [Math.max(box[0], prevBox[0]), Math.max(box[1], prevBox[1]), Math.min(box[2], prevBox[2]), Math.min(box[3], prevBox[3])];
-    if (inter && (inter[0] > inter[2] || inter[1] > inter[3])) inter = null;
-    var cur = strangerLevels(inter);
-    if (prevStr && (inter || (!box && !prevBox))) {
-      var before = { 1: 0, 2: 0 };
-      prevStr.forEach(function (x) {
-        if (!inter || (x.lat >= inter[0] && x.lat <= inter[2] && x.lng >= inter[1] && x.lng <= inter[3])) before[x.l]++;
-      });
-      [2, 1].some(function (l) {
-        if (cur[l].length <= before[l]) return false;
-        var b = cur[l][cur[l].length - 1], who = whoOf(b), where = whereOf(b);
-        streakPop(streakToastText(b, l, who, where), l);
-        return true;
-      });
-    }
-    var all = strangerLevels(null);
-    prevStr = all[1].map(function (b) { return { lat: b.lat, lng: b.lng, l: 1 }; }).concat(all[2].map(function (b) { return { lat: b.lat, lng: b.lng, l: 2 }; }));
-    prevBox = box || null;
   }
 
   /* ---------- Kaos i stan (in-app only, anonymous counts) ---------- */
-  var chaosPrevOn = null;      // was it chaos at the last poll? (null before the first poll)
   var chaosShown = false;
   // {at, out, hot, until} when the user tapped ✕ or the banner hid itself. Saved, so it stays away
   // after the app is reopened, until 05:00 or until the night gets clearly wilder.
@@ -385,7 +338,7 @@
   }
   var chaosLine = null;        // {lang, ix} of the headline on screen
   var chaosLastIx = -1;        // last headline index, never the same twice in a row
-  var CHAOS_BACK_MS = 60 * 60 * 1000;
+  var CHAOS_BACK_MS = 60 * 60 * 1000, CHAOS_ROOM = 50;   // the row has two lines of about 25 letters
   function chaosCenter() {
     if (PN.s.lastLoc) return PN.s.lastLoc;
     var m = myBeer();
@@ -401,6 +354,7 @@
   function pickChaosLine(r) {
     var lines = t("chaosLines") || [], ok = [];
     lines.forEach(function (l, i) { if (chaosFits(l, r)) ok.push(i); });
+    var whole = ok.filter(function (i) { return chaosFill(lines[i], r).length <= CHAOS_ROOM; }); if (whole.length) ok = whole;   // lane messages: a headline that the row can show to its end
     if (ok.length > 1) ok = ok.filter(function (i) { return i !== chaosLastIx; });
     var ix = ok.length ? ok[Math.floor(Math.random() * ok.length)] : 0;
     chaosLastIx = ix;
@@ -409,8 +363,10 @@
   function chaosHeadline(r) {
     var lines = t("chaosLines") || [];
     if (!chaosLine || chaosLine.lang !== I.lang || !lines[chaosLine.ix] || !chaosFits(lines[chaosLine.ix], r)) pickChaosLine(r);
-    var town = r.city || t("chaosTown");
-    return String(lines[chaosLine.ix] || "").replace(/\{stad\}/g, town).replace(/\{n\}/g, String(r.out))
+    return chaosFill(lines[chaosLine.ix], r);
+  }
+  function chaosFill(line, r) {
+    return String(line || "").replace(TK_EMOJI_RX, "").replace(/\{stad\}/g, r.city || t("chaosTown")).replace(/\{n\}/g, String(r.out))
       .replace(/\{hot\}/g, String(r.hot)).replace(/\{bar\}/g, r.bar || "");
   }
   function chaosFacts(r) {
@@ -443,6 +399,7 @@
     // sweepB T-20 / DR-10 (iPhone start: an amber KAOS tag over an EMPTY bar): the texts come from the lazy text file, so in the
     // first seconds the headline can be "". KAOS shows only with its text; it tries again a few times (1.5 s apart).
     var head = show ? String(chaosHeadline(r) || "").replace(TK_EMOJI_RX, "") : "", facts = show ? chaosFacts(r) : "";   // T-50: the KAOS tag is the icon, no emoji
+    if ((head + facts).length + 3 > CHAOS_ROOM) facts = "";   // no room: the number stands in the header already ("24 ute ikväll")
     if (show && !String(head).trim()) {
       show = false;
       if (chaosRetry < 8) { chaosRetry++; clearTimeout(renderChaos._rt); renderChaos._rt = setTimeout(renderChaos, 1500); }
@@ -467,23 +424,11 @@
     } else if (!show) clearTimeout(chaosAutoTimer);
     return started;
   }
-  // fromPoll: called after live_beers loaded. Else (location or language changed): redraw, no toast.
-  function evalChaos(fromPoll) {
+  // Lane messages (T3): KAOS has one place, the row under the header (9 s, "Visa", a cross). No message and no buzz any more.
+  function evalChaos() {
     if (!window.CHAOS || !LIVE) return;
     PN.s.chaosRes = window.CHAOS.compute(beerOnly(), chaosCenter());
-    var started = renderChaos();
-    if (!fromPoll) return;
-    if (chaosPrevOn === false && PN.s.chaosRes.on && started) {
-      // sweepB T-13: the KAOS toast is a pop-up nobody tapped for (the ticker line already says it): POPQ shows it only when
-      // idle on the map and nothing else is up, else it is dropped after 30 s (the ticker line stays).
-      var head = $("chaos-head").textContent, kshow = function () {
-        if (!chaosShown) return false;
-        if (!window.FX.muted()) window.FX.vibrate([30, 50, 30]);
-        return toast(head, { cls: "chaos-toast", ms: 5000, id: "chaos" });
-      };
-      if (window.PN && window.PN.popq) window.PN.popq.offer({ key: "chaos", prio: "social", wait: 30000, what: "kaos", show: kshow }); else kshow();
-    }
-    chaosPrevOn = PN.s.chaosRes.on;
+    renderChaos();
   }
   $("chaos-show").addEventListener("click", function () {
     var g = PN.s.chaosRes && PN.s.chaosRes.target; if (!g) return;

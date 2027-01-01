@@ -458,6 +458,7 @@
     lsSet("olnu.skalSeen", null);   // lane card: how many skål my pin had (./__quick below: the friend of the last push)
     mem = null; me = null; snapAt = 0; snapHide();
     try { if (window.WARM && window.WARM.clear) window.WARM.clear(); } catch (e) {}
+    if (window.PN && window.PN.draft) window.PN.draft.wipe();   // lane messages: what I wrote in Kontakt and the other boxes (js/draft.js)
     var jobs = WIPE_DB.map(idbEmpty);
     if (window.caches) {
       jobs.push(caches.delete("olnu-bold").catch(function () {}));

@@ -14,7 +14,8 @@
 
   /* ---------- Toasts ---------- */
   function toast(msg, opts) {
-    opts = opts || {};
+    var M = window.PN.msgs; opts = opts || {};   // js/msgs.js: how long (by the words), once (see:), the face, the place
+    if (M && !(opts = M.opts(msg, opts))) return document.createElement("div");
     // calm2 (I-79/I-84, POPUP-RULES.md): medal / merit / mission news and "Ingen data här" go through CALM.filter first (one
     // quiet line when idle, "+1 merit" off, once per night). Errors, buttons, alarms and safety never do.
     var safe = calmSafe(msg, opts);
@@ -30,6 +31,7 @@
       b.onclick = function () { if (!opts.action.stay) el.remove(); opts.action.fn(b, el); };
       el.appendChild(b);
     }
+    if (M) M.dress(el, span, opts);
     el.addEventListener("click", function (e) { if (e.target === el || e.target === span) el.remove(); });
     if (opts.keep) { el.setAttribute("data-keep", "1"); toastShow(el, opts); return el; }
     // Design pass 2: toast queue. Max 1 visible (2 when both are alarms) + 1 waiting. Rank: 3 = error or a toast with a button,
@@ -102,6 +104,7 @@
     var hold = function () { if (!tm) return; clearTimeout(tm); tm = 0; left -= Date.now() - t0; };
     var go = function () { if (tm || !el.isConnected) return; t0 = Date.now(); tm = setTimeout(function () { el.remove(); }, Math.max(1500, left)); };
     el.addEventListener("pointerdown", hold); el.addEventListener("pointerup", go); el.addEventListener("pointercancel", go); el.addEventListener("pointerleave", go);
+    if (window.PN.msgs) window.PN.msgs.clock(el, hold, go);   // the clock stands while the app is hidden
   }
   function toastPump() {
     if (!toastWait || toastsVisible().length || (sheetIsOpen() && !toastWait._olnuT.rank)) return;

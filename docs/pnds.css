@@ -241,7 +241,6 @@ body #prec-seg>button:active{transform:none !important;background:rgba(255,255,2
 @media (max-width:359px){ .dock-row>.side-btn{min-width:64px} }
 @media (prefers-reduced-motion: reduce){ #prec-hint{transition:none} }
 /* one line for transient things at the top: under the HUD row */
-.toasts{top:calc(var(--sat) + 156px + var(--chaos-h,0px) + var(--rally-h,0px)) !important}
 body:has(#install-banner:not([hidden])) .dl-cap{top:calc(var(--sat) + 222px + var(--chaos-h,0px) + var(--rally-h,0px)) !important}
 /* shorter Inställningar: a hint shows 2 lines; a tap on it shows the rest */
 #sheet-body.ds-set .ds-item-hint:not(.pn-full){display:-webkit-box !important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
@@ -874,7 +873,6 @@ body.chief-on.sk-on .fm-banner,body.sk-on.chief-on .hf-banner{bottom:calc(var(--
 /* ds32 annat END */
 /* ds33 toasts START — every bottom message keeps clear of ANNAT, locate, the map credits and the bottom banners
    (--pn-toast-b, measured in js/pnds.js "ds33"). Toast text wraps; it is never cut. */
-.toasts{bottom:var(--pn-toast-b, var(--pn-ban-b, calc(var(--dock-h,212px) + 54px))) !important}
 .toast>span{white-space:normal;overflow-wrap:anywhere;min-width:0}
 /* the precision bubble (absolute in the dock, the dock's offset subtracted): right side over locate (it belongs to the precision box), above the measured line, 2 lines max */
 #prec-hint{position:absolute !important;top:auto !important;left:auto !important;bottom:calc(var(--pn-hint-b, var(--pn-toast-b, var(--pn-ban-b, 260px))) - var(--pn-dock-top-b, 0px)) !important;
@@ -987,7 +985,6 @@ body.barsheet-open #pn-ikv2,body.ba-edit #pn-ikv2{visibility:hidden}
 .pn-safe-h{margin:var(--sp-5) 0 var(--sp-2);font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 /* ds39 ux2 END */
 /* ds40 ux START — toasts over a sheet / dialog go to the top; fun cards wait; the start shows one thing at a time. */
-body.pn-modal-on .toasts{top:calc(var(--sat,0px) + var(--sp-2)) !important;bottom:auto !important;justify-content:flex-start !important;z-index:2600 !important}
 body.pn-modal-on #dl-cap,html.pn-settle #dl-cap{visibility:hidden !important}
 html.pn-settle .ticker .pn-kaos-line,html.pn-settle .ticker .pn-kaos-x{display:none !important}
 html.pn-settle .ticker.pn-kaos .tk-viewport{visibility:visible !important;opacity:1 !important}

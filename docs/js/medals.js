@@ -454,6 +454,9 @@
     if (document.querySelector(".takeover, #toasts .medal-toast") || shOpen || Date.now() - beerAt < CALM_MS || tq.length || tqT) { popQ.unshift(o); setTimeout(nextPop, 900); return; }
     // Never on top of the beer-type strip (js/barsplus.js): wait until it closes.
     if (window.OLNU_STRIP && window.OLNU_STRIP.up()) { popQ.unshift(o); window.OLNU_STRIP.after(nextPop); return; }
+    // lane messages (T3 rule 6): nobody tapped for this card, so it goes through the one gate (js/popq.js): a calm map, not while you type or walk home
+    var gate = window.PN && window.PN.popq;
+    if (gate && !gate.take({ key: "rank", prio: "social", cap: false, what: o.title, ms: o.ms || 9000 })) { popQ.unshift(o); setTimeout(nextPop, 1500); return; }
     popOpen = true;
     var wrap = document.createElement("div");
     wrap.className = "mx-pop " + (o.cls || "");

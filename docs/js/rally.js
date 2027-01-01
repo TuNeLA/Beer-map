@@ -193,12 +193,8 @@
       L.Popup.prototype.options.autoPanPaddingTopLeft = L.point(10, top);
     } catch (e) {}
   }
-  function lineOf(c) {
-    var r = c.rallies[0];
-    if (c.n === 1) return "🪖 " + senderName(r) + ": " + (r.body || t("rallyDefault")) +
-      (r.place ? " · 📍 " + r.place : "") + " — " + t("rallyOnWay", c.yes | 0);
-    return c.icon + " " + c.head + " · " + sendersText(c) + (c.placeText ? " · 📍 " + c.placeText : "") + " — " + t("rallyOnWay", c.yes | 0);
-  }
+  function pic(n) { return window.PNI && window.PNI.has(n) ? window.PNI.svg(n) : ""; }
+  function wordsOf(s) { return String(s || "").replace(/^[^\p{L}\p{N}]+/u, ""); }   // "✅ Kommer" = "Kommer"
   function renderBanner() {
     var box = $("rally"); if (!box) return;
     var h = hidden(), c = null, ss = stacksOf(rallies);
@@ -209,13 +205,16 @@
       if (c.n > 1) box.classList.add("rl-lv" + Math.min(4, c.n));
       var btns = c.is_mine ? "" : ["yes", "maybe", "no"].map(function (a) {
         return '<button type="button" class="rl-a rl-' + a + (c.my_answer === a ? " on" : "") + '" data-ans="' + a + '" aria-pressed="' + (c.my_answer === a) + '">' +
-          esc(t(a === "yes" ? "rallyYes" : a === "maybe" ? "rallyMaybe" : "rallyNo")) + "</button>";
+          pic(a === "yes" ? "check" : a === "maybe" ? "help" : "x") + "<span>" + esc(wordsOf(t(a === "yes" ? "rallyYes" : a === "maybe" ? "rallyMaybe" : "rallyNo"))) + "</span></button>";
       }).join("");
       box.setAttribute("data-id", String(c.id));
-      box.innerHTML = '<button type="button" class="rl-txt" data-open="1">' +
-        (c.n > 1 ? '<b class="rl-head">' + esc(c.icon + " " + c.head) + "</b> " + esc("· " + sendersText(c) + (c.placeText ? " · 📍 " + c.placeText : "") + " — " + t("rallyOnWay", c.yes | 0))
-          : esc(lineOf(c))) + "</button>" +
-        '<button type="button" class="rl-x" data-hide="1" aria-label="' + esc(t("rallyHide")) + '">✕</button>' +
+      // lane messages (gallery map-18): the face, what he says (two lines), then who · where · how many come. The place stands there only when his words do not
+      // say it. No emoji beside drawn icons. (It cut the place in the middle and showed a sliver of a third line.)
+      var r0 = c.rallies[0], M = window.PN && window.PN.msgs, say = c.n > 1 ? wordsOf(c.head) : r0.body || t("rallyDefault"), pl = String(c.placeText || "");
+      var sub = [c.n > 1 ? sendersText(c) : senderName(r0), pl && say.toLowerCase().indexOf(pl.toLowerCase().split(/\s+/).slice(0, 2).join(" ")) < 0 ? pl : "", (c.yes | 0) ? t("rallyOnWay", c.yes | 0) : ""].filter(Boolean).join(" · ");
+      box.innerHTML = (M ? M.face(r0.is_mine ? t("you") : r0.name || t("someone")).outerHTML : "") + '<button type="button" class="rl-txt" data-open="1"><b>' +
+        esc(say) + "</b><small>" + esc(sub) + "</small></button>" +
+        '<button type="button" class="rl-x" data-hide="1" aria-label="' + esc(t("rallyHide")) + '">' + pic("x") + "</button>" +
         (btns ? '<div class="rl-btns">' + btns + "</div>" : "");
     }
     setH();

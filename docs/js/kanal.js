@@ -113,6 +113,7 @@
     more.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); showInfo(info.hidden); });
     swb.addEventListener("click", function () {
       if (direct) { swb.setAttribute("aria-checked", "true"); showInfo(true); return; }
+      if (swb.getAttribute("aria-checked") !== "true") showInfo(true);   // what the beta logs stands under the row before it starts
       flip(swb);
     });
     return r;
@@ -149,7 +150,7 @@
       if (!/id="olnu-beta"/.test(html)) throw new Error("not a beta");
       return setRec({ ch: "beta", url: BETA, at: Date.now(), by: "user" }).then(function (saved) {
         if (!saved) { undo(I18N.L("Det gick inte att slå på betan. Uppdatera appen och försök igen.", "Could not turn on the beta. Update the app and try again.")); return writeRec({ ch: "stable", at: Date.now() }); }
-        toast("Startar betan… I betan loggar vi allt för att förbättra appen (stäng av i Inställningar → Integritet & synlighet).", { ms: 4000 });
+        toast(I18N.L("Startar betan…", "Starting the beta…"), { ms: 4000 });   // the page loads again after 0.6 s: nobody read the 17 words about the log. They stand under the row (showInfo) and in the note of the beta
         setTimeout(function () { location.reload(); }, 600);
       });
     }).catch(function () { clearTimeout(tm); undo(I18N.L("Betan går inte att nå just nu. Försök igen senare.", "The beta cannot be reached right now. Try again later.")); });
