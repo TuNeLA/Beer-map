@@ -548,9 +548,9 @@
       var row = el("div", { class: "acct-row" }, [again]);
       if (kind !== "old") row.appendChild(link(T("changeEmail"), function () { pendSet(null); if (st.mode === "login" && !opts.forceLogin && stored() && !saved() && !st.ticket) st.mode = "auto"; stepEmail(st.email); }, "acct-change"));
       w.appendChild(row);
-      var left = Math.max(0, RESEND_S - Math.round((Date.now() - (st.sentAt || Date.now())) / 1000));
+      var till = (st.sentAt || Date.now()) + RESEND_S * 1000;   // T14: a moment, not a counter: the wait goes on while you read the code in Mail
       function tick() {
-        if (left > 0) { again.disabled = true; again.textContent = T("resendIn", left); left--; }
+        var left = U.secsTo(till); if (left > 0) { again.disabled = true; again.textContent = T("resendIn", left); }
         else { again.disabled = false; again.textContent = T("resend"); if (timer) { clearInterval(timer); timer = 0; } }
       }
       tick(); timer = setInterval(tick, 1000);
@@ -560,7 +560,7 @@
         (kind === "login" ? sendLogin() : sendSave()).then(function (r) {
           if (r.err) { msg(m, errText(r.err, st), true); again.disabled = false; return; }
           persist(kind); ci.clear(); ci.focus();
-          left = RESEND_S; tick(); if (!timer) timer = setInterval(tick, 1000);
+          till = Date.now() + RESEND_S * 1000; tick(); if (!timer) timer = setInterval(tick, 1000);
         });
       };
       setTimeout(ci.focus, 80);

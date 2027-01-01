@@ -89,6 +89,8 @@
   U.level = function (n) { n = n | 0; return n >= 10 ? 2 : n >= 5 ? 1 : 0; };
   // Client-side fallbacks only. The server's wait_seconds is always the authority.
   U.COOLDOWN_MS = 10 * 60 * 1000;        // beers: 10 min
+  // T14: whole seconds until a moment (ms). Always asked from the clock: a counter that counts its own ticks stands still while the app sleeps
+  U.secsTo = function (end) { return Math.max(0, Math.ceil((end - Date.now()) / 1000)); };
   U.mmss = function (ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); };
   U.CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   U.cleanCode = function (s) {

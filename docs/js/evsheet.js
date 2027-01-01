@@ -106,12 +106,13 @@
     try { return new Intl.DateTimeFormat(sv() ? "sv-SE" : "en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "numeric" }).format(new Date(iso)); } catch (e) { return dayKey(new Date(iso)); }
   }
   function endMs(e) { var s = Date.parse(e.starts_at); return e.ends_at ? Date.parse(e.ends_at) : s + (isSport(e) ? 150 : 180) * 60e3; }
+  function hours(m) { var h = Math.floor((m + 2) / 30) / 2; return Math.floor(h) + (h % 1 ? "½" : ""); }   // T14: half hours, never more than is left (it was rounded up: 1 h 31 min = "om 2 tim"); 2 min grace
   function countdown(e) {
     var s = Date.parse(e.starts_at), now = Date.now(), m = Math.round((s - now) / 60000);
     if (now >= s && now < endMs(e)) return two("now");
     if (Math.abs(m) <= 5) return two("starting");
     var dd = eveDiff(e.starts_at);
-    if (dd === 0 || m < 6 * 60) return m < 60 ? fill(two("inMin"), { n: Math.max(1, m) }) : fill(two("inH"), { n: Math.round(m / 60) });
+    if (dd === 0 || m < 6 * 60) return m < 60 ? fill(two("inMin"), { n: Math.max(1, m) }) : fill(two("inH"), { n: hours(m) });
     return dd === 1 ? "" : fill(two("inD"), { n: dd });   // "I morgon" stands beside it already (day header, search row, event page)
   }
   function inTime(e, t) {

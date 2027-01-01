@@ -56,6 +56,15 @@
     return String(s).split(",").map(function (x) { var p = x.split("-"); return [+p[0], +p[1]]; }).filter(function (x) { return isFinite(x[0]) && isFinite(x[1]); });
   }
   function always(w) { return !!w && w.length === 7 && w.every(function (s) { return s === "0-1440"; }); }
+  // T14: minutes on the wall clock -> real minutes. In the two nights when the clock changes 01:30 to 03:00 is 30 min (March) or 150 min (October),
+  // not 90: the "closes in" text and the push before closing (close_remind_set) were an hour wrong. Asked once an hour: does the clock change now?
+  var chg = { h: -1, on: false };
+  function realMin(ms, min, at) {
+    var h = Math.floor(ms / 36e5); if (h !== chg.h) chg = { h: h, on: (wall(ms + 12 * 36e5).min - wall(ms).min + 1440) % 720 !== 0 };
+    if (!chg.on) return min;
+    var d = (((at - wall(ms + min * 60e3).min) % 1440) + 2160) % 1440 - 720;
+    return Math.abs(d) === 60 ? min + d : min;
+  }
   // {known, open, always, closeIn, closeAt, opensIn, opensAt, opensDay (0 today, 1 tomorrow, n), reported, closedTonight}
   function status(w, ms, ov) {
     ms = ms == null ? Date.now() : ms;
@@ -66,7 +75,7 @@
       if (ov.closed) { out.open = false; out.closedTonight = true; return out; }
       if (E < ov.min) {
         var osm = w ? status(w, ms) : null;
-        if (E >= 960 || !osm || osm.open) { out.open = true; out.closeIn = ov.min - E; out.closeAt = hhmm(ov.min); return out; }
+        if (E >= 960 || !osm || osm.open) { out.open = true; out.closeIn = realMin(ms, ov.min - E, ov.min); out.closeAt = hhmm(ov.min); return out; }
       } else if (E >= 960 || m < 300) { out.open = false; out.closedTonight = true; return out; }
     }
     if (!w) return out;
@@ -85,7 +94,7 @@
           if (nx[1] < 1440) break;
         }
       }
-      out.open = true; out.closeIn = end; out.closeAt = hhmm(at);
+      out.open = true; out.closeIn = realMin(ms, end, at); out.closeAt = hhmm(at);
       return out;
     }
     out.open = false;
