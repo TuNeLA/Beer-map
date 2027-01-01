@@ -86,8 +86,8 @@
   }
   function openSheet() {
     A.openSheet(L("🔥 Helgstreak", "🔥 Weekend streak"), function (body) {
-      var box = A.el("div", { class: "hs", id: "hs-root" }); body.appendChild(box); renderInto(box);
-      load(true).then(function () { var b = document.getElementById("hs-root"); if (b) renderInto(b); });
+      var box = A.el("div", { class: "hs", id: "hs-root" }), p = load(true); body.appendChild(box); renderInto(box);
+      p.then(function () { var b = document.getElementById("hs-root"); if (b) renderInto(b); });
     });
   }
 

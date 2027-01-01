@@ -70,7 +70,7 @@
     if (o.s) c.appendChild(mk("p", "", o.s));
     if (o.a && o.fn) {
       var b = mk("button", "ds-estate-a pn-st-a"); b.type = "button"; b.innerHTML = icon(o.ai || ""); b.appendChild(mk("span", "", o.a));
-      b.addEventListener("click", function () { b.disabled = true; o.fn(b); });
+      b.addEventListener("click", function () { b.disabled = true; setTimeout(function () { b.disabled = false; }, 4000); o.fn(b); });
       c.appendChild(b);
     }
     return c;

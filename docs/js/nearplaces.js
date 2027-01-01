@@ -23,13 +23,11 @@
   function dist(m) { return m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (Math.round(m / 100) / 10).toString().replace(".", ",") + " km"; }
 
   /* ---------- Data (swappable) ---------- */
-  var placesBad = false;
   function barsSource(lat, lng, maxM) {
     var B = window.BARS;
     if (!B || !B.around) return Promise.resolve([]);
     var wait = B.ensurePlacesP ? B.ensurePlacesP(lat, lng, Math.min(12, maxM / 1000 + 0.5), 2500) : Promise.resolve();
-    return wait.then(function (state) {
-      placesBad = !!state && state !== "ready";   // lane offline: the file with the places did not come (in time): we do not know if there are none
+    return wait.then(function () {
       var r = B.around(lat, lng, maxM);
       return r.bars.concat(r.places).map(function (x) {
         var o = x.bar, k = kindOf(o);
@@ -118,7 +116,8 @@
         list.innerHTML = "";
         if (!all) { list.appendChild(el("p", { class: "muted np-wait", text: "Letar ställen…" })); return; }
         var items = all.filter(function (x) { return filter === "all" || x.kind === filter; }).slice(0, 40);
-        if (!items.length && placesBad) { window.PN.fill.say(list, { error: { message: "timeout" } }, { what: ["ställena", "the places"], fn: load }); return; }
+        var B = window.BARS;   // lane offline: a file with places did not come = we do not know, never "Inga ställen"
+        if (!items.length && B && B.placesIn && !B.placesIn(pos.lat, pos.lng, STEPS[step] / 1000)) { window.PN.fill.say(list, { error: { message: "timeout" } }, { what: ["ställena", "the places"], fn: load }); return; }
         if (!items.length) { emptyInto(list, step, function () { step++; load(); }); return; }
         rowsInto(list, items, function (x) { A.closeSheet(); A.openBar(x.spot || x); });
         if (items.length < 6 && step + 1 < STEPS.length) list.appendChild(el("div", { class: "np-foot" }, [A.btn("Visa fler (" + STEPS[step + 1] / 1000 + " km)", "btn-small np-more", function () { step++; load(); })]));

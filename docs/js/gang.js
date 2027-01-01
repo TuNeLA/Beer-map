@@ -309,7 +309,7 @@
       if (!view || view.g.id !== gid || !alive()) return;
       if (r.error) {
         if (codeOf(r.error) === "not_member") { A.toast(errText(r.error), { err: true }); stopTimer(); A.showGroups(); return; }
-        if (!view.d && view.tab !== "kebab") render();   // says what happened, with "Försök igen"
+        if (!view.d && view.tab !== "kebab" && (first || !view.pane.querySelector(".pn-st"))) render();   // says what happened, with "Försök igen"
         return;
       }
       var d = A.parseData(r.data);
