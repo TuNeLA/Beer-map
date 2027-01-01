@@ -271,7 +271,7 @@
   }
   // rows with "Visa N till"; tag = the name of the group (it stays open while the words are the same)
   function rows(K, hits, r, o, tag, max) {
-    var id = nowQ + "|" + tag, all = opened[id], cr = K.crowd(), show = hits.slice(0, all ? 40 : max);
+    var id = nowQ + "|" + tag, all = opened[id] || hits.length <= max + 2, cr = K.crowd(), show = hits.slice(0, all ? 40 : max);   // "Visa 1 till" costs as much room as the row
     hits.forEach(function (h) { r.ids[h.bar.id] = 1; });
     show.forEach(function (h) { K.ui.list.appendChild(hitRow(K, h, cr, o)); }); r.n += show.length;
     if (!all && hits.length > show.length) K.ui.list.appendChild(more(Math.min(40, hits.length) - show.length, function () { opened[id] = 1; K.again(); }));
@@ -344,7 +344,7 @@
     var mo = new Date().getMonth(); if (l.length < 5 && mo >= 4 && mo <= 7) l.push(["outdoor", "sun", ["Uteservering", "Outdoor"]]);
     if (l.length < 5) l.push(["fika", "drink", ["Fika", "Coffee"]]);
     l.forEach(function (x) { var b = mk("button", "bs-chip"); b.type = "button"; b.innerHTML = ic(x[1]); b.appendChild(mk("span", null, L(x[2][0], x[2][1]))); b.addEventListener("click", function () { K.ask(L(x[2][0], x[2][1])); }); li.appendChild(b); });
-    if (!K.ui.msg.hidden) K.say(L("Skriv namnet på en krog, en ort eller vad du letar efter.", "Type the name of a bar, a town or what you look for."));
+    if (!K.ui.msg.hidden) K.say(L("Skriv namnet på en krog eller en ort.", "Type the name of a bar or a town."));
     K.ui.list.insertBefore(li, K.ui.list.firstChild);
   }
   function paintNames(K, hits) {
@@ -370,7 +370,7 @@
     var q = K.st.q, st = K.st, nq = K.norm(q), p = parse(q, K.norm), names = nameHits(K, q), r = { n: 0, ids: {} }, g = [], m = null, cr = null; nowQ = q; st.top = null;   // top = the bar of the first row: Enter opens it
     var spot = !p && !!st.places && st.placeQ === q && st.places.some(function (x) { return K.norm(x.title).indexOf(nq) === 0; });   // a street with this name: it was no typing error
     if (!p && !names.length && !spot) { g = guesses(q, K); m = meant(nq, K.norm); if (m && (!g.length || m.g <= g[0].g + (nq.indexOf(" ") > 0 ? 1 : 0))) { p = parse(m.q, K.norm); g = []; if (p) K.say(L("Visar träffar för ", "Showing results for ") + "“" + nice(p) + "”."); } }
-    if (p) { if (p.need) paintNeed(K, p, r); else paintTown(K, p.town, r); cr = K.crowd(); var l = beside(names, q, r); if (l.length) { K.ui.list.appendChild(K.head(L("Namn", "Names"))); l.forEach(function (h) { K.ui.list.appendChild(named(K, h, cr, K.origin())); }); } return true; }
+    if (p) { if (p.need) paintNeed(K, p, r); else paintTown(K, p.town, r); cr = K.crowd(); var l = beside(names, q, r); if (l.length) { K.ui.list.appendChild(K.head(L("Fler träffar", "More matches"))); l.forEach(function (h) { K.ui.list.appendChild(named(K, h, cr, K.origin())); }); } return true; }
     if (names.length) paintNames(K, names);
     if (names.length < 3) K.places();
     if (g.length) {

@@ -40,6 +40,11 @@
       if (e && e.kind === "quiz") { var s = ico("bulb"); if (s) x.innerHTML = s; }
     });
   }
+  // the same bulb in the card of a bar (the coming release draws tonight's event there with EVSHEET.brief)
+  function card(E) {
+    if (!E || !E.brief || E.brief._q) return; var b0 = E.brief;
+    E.brief = function (id) { var x = b0.call(this, id), e = x && find(id), s = e && e.kind === "quiz" ? ico("bulb") : ""; if (s) x.icon = s; return x; }; E.brief._q = true;
+  }
   function calendar(body) {
     var d = body.querySelector(".evs-detail[data-evid]"), acts = d && d.querySelector(".evs-d-acts:not(.evs-d-invrow)");
     if (!acts || acts.querySelector(".evs-cal")) return;
@@ -60,7 +65,7 @@
     kinds(body); calendar(body);
   }
   function start() {
-    words(W.EVSHEET && W.EVSHEET.T);
+    words(W.EVSHEET && W.EVSHEET.T); card(W.EVSHEET);
     var body = D.getElementById("sheet-body"); if (!body || !W.MutationObserver) return;
     new MutationObserver(run).observe(body, { childList: true, subtree: true });
   }

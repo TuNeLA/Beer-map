@@ -60,9 +60,10 @@
 .pn-bs7:has(>.pp-act>.bh-inv) .pp-sec-mer .pn-bs-inv{display:none !important}
 /* the choice of minutes: a question that one can read (gallery bar-17) */
 .pn-bs7 .pn-bs-act .eta-q{margin:var(--sp-1) 0 var(--ds-2);font:600 var(--ds-fs-14)/1.42 var(--ds-sans);letter-spacing:0;color:var(--ds-text-2)}
-.pn-bs7 .pn-bs-act .eta-me{border-left:0;padding:0;background:none;font:600 var(--ds-fs-16)/1.5 var(--ds-sans);color:var(--ds-green-t)}
+.pn-bs7 .pn-bs-act .eta-me{border:0;border-radius:0;box-shadow:none;padding:0;background:none;font:600 var(--ds-fs-16)/1.5 var(--ds-sans);color:var(--ds-green-t)}
 .pn-bs7 .pn-bs-act .eta-cd{font:700 var(--ds-fs-16)/1.5 var(--ds-sans);color:var(--ds-amber-t)}
 .pn-bs7 .pn-bs-act .eta-acts>button{min-height:48px;font-size:var(--ds-fs-16)}
+.pn-bf-on .bs-head .bs-meta>.pn-wt:only-child::before{content:none}   /* the hours stand in the facts under the head (coming release): no lone dot */
 /* closed: a line that one sees (gallery bar-14: small and pink) */
 .pn-bs7 .bs-head .pn-bs-oh.oh-shut{font-size:var(--ds-fs-16);font-weight:600}
 /* the hours of the week in Mer (js/barkit.js week): equal days together, today marked */

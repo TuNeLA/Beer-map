@@ -159,7 +159,7 @@ async function step(page, name, f) {
       msg: (document.querySelector(".bs-msg") || {}).textContent }));
     // with a good position the list is lane walktime's "Inom 10 min promenad" (ca N min), else "Nära dig" (distance)
     ok("P-20 empty Krogar: the hint + up to 5 nearest bars (crowd word · walking time or distance)", /^(Nära dig|Inom 10 min promenad)$/.test(s.head[0] || "") && s.rows.length >= 3 && s.rows.length <= 5 &&
-      s.rows.every((x) => /\d+ (m|km)$|ca \d+ min$/.test(x)) && s.rows.some((x) => /Livligt|Lugnt|Packat/.test(x)) && /Skriv namnet/.test(s.msg || ""), s);
+      s.rows.every((x) => /\d+ (m|km)$|ca \d+ min$|precis här$/.test(x)) && s.rows.some((x) => /Livligt|Lugnt|Packat/.test(x)) && /Skriv namnet/.test(s.msg || ""), s);
     await shot(page, "5-krogar");
     await page.keyboard.press("Escape"); await wait(page, 500);
     await page.evaluate(() => { localStorage.setItem("olnu.barsearch.recent", JSON.stringify([{ n: "Pitchers", lat: 60.14997, lng: 15.18679, k: "b" }])); document.getElementById("pn-search").click(); }); await wait(page, 1200);

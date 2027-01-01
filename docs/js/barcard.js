@@ -168,7 +168,7 @@
   function crestMark(t, ini, cls) { var g = oneLetter(ini) ? glyph(t.k, cls) : ""; return g || "<b>" + esc(ini) + "</b>"; }
   function bandHTML(t, bar, name) {
     var look = LOOK[t.look] || LOOK.bar, ch = t.chain, s = ch ? { slot: 50, flip: 1, dx: 0, dy: 0, rot: 0, po: 0 } : seed(bar.id != null ? bar.id : name, t.theme);
-    var st = "--bc-r:" + (s.slot - 72) + "px;--bc-dx:" + s.dx + "px;--bc-dy:" + s.dy + "px;--bc-rot:" + s.rot + "deg;--bc-flip:" + s.flip + ";--bc-po:" + s.po + "px";
+    var st = "--bc-r:" + Math.max(0, s.slot - 72) + "px;--bc-dx:" + s.dx + "px;--bc-dy:" + s.dy + "px;--bc-rot:" + s.rot + "deg;--bc-flip:" + s.flip + ";--bc-po:" + s.po + "px";
     if (ch) st += ";--bc-acc:" + ch.acc + ";--bc-band:" + ch.band;
     var e = edge(look[1]), crest;
     if (ch) crest = ch.mark ? '<img class="pn-bc-mark" alt="" src="' + esc(ch.mark) + '">' :
