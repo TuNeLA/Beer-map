@@ -83,6 +83,10 @@ const P = {
     await page.evaluate(() => window.SKJUTS && window.SKJUTS.setDriver(false)); await wait(page, 500); await clean(page); await page.evaluate(() => window.NIGHTLOG.open()); await wait(page, 1300); await shot(page, "05-min-kvall");
     const nl = await page.evaluate(() => (document.querySelector(".nl") || {}).textContent || "");
     ok("free: 'Min kväll' names them", /Utan alkohol ikväll: 2 alkoholfria öl/.test(nl) && /Inget med alkohol ikväll/.test(nl), nl.slice(0, 200));
+    // the third time: the server takes only 3 beers back in a night, so the same line offers 0,0! on the button
+    await js(page, "#sheet-close"); await wait(page, 600); await clean(page); await js(page, "#btn-beer"); await wait(page, 2600); await js(page, '.bp-strip [data-bmp-full]'); await wait(page, 500); await js(page, '.bp-strip [data-bpt="alkfri"]'); await wait(page, 1700); await shot(page, "06-byt-till-00");
+    const t3 = (await toasts(page)).join("|"); await js(page, "#toasts .toast button"); await wait(page, 500); const b3 = await big(page);
+    ok("free: the third time the same line offers 'Byt till 0,0!', then the button says 0,0!", t3 === "Alkoholfri öl. Räknas inte som alkohol.Byt till 0,0!" && b3.t === "0,0!" && srv.beers === 0, { t3, b: b3.t });
     ok("free: no page errors", errs.length === 0, errs); await ctx.close();
   },
   async annat(b) {

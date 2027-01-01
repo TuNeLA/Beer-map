@@ -269,7 +269,7 @@
     if (k === "vatten") return two(DONE, k) + " · " + n + L(" glas ikväll", n === 1 ? " glass tonight" : " glasses tonight");
     return two(DONE, k) + " · " + n + L(" ikväll", " tonight");
   }
-  // o.text = an other line (beerWasFree); o.force = also when I logged something 10 s ago; o.undo === false = no "Ångra"
+  // o.text = an other line (beerWasFree); o.force = also when I logged something 10 s ago; o.undo === false = no "Ångra" but o.action
   function soft(kind, o) {
     o = o || {};
     if (SOFT.indexOf(kind) < 0 || !PN.LIVE) return false;
@@ -284,7 +284,7 @@
     sh = { kind: kind, at: now, w0: w0, was: { last: was.last, at: was.at } };
     buzz(12);
     var t = o.text || softText(kind, count(n, kind));
-    toast(t, { id: "water", cls: "water", ms: HOLD_MS, action: o.undo === false ? null : { label: L("Ångra", "Undo"), fn: softUndo } });
+    toast(t, { id: "water", cls: "water", ms: HOLD_MS, action: o.undo === false ? o.action || null : { label: L("Ångra", "Undo"), fn: softUndo } });
     say(t);
     clearTimeout(shT); shT = setTimeout(softSend, HOLD_MS);
     repaint();
@@ -338,7 +338,7 @@
     B.quiet(function (ok) {
       if (!ok) { toast(L("Sparad som alkoholfri. Den är kvar i antalet.", "Saved as alcohol-free. It stays in the count."), { ms: 5000, id: "water" }); PN.rpc("set_beer_type", { p_type: "alkfri" }); return; }
       try { var R = W.RIDE && W.RIDE._state && W.RIDE._state(); if (R && !U.drinks(me())) R.drinking = false; } catch (e) {}   // the ride list read "drank tonight" before the undo
-      soft("ol0", { force: true, undo: false, text: L("Alkoholfri öl. Räknas inte som alkohol.", "Alcohol-free beer. It does not count as alcohol.") });
+      soft("ol0", { force: true, undo: false, action: W.MAINKIND ? W.MAINKIND.offerFree() : null, text: L("Alkoholfri öl. Räknas inte som alkohol.", "Alcohol-free beer. It does not count as alcohol.") });
     });
     return true;
   }

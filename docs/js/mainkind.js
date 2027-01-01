@@ -8,8 +8,8 @@
      alcohol-free beer, never a beer with alcohol.
    - 0,0! and LÄSK! are never alcohol (drinks.js soft). First press of the night: the same "Var dricker du?" as ÖL!, and a bar that I pick
      checks me in, so my friends see that I am out. What is in my glass is sent to nobody.
-   - Asked once, in a friendly place: a small card in the sheet "Annan dryck" when I logged the same kind 3 times. Else: Inställningar →
-     "Stora knappen". Never a pop-up. The choice stays on this phone (olnu.mainkind).
+   - Asked once, in a friendly place: a small card in the sheet "Annan dryck" when I logged the same kind 3 times, or a button in the
+     toast of the third "Alkoholfri". Else: Inställningar → "Stora knappen". Never a pop-up. The choice stays on this phone (olnu.mainkind).
    Styles: docs/drinks.css. Tests: tests/unit/drinks.test.mjs, tests/e2e/drinks-pw.js. */
 (function () {
   "use strict";
@@ -106,14 +106,22 @@
     var k = KINDS.slice(1).filter(function (x) { return (u.c[x] | 0) >= 3; }).sort(function (a, b) { return (u.c[b] | 0) - (u.c[a] | 0); })[0];
     return k || "";
   }
+  function asked() { return +U.ls.get(ASK, "0") || 0; }
+  function yes(k) { choose(k); PN.toast(L("Klart. Du kan byta i Inställningar.", "Done. You can change it in Settings."), { ms: 4000, ok: true }); }
+  // ÖL! and then "Alkoholfri" for the third time (js/drinks.js beerWasFree): a button in that toast. The server takes only 3 beers back in a night.
+  function offerFree() {
+    if (own() !== "ol" || asked() >= 2 || (W.DRINKS.uses().c.ol0 | 0) < 2) return null;
+    U.ls.set(ASK, String(asked() + 1));
+    return { label: L("Byt till ", "Change to ") + word("ol0"), fn: function () { yes("ol0"); } };
+  }
   function card(u) {
-    var k = offer(u, +U.ls.get(ASK, "0") || 0, own()); if (!k) return null;
-    U.ls.set(ASK, String((+U.ls.get(ASK, "0") || 0) + 1));
+    var k = offer(u, asked(), own()); if (!k) return null;
+    U.ls.set(ASK, String(asked() + 1));
     var c = PN.el("div", { class: "mk-card", role: "group" }, [face6(k), PN.el("div", { class: "mk-ct" }, [
       PN.el("b", { text: L("Ska stora knappen säga " + word(k), "Should the big button say " + word(k)).replace(/!$/, "") + "?" }),
       PN.el("small", { text: L("Då loggar du med ett tryck. Öl finns kvar i Annat.", "Then one tap logs it. Beer stays in Other.") })]),
       PN.el("div", { class: "mk-cb" }, [
-        PN.el("button", { type: "button", class: "btn btn-small btn-amber mk-yes", text: L("Ja, byt", "Yes, change"), onclick: function () { choose(k); PN.closeSheet(); PN.toast(L("Klart. Du kan byta i Inställningar.", "Done. You can change it in Settings."), { ms: 4000, ok: true }); } }),
+        PN.el("button", { type: "button", class: "btn btn-small btn-amber mk-yes", text: L("Ja, byt", "Yes, change"), onclick: function () { PN.closeSheet(); yes(k); } }),
         PN.el("button", { type: "button", class: "btn btn-small btn-ghost mk-no", text: L("Nej tack", "No thanks"), onclick: function () { U.ls.set(ASK, "9"); c.remove(); } })])]);
     return c;
   }
@@ -121,7 +129,7 @@
   function beer() { if (freeBeer()) { try { W.MYBEER.clear(); } catch (e) {} } if (PN.logBeer) PN.logBeer(); }
 
   W.MAINKIND = {
-    own: own, active: active, face: face, word: word, choose: choose, open: sheet, card: card, beer: beer, paint: paint,
+    own: own, active: active, face: face, word: word, choose: choose, open: sheet, card: card, offerFree: offerFree, beer: beer, paint: paint,
     owns: function () { return own() !== "ol"; },   // js/mybeer.js: my beer's name stays off the button
     is: function (k) { return !driving() && own() === k; },   // js/lask.js: the word LÄSK! is mine, do not put ÖL! back
     clock: function () { var f = face(); return !!(f && !SOFT[f.kind]); },   // the big button shows the clock of Annat

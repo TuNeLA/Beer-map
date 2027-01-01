@@ -94,6 +94,11 @@ test("ÖL! and then 'Alkoholfri': the beer is taken back in silence, the number 
   const w = world({ beers: 1 }); w.undoOpen = true; assert.equal(w.W.DRINKS.beerWasFree(), true); await w.go(30000);
   assert.equal(w.undone, 1); assert.equal(w.PN.s.meState.beer_count, 0); assert.equal(w.n("post_soft"), 1); assert.deepEqual(w.toasts, ["Alkoholfri öl. Räknas inte som alkohol."], "one line, not two"); assert.equal(w.n("set_beer_type"), 0);
 });
+test("the third 'Alkoholfri' after ÖL!: the same toast offers 0,0! on the button (the server takes back 3 beers a night); never more than 2 times", async () => {
+  const run = async (ol0, asked) => { const w = world({ ls: { "olnu.kinds": JSON.stringify({ c: { ol0 }, last: "ol0", at: Date.parse("2026-11-13T19:00:00Z") }), "olnu.mainkind.asked": String(asked) } }); w.undoOpen = true; w.W.DRINKS.beerWasFree(); await w.go(10); return w; };
+  assert.equal((await run(1, 0)).last.action, null); assert.equal((await run(5, 2)).last.action, null); const w = await run(2, 0); assert.equal(w.toasts.length, 1); assert.equal(w.toasts[0], "Alkoholfri öl. Räknas inte som alkohol."); assert.equal(w.last.action.label, "Byt till 0,0!");
+  w.last.action.fn(); assert.equal(w.W.MAINKIND.own(), "ol0"); assert.equal(w.toasts.at(-1), "Klart. Du kan byta i Inställningar.");
+});
 test("too late to take it back: the text tells the truth", () => {
   const w = world({ beers: 1 }); w.undoOpen = false; assert.equal(w.W.DRINKS.beerWasFree(), false); assert.deepEqual(w.toasts, ["Sparad som alkoholfri. Den är kvar i antalet."]); assert.equal(w.undone, 0);
 });
