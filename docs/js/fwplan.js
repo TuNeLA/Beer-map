@@ -112,7 +112,7 @@
     }
   }
   // a rocket: up in s.up seconds, almost still when it opens (d * up = 1.84, see the formula on top)
-  function rocket(q, s) { var d = 1.84 / s.up, v = 2.819 * (s.y - s.y0) / s.up; put(q, s.t - s.up, s.up, d, d * 0.18878 * v, s.x0, s.y0, 0, 0.34, (s.x - s.x0) / (0.4572 * s.up), v, 0, 2.5, CI.pale, CI.amber + 0.5, -2, s.seen == null ? 0.3 : s.seen); }
+  function rocket(q, s) { var d = 1.84 / s.up, v = 2.819 * (s.y - s.y0) / s.up; put(q, s.t - s.up, s.up, d, d * 0.18878 * v, s.x0, s.y0, 0, 0.46, (s.x - s.x0) / (0.4572 * s.up), v, 0, 3.1, CI.pale, CI.amber + 0.5, -2, s.seen == null ? 0.3 : s.seen); }
   // from the ground: comets in a fan
   function fan(q, t, x, r, L, c, n) { n = L < 1 ? 5 : n || 9; for (var i = 0; i < n; i++) { var a = (i / (n - 1) - 0.5) * 1.1 - x * 0.0011, v = 440 + 50 * r(); put(q, t + Math.abs(i - (n - 1) / 2) * 0.045, 1.6 + 0.25 * r(), 1.2, 210, x, 0, 0, 0.6, Math.sin(a) * v, Math.cos(a) * v, (r() - 0.5) * 60, 4, CI[c[0]], CI[c[1]] + 0.55, -0.6, r()); } }
 
