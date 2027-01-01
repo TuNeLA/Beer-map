@@ -59,6 +59,12 @@
   function api() { if (A) return A; try { return W.PNDS && W.PNDS._A ? W.PNDS._A() : null; } catch (e) { return null; } }
   function X() { return W.EXTRAS && W.EXTRAS._other; }   // the clock and the small button of Annat (js/extras.js)
   function night(ms) { return +U.next5am(new Date(ms || Date.now())); }
+  // The driver rule counts every drink with alcohol. js/ride.js says "Du har tryckt ÖL! ikväll": not true on a night with a cider.
+  var rideSaid = false;
+  function rideWords() {
+    if (rideSaid || !W.DIALEKT || !othersNow()) return; rideSaid = true;
+    W.DIALEKT.register("sv-neutral", { "ride.drunk": "Du har loggat alkohol ikväll. Kör inte bil.", "ride.err.drinking": "Du har loggat alkohol ikväll. Någon annan får köra." });
+  }
   function offline() { return W.X8 && W.X8.off ? !!W.X8.off() : navigator.onLine === false; }   // lane offline: the phone's flag can be wrong
   function store() { return !!W.OLNU_STORE; }
   function toast(s, o) { return PN.toast(s, o || {}); }
@@ -399,7 +405,7 @@
   W.addEventListener("online", function () { setTimeout(pump, 1500); });
   W.DRINKS = {
     init: function (a) { A = a; },
-    onPoll: function () { resume(); pump(); },
+    onPoll: function () { resume(); pump(); rideWords(); },
     onBeerAccepted: function () {},
     open: open, take: take, undo: undo, flush: flush, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose,
     icon: icon, name: name, the: function (k) { return two(THE, k); }, news: NEWS, uses: use, waterAt: function () { return note().w; }, waters: function () { return note().vatten; }, softOff: function () { return softOff; },

@@ -185,6 +185,11 @@ test("no text about an other drink says 'sidospår', jokes about it, or calls fo
   for (const f of ["js/i18n.js", "js/after-content.js", "js/medals.js"]) assert.doesNotMatch(rd(f), /otherToasts: DIALEKT|side\.toast|DRINK_LINES|"Sidospår", "D(u|rack)/, f);
   assert.equal(fs.existsSync(path.join(DOCS, "js/drink-lines.js")), false); assert.doesNotMatch(rd("js/news.js"), /add\("(me|anon)?[sS]idetrack/);
 });
+test("no text says ÖL! about a night or a button that is not ÖL!: the driver rule after a cider, and my beer while the button says CIDER!", () => {
+  const w = world(), said = []; w.W.DIALEKT = { register: (l, p) => said.push(l, p["ride.drunk"]) }; w.W.PN.s.meState.other_count = 0; w.W.DRINKS.onPoll(); assert.equal(said.length, 0, "only beers tonight: the old words are true"); w.W.PN.s.meState.other_count = 1; w.W.DRINKS.onPoll(); w.W.DRINKS.onPoll(); assert.deepEqual(said, ["sv-neutral", "Du har loggat alkohol ikväll. Kör inte bil."]);
+  for (const [own, want] of [[false, /ÖL!-knappen visar nu BLANC/], [true, /Sparat som din öl nu/]]) { const out = []; const f = vm.runInNewContext("(" + functionSource(rd("js/beerlib-pages.js"), "nowTap") + ")", { W: { MYBEER: { current: () => null, pick: () => ({ look: { sn: "BLANC" } }) }, MAINKIND: { owns: () => own } }, B: { _kind: () => "", lookOf: () => null }, H: { toast: (s) => out.push(s) }, tl: (s) => s }); f({ id: 1, name: "x" }); assert.match(out[0], want); }
+  assert.match(functionSource(rd("js/beeradd.js"), "pick"), /MAINKIND\.owns\(\)/);
+});
 test("the number of a night with cider is 'Dryck nr 5', not 'Öl nr 5'", () => {
   const src = rd("js/app-beer.js"), f = (o) => vm.runInNewContext("(" + functionSource(src, "levelToast") + ")", { tl: (s) => s, othersNow: () => o }); assert.equal(f(0)(5), "Öl nr 5 ikväll"); assert.equal(f(2)(5), "Dryck nr 5 ikväll");
 });
