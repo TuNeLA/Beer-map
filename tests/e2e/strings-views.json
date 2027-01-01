@@ -1,0 +1,17 @@
+{ "tag": "before", "sets": [
+ { "name": "phone", "vp": { "width": 390, "height": 844 }, "style": "mb-night", "date": "2027-01-02T19:30", "wx": "clear", "views": [
+  { "n": "1-ludvika-flat", "at": [60.1497, 15.1862], "z": 17, "p": 0, "facts": 1 },
+  { "n": "2-ludvika-tilt", "at": [60.1497, 15.1862], "z": 17, "p": 55 },
+  { "n": "3-ludvika-near", "at": [60.1496, 15.1852], "z": 18, "p": 60, "b": 30 },
+  { "n": "4-ludvika-town", "at": [60.1505, 15.1865], "z": 16, "p": 55 },
+  { "n": "5-leksand-flat", "at": [60.7310, 14.9985], "z": 16.5, "p": 0, "facts": 1 },
+  { "n": "6-leksand-tilt", "at": [60.7310, 14.9985], "z": 17, "p": 55 },
+  { "n": "7-goteborg-flat", "at": [57.6996, 11.9776], "z": 16.5, "p": 0, "facts": 1 },
+  { "n": "8-goteborg-tilt", "at": [57.6996, 11.9776], "z": 17, "p": 55 } ] },
+ { "name": "computer", "vp": { "width": 1440, "height": 900 }, "style": "mb-dusk", "date": "2027-01-02T19:30", "wx": "clear", "views": [
+  { "n": "1-ludvika-tilt", "at": [60.1506, 15.1850], "z": 16.4, "p": 55 },
+  { "n": "2-ludvika-flat", "at": [60.1500, 15.1865], "z": 17, "p": 0 },
+  { "n": "3-leksand-tilt", "at": [60.7310, 14.9985], "z": 16.6, "p": 55 },
+  { "n": "4-goteborg-tilt", "at": [57.6996, 11.9776], "z": 16.6, "p": 55 },
+  { "n": "5-haga-tilt", "at": [57.6985, 11.9570], "z": 17, "p": 55, "facts": 1 } ] }
+] }
