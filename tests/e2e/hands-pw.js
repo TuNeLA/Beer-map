@@ -265,9 +265,11 @@ async function small(b) {
 }
 
 /* ---------- link: a push opens its page at once ---------- */
-// No page.evaluate before the page is open: Playwright runs it as the finger of a user, and CALM never holds a page that a user asked for.
+// Nobody touches the phone after a push. Playwright runs each page.evaluate as the finger of a user (the mocked server uses it too), and CALM never holds
+// a page that a finger asked for: so userActivation says "no finger" here, as on a real phone. Without this the old code is green.
 async function link(b) {
-  const WATCH = () => { const t = setInterval(() => { const s = document.getElementById("sheet"); if (window.CALM && !window.__c0) window.__c0 = performance.now(); if (window.PN && PN.s && PN.s.authed && !window.__auth) window.__auth = performance.now(); if (s && !s.hidden) { window.__open = performance.now(); window.__title = document.getElementById("sheet-title").textContent.trim(); clearInterval(t); } }, 20); };
+  const WATCH = () => { Object.defineProperty(Navigator.prototype, "userActivation", { configurable: true, get: () => ({ isActive: false, hasBeenActive: false }) });
+    const t = setInterval(() => { const s = document.getElementById("sheet"); if (window.CALM && !window.__c0) window.__c0 = performance.now(); if (window.PN && PN.s && PN.s.authed && !window.__auth) window.__auth = performance.now(); if (s && !s.hidden) { window.__open = performance.now(); window.__title = document.getElementById("sheet-title").textContent.trim(); clearInterval(t); } }, 20); };
   for (const [q, title] of [["?ikvall=1", /Gänget ikväll/], ["?friends=1", /./]]) {
     const { ctx, page, errs } = await open(b, { map: false, q, init: WATCH }); await wait(page, 7000);
     await page.waitForFunction(() => window.__open, null, { timeout: 30000 }).catch(() => {});
