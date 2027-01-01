@@ -544,24 +544,27 @@
     if (i < 0 && cur.o.fcList) cur.o.fcList.push(String(b.id));   // came out while the card was open
     swap(cur, b, i < 0 || i > cur.i ? 1 : -1);
   }, true);
-  // the friend whose face is under the finger { name, b (pin) | ci (check-in) }: the free pins (DOM), then the faces at a bar (GL: glmap's tap parts)
+  // the friend whose face is under the finger { name, b (pin) | ci (check-in) }: the free pins (DOM), then the faces at a bar (GL: glmap's tap
+  // parts). The same rule as the map itself (js/glhit.js): faces lie over each other, inside two circles the last one is on top; beside
+  // all circles the nearest edge, 14 px at most
   function faceAt(x, y) {
-    var best = null, bd = 26, mr = PN.map && PN.map.getContainer().getBoundingClientRect(); if (!mr) return null;
+    var best = { v: 14, f: null }, mr = PN.map && PN.map.getContainer().getBoundingClientRect(); if (!mr) return null;
+    var look = function (l, t, r, b, f) {
+      var R = Math.min(r - l, b - t) / 2, d = Math.sqrt(Math.pow((l + r) / 2 - x, 2) + Math.pow((t + b) / 2 - y, 2)) - R, v = d <= 1 ? -1 : d;
+      if (v < best.v || (v === -1 && best.v === -1)) best = { v: v, f: f };
+    };
     outList().forEach(function (b) {
       var m = PN.s.markerById && PN.s.markerById[b.id], el = m && m.options && m.options.olnuB === b && m.getElement && m.getElement(), r = el && (el.firstElementChild || el).getBoundingClientRect();
-      if (!r || !r.width) return;
-      var d = Math.sqrt(Math.pow(r.left + r.width / 2 - x, 2) + Math.pow(r.top + r.height / 2 - y, 2)); if (d < bd) { bd = d; best = { name: b.friend_name, b: b }; }
+      if (r && r.width) look(r.left, r.top, r.right, r.bottom, { name: b.friend_name, b: b });
     });
-    if (best || !PN.facesAt || !W.GLBARS || !W.GLBARS._parts) return best;
+    if (best.f || !PN.facesAt || !W.GLBARS || !W.GLBARS._parts) return best.f;
     var ids = {}; outList().concat(cisNow().filter(function (c) { return c && c.is_friend && !c.is_mine; })).forEach(function (b) { if (b.bar_id) ids[b.bar_id] = 1; });
-    Object.keys(safe(function () { return W.BARS.assign(beersNow()).perBar; }, null) || {}).concat(Object.keys(ids)).forEach(function (id) {
+    Object.keys(safe(function () { return W.BARS.assign(beersNow()).perBar; }, null) || {}).forEach(function (id) { ids[id] = 1; });
+    Object.keys(ids).forEach(function (id) {
       var pp = safe(function () { return W.GLBARS._parts(id); }, null), fr = pp && PN.facesAt(id);
-      ((pp && pp.parts) || []).forEach(function (q) {
-        var k = /data-fi="(\d+)"/.exec(q.sel || ""), f = k && fr[+k[1]]; if (!f) return;
-        var d = Math.sqrt(Math.pow(mr.left + (q.l + q.r) / 2 - x, 2) + Math.pow(mr.top + (q.t + q.b) / 2 - y, 2)); if (d < bd) { bd = d; best = f; }
-      });
+      ((pp && pp.parts) || []).forEach(function (q) { var k = /data-fi="(\d+)"/.exec(q.sel || ""), f = k && fr[+k[1]]; if (f) look(mr.left + q.l, mr.top + q.t, mr.left + q.r, mr.top + q.b, f); });
     });
-    return best;
+    return best.f;
   }
 
   /* ---------- the doors ---------- */
