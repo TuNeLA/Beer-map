@@ -1,19 +1,8 @@
-# E2E shards.   <name> <regex for run-all.sh> [options]        or a GROUP:   <name>* <regex | rest> [options] split=N
-#   options: chromium | webkit (browsers, default chromium) · par=N (tests at once, default 2) · site=bundled (serve the BUILT
-#            site: scripts/build-site.mjs --bundle on) · gate (the shard also runs before every live deploy, pages-bundle.yml)
-#   GROUP: the computer packs its tests into N shards of the same length (names ui-01, ui-02 …), with tests/e2e/durations.txt.
-# A NEW TEST: only `run <name> $B <file>` in run-all.sh. Nothing here: a test that no line names goes to the group `ui* rest`.
-#   A test with NEEDS_MAPBOX=1 goes to `map*` by itself. Name a test below only when it is a heavy map test without that flag, or when
-#   it must run alone because it checks times (timing*).
-# One wave: all shards together max 20 (GitHub runs max 20 jobs at once). Look at the plan: node scripts/ci/plan.mjs . --times
-# On a ci/ branch the file .ci-only names the TESTS to run (one per line, e.g. `mapfix`): only those run, in 1-3 minutes.
-
-# the deploy gate: on the bundled site, in tests.yml AND before a live deploy (pack builds its own sites)
-gate-a     ^(bundle-smoke|main|sec|ux3|social2|pack)$           site=bundled gate
-gate-b     ^(start1|x8|mycount|takeover|ci1)$                   site=bundled gate par=1   # service-worker cycles and a tap-timing check: one at a time
-# checks of times (taps < 100 ms, frame budgets): one test at a time
-timing*    ^(speed1|d4map|c2speed|inst|s1speed|mapfix|d3smooth|alive|alive2|juice|hotfix1|hemzon)$   par=1 split=2
-# map drawing in software: heavy, 2 at once. All tests with NEEDS_MAPBOX=1 + these (they also run with a stub map)
-map*       ^(map|map-b|map-c|mapcrowd|telem3-gl|sweepG|tilt|mapfix5|roofs)$   mapbox par=2 split=3
-# everything else
-ui*        rest                                                 chromium webkit par=2 split=13
+# throw-away: repeats
+rep1 ^(a2deliv-wk-rep1r1|sweepG-wk-rep1r1|a2deliv-wk-rep1r2|sweepG-wk-rep1r2|a2deliv-wk-rep1r3|sweepG-wk-rep1r3|a2deliv-wk-rep1r4|sweepG-wk-rep1r4|a2deliv-wk-rep1r5|sweepG-wk-rep1r5)$ chromium webkit par=2
+rep2 ^(a2deliv-wk-rep2r1|sweepG-wk-rep2r1|a2deliv-wk-rep2r2|sweepG-wk-rep2r2|a2deliv-wk-rep2r3|sweepG-wk-rep2r3|a2deliv-wk-rep2r4|sweepG-wk-rep2r4|a2deliv-wk-rep2r5|sweepG-wk-rep2r5)$ chromium webkit par=2
+rep3 ^(ds-motion-wk-rep3r1|sweepA-wk-rep3r1|beerux-rep3r1|ds-motion-wk-rep3r2|sweepA-wk-rep3r2|beerux-rep3r2|ds-motion-wk-rep3r3|sweepA-wk-rep3r3|beerux-rep3r3|ds-motion-wk-rep3r4|sweepA-wk-rep3r4|ds-motion-wk-rep3r5|ds-motion-wk-rep3r6|ds-motion-wk-rep3r7)$ chromium webkit par=2
+rep4 ^(swfix-rep4r1|beerux-rep4r1|a2deliv-rep4r1|ds-motion-rep4r1|swfix-rep4r2|beerux-rep4r2|a2deliv-rep4r2|ds-motion-rep4r2|swfix-rep4r3|beerux-rep4r3|a2deliv-rep4r3|ds-motion-rep4r3|swfix-rep4r4|beerux-rep4r4|a2deliv-rep4r4|ds-motion-rep4r4|beerux-rep4r5|a2deliv-rep4r5)$ chromium webkit par=2
+rep5 ^(houses-map-rep5r1|popfix-gl-rep5r1|houses-map-rep5r2|houses-map-rep5r3|houses-map-rep5r4|houses-map-rep5r5|houses-map-rep5r6)$ chromium webkit par=2
+rep6 ^(speed1-rep6r1|speed1-rep6r2|speed1-rep6r3|speed1-rep6r4)$ chromium webkit par=1
+rep7 ^(d4map-rep7r1|d4map-rep7r2|d4map-rep7r3|d4map-rep7r4|d4map-rep7r5|d4map-rep7r6)$ chromium webkit par=1

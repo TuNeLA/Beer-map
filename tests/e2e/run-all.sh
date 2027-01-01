@@ -95,6 +95,75 @@ run1() {   # seq name port file [args…]
 }
 echo "=== suite start $(date '+%F %T')  HEAD $HEAD  ports $A/$B  supabase $TARGET" | tee -a $LOG/summary.txt
 # --- map (Mapbox GL, mocked Supabase). OPTIONAL: need MAPBOX_TEST_TOKEN, else skipped ---
+run a2deliv-wk-rep1r1 $B a2deliv-pw.js wk
+run sweepG-wk-rep1r1 $A sweepG-pw.js faces,ute,card,head wk
+run a2deliv-wk-rep1r2 $B a2deliv-pw.js wk
+run sweepG-wk-rep1r2 $A sweepG-pw.js faces,ute,card,head wk
+run a2deliv-wk-rep1r3 $B a2deliv-pw.js wk
+run sweepG-wk-rep1r3 $A sweepG-pw.js faces,ute,card,head wk
+run a2deliv-wk-rep1r4 $B a2deliv-pw.js wk
+run sweepG-wk-rep1r4 $A sweepG-pw.js faces,ute,card,head wk
+run a2deliv-wk-rep1r5 $B a2deliv-pw.js wk
+run sweepG-wk-rep1r5 $A sweepG-pw.js faces,ute,card,head wk
+run a2deliv-wk-rep2r1 $B a2deliv-pw.js wk
+run sweepG-wk-rep2r1 $A sweepG-pw.js faces,ute,card,head wk
+run a2deliv-wk-rep2r2 $B a2deliv-pw.js wk
+run sweepG-wk-rep2r2 $A sweepG-pw.js faces,ute,card,head wk
+run a2deliv-wk-rep2r3 $B a2deliv-pw.js wk
+run sweepG-wk-rep2r3 $A sweepG-pw.js faces,ute,card,head wk
+run a2deliv-wk-rep2r4 $B a2deliv-pw.js wk
+run sweepG-wk-rep2r4 $A sweepG-pw.js faces,ute,card,head wk
+run a2deliv-wk-rep2r5 $B a2deliv-pw.js wk
+run sweepG-wk-rep2r5 $A sweepG-pw.js faces,ute,card,head wk
+run ds-motion-wk-rep3r1 $B ds-motion-pw.js wk
+run sweepA-wk-rep3r1 $B sweepA-pw.js wk
+run beerux-rep3r1 $B beerux-pw.js
+run ds-motion-wk-rep3r2 $B ds-motion-pw.js wk
+run sweepA-wk-rep3r2 $B sweepA-pw.js wk
+run beerux-rep3r2 $B beerux-pw.js
+run ds-motion-wk-rep3r3 $B ds-motion-pw.js wk
+run sweepA-wk-rep3r3 $B sweepA-pw.js wk
+run beerux-rep3r3 $B beerux-pw.js
+run ds-motion-wk-rep3r4 $B ds-motion-pw.js wk
+run sweepA-wk-rep3r4 $B sweepA-pw.js wk
+run ds-motion-wk-rep3r5 $B ds-motion-pw.js wk
+run ds-motion-wk-rep3r6 $B ds-motion-pw.js wk
+run ds-motion-wk-rep3r7 $B ds-motion-pw.js wk
+run swfix-rep4r1 $B swfix-pw.js
+run beerux-rep4r1 $B beerux-pw.js
+run a2deliv-rep4r1 $B a2deliv-pw.js
+run ds-motion-rep4r1 $B ds-motion-pw.js
+run swfix-rep4r2 $B swfix-pw.js
+run beerux-rep4r2 $B beerux-pw.js
+run a2deliv-rep4r2 $B a2deliv-pw.js
+run ds-motion-rep4r2 $B ds-motion-pw.js
+run swfix-rep4r3 $B swfix-pw.js
+run beerux-rep4r3 $B beerux-pw.js
+run a2deliv-rep4r3 $B a2deliv-pw.js
+run ds-motion-rep4r3 $B ds-motion-pw.js
+run swfix-rep4r4 $B swfix-pw.js
+run beerux-rep4r4 $B beerux-pw.js
+run a2deliv-rep4r4 $B a2deliv-pw.js
+run ds-motion-rep4r4 $B ds-motion-pw.js
+run beerux-rep4r5 $B beerux-pw.js
+run a2deliv-rep4r5 $B a2deliv-pw.js
+NEEDS_MAPBOX=1 run houses-map-rep5r1 $A houses-map-pw.js
+run popfix-gl-rep5r1 $B popfix-pw.js gl
+NEEDS_MAPBOX=1 run houses-map-rep5r2 $A houses-map-pw.js
+NEEDS_MAPBOX=1 run houses-map-rep5r3 $A houses-map-pw.js
+NEEDS_MAPBOX=1 run houses-map-rep5r4 $A houses-map-pw.js
+NEEDS_MAPBOX=1 run houses-map-rep5r5 $A houses-map-pw.js
+NEEDS_MAPBOX=1 run houses-map-rep5r6 $A houses-map-pw.js
+run speed1-rep6r1 $B speed1-pw.js
+run speed1-rep6r2 $B speed1-pw.js
+run speed1-rep6r3 $B speed1-pw.js
+run speed1-rep6r4 $B speed1-pw.js
+run d4map-rep7r1 $A d4map-pw.js
+run d4map-rep7r2 $A d4map-pw.js
+run d4map-rep7r3 $A d4map-pw.js
+run d4map-rep7r4 $A d4map-pw.js
+run d4map-rep7r5 $A d4map-pw.js
+run d4map-rep7r6 $A d4map-pw.js
 run c1menus     $A c1menus-pw.js
 NEEDS_MAPBOX=1 run glmap      $A glmap-pw.js mbx
 NEEDS_MAPBOX=1 run tiers2     $A tiers2-pw.js mbx
