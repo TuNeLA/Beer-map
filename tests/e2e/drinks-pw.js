@@ -6,11 +6,12 @@
 // wait   the pause: the glass stands still, a tap gives ONE line with the time and water as its button, blue water pours in, no foam at the end
 // store  store build: no number that flies, one plain fact
 // Old code: no sheet tiles for 0,0, no "Ångra", a dead pause: the checks fail, the pictures are the "before".
-// Usage: node drinks-pw.js <port> [part,part…]   env SHOTS=<dir> TAG=before|after: pictures.
+// Usage: node drinks-pw.js <port> [part,part…] [wk]   wk = WebKit (the iPhone engine; no hats)   env SHOTS=<dir> TAG=before|after: pictures.
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
 const { launchOpts } = require("./map3-lib.js");
-const { chromium } = require("playwright");
-const PARTS = (process.argv[3] || "free,annat,main,wait,store").split(","), SHOTS = process.env.SHOTS || "", TAG = process.env.TAG || "after";
+const { chromium, webkit } = require("playwright");
+const ARGS = process.argv.slice(3), WK = ARGS.includes("wk"), IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1";
+const PARTS = (ARGS.filter((a) => a !== "wk")[0] || "free,annat,main,wait,store").split(","), SHOTS = process.env.SHOTS || "", TAG = process.env.TAG || "after";
 let pass = 0, fail = 0;
 const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + m, x === undefined || c ? "" : JSON.stringify(x).slice(0, 700)); };
 const J = (r, b, st) => r.fulfill({ status: st || 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -18,7 +19,7 @@ const PITCH = { latitude: 60.14997, longitude: 15.18679 }, iso = (m) => new Date
 const shot = async (p, n, clip) => { if (SHOTS) { require("fs").mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: `${SHOTS}/${n}-${TAG}.png`, clip }); console.log("shot " + n); } };
 
 async function open(browser, o = {}) {
-  const { ctx, page } = await ctxFor(browser, { width: o.w || 390, height: o.h || 844 }, { reduced: !!o.reduced, checkin: o.checkin });
+  const { ctx, page } = await ctxFor(browser, { width: o.w || 390, height: o.h || 844 }, { reduced: !!o.reduced, checkin: o.checkin, noSW: WK, ua: WK ? IOS : undefined });
   await ctx.setGeolocation(PITCH);
   if (o.store) await ctx.addInitScript(() => { try { sessionStorage.setItem("olnu.store", "1"); } catch (e) {} });
   if (o.ls) await ctx.addInitScript((ls) => { if (sessionStorage.getItem("dk")) return; sessionStorage.setItem("dk", "1"); Object.keys(ls).forEach((k) => localStorage.setItem(k, typeof ls[k] === "string" ? ls[k] : JSON.stringify(ls[k]))); }, o.ls);
@@ -139,7 +140,7 @@ const P = {
     const d2 = await page.evaluate(() => [document.body.classList.contains("mn-lask"), document.body.classList.contains("mk-on"), document.getElementById("beer-label").textContent]); ok("main: 'Jag kör ikväll' wins while it is on, then my button is back", d1.join() === "true,false,LÄSK!" && d2.join() === "false,true,LÄSK!", { d1, d2 });
     ok("main: no page errors", errs.length === 0, errs); await ctx.close();
     // every word under every hat, 390 and 320 px
-    for (const w of [390, 320]) {
+    for (const w of WK ? [] : [390, 320]) {
       ({ ctx, page, errs } = await open(b, { w, h: w === 390 ? 844 : 640, beers: 0 })); const bad = [], H = w === 390 ? 844 : 640;
       for (const [s, sn] of [["xmas", "clean"], ["newyear", "clean"], ["valborg", "clean"], ["midsummer", "clean"], ["autumn", "clean"], ["normal", "beanie"], ["normal", "frost"]]) {
         await page.evaluate(([s, sn]) => { window.PNSeason._force({ season: s, wx: s === "normal" ? "snow" : "none", snow: s === "normal" ? sn : "" }); window.PNDress.place(); }, [s, sn]);
@@ -185,7 +186,7 @@ const P = {
   }
 };
 (async () => {
-  const browser = await chromium.launch(typeof launchOpts === "function" ? launchOpts() : launchOpts);
+  const browser = WK ? await webkit.launch() : await chromium.launch(typeof launchOpts === "function" ? launchOpts() : launchOpts);
   for (const p of PARTS) { try { await P[p](browser); } catch (e) { ok(p + ": ran to the end", false, String(e && e.message).slice(0, 400)); } }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await browser.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });
