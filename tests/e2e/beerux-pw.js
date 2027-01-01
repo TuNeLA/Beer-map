@@ -187,7 +187,9 @@ const tapBack = (page) => page.evaluate(() => document.getElementById("pn-back")
     ({ ctx, page, errs, calls } = await open(browser));
     await page.evaluate((id) => PN.beerlib().then((B) => B.beer(id)), BLANC);
     await waitTitle(page, /1664 Blanc/);
-    await page.waitForFunction(() => { const i = document.querySelector("#sheet .bl-bh .bl-pic img[data-bl-st]"); return i && i.complete && i.naturalHeight > 0; }, null, { timeout: 10000 })
+    // The page draws itself two times: from the phone, then again with the server's answer (a NEW img, for a moment without its picture). The old wait saw
+    // the first one and the checks below measured the second: red in 16 of 62 runs. So: the same img, loaded, for half a second.
+    await page.waitForFunction(() => { const i = document.querySelector("#sheet .bl-bh .bl-pic img[data-bl-st]"), t = performance.now(); if (!i || !i.complete || !i.naturalHeight || window.__ph !== i) { window.__ph = i && i.complete && i.naturalHeight ? i : null; window.__phT = t; return false; } return t - window.__phT > 500; }, null, { timeout: 10000, polling: 50 })
       .then(() => ok("I-142 the photo file is there within 10 s", true), () => ok("I-142 the photo file is there within 10 s", false, page.netNow(new RegExp("/img/" + BLANC))));
     const ph = await page.evaluate(() => {
       const p = document.querySelector("#sheet .bl-bh .bl-pic"), im = p.querySelector("img[data-bl-st]"), pr = p.getBoundingClientRect(), r = im.getBoundingClientRect(), cs = getComputedStyle(im);

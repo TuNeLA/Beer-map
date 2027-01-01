@@ -90,8 +90,14 @@ const ok = (c, m, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
     const run = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect && (a.effect.getTiming().iterations === Infinity || a.effect.getComputedTiming().duration > 1)).map((a) => (a.animationName || a.constructor.name) + "@" + ((a.effect.target && a.effect.target.className) || "").toString().slice(0, 30)));
     ok(!run.length, "reduced motion: nothing moves", run.slice(0, 8));
     // the care line (calm.js: shows at once, any time) faded in for 100 ms: the check above was red when it came in that moment
-    const cap = await page.evaluate(() => { window.DELIGHT.caption({ text: "Oskar", cls: "af-med-cap", now: 1 }); const c = document.getElementById("dl-cap"); return c ? { in: c.classList.contains("dl-in"), opacity: getComputedStyle(c).opacity, anim: c.getAnimations().length } : null; });
-    ok(!!cap && cap.in && cap.opacity === "1" && cap.anim === 0, "reduced motion: a caption is there at once (no fade)", cap);
+    // (looked at in the moment when it gets its class dl-in, also when it must wait for its turn first)
+    const cap = await page.evaluate(() => new Promise((done) => {
+      const see = () => { const c = document.querySelector("#dl-cap.af-med-cap.dl-in"); if (!c) return; mo.disconnect(); clearTimeout(tm); done({ opacity: getComputedStyle(c).opacity, anim: c.getAnimations().length }); };
+      const mo = new MutationObserver(see); mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+      const tm = setTimeout(() => { mo.disconnect(); done({ none: 1, body: document.body.className, pop: [...document.querySelectorAll(".leaflet-popup")].map((e) => e.className), popq: PN.popq._state(), log: PN.popq._log.slice(-4) }); }, 12000);
+      window.DELIGHT.caption({ text: "Oskar", cls: "af-med-cap", now: 1 }); see();
+    }));
+    ok(cap.opacity === "1" && cap.anim === 0, "reduced motion: a caption is there at once (no fade)", cap);
     const b = await page.evaluate(() => { const b = document.getElementById("btn-beer"); b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); const s = b.classList.contains("pn-squash"); b.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })); return s; });
     ok(!b, "reduced motion: no ÖL! squash");
     await ctx.close();
