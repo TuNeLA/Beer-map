@@ -134,7 +134,8 @@
     }));
     timer = setTimeout(function () { timer = 0; flush("timer"); }, Math.max(1500, Math.min(5 * 60e3, ms)));
   }
-  function isOld(x, t) { return !noLate && !!(x.key || x.np || (x.k && x.ghost) || t - x.at > FRESH); }   // a hidden "Annat" goes this way too: the normal way has no "hidden"
+  function spoke() { try { return !!W.EXTRAS.ghostOn(); } catch (e) { return false; } }   // Spökläge, also when it came on after the tap
+  function isOld(x, t) { return !noLate && !!(x.key || x.np || (x.k && (x.ghost || spoke())) || t - x.at > FRESH); }   // a hidden "Annat" goes this way too: the normal way has no "hidden"
   // the net is there (online, a good poll, the app opens): do not wait for the back-off after a network error. Other waits stay.
   function held(x, t, why) { return (x.next || 0) > t && !(x.hold === "net" && /^(online|poll|visible|start|tap)$/.test(why || "")); }
   function leased(x, t) { return !!(x.lease && x.lease.by !== tab && x.lease.until > t); }   // another tab sends it
@@ -239,7 +240,7 @@
     if (landed(x)) { there([x], "landed"); return true; }
     if (x.sent && !srv().me && t - bootAt < 20e3) return false;   // the page just opened: wait for the first map poll, it may know
     var first = x.sent, ghost = !!x.ghost; mark(x, t);
-    try { if (W.EXTRAS.ghostOn()) ghost = true; } catch (e) {}
+    if (spoke()) ghost = true;
     var it = { id: x.id, kind: x.k, at: x.at, lat: x.lat, lng: x.lng, precise: !!x.precise, home: !!x.home, ghost: ghost, quiet: came > 0 || q.length > 1 };
     log("send", { k: x.k, why: why });
     return Promise.resolve(x.k ? sendOther(it) : sendBeer(it)).then(function (r) {
@@ -259,6 +260,7 @@
       if (r.error) { if (isNet(r) || +r.status >= 500) return { kind: "net" }; PN.toast(PN.errMsg(r.error, L("Drycken kunde inte räknas.", "The drink could not be counted.")), { err: true, ms: 6000 }); return { kind: "refused" }; }
       var d = PN.parseData(r.data) || {};
       if (d.accepted === false) return { kind: "cooldown", wait: d.wait_seconds | 0 };
+      if (spoke()) PN.rpc("stop_beer");   // it came on while the answer was on its way
       try { var me = PN.s.meState; if (me) me.other_count = Math.max((me.other_count | 0) + 1, d.other_count | 0); PN.updateCounts(); PN.refresh(); } catch (e) {}
       return { kind: "ok" };
     });

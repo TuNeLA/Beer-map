@@ -141,6 +141,10 @@ both("Spökläge comes on while the answer is on its way: the drink counts, my p
   const s = server(), w = life(s, { gps: { fresh: true } }), ci = []; w.poll(); w.PN.moveCheckin = (b) => ci.push(b); const ask = w.PN.askWhere; w.PN.askWhere = (p, q) => ask(p, q).then((x) => Object.assign(x, { _ciBar: { id: "p", name: "Pitchers" }, _ciPick: true }));
   s.slow = 2000; d.tap(w); await w.tick(d.kind === "beer" ? 500 : 5500); assert.equal(s.pin.seen, true); w._store["olnu.ghostMode"] = "1"; await w.tick(8000); await w.use(2); assert.equal(d.n(s), 1); assert.ok(s.pin && !s.pin.seen, JSON.stringify(s.pin)); assert.deepEqual(ci, []);
 });
+both("waits for the net with a known place, Spökläge comes on, and the net comes 4 minutes after the tap: it counts, and there never is a pin", async (d) => {
+  const s = server(), w = life(s, { gps: { fresh: true } }); w.poll(); w.net(false); d.tap(w); await w.tick(9000); w._store["olnu.ghostMode"] = "1"; await w.tick(4 * 60e3); const n0 = s.n("post_other_v2"); w.net(true); await w.tick(3000); await w.use(3);
+  assert.equal(d.n(s), 1); assert.ok(!s.pin || !s.pin.seen, JSON.stringify(s.pin)); assert.equal(s.n("post_other_v2"), n0, "this way has no 'hidden'");
+});
 both("tapped at 04:59:58: it never counts as the first drink of the next night; the person is told", async (d) => {
   const five = Date.parse("2027-01-09T04:00:00Z"), s = server(), w = life(s, { at: five - 2000, gps: { ms: 4000 } }); w.poll(); d.tap(w); await w.tick(60e3); await w.use(2); assert.equal(s.log.length, 0); told(w, five - 2000);
 });
