@@ -44,7 +44,7 @@ async function app(o = {}) {
   const look = () => ({ msg: msg.hidden ? "" : msg.textContent, heads: list.children.filter((l) => l.className === "bs-h").map((l) => l.textContent), says: list.children.filter((l) => l.className === "bs-load").map((l) => l.textContent),
     rows: list.querySelectorAll(".bs-hit").map((b) => ({ t: b.querySelector(".bs-t").textContent, s: b.querySelector(".bs-s") ? b.querySelector(".bs-s").childNodes.map((x) => x.textContent).join(" · ") : "", tap: () => b.fire("click") })), more: list.querySelectorAll(".bs-rest").map((b) => ({ t: b.textContent, tap: () => b.fire("click") })) });
   const ask = async (q) => { inp.value = q; inp.fire("input"); await new Promise((r) => setTimeout(r, 230)); for (let i = 0; i < 90 && /Letar/.test(look().says.join()); i++) await new Promise((r) => setTimeout(r, 50)); return look(); };
-  return { win, opened, inp, ask, look, enter: () => { inp.fire("keydown", { key: "Enter" }); return look(); } };
+  return { win, opened, inp, list, ask, look, enter: () => { inp.fire("keydown", { key: "Enter" }); return look(); } };
 }
 const metres = (s) => { const m = /(\d+(?:,\d+)?) (km|m)\b/.exec(s); return m ? +m[1].replace(",", ".") * (m[2] === "km" ? 1000 : 1) : NaN; };
 
@@ -99,6 +99,15 @@ test("events, the way home, open now and things that are not here: never an empt
   const c = await app(), n = await c.ask("sushi"); assert.match(n.says[0], /^Ingen sushi inom 15 km\. Närmast:$/); assert.ok(metres(n.rows[0].s) > 15000);
   for (const w of ["öppet nu", "match", "vin", "systemet", "uteservering", "quiz"]) { const r = await c.ask(w); assert.ok(r.rows.length >= 1, w + ": " + JSON.stringify(r)); }
   const e = await app({ lang: "en" }), t = await e.ask("open now"); assert.ok(!/[åäö]/.test(t.says.concat(t.heads).join()), t.says.concat(t.heads).join());
+});
+
+test("nothing typed: words to tap, and only words that have an answer", async () => {
+  const at = (h) => new Date(Date.parse("2027-01-01T19:30:00+01:00") + h * 3600e3).toISOString(), chips = (a) => a.list.querySelectorAll(".bs-chip").map((b) => b.textContent);
+  const a = await app({ events: [{ id: 1, kind: "sport", sport: "hockey", title: "Leksands IF – Mora IK", town: "Leksand", lat: 60.73, lng: 14.99, starts_at: at(44) }, { id: 2, kind: "sport", title: "Arsenal – Chelsea", tv: true, starts_at: at(20) }] });
+  assert.deepEqual(chips(a).slice(0, 3), ["Öppet nu", "Mat", "Match"]); assert.ok(!chips(a).includes("Quiz"), "no quiz this week = no word for it");
+  a.list.querySelectorAll(".bs-chip")[2].fire("click"); await new Promise((r) => setTimeout(r, 260)); const m = a.look(); assert.match(m.heads[0], /^Matcher nära dig · [12]$/); assert.equal(a.inp.value, "Match");
+  const t = await a.ask("leksand"); assert.ok(t.heads.includes("På gång i Leksand")); assert.ok(t.rows.some((x) => /^Leksands IF/.test(x.t)) && !t.rows.some((x) => /^Arsenal/.test(x.t)));
+  assert.ok(!chips(await app()).includes("Match"));
 });
 
 test("the rules: two swapped letters are one error; short words must be right; a word is a need from 4 letters", async () => {

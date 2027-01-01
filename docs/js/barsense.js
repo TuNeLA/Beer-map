@@ -4,7 +4,9 @@
    1. NEED   "Pizza nära dig · 7": open places first, then distance, 15 km. Food (also by kind), open now, quiz / karaoke / live / match (the
              events of 7 days, then the bars of that kind), uteservering, games, wine, cocktails, beer, Systembolaget, the way home.
              Nothing within 15 km = one plain sentence + the nearest one as a row. Never an empty list.
-   2. TOWN   "Krogar i Falun · 6": the fullest first, then open ones, then "Visa Falun på kartan". A town with no bar shows its food places.
+   2. TOWN   "Krogar i Falun · 6": the fullest first, then open ones, "På gång i Falun" (events and matches), then "Visa Falun på kartan".
+             A town with no bar shows its food places.
+   0. Nothing typed: a few words to tap (Öppet nu, Mat, and Quiz / Match / Livemusik when there is one this week), so one sees what it can do.
    3. NAMES  by match, then distance; over 60 km under "Längre bort"; a chain shows its 3 nearest and "Visa 7 till".
    4. TYPO   only when 1-3 are empty (1 wrong letter in 4-6, 2 from 7; two swapped letters count as 1): "piza" answers as "pizza" and says
              so; "picthers" = "Menade du Pitchers?" with the bars under it.
@@ -321,8 +323,25 @@
     var food = !l.length, f = food ? load("town@" + c.name, function () { return foodIn({ food: 1 }, c, K.norm, NEAR); }, K.again) : null; if (food) l = f || [];
     ul.appendChild(K.head((food ? L("Ställen i ", "Places in ") : L("Krogar i ", "Bars in ")) + c.name + (l.length && l.length < 100 ? " · " + l.length : "")));
     if (food && !f) ul.appendChild(line(L("Letar …", "Looking …"))); else if (!l.length) ul.appendChild(line(L("Vi känner inte till något ställe här.", "We know no place here.")));
-    rows(K, l, r, { far: 1 }, "town", 5); r.n = Math.max(r.n, 4);
-    ul.appendChild(act(L("Visa " + c.name + " på kartan", "Show " + c.name + " on the map"), me && me.me ? K.km(K.dist(me, c)) + L(" bort", " away") : "", "map", function () { K.close(function () { K.goTo(c.lat, c.lng, 14); }); }, "bs-slim"));
+    rows(K, l, r, { far: 1 }, "town", 5); paintTownEvents(K, c, r); r.n = Math.max(r.n, 4);
+    ul.appendChild(act(L("Visa " + c.name + " på kartan", "Show " + c.name + " on the map"), me && me.me && K.dist(me, c) > 2000 ? K.km(K.dist(me, c)) + L(" bort", " away") : "", "map", function () { K.close(function () { K.goTo(c.lat, c.lng, 14); }); }, "bs-slim"));
+  }
+  // what happens in this town this week: its events, and the matches of its team ("leksand")
+  function paintTownEvents(K, c, r) {
+    var t = K.norm(c.name), now = Date.now(), rows = safe(function () { return W.EVSHEET._cache().rows; }, []) || [];
+    var l = rows.filter(function (e) { var s = Date.parse(e && e.starts_at); return e && !e.pending && s > now - 7200e3 && s < now + 7 * 864e5 && (K.norm(e.town) === t || (isSport(e) && (" " + K.norm(e.title) + " ").search(" " + t + "s? ") >= 0)); })
+      .sort(function (a, b) { return Date.parse(a.starts_at) - Date.parse(b.starts_at); }).slice(0, 3);
+    if (!l.length) return; K.ui.list.appendChild(K.head(L("På gång i ", "What's on in ") + c.name)); l.forEach(function (e) { K.ui.list.appendChild(evRow(K, { ev: e, d: null })); }); r.n += l.length;
+  }
+  // nothing typed yet: words to tap. Only words that have an answer: the events come from the list that the app already has
+  function chips(K) {
+    var a = area(K), l = [["open", "clock", ["Öppet nu", "Open now"]], ["food", "food", ["Mat", "Food"]]], li = mk("li", "bs-chips"); if (!a) return;
+    [["sport", "trophy", ["Match", "Match"]], ["quiz", "bulb", ["Quiz", "Quiz"]], ["karaoke", "mic", ["Karaoke", "Karaoke"]], ["live", "music", ["Livemusik", "Live music"]]].forEach(function (x) { if (l.length < 5 && evHits(N[x[0]], a.c, K).length) l.push(x); });
+    var mo = new Date().getMonth(); if (l.length < 5 && mo >= 4 && mo <= 7) l.push(["outdoor", "sun", ["Uteservering", "Outdoor"]]);
+    if (l.length < 5) l.push(["fika", "drink", ["Fika", "Coffee"]]);
+    l.forEach(function (x) { var b = mk("button", "bs-chip"); b.type = "button"; b.innerHTML = ic(x[1]); b.appendChild(mk("span", null, L(x[2][0], x[2][1]))); b.addEventListener("click", function () { K.ask(L(x[2][0], x[2][1])); }); li.appendChild(b); });
+    if (!K.ui.msg.hidden) K.say(L("Skriv namnet på en krog, en ort eller vad du letar efter.", "Type the name of a bar, a town or what you look for."));
+    K.ui.list.insertBefore(li, K.ui.list.firstChild);
   }
   function paintNames(K, hits) {
     var cr = K.crowd(), o = K.origin(), ul = K.ui.list, here = {};
@@ -360,6 +379,6 @@
   // this text is a need or a town: no street search for it, and Enter keeps the list. loose = also with a typing error
   function knows(q, norm, loose) { return !!parse(q, norm) || !!(loose && meant(norm(q), norm)); }
 
-  (W.PN = W.PN || {}).barsense = { paint: paint, knows: knows, parse: parse, meant: meant, edits: edits, nameGap: nameGap, shape: shape, chainKey: chainKey, needWord: needWord, foodHits: foodHits, guesses: guesses, N: N, _reset: function () { got = {}; opened = {}; } };
+  (W.PN = W.PN || {}).barsense = { paint: paint, chips: chips, knows: knows, parse: parse, meant: meant, edits: edits, nameGap: nameGap, shape: shape, chainKey: chainKey, needWord: needWord, foodHits: foodHits, guesses: guesses, N: N, _reset: function () { got = {}; opened = {}; } };
   if (W.PN.mod) W.PN.mod("barsense");
 })();

@@ -267,7 +267,7 @@
   // lane bars (1 Jan 2027): js/barsense.js draws the answers (a need, a town, names, a typing error); these are its tools
   function kit() {
     return { ui: ui, st: st, norm: norm, score: score, town: town, origin: origin, dist: dist, km: km, row: row, ownRow: ownRow, head: head, say: say, crowd: crowd, people: peopleNow, places: paintPlaces, again: again, close: close, goTo: goTo,
-      away: typeof away === "function" ? away : null, beer: function (t) { ui.input.value = t; setTab("beer", true); } };
+      away: typeof away === "function" ? away : null, beer: function (t) { ui.input.value = t; setTab("beer", true); }, ask: function (t) { ui.input.value = t; onType(); } };
   }
   function again() { if (ui && st.tab === "bars" && st.q) { var y = ui.list.scrollTop; paint(); ui.list.scrollTop = y; } }   // the same words, more answers: the list stays where it is
   function sense(q, loose) { var S = W.PN && W.PN.barsense; return S && q ? S.knows(q, norm, loose) : false; }
@@ -275,7 +275,7 @@
     if (!ui) return;
     ui.list.innerHTML = ""; say("");
     ui.clear.hidden = !ui.input.value;
-    if (!st.q) { paintRecent(); fit(); return; }
+    if (!st.q) { paintRecent(); if (W.PN && W.PN.barsense) W.PN.barsense.chips(kit()); fit(); return; }
     if (W.PN && W.PN.barsense && W.PN.barsense.paint(kit())) { fit(); return; }
     var cr = crowd(), o = origin();
     st.own.forEach(function (x) { ui.list.appendChild(ownRow(x, cr, o)); });
