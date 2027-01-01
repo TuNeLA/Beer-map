@@ -94,6 +94,7 @@ html body #toasts>.toast.dk-w>.pn-toast-i,body>.toast.pn-toast-out.dk-w>.pn-toas
   border:2px solid transparent;border-radius:var(--r-lg);background:var(--ds-card);color:var(--ds-text)}
 .mk-o[aria-checked="true"]{border-color:var(--ds-amber-t);background:var(--ds-amber-soft)}
 .mk-n{max-width:100%;text-align:center;font:600 var(--fs-14)/18px var(--ds-sans)}
+.mk-foot{text-wrap:balance}
 .mk-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3);margin-top:var(--sp-2);padding:var(--sp-3);border:1px solid var(--ds-border-2);border-radius:var(--r-lg);background:var(--ds-card)}
 .mk-card .mk-face{width:64px;height:64px}
 .mk-card .mk-face b{font-size:calc(var(--mk-fs) * .58)}
