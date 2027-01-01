@@ -71,12 +71,12 @@ html.op-on body #toasts { z-index: 2600 !important; }
 [data-gi="an5"]::before { content: "🦔"; } [data-gi="an6"]::before { content: "🦢"; } [data-gi="an7"]::before { content: "🐷"; } [data-gi="an8"]::before { content: "🐿️"; } [data-gi="an9"]::before { content: "🐭"; }
 .op-to { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); width: 100%; }
 .op-toname { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); width: 100%; }
-.op-toname .op-big { width: auto; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; font-family: var(--ds-stencil); font-weight: 400; white-space: nowrap; }
+.op-toname .op-big { width: auto; flex: 0 1 auto; min-width: 0; overflow: hidden; line-height: 1.25; font-family: var(--ds-stencil); font-weight: 400; white-space: nowrap; }
 .op-people { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .op-pers { display: flex; align-items: center; gap: var(--sp-3); min-height: 76px; min-width: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--op-veil2); background: var(--op-veil); color: var(--ds-text); text-align: left; transition: transform var(--m-2) var(--e-std); }
 .op-pers:active { transform: scale(.97); } .op-pers:disabled { opacity: .35; }
 .op-pers > span:last-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.op-pers b { font: 700 var(--fs-18)/1.15 var(--ds-sans); overflow: hidden; text-overflow: ellipsis; }
+.op-pers b { font: 700 var(--fs-18)/1.15 var(--ds-sans); overflow: hidden; }   /* fit() picks the size. No ellipsis: half a pixel too wide would cut three letters */
 .op-pers small { font: 600 var(--fs-16)/1.2 var(--ds-sans); color: var(--ds-amber-t); }
 .op-people > .op-pers:last-child:nth-child(odd) { grid-column: span 2; justify-content: center; }
 .op-people:not(.many) .op-pers { min-height: 84px; } .op-people:not(.many) .op-pers b { font-size: var(--fs-22); }
@@ -142,8 +142,8 @@ html.op-on body #toasts { z-index: 2600 !important; }
 /* Imposter (js/op-imp.js) */
 .op-pass .op-link { visibility: hidden; } .op-pass .op-hold.broken ~ .op-link { visibility: visible; }
 .op-pill { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 var(--sp-4); border-radius: var(--r-pill); background: var(--op-veil); border: 1px solid var(--op-veil2); font: 700 var(--fs-18)/1 var(--ds-sans); }
-.op-order { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; }
-.op-order > span { display: flex; flex-direction: column; align-items: center; width: 58px; gap: 3px; opacity: .8; }
+.op-order { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.op-order > span { display: flex; flex-direction: column; align-items: center; width: 66px; gap: 3px; opacity: .8; }
 .op-order > span.on { opacity: 1; } .op-order .op-avs { width: 40px; height: 40px; font-size: var(--fs-22); } .op-order > .on .op-avs { box-shadow: 0 0 0 3px var(--ds-amber); }
 .op-order small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-12)/1.2 var(--ds-sans); color: var(--op-soft); }
 .op .gs-av.op-avx { width: 148px; height: 148px; font-size: 80px; box-shadow: 0 0 0 10px var(--op-veil); } .op .op-an.op-avx { font-size: 92px; }
@@ -209,7 +209,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-ranks { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .op-rk { display: flex; align-items: center; gap: var(--sp-3); min-height: 60px; padding: 6px var(--sp-3); border-radius: var(--r-lg); background: var(--op-veil); border: 2px solid transparent; text-align: left; animation: op-in var(--m-5) var(--e-in) both; animation-delay: calc(var(--i, 0) * var(--m-2)); } .op-rk.first { border-color: var(--ds-amber); }
 .op-rkn { width: 22px; text-align: center; font: 400 var(--fs-22)/1 var(--ds-stencil); color: var(--ds-amber-t); } .op-rk .op-avs { width: 40px; height: 40px; font-size: var(--fs-22); }
-.op-rk > span:nth-child(3) { flex: 1 1 auto; min-width: 0; font: 700 var(--fs-18)/1.2 var(--ds-sans); overflow: hidden; text-overflow: ellipsis; }
+.op-rk > span:nth-child(3) { flex: 1 1 auto; min-width: 0; font: 700 var(--fs-18)/1.2 var(--ds-sans); overflow: hidden; }
 .op-rkv { display: flex; flex-direction: column; align-items: flex-end; } .op-rkv b { font: 400 var(--fs-22)/1.1 var(--ds-stencil); } .op-rkv small { font: 600 var(--fs-14)/1.2 var(--ds-sans); color: var(--op-soft); white-space: nowrap; }
 .op-win { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); width: 100%; } .op .op-win .gs-av.op-avx { width: 96px; height: 96px; font-size: 56px; }
 
