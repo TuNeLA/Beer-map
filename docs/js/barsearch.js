@@ -103,7 +103,7 @@
     try { cis = (A.checkins && A.checkins()) || []; } catch (e) {}
     return { per: per, cis: cis };
   }
-  function iconOf(b) { return b.place ? "food" : b.arena ? "ticket" : "beer"; }
+  function iconOf(b) { var S = W.PN && W.PN.barsense; return (S && S.icon(b)) || (b.place ? "food" : b.arena ? "ticket" : "beer"); }   // lane bars: the icon of its kind, as on the map
 
   /* ---------- recent picks (this phone only) ---------- */
   function recentGet() {

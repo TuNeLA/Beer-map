@@ -164,6 +164,8 @@
   function rank(h) { var st = h.st; return !st || !st.known ? 1 : !st.open ? 2 : h.d > 5000 ? 1 : 0; }
   function sortHits(l) { return l.sort(function (a, b) { return rank(a) - rank(b) || a.d - b.d; }); }
   function kindOf(b) { return b.vt || safe(function () { return W.PNVTYPE.of(b); }, ""); }
+  // the same picture as on the map: pub, hotel bar, café, pizza place, arena ... ("s-pub" = js/mapart.js drawn by PNI). "" = the app has none
+  function icon(b) { return safe(function () { var g = "s-" + W.PNPINS.cat(W.PN.barcard.kind(b)); return W.PNI.has(g) ? g : ""; }, ""); }
   function foodType(b) { return b.type === "restaurant" || b.type === "fast_food" || b.type === "cafe"; }
   function fits(n, b, norm) { return n.out ? !!b.outdoor : (n.vt || []).indexOf(kindOf(b)) >= 0 || !!(n.rx && n.rx.test(norm(b.name))); }
   // food places within r metres of c: the place files, then the kind of food and the hours of each (docs/placeinfo). Resolves with hits
@@ -225,7 +227,7 @@
   }
   // a bar or a food place in a need or a town: open / closed first, then how far. o: { me: my position | null, far: no distance (a town), kind: say the kind, town: say the town }
   function hitRow(K, h, cr, o) {
-    var b = h.bar, st = stText(h.st), n = K.people(cr.per, cr.cis, b), li = K.row({ bar: b, title: b.name, lat: b.lat, lng: b.lng }, "", b.place || foodType(b) ? "food" : "beer");
+    var b = h.bar, st = stText(h.st), n = K.people(cr.per, cr.cis, b), li = K.row({ bar: b, title: b.name, lat: b.lat, lng: b.lng }, "", icon(b) || (b.place || foodType(b) ? "food" : "beer"));
     var x = li.querySelector(".bs-tx"), s = mk("small", "bs-s"), bits = [], w = o.me && W.WALKTIME ? W.WALKTIME.short(b) : "";
     if (st) s.appendChild(mk("span", st.c, st.t)); else if (o.ask) bits.push(L("Öppettider saknas", "No opening hours"));
     if (n > 0) { var p = mk("span", "bs-now"); p.appendChild(mk("i", "bs-dot")); p.appendChild(D.createTextNode(n + L(" här nu", " here now"))); s.appendChild(p); }
@@ -248,9 +250,10 @@
     return new Intl.DateTimeFormat(L("sv-SE", "en-GB"), { timeZone: "Europe/Stockholm", weekday: "short" }).format(new Date(s)).replace(/^tors$/, "tor") + " " + t;
   }
   function short(n) { var B = W.PN && W.PN.barkit; return B ? B.short(String(n || "")) : String(n || ""); }
+  var EVI = { quiz: "bulb", karaoke: "mic", live: "music", dj: "music", standup: "mic" };
   function evRow(K, h) {
     var e = h.ev, pl = (safe(function () { return W.BARS.byId(e.bar_id); }, null) || {}).name || e.place || (e.tv ? L("på TV", "on TV") : "");
-    return act(String(e.title || "").replace(/^[^\p{L}\p{N}"“”'(]+/u, ""), [when(e), short(pl), h.d != null ? K.km(h.d) : ""].filter(Boolean).join(" · "), "calendar", function () { K.close(function () { W.EVSHEET.openDetail(e.id); }); });
+    return act(String(e.title || "").replace(/^[^\p{L}\p{N}"“”'(]+/u, ""), [when(e), short(pl), h.d != null ? K.km(h.d) : ""].filter(Boolean).join(" · "), e.tv ? "tv" : isSport(e) ? "trophy" : EVI[e.kind] || "calendar", function () { K.close(function () { W.EVSHEET.openDetail(e.id); }); });
   }
 
   /* ---------- the groups ---------- */
@@ -383,6 +386,6 @@
   // this text is a need or a town: no street search for it, and Enter keeps the list. loose = also with a typing error
   function knows(q, norm, loose) { return !!parse(q, norm) || !!(loose && meant(norm(q), norm)); }
 
-  (W.PN = W.PN || {}).barsense = { paint: paint, chips: chips, knows: knows, parse: parse, meant: meant, edits: edits, nameGap: nameGap, shape: shape, chainKey: chainKey, needWord: needWord, foodHits: foodHits, guesses: guesses, N: N, _reset: function () { got = {}; opened = {}; } };
+  (W.PN = W.PN || {}).barsense = { paint: paint, chips: chips, icon: icon, knows: knows, parse: parse, meant: meant, edits: edits, nameGap: nameGap, shape: shape, chainKey: chainKey, needWord: needWord, foodHits: foodHits, guesses: guesses, N: N, _reset: function () { got = {}; opened = {}; } };
   if (W.PN.mod) W.PN.mod("barsense");
 })();
