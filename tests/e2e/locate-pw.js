@@ -30,7 +30,7 @@ function phone(o) {
     watchPosition(ok, err, opt) { const id = ++g.n; g.w[id] = { ok, err }; ans((p) => { if (g.w[id]) ok(p); }, err, 60); late(err, opt, () => !!g.w[id]); return id; },
     clearWatch(id) { delete g.w[id]; } } });
   try { const q = navigator.permissions.query.bind(navigator.permissions); navigator.permissions.query = (d) => d && d.name === "geolocation" ? Promise.resolve({ state: o.perm || "granted", onchange: null }) : q(d); } catch (e) {}
-  try { Object.defineProperty(screen.orientation, "angle", { configurable: true, get: () => 0 }); } catch (e) {}   // upright (WebKit without a screen says 90)
+  try { Object.defineProperty(ScreenOrientation.prototype, "angle", { configurable: true, get: () => 0 }); } catch (e) {}   // upright (WebKit without a screen says 90)
   const DO = window.DeviceOrientationEvent || function () {}; window.__comp = { asks: 0, on: null };
   if (o.ios) { DO.requestPermission = () => { __comp.asks++; return Promise.resolve(o.iosAnswer || "granted"); }; window.DeviceOrientationEvent = DO; }
   else try { delete DO.requestPermission; } catch (e) {}
@@ -110,7 +110,7 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     // direction
     await tap(page); await page.waitForTimeout(700); s = await S(page);
     const cone = () => page.evaluate(() => { const e = document.querySelector(".lc-cone"); return e ? +(/rotate\(([-\d.]+)deg/.exec(e.style.transform) || [0, 999])[1] : null; });
-    let a = await cone(); ok(s.s === "dir" && a != null && Math.abs(a - 40) < 6, "second tap: a cone points to 40° (the compass says 40°)", { s: s.s, a });
+    let a = await cone(); ok(s.s === "dir" && a != null && Math.abs(a - 40) < 6, "second tap: a cone points to 40° (the compass says 40°)", { s: s.s, a, screen: await page.evaluate(() => [screen.orientation && screen.orientation.angle, window.orientation]) });
     await shot(page, "state-4-dir", await btnClip(page)); await shot(page, "dir-full");
     await page.evaluate(() => __comp.point(350)); await page.waitForTimeout(1500); a = await cone();
     ok(Math.abs(((a - 350) % 360 + 540) % 360 - 180) < 8 && a < 40 && a > -40, "the phone turns to 350°: the cone goes the short way round", a);
