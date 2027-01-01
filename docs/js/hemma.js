@@ -128,10 +128,13 @@
     return done(via, { push: true });
   }
   function closeSheets() { var a = api(); safe(function () { if (a.sheetOpen()) a.closeSheet(); }); safe(function () { W.BOLD_HEM.close(); }); }
-  function quietIkv(st) {   // PNUI.setIkv is a switch: only when it changes something. null = no answer
-    var now = ikv(); if (now === (st || null)) return;
-    ownIkv = true; safe(function () { W.PNUI.setIkv(st || now); }); ownIkv = false;
+  // My answer in Min kväll, on this phone. It goes to the server with the rest (STEP.ikv, takeBack): with no network there was a red "Det gick
+  // int'" from pnui.js over the card that says "Sparat". PNUI.setIkv is a switch: only when it changes something. null = no answer.
+  function quietIkv(st) {
+    var now = ikv(); if (now === (st || null)) return false;
+    ownIkv = true; safe(function () { W.PNUI.setIkv(st || now, { local: true }); }); ownIkv = false; return true;
   }
+  function sendIkv(st) { return api().rpc("ikvall_set", { p_st: st || null }); }
   // PNUI.setIkv asks here first: "Hemma" while I am out tonight = the real thing. true = handled here.
   function onIkv(st) {
     if (ownIkv) return false;
@@ -150,7 +153,7 @@
     qClose();
     var b = bar(), was = { st: ikv(), ci: b ? { id: String(b.id), name: b.name, lat: +b.lat, lng: +b.lng, at: b.at } : null, pin: safe(function () { return !!a.myBeer(); }, false) };
     var todo = ["mark"];
-    if (was.pin) todo.push("pin"); if (b) todo.push("ci"); var group = o.push && !o.walk && !w ? 1 : 0; if (group) todo.push("push");   // after a walk the people who followed are told, as with a good network
+    if (was.pin) todo.push("pin"); if (b) todo.push("ci"); var group = o.push && !o.walk && !w ? 1 : 0; if (group) todo.push("push"); todo.push("ikv");   // after a walk the people who followed are told, as with a good network
     var old = ls(KEY), back = old && old.back && old.n > Date.now() ? 1 : 0;   // the group heard "hemma" tonight and it was not true any more
     save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null, back: back, tell: group, wid: w && !o.walk ? w.id : null });
     quietIkv(IN);
@@ -161,6 +164,7 @@
     return true;
   }
   var STEP = {
+    ikv: function () { return sendIkv(IN).then(chk); },
     mark: function (a) { return a.rpc("mark_home").then(chk); },
     pin: function (a) { return a.rpc("stop_beer").then(chk); },
     ci: function (a) { return a.rpc("check_out").then(chk).then(function () { safe(function () { W.U.ls.del("olnu.checkin"); }); }); },
@@ -201,7 +205,8 @@
   function drinksIn() {   // my drinks have just arrived: all of it is safe to send twice
     var s = said(); if (!s) return;
     if (sending) { more = true; return; }   // that round started before they were in
-    ["mark", "pin"].concat(s.tell && !(s.told > 0) ? "push" : []).forEach(function (k) { if (s.todo.indexOf(k) < 0) s.todo.push(k); });
+    quietIkv(IN);   // a beer that arrives sets my answer to "Ute" (pnui.js onBeerAccepted)
+    ["mark", "pin"].concat(s.tell && !(s.told > 0) ? "push" : [], "ikv").forEach(function (k) { if (s.todo.indexOf(k) < 0) s.todo.push(k); });
     save(s); flush();
   }
   function drank(at) { var s = said(); if (!s) return; if (at <= s.at || sofa()) drinksIn(); else outAgain(); }   // at = the tap (js/outbox.js, js/drinks.js)
@@ -265,15 +270,15 @@
     var goesOn = walkWaits(s); if (goesOn) { W.LATER.drop("walk:" + s.wid); safe(function () { W.HEMFOLJ.onPoll(); }); }   // its end has not gone out: the friends still follow, as before the tap
     var was = s.was || {}, ended = !goesOn && (s.via === "walk" || !!s.wid), listed = s.todo.indexOf("mark") < 0 && !was.pin;   // no pin comes back: the group list would go on saying "hemma 01:20"
     var told = !o.quiet && (s.told > 0 || !!s.may || ended || listed), sent = s.todo.indexOf("pin") < 0;   // "Ut igen" is no mistake: my new answer and my pin tell it
-    save(null); log({ act: "undo", via: s.via });
-    quietIkv(o.st || (was.st && was.st !== IN ? was.st : OUT));
+    var st = o.st || (was.st && was.st !== IN ? was.st : OUT);
+    save(null); log({ act: "undo", via: s.via }); quietIkv(st);
     if (was.ci && !o.quiet) a.rpc("check_in", { p_bar_id: was.ci.id, p_bar_name: String(was.ci.name || "").slice(0, 60), p_lat: was.ci.lat, p_lng: was.ci.lng }).then(function (r) {
       if (r && !r.error) { safe(function () { W.U.ls.setJSON("olnu.checkin", { id: was.ci.id, name: was.ci.name, lat: was.ci.lat, lng: was.ci.lng, at: Date.now() - 1000, until: a.nightEnd() }); a.updateCounts(); a.refresh(); }); }
     }, function () {});
     var on = ended && !o.quiet ? { ms: 15000, action: { label: L("Följ mig hem", "Walk me home"), fn: function () { safe(function () { W.HEMFOLJ.open({}); }); } } } : {};
     if (on.action) say(L("Ångrat. Delningen är av. Går du vidare? Starta den igen.", "Undone. Sharing is off. Do you walk on? Start it again."), on);   // the walk has ended and its alarm is off: say it, with the way back in one tap
     else if (!o.silent) say(told ? L("Ångrat. Säger till gruppen …", "Undone. Telling the group …") : L("Ångrat. Du är ute igen.", "Undone. You are out again."));
-    ls(KEY, { n: s.n, at: Date.now(), undone: 1, mark: s.todo.indexOf("mark") < 0 || sending ? 1 : 0, back: s.told > 0 || s.may ? 1 : 0, pin: was.pin && (sent || sending) ? 1 : 0, text: told ? L("Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake.") : "" });
+    ls(KEY, { n: s.n, at: Date.now(), undone: 1, st: st, mark: s.todo.indexOf("mark") < 0 || sending ? 1 : 0, back: s.told > 0 || s.may ? 1 : 0, pin: was.pin && (sent || sending) ? 1 : 0, text: told ? L("Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake.") : "" });
     takeBack().then(function (n) {
       if (!told || n === null) return;
       if (n === 0) say(L("Ångrat här, men gruppen tror att du är hemma. Vi försöker igen.", "Undone here, but your group thinks that you are home. We try again."), { ms: 12000, err: true, urgent: 1, action: on.action });
@@ -287,12 +292,12 @@
     if (!r || !r.undone || backing || !live()) return Promise.resolve(null);
     if (!(r.n > Date.now())) { ls(KEY, null); return Promise.resolve(null); }
     backing = true;
-    var step = function (on, fn) { return on ? a.rpc(fn).then(function (x) { return !(x && x.error && noNet(x)); }, function () { return false; }) : true; };
+    var step = function (on, fn) { return on ? (fn ? a.rpc(fn) : sendIkv(on)).then(function (x) { return !(x && x.error && noNet(x)); }, function () { return false; }) : true; };
     return Promise.all([step(r.pin, "show_pin"),
-      r.text ? groups().then(function (g) { return g && !g.length ? -1 : g ? tell(r.text, { groups: g }) : 0; }) : -1, step(r.mark, "unmark_home")]).then(function (v) {
+      r.text ? groups().then(function (g) { return g && !g.length ? -1 : g ? tell(r.text, { groups: g }) : 0; }) : -1, step(r.mark, "unmark_home"), step(r.st)]).then(function (v) {
       backing = false; var c = kept(); if (!c) return null;
-      if (v[0]) { if (c.pin) safe(function () { a.refresh(); }); c.pin = 0; } if (v[1]) c.text = ""; if (v[2]) c.mark = 0;
-      var left = c.pin || c.text || c.mark; ls(KEY, left ? c : { over: 1, n: c.n, at: c.at, back: c.back ? 1 : 0 });   // stays for the night: outSince(), and the next "hemma"
+      if (v[0]) { if (c.pin) safe(function () { a.refresh(); }); c.pin = 0; } if (v[1]) c.text = ""; if (v[2]) c.mark = 0; if (v[3]) c.st = "";
+      var left = c.pin || c.text || c.mark || c.st; ls(KEY, left ? c : { over: 1, n: c.n, at: c.at, back: c.back ? 1 : 0 });   // stays for the night: outSince(), and the next "hemma"
       if (r.late && r.text && v[1] > 0) say(L("Nu vet gruppen att du inte är hemma.", "Now your group knows that you are not home."), { ms: 8000, urgent: 1 });
       if (c.text && !c.late) { c.late = 1; ls(KEY, c); }
       return v[1];
@@ -416,7 +421,7 @@
   W.addEventListener("online", wake);
   D.addEventListener("visibilitychange", function () { if (!D.hidden) wake(); });
   var API = PN.home = { arrived: arrived, done: done, kept: function () { done("walk", { push: true, sms: true }); },   // kept: the end of the walk got no answer (hemfolj.js)
-    undo: undo, onIkv: onIkv, quiet: quietIkv, question: question, door: door, row: row, rowLast: rowLast, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
+    undo: undo, onIkv: onIkv, quiet: function (st) { if (quietIkv(st)) safe(function () { sendIkv(st); }); }, question: question, door: door, row: row, rowLast: rowLast, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
     drinksIn: drinksIn, drank: drank,
     _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = more = backing = false; chipAt = 0; cardClose(); },
     init: function (a) { A = a; }, onAuthed: wake,

@@ -44,7 +44,7 @@ test("after auto-home my own tap still counts: the button is there, the group li
 });
 test("my drinks that waited are in: 'hemma' is said again, and my pin goes away again", async () => {
   const p = phone(); p.PN.home.done("night", { push: true }); await p.settle(); const n = p.calls.length; p.PN.home.drinksIn(); await p.settle();
-  assert.deepEqual(p.calls.slice(n).map((c) => c.rpc || c.push), ["mark_home", "stop_beer"]);
+  assert.deepEqual(p.calls.slice(n).map((c) => c.rpc || c.push), ["mark_home", "stop_beer", "ikvall_set"], "+ my answer 'Hemma': a beer that arrives sets it to 'Ute' (pnui.js)");
 });
 test("'Ångra' and 'Jag är okej nu' say that the group knows only when it does", async () => {   // changed: both go on trying, so the words say that too, and the SOS card stays open
   const p = phone(); p.PN.home.done("night", { push: true }); await p.settle(); await p.online(false); p.PN.home.undo(); await p.run(1000);

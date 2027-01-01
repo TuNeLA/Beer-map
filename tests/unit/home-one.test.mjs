@@ -131,6 +131,13 @@ test("a drink AFTER 'Jag är hemma' = out again, also when it waits for the net;
   assert.equal(y.p.PN.home.state().home, true, "a slow answer"); assert.equal(y.s.seq.filter((q) => q === "stop_beer").length, 2, "the pin goes away again");
   await y.p.run(MIN); y.w.OUTBOX.end(y.w.OUTBOX.begin({ ...LA_PARMA, precise: true })); y.w.PNHOME.onBeerAccepted({}, {}); assert.equal(y.p.PN.home.state().home, false, "a new beer");
 });
+test("no network: ONE message. My answer 'Hemma' waits with the rest, no red 'Det gick int'' over the card; 'Ångra' takes it back the same way", async () => {
+  const src = functionSource(fs.readFileSync(DOCS + "/js/pnui.js", "utf8"), "setIkv"); assert.match(src, /if \(!\(o && o\.local\)\) call\("ikvall_set"/);
+  const st = (p) => p.rpcs("ikvall_set").map((c) => c.body.p_st), p = phone({ online: false }); p.PN.home.door().click(); await p.settle(); assert.equal(p.toasts.length, 0); assert.equal(p.ikv(), "hemma"); assert.match(p.text(), /Sparat/);
+  await p.online(true); await p.run(3000); assert.deepEqual(st(p), ["hemma"]); assert.equal(p.PN.home.state().pend, false); await p.online(false); p.btn(/Ångra/).click(); await p.settle(); assert.equal(p.ikv(), "ute"); assert.ok(!p.toasts.some((t) => /Det gick int'/.test(t.t)));
+  await p.online(true); await p.run(3000); assert.deepEqual(st(p), ["hemma", "ute"]); p.w.PNHOME.onPoll(); await p.run(60e3); assert.deepEqual(st(p), ["hemma", "ute"], "once");
+  const a = phone({ online: false }); a.PN.home.quiet("hemma"); await a.settle(); assert.equal(a.toasts.length, 0, "auto-home: nobody tapped, so no red line"); assert.equal(a.ikv(), "hemma");
+});
 test("the signal comes back after 05:00: nothing old is sent", async () => {
   const p = phone({ online: false });
   p.PN.home.door().click(); await p.settle();

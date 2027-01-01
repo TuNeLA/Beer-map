@@ -429,12 +429,12 @@
       loadIkvall(true);
     });
   }
-  function setIkv(st) { if (window.PN && PN.home && PN.home.onIkv(st)) return;   // lane home: "Hemma" while I am out = the one "I am home" (js/hemma.js)
+  function setIkv(st, o) { if (window.PN && PN.home && PN.home.onIkv(st)) return;   // lane home: "Hemma" while I am out = the one "I am home" (js/hemma.js). o.local = hemma.js sends it, with the rest, and says what is true
     var prev = ikv.d ? ikv.d.mine : null, nxt = prev === st ? null : st;
     if (!ikv.d) ikv.d = { mine: null, people: [], counts: { ute: 0, kanske: 0, hemma: 0 } };
     ikv.d.mine = nxt; ikv.d.local = 0; saveIkv(); stripSig = ""; paintStrip(); paintIkvSheet(); vib(15);
     if (nxt === "hemma") { try { if (window.GAMES && GAMES.markHome) GAMES.markHome(); } catch (e) {} }   // blek: the home mission counts from Ikväll
-    call("ikvall_set", { p_st: nxt }).then(function (r) {
+    if (!(o && o.local)) call("ikvall_set", { p_st: nxt }).then(function (r) {
       if (r.error) {
         ikv.d.mine = prev; saveIkv(); stripSig = ""; paintStrip(); paintIkvSheet();
         toast(errCode(r.error) === "slow_down" ? I18N.L("Lugn, korpral. Vänta en sekund.", "Easy, corporal. Wait a second.") : I18N.L("Det gick int'. Försök igen.", "That did not work. Try again."), { err: true });
