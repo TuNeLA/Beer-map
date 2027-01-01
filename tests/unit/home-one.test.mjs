@@ -51,6 +51,15 @@ test("no network: it is kept, the card says so, and it is sent ONCE when the sig
   assert.equal(p.rpcs("mark_home").length, 1); assert.equal(p.pushes("home").length, 1);
   await p.online(true); await p.run(3000); assert.equal(p.pushes("home").length, 1);
 });
+test("the phone says 'offline' but the network works: 'Jag är hemma' goes out, also the end of the walk", async () => {
+  const p = phone({ wrongFlag: true }); p.PN.home.door().click(); await p.run(1000); assert.equal(p.nav.onLine, false);
+  assert.deepEqual([p.rpcs("mark_home").length, p.rpcs("stop_beer").length, p.pushes("home").length], [1, 1, 1]); assert.match(p.text(), /Gruppen vet att du är hemma/);
+  const w = phone({ wrongFlag: true, walk: { id: 5, live: true, group_id: "g1" } }); w.PN.home.arrived("walk", { sure: true }); await w.run(1000);
+  assert.equal(w.rpcs("walk_end").length, 1, "the alarm goes off"); assert.equal(w.rpcs("mark_home").length, 1);
+});
+test("no answer: the round ends at the first step (five steps of 15 s each would be a minute of 'Säger till gruppen')", async () => {
+  const p = phone({ online: false }); p.PN.home.door().click(); await p.settle(); assert.equal(p.calls.length, 1); assert.equal(p.PN.home.state().pend, true);
+});
 test("the signal comes back after 05:00: nothing old is sent", async () => {
   const p = phone({ online: false });
   p.PN.home.door().click(); await p.settle();

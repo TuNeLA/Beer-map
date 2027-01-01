@@ -30,6 +30,7 @@
   function ic(n) { return safe(function () { return W.PNI.svg(n, ""); }, ""); }
   function log(x) { safe(function () { W.PNLOG.event("home", x); }); }   // never a place
   function api() { return A || (A = safe(function () { return W.PNDS._A(); }, null)); }
+  function off() { return W.X8 && W.X8.off ? W.X8.off() : navigator.onLine === false; }   // the phone's flag can be wrong: it chooses the words, it never stops a call
   function live() { var a = api(); return !!(a && a.LIVE && (!a.authed || a.authed())); }
   function hhmm(ms) { return safe(function () { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" }).format(new Date(ms)); }, ""); }
   function minute(ms) { var p = hhmm(ms == null ? Date.now() : ms).split(":"); return (+p[0] || 0) * 60 + (+p[1] || 0); }
@@ -99,7 +100,7 @@
   }
   function go(via) {
     closeSheets();
-    if (walk() && W.HEMFOLJ && W.HEMFOLJ._arrive && navigator.onLine !== false) { W.HEMFOLJ._arrive(false, { sure: true }); return true; }   // its end calls done("walk")
+    if (walk() && W.HEMFOLJ && W.HEMFOLJ._arrive && !off()) { W.HEMFOLJ._arrive(false, { sure: true }); return true; }   // its end calls done("walk")
     return done(via, { push: true });
   }
   function closeSheets() { var a = api(); safe(function () { if (a.sheetOpen()) a.closeSheet(); }); safe(function () { W.BOLD_HEM.close(); }); }
@@ -123,7 +124,7 @@
     qClose();
     var b = bar(), was = { st: ikv(), ci: b ? { id: String(b.id), name: b.name, lat: +b.lat, lng: +b.lng, at: b.at } : null, pin: safe(function () { return !!a.myBeer(); }, false) };
     var todo = ["mark"];
-    if (navigator.onLine === false && walk()) todo.push("walk");
+    if (off() && walk()) todo.push("walk");
     if (was.pin) todo.push("pin"); if (b) todo.push("ci"); if (o.push && !o.walk) todo.push("push");
     save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null });
     quietIkv(IN);
@@ -145,21 +146,22 @@
     },
     push: function (a) {
       if (!a.PUSH_ON) return Promise.resolve();
-      return a.invoke("notify-group", { event: "home" }).then(function (r) { if (r && r.error) throw r.error; var d = (r && r.data) || {}, s = said(); if (s) { s.told = +d.sent > 0 ? d.sent | 0 : 0; ls(KEY, s); } });
+      return a.invoke("notify-group", { event: "home" }).then(function (r) { if (r && r.error) throw r; var d = (r && r.data) || {}, s = said(); if (s) { s.told = +d.sent > 0 ? d.sent | 0 : 0; ls(KEY, s); } });
     }
   };
-  function chk(r) { if (r && r.error && !(W.U.missing && W.U.missing(r.error))) throw r.error; return r; }   // an old server without the function: nothing to send
-  // Sends what is left, one step after the other. A step that fails stays in the list. fresh = right after the tap.
+  function chk(r) { if (r && r.error && !(W.U.missing && W.U.missing(r.error))) throw r; return r; }   // an old server without the function: nothing to send
+  function noNet(r) { return safe(function () { return W.LATER.isNet(r); }, false); }
+  // Sends what is left, one step after the other. A step that fails stays in the list. fresh = right after the tap. It always tries, also
+  // when the phone says "offline" (that can be wrong). The first step that gets no answer ends the round: the others would wait too.
   function flush(fresh) {
     var s = said(), a = api();
     if (!s || !s.todo || !s.todo.length || sending || !live()) { if (fresh) paintCard(); return; }
-    if (navigator.onLine === false) { paintCard(); return; }
     sending = true;
     var left = [], i = 0, list = s.todo.slice();
     (function next() {
       if (i >= list.length || said() !== s) { sending = false; if (said() === s) end(left.length, left); return; }
       var k = list[i++];
-      Promise.resolve().then(function () { return STEP[k] ? STEP[k](a) : null; }).then(next, function () { left.push(k); next(); });
+      Promise.resolve().then(function () { return STEP[k] ? STEP[k](a) : null; }).then(next, function (r) { left.push(k); if (noNet(r)) { left = left.concat(list.slice(i)); i = list.length; } next(); });
     })();
     function end(n, l) {
       s.todo = l; save(s);
@@ -174,7 +176,7 @@
   /* ---------- the card + undo ---------- */
   function lineNow(o) {
     var s = said(); if (!s) return "";
-    if (s.todo.length && navigator.onLine === false) return L("Sparat. Vi säger till gruppen när du har täckning.", "Saved. We tell the group when you have signal.");
+    if (s.todo.length && off()) return L("Sparat. Vi säger till gruppen när du har täckning.", "Saved. We tell the group when you have signal.");
     if (o.walk) return L("De som följde dig vet att du är hemma. Sov gott.", "The people who followed you know that you are home. Sleep well.");
     if (s.todo.length) return sending ? L("Säger till gruppen …", "Telling the group …") : L("Ingen kontakt med servern. Vi försöker igen.", "No contact with the server. We try again.");
     if (s.told > 0) return L("Gruppen vet att du är hemma. Sov gott.", "Your group knows that you are home. Sleep well.");

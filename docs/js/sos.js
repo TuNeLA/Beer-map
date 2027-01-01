@@ -8,6 +8,7 @@
      5 decimals = exact, a coarse step (GRID) = rough, 0,0 = the place is unknown.
    - One chat line in each group (max 6) says it in words: "Jag checkade in på Pitchers kl 00:40". It starts with the same four
      characters as the server's own line, so the server writes no second one. At home the line has no map link (no home in a chat).
+   - Every try goes to the server, also when the phone says "offline": that flag is wrong on some phones. Only the answer decides.
    - No network, no group, or no phone reached: the card says so at once, with 112, an sms with the place and "Försök igen". It tries
      again by itself while the card is open.
    THE FRIEND: link() (the push, or an SOS that waits since the app was closed: sw.js keeps it) opens a card over everything:
@@ -31,7 +32,7 @@
   function api() { return A || (A = safe(function () { return W.PNDS._A(); }, null)); }
   function num(x) { return typeof x === "number" && isFinite(x); }
   function hhmm(ms) { return PN.home ? PN.home.hhmm(ms) : ""; }
-  function offline() { return navigator.onLine === false; }
+  function offline() { return W.X8 && W.X8.off ? W.X8.off() : navigator.onLine === false; }   // for the WORDS only. The flag can be wrong, so no call waits for it
   function dist(a, b) { return W.U.haversine(a.lat, a.lng, b.lat, b.lng); }
   function how(m) { return m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (m / 1000).toFixed(1).replace(".", L(",", ".")) + " km"; }
   function row(icon, text, cls) { var r = el("p", "so-row" + (cls ? " " + cls : "")), i = el("span", "so-ri"); i.setAttribute("aria-hidden", "true"); i.innerHTML = ic(icon); r.appendChild(i); r.appendChild(el("span", "", text)); return r; }
@@ -195,11 +196,10 @@
     if (!me || me.busy) return;
     me.busy = true; clearTimeout(me.again); me.step = "send"; paintMe();
     var S = me, t0 = Date.now();
-    if (offline()) { setTimeout(function () { fail("offline"); }, 300); return; }
     (function wait() {
       if (me !== S) return;
       var p = here();
-      if (p.kind !== "now" && Date.now() - t0 < WAIT_MS) { if (p.kind !== "none" || asked) { setTimeout(wait, 250); return; } }
+      if (p.kind !== "now" && !offline() && Date.now() - t0 < WAIT_MS) { if (p.kind !== "none" || asked) { setTimeout(wait, 250); return; } }
       S.p = S.told = p; go(p);
     })();
     function go(p) {
@@ -224,8 +224,9 @@
     }
     function fail(why) {
       if (me !== S) return;
+      if (why === "fail" && offline()) why = "offline";
       S.busy = false; S.step = "none"; S.why = why; log({ act: "nobody", why: why }); paintMe();
-      if (why === "offline" || why === "fail") { S.tries = (S.tries || 0) + 1; if (S.tries < 60) S.again = setTimeout(send, TRY_MS); }
+      if (why === "offline" || why === "fail") { S.tries = (S.tries || 0) + 1; S.again = setTimeout(send, S.tries < 60 ? TRY_MS : 3 * TRY_MS); }   // as long as the card is open: it says so
       if (why !== "nogroup") locate(false, moved);
     }
   }
@@ -234,7 +235,7 @@
     log({ act: "okay" }); shutMe();
     api().toast(L("Gruppen får veta att du är okej.", "Your group is told that you are OK."), { id: "sos-ok", kind: "safety", ok: true, ms: 5000 });
   }
-  W.addEventListener("online", function () { if (me && me.step === "none" && me.why === "offline") send(); });
+  W.addEventListener("online", function () { if (me && me.step === "none" && (me.why === "offline" || me.why === "fail")) send(); });
 
   /* ---------- the newest chat lines, on both cards ---------- */
   // S = me or fr. S.heard = [{ id, name, body, at, me }], drawn in S.box. Lines that people wrote after the SOS.
@@ -255,7 +256,7 @@
   function listen(S) {   // the sender: each of my groups in turn, one call every 4 s
     var i = 0; clearInterval(S.iv);
     S.iv = setInterval(function () {
-      var g = S.groups || []; if (me !== S || D.hidden || !g.length || offline()) return;
+      var g = S.groups || []; if (me !== S || D.hidden || !g.length) return;
       var x = g[i++ % g.length];
       msgs(x.id, x._last || 0).then(function (l) {
         l.forEach(function (m) {
@@ -369,7 +370,7 @@
   function watch(f) {
     clearInterval(f.iv);
     var ask = function () {
-      if (fr !== f || D.hidden || offline()) return;
+      if (fr !== f || D.hidden) return;
       msgs(f.gid, f.last).then(function (l) {
         if (fr !== f || !l.length) return;
         l.forEach(function (m) {

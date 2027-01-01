@@ -50,6 +50,15 @@ test("no network: the truth and 112 at once, and it goes by itself when the sign
   await p.online(true); await p.run(4000);
   assert.equal(p.pushes("sos").length, 1); assert.match(p.card().textContent, /SOS nådde 4 telefoner/);
 });
+test("the phone says 'offline' but the network works (WebKit bug): the SOS goes out, and the answers of the friends come in", async () => {
+  const p = await send(phone({ wrongFlag: true, fix: { ...OUTSIDE, acc: 10 }, rpc: { group_msgs: (b) => ({ data: b.p_group_id === "g1" && !b.p_after_id ? [{ id: 9, name: "Ida", is_me: false, created_at: new Date(NOW + 5000).toISOString(), body: "Jag går till dig nu." }] : [] }) } }));
+  assert.equal(p.nav.onLine, false); assert.equal(p.pushes("sos").length, 1); assert.match(p.card().textContent, /SOS nådde 4 telefoner/);
+  await p.run(9000); assert.match(p.card().textContent, /Ida.*Jag går till dig nu/);
+});
+test("no network for a long time: it goes on trying as long as the card is open, because the card says so", async () => {
+  const p = phone({ online: false, fix: { ...OUTSIDE, acc: 10 } }); await send(p); await p.run(15 * 60e3); const n = p.tries("sos").length; await p.run(60e3);
+  assert.ok(p.tries("sos").length > n); assert.match(p.card().textContent, /Vi försöker igen så länge den här rutan är öppen/); assert.equal(p.pushes("sos").length, 0);
+});
 test("the server does not answer: it says so and tries again every 10 s", async () => {
   let n = 0; const p = phone({ fix: { ...OUTSIDE, acc: 10 }, rpc: { post_group_msg: { error: { message: "x" } } }, push: (b) => (b.event === "sos" && ++n < 3 ? { error: { message: "500" } } : { data: { sent: 2 } }) });
   await send(p); assert.match(p.card().textContent, /gick inte iväg/); assert.ok(p.btn(/^Försök igen nu/));
