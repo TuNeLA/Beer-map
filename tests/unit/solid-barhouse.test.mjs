@@ -94,3 +94,9 @@ test("a bar point 22 m from its house in the building file = only the soft light
   const w = world({ bars: [bar("a", 5, -22, "pub")], btiles: { k: { state: "done", fc: { features: [{ properties: { bar_id: "a", k: "near" }, geometry: { type: "Polygon", coordinates: [box(0, 0, 20, 12)] } }] } } } });
   assert.equal(w.bodies.length, 0); assert.deepEqual(w.kinds, ["house", "glow"]);
 });
+test("a tap on an orange house on the tilted map: roof and walls count, the house in front wins, beside it is nothing", () => {
+  const src = fs.readFileSync(path.join(DOCS, "js/map3d.js"), "utf8"), B = (id, x, y, w, h, top) => ({ id, h: top, ring: [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]] });   // metres; the eye looks north from above: y goes up in the picture, and so does the height
+  const ctx = vm.createContext({ Math, HOUSE_Z: 13.5, bodies: [B("strong", 0, 30, 20, 10, 12), B("front", 0, 0, 20, 10, 30)], M: { getZoom: () => ctx.z, project: (c, h) => ({ x: c[0] * 10, y: -c[1] * 6 - h * 8 }) }, z: 17 });
+  vm.runInContext(["bodyAt", "inRing"].map((n) => functionSource(src, n)).join("\n"), ctx); const tap = (x, y) => { ctx.P = { x, y }; const b = vm.runInContext("bodyAt(M, P)", ctx); return b && b.id; };
+  assert.equal(tap(100, -30), "front", "its wall"); assert.equal(tap(100, -270), "front", "its roof"); assert.equal(tap(100, -200), "front", "here both lie behind each other: the front one"); assert.equal(tap(100, -320), "strong"); assert.equal(tap(260, -100), null); ctx.z = 12; assert.equal(tap(100, -30), null, "far away it is no target");
+});

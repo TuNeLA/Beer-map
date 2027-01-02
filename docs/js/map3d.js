@@ -555,10 +555,10 @@
   /* ---------- tap: a lit 3D house = that bar's sheet ---------- */
   // the warm house under a point of the screen: its ground, its walls or its roof (js/houses-gl.js draws it, so the map cannot be asked)
   function bodyAt(m, p) {
-    var q = [p.x, p.y], hit = null; if (m.getZoom() < HOUSE_Z - 1) return null;
+    var q = [p.x, p.y], hit = null, front = -1e9; if (m.getZoom() < HOUSE_Z - 1) return null;
     bodies.forEach(function (b) {
-      if (hit) return; var at = function (h) { return b.ring.map(function (c) { var s = m.project(c, h); return [s.x, s.y]; }); }, lo = at(0), hi = at(b.h);
-      if (inRing(q, lo) || inRing(q, hi)) { hit = b; return; } for (var i = 0; i + 1 < lo.length; i++) if (inRing(q, [lo[i], lo[i + 1], hi[i + 1], hi[i], lo[i]])) { hit = b; return; }
+      var at = function (h) { return b.ring.map(function (c) { var s = m.project(c, h); return [s.x, s.y]; }); }, lo = at(0), hi = at(b.h), on = inRing(q, lo) || inRing(q, hi), y = Math.max.apply(0, lo.map(function (s) { return s[1]; }));
+      for (var i = 0; !on && i + 1 < lo.length; i++) on = inRing(q, [lo[i], lo[i + 1], hi[i + 1], hi[i], lo[i]]); if (on && y > front) { hit = b; front = y; }   // two houses behind each other: the one in front
     });
     return hit;
   }
