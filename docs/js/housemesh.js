@@ -75,7 +75,10 @@
     }
     if (k > 10 && k < 13) {   // mansard: steep below the knee, flat above
       var kn = MANS[b.va][0] * w, zk = t - MANS[b.va][1] * d, s3 = (zk - e) / (w - kn), x0 = w + Math.min(oe, 0.3), z0 = e - (x0 - w) * s3, l = a + og * 0.6;
-      [-1, 1].forEach(function (s) { face([P(-s * -l, s * -x0, z0, sE), P(s * -l, s * -x0, z0, sE), P(s * -l, s * -kn, zk, 240), P(s * l, s * -kn, zk, 240)], R); face([P(s * l, s * -kn, zk, 240), P(s * -l, s * -kn, zk, 240), P(s * -l, 0, t, sR), P(s * l, 0, t, sR)], R); face([P(s * a, -s * w, e, 200), P(s * a, s * w, e, 200), P(s * a, s * kn, zk, 240), P(s * a, 0, t, 250), P(s * a, -s * kn, zk, 240)], G); }); return;
+      [-1, 1].forEach(function (s) {   // s = the side (x = s * ...); corners counter-clockwise from outside
+        face([P(s * l, s * x0, z0, sE), P(-s * l, s * x0, z0, sE), P(-s * l, s * kn, zk, 240), P(s * l, s * kn, zk, 240)], R); face([P(s * l, s * kn, zk, 240), P(-s * l, s * kn, zk, 240), P(-s * l, 0, t, sR), P(s * l, 0, t, sR)], R);
+        face([P(s * a, -s * w, e, 200), P(s * a, s * w, e, 200), P(s * a, s * kn, zk, 240), P(s * a, 0, t, 250), P(s * a, -s * kn, zk, 240)], G);
+      }); return;
     }
     // gable, hip, half hip, pyramid: two long sides and two ends. h = length of the hip at an end (0 = gable), f = how far down it goes (1 = to the eaves)
     var half = k === 9 || k === 10, hl = k === 13 ? a : half ? Math.min(a, 0.5 * w) : lo ? Math.min(a, HIP[b.va] * w) : 0, hh = k === 13 ? a : half ? Math.min(a, 0.5 * w) : hi ? Math.min(a, HIP[b.va] * w) : 0, f = half ? 0.45 : 1, zf = t - f * d;
