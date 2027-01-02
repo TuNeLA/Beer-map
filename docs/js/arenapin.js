@@ -376,7 +376,7 @@
   var IN_TOP = 3;   // so many at first, the rest after one tap
   function innerBar(a, b) { return { id: b.id, name: b.n + ", " + a.name, lat: a.lat, lng: a.lng, type: b.t }; }   // friends read "Starbar, Tegera Arena"
   function metresTo(a) {   // null = we do not know where I am
-    var p = null; try { p = A.me && A.me(); if (!(p && isFinite(p.lat) && isFinite(p.lng))) p = A.lastLoc && A.lastLoc(); } catch (e) {}
+    var p = null; try { p = A.lastLoc(); } catch (e) {}
     return p && isFinite(p.lat) && isFinite(p.lng) ? U.haversine(+p.lat, +p.lng, a.lat, a.lng) : null;
   }
   function hoursText(o) { return fill(two(T.inOpen), { n: o === 1 ? two(T.inHour) : fill(two(T.inHours), { n: String(o).replace(".", sv() ? "," : ".") }) }); }

@@ -39,7 +39,14 @@ test("the two that he knows are as big and as high as the laser says", () => {
   const T = spec("a-tegera-arena"), H = spec("a-hitachi-arena"); assert.deepEqual(size(T.ring), [83.5, 83.6]); assert.deepEqual(size(H.ring), [39.9, 64.9]);
   assert.equal(T.roof.z([-41, 0]), 20.1); assert.ok(Math.abs(T.roof.z([41.7, 0]) - 15.7) < 0.1); assert.ok(Math.abs(T.roof.z([14, 0]) - 18.55) < 0.1, "middle of the curve: 18.6 m measured");
   assert.equal(H.roof.z([0, 0]), 13); assert.ok(Math.abs(H.roof.z([0, 19.8]) - 8) < 0.1); assert.deepEqual(T.blocks.map((b) => b.h).slice(0, 2), [8.3, 12.1]);
-  Object.values(MODELS).forEach((m) => { assert.match(m.src, /Lantmäteriet/); assert.match(m.src, /GUESS/); });
+  Object.keys(MODELS).forEach((id) => { assert.match(MODELS[id].src, MODELS[id].ball ? /OpenStreetMap/ : /Lantmäteriet/); assert.match(MODELS[id].src, /GUESS/, "what is measured and what is not"); });
+});
+test("a football ground is open: the real pitch and the real stands, no roof over the whole place (real map, Borlänge, 2 Jan 2027)", async () => {
+  for (const [id, n] of [["a-domnarvsvallen", 2], ["a-behrn-arena", 4]]) {
+    const S = spec(id); assert.ok(S.ball && S.roof.z([0, 0]) < 1 && S.blocks.length === n, id); assert.ok(lib._geo.area(S.ring) < 125 * 80, id + ": not the 26 651 m2 of the sports ground"); S.blocks.forEach((b) => assert.ok(lib._geo.area(b.r) > 300 && Math.max(b.t[2], b.t[4]) < 13, id));
+  }
+  const a = one("a-domnarvsvallen"), t = app([a]); t.A3.init({ map: {} }); await new Promise((r) => setTimeout(r, 20)); const k = 111320, at = (x, y) => [a.lng + x / (k * Math.cos(a.lat * Math.PI / 180)), a.lat + y / k];
+  for (const [x, y, own, what] of [[99, 33, 1, "the east stand"], [26, 71, 1, "the north stand"], [37, -42, 0, "the sports hall"], [42, -65, 0, "the other sports hall"]]) assert.equal(t.A3.owns(at(x, y)), !!own, what);
 });
 test("walls look outwards and roofs look up (else they are dark)", () => {
   ["a-tegera-arena", "a-hitachi-arena", "a-wibe-arena", "a-borlange-ishall", "a-behrn-arena"].forEach((id) => {
@@ -53,7 +60,9 @@ test("walls look outwards and roofs look up (else they are dark)", () => {
 test("the layer: one for all, cheap, and the plain house of the base map under the hall is cut away", async () => {
   const t = app([one("a-hitachi-arena"), one("a-tegera-arena")]); t.A3.init({ map: {} }); await new Promise((r) => setTimeout(r, 20)); const l = t.layers["olnu-arenas"], s = t.A3._state();
   assert.equal(l.slot, "middle"); assert.equal(l.renderingMode, "3d"); assert.deepEqual(JSON.parse(JSON.stringify(s.ids)), ["a-hitachi-arena"], "only what the view shows"); assert.ok(s.tri < 400 && s.kb < 40, JSON.stringify(s));
-  const c = t.layers["olnu-arena-clip"]; assert.equal(c.type, "clip"); assert.equal(c.slot, "top", "a clip layer takes away only what lies below it"); assert.equal(t.sources["olnu-arena-clip"].data.features.length, 1); assert.ok(t.synced() >= 1, "our own houses are made again once");
+  const c = t.layers["olnu-arena-clip"]; assert.equal(c.type, "clip"); assert.equal(c.slot, "top", "a clip layer takes away only what lies below it"); const F = t.sources["olnu-arena-clip"].data.features; assert.ok(F.length >= 4 && F.every((f) => f.properties.id === "a-hitachi-arena"), "bands across the whole hall: the base map can have two houses under one (Orsa)");
+  const S = t.A3._spec(one("a-hitachi-arena")), M = (q) => [(q[0] - one("a-hitachi-arena").lng) * 111320 * Math.cos(one("a-hitachi-arena").lat * Math.PI / 180) - S.c[0], (q[1] - one("a-hitachi-arena").lat) * 111320 - S.c[1]], turn = (p) => [p[0] * Math.cos(S.a) + p[1] * Math.sin(S.a), -p[0] * Math.sin(S.a) + p[1] * Math.cos(S.a)];
+  F.forEach((f) => f.geometry.coordinates[0].forEach((q) => { const p = turn(M(q)); assert.ok([S.ring].concat(S.blocks.map((b) => b.r)).some((r) => t.A3._geo.inside(p, r) && t.A3._geo.edge(p, r) > 0.9), "never outside the hall: the house next door stays"); })); assert.ok(t.synced() >= 1, "our own houses are made again once");
 });
 test("the plain house under a hall steps aside, its neighbours stay", async () => {
   const H = JSON.parse(fs.readFileSync(path.join(DOCS, "buildings3d/lm-3007_380.json"), "utf8")).features.map((f) => { const r = f.geometry.coordinates[0]; let x = 0, y = 0; for (let i = 0; i + 1 < r.length; i++) { x += r[i][0]; y += r[i][1]; } return { c: [x / (r.length - 1), y / (r.length - 1)], h: f.properties.h }; });

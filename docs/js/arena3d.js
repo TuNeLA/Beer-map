@@ -89,11 +89,11 @@
     }
   }
   function flat(M, pass, ring, z, c, e, mat) { ears(ring).forEach(function (t) { t.forEach(function (p) { M.put(pass, [p[0], p[1], z], [0, 0, 1], c, e, p[0], p[1], mat, 0); }); }); }
-  // a prism with a flat roof: annexes, the glass front
+  // a prism with a flat roof: annexes, the glass front; t = [axis, place, height, place, height]: a stand, its roof goes up to the pitch
   function block(M, b, C) {
-    var r = clean(b.r), R = { ax: 0, q: [], z: function () { return b.h; } };
+    var r = clean(b.r), R = b.t ? line(b.t[0], [[b.t[1], b.t[2]], [b.t[3], b.t[4]]]) : { ax: 0, q: [], z: function () { return b.h; } };
     walls(M, r, R, b.glass ? C.foyer : C.wall, b.glass ? 1 : C.lit * 0.5, b.glass ? MAT.glass : MAT.wall, 0, C.line && b.line !== 0 ? C.line : null, 0.45);
-    flat(M, "body", r, b.h, C.low, 0, MAT.roof);
+    if (b.t) roof(M, r, R, C.low, 0); else flat(M, "body", r, b.h, C.low, 0, MAT.roof);
   }
   // soft light on the ground round a hall (from its hull: no double light in a corner that goes inwards), and one shadow away from the sun
   function ground(M, ring, c, wide, shade, top) {
@@ -143,7 +143,7 @@
     var k = K(), c = function (h) { return k.rgb(h); }, dim = function (h, f) { return c(h).map(function (v) { return v * f; }); }, on = Math.min(1, light);
     var C = { wall: c("#375489"), roof: c("#4a7db6"), low: c("#416aa2"), foyer: c("#ffdca6"), ice: dim("#e9f8ff", 0.76 + 0.24 * on), seat: c("#274a86"), back: c("#14244a"), line: dim("#a9e6ff", 0.6 + 0.4 * on), frame: dim("#bfeeff", 0.65 + 0.35 * on),
       rib: c("#9fc4ee").concat(0.34), sheet: null, glow: c("#6fc6ff").concat(0.16 + 0.3 * light), spill: 0.3 + 0.22 * light, lit: 0.35 + 0.65 * on, ball: c("#c9dcf6") };
-    if (sport === "fotboll") { C.glow = c("#7fe6a0").concat(0.14 + 0.24 * light); C.line = dim("#c9ffd9", 0.6 + 0.4 * on); C.frame = dim("#c9ffd9", 0.6 + 0.4 * on); C.wall = c("#2f5f63"); C.roof = c("#4b8a86"); C.seat = c("#2a5a6e"); }
+    if (sport === "fotboll") { C.glow = c("#7fe6a0").concat(0.14 + 0.24 * light); C.line = dim("#c9ffd9", 0.6 + 0.4 * on); C.frame = dim("#c9ffd9", 0.6 + 0.4 * on); C.wall = c("#2f5f63"); C.roof = c("#4b8a86"); C.seat = c("#2a5a6e"); C.grass = c("#2c6a52"); }
     C.line.push(1); C.frame.push(1); if (night) C.glow[3] *= 0.8; return C;
   }
 
@@ -226,7 +226,7 @@
     return S;
   }
   function byHand(h) {
-    var R = h.roof, S = { c: h.c, a: h.turn * RAD, ring: clean(h.ring), roof: R.k === "line" ? line(R.ax, R.p) : gable(R.lo, R.top, R.w), blocks: h.blocks || [], spill: 5, clip: h.clip };
+    var R = h.roof, S = { c: h.c, a: h.turn * RAD, ring: clean(h.ring), roof: R.k === "line" ? line(R.ax, R.p) : gable(R.lo, R.top, R.w), blocks: h.blocks || [], spill: 5, clip: h.clip, ball: !!h.ball };
     ["hole", "box", "k", "zi", "zs", "bar"].forEach(function (x) { S[x] = h[x]; }); return S;
   }
   function metres(a) { var k = K(), x0 = k.mx(a.lng), y0 = k.my(a.lat), C = k.CIRC * Math.cos(a.lat * RAD); return function (p) { return [(k.mx(p[0]) - x0) * C, -(k.my(p[1]) - y0) * C]; }; }
@@ -242,7 +242,7 @@
   function draw(M, S, C) {
     M.at = { x: S.c[0] + (S.dx || 0), y: S.c[1] + (S.dy || 0), c: Math.cos(S.a), s: Math.sin(S.a) }; ground(M, S.ring, C.glow, S.globe ? 20 : 15, K().SHADE, S.globe ? 24 : 14);
     if (S.globe) { globe(M, S.globe[0], S.globe[1], C); return; }
-    walls(M, S.ring, S.roof, C.wall, C.lit, MAT.wall, 0, C.line, 0.7); roof(M, S.ring, S.roof, C.roof, 0, S.up ? S.up.half : S.hole);
+    var low = S.roof.z([0, 0]) < 2, c = low ? C.grass : C.roof; walls(M, S.ring, S.roof, low ? c : C.wall, low ? 0 : C.lit, low ? MAT.plain : MAT.wall, 0, C.line, low ? 0.4 : 0.7); roof(M, S.ring, S.roof, c, 0, S.up ? S.up.half : S.hole);
     if (S.up) { var r = rectOf(S.up.half); walls(M, r, S.up.roof, C.wall, C.lit, MAT.wall, S.up.lo, C.line, 0.6); roof(M, r, S.up.roof, C.roof, 0, S.hole); }
     S.blocks.forEach(function (b) { block(M, b, C); });
     if (S.hole) room(M, S.up ? Object.assign({}, S, { roof: S.up.roof }) : S, C);
@@ -291,7 +291,12 @@
     if (!askP) askP = W.fetch("./arena-models.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { models = (j && j.halls) || {}; }).catch(function () { models = {}; }).then(function () { cache = {}; update(); try { W.MAP3D._sync(); } catch (e) {} });   // the houses under the arenas step aside
   }
   function ground0(a) { var S = spec(a), k = K(), x0 = k.mx(a.lng), y0 = k.my(a.lat), C = k.CIRC * Math.cos(a.lat * RAD); return function (r) { return r.map(function (p) { var q = back(p, S.c, S.a), x = x0 + q[0] / C, y = y0 - q[1] / C; return [(x - 0.5) * 360, (2 * Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) - Math.PI / 2) / RAD]; }); }; }   // frame -> [lng, lat]
-  function clips(as) { return { type: "FeatureCollection", features: [].concat.apply([], as.map(function (a) { var S = spec(a), f = ground0(a), r = S.hole ? [rectOf([S.hole[0] * 0.8, S.hole[1] * 0.8])] : []; return r.concat(S.clip || []).map(function (q) { var l = f(q); return { type: "Feature", properties: { id: a.id }, geometry: { type: "Polygon", coordinates: [l.concat([l[0]])] } }; }); })) }; }
+  // thin bands across a ring, m metres inside its walls. Each house of the base map that they touch goes away: there can be two under one hall (Orsa)
+  function bands(r, m) {
+    var e = span(r), h = e[3] - e[2] - 2 * m, n = Math.max(1, Math.round(h / 8)), o = [], i, x, y, a; for (i = 0; i < n; i++) for (y = e[2] + m + h * (i + 0.5) / n, a = null, x = Math.ceil(e[0]); x <= e[1] + 1; x++) {
+      if (inside([x, y], r) && edge([x, y], r) >= m) { if (a === null) a = x; } else if (a !== null) { if (x - a > 2) o.push([[a, y - 0.3], [x - 1, y - 0.3], [x - 1, y + 0.3], [a, y + 0.3]]); a = null; } } return o;
+  }
+  function clips(as) { return { type: "FeatureCollection", features: [].concat.apply([], as.map(function (a) { var S = spec(a), f = ground0(a), r = S.globe ? [] : bands(S.ring, 3.5); S.blocks.forEach(function (b) { r = r.concat(bands(clean(b.r), 1.5)); }); return r.concat(S.clip || []).map(function (q) { var l = f(q); return { type: "Feature", properties: { id: a.id }, geometry: { type: "Polygon", coordinates: [l.concat([l[0]])] } }; }); })) }; }
   var sig = "";
   function update() {
     var k = K(), m = k && k.map(); if (!m || !m.style) return;
@@ -328,8 +333,8 @@
   // the ground point that lies right behind the highest edge of a hall on the screen: there the sign of js/arenapin.js stands, never on the ice
   function top(a) {
     var k = K(), m = k && k.map(), S = m && able() && models ? spec(a) : null; if (!S || !m.getLayer(ID) || m.getZoom() < 13) return null;
-    var f = ground0(a), P = [], x, y = 1e9, i; f(S.ring).forEach(function (q, n) { var s = m.project(q, S.globe ? S.globe[0] + S.globe[1] : S.roof.z(S.ring[n])); P.push([s.x, s.y]); });
-    var b = span(P); x = (b[0] + b[1]) / 2; for (i = 0; i < P.length; i++) { var p = P[i], q = P[(i + 1) % P.length]; if ((p[0] <= x) !== (q[0] <= x)) y = Math.min(y, p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])); }
+    var f = ground0(a), y = 1e9, px = function (r, z) { return f(r).map(function (q, n) { var s = m.project(q, z || S.roof.z(r[n])); return [s.x, s.y]; }); }, P = px(S.ring, S.globe ? S.globe[0] + S.globe[1] : 0), b = span(P), x = (b[0] + b[1]) / 2;
+    [P].concat(S.blocks.map(function (k2) { return px(k2.r, k2.h); })).forEach(function (r) { r.forEach(function (p, i) { var q = r[(i + 1) % r.length]; if ((p[0] <= x) !== (q[0] <= x)) y = Math.min(y, p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])); }); });
     if (S.globe) y = b[2]; if (!(y < 1e9)) return null; var l = m.unproject([x, y]); return isFinite(l.lat) && Math.abs(l.lat - a.lat) < 0.01 ? [l.lat, l.lng] : null;
   }
   W.ARENA3D = {

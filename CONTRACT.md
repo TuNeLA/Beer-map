@@ -1740,7 +1740,7 @@ tickets, and arenas are real check-in places.
 - **Bodies, signs, bars inside** (lane arena, owner 2 Jan 2027, I-200):
   - `js/arena3d.js` (`window.ARENA3D`): ONE Mapbox custom layer `olnu-arenas` (slot "middle", tools of `TREES3D.kit`) draws every arena in the view from GL zoom 12.5 (full at 13.2), flat and in
     3D, with or without a match: walls with a band of windows, a roof, a line of light, and an opening in the roof with the lit ice (or grass) and the stands. The body comes from the outline + `r` `h` `b`
-    of arenas.json (roof word, height; `b: 0` = the outline is no hall), or from `docs/arena-models.json` (Tegera Arena, Hitachi Arena: each names what is measured and what is a guess, `src`).
+    of arenas.json (roof word, height; `b: 0` = the outline is no hall), or from `docs/arena-models.json` (Tegera Arena, Hitachi Arena, the two football grounds: each names what is measured and what is a guess, `src`).
     `olnu-arena-clip` (type clip, slot "top") cuts away the base map's own house; `ARENA3D.owns([lng, lat])` (asked by `LANDMARKS3D.owns`) our plain one. Far view: the base map lifts its ground, the
     body goes up with it (`queryTerrainElevation`). Off: `localStorage pn_arena3d = "0"` or `pn_roofs = "0"`, classic map, a shader error = the plain houses are back. Nothing moves.
   - `scripts/arena-hand.mjs`: what OpenStreetMap does not say, put into arenas.json every week: the sport, the bars inside. `in: [{ id: "x-...", n, w: [sv, en], t, o, ... }]`, each with the address of its

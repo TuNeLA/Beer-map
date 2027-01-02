@@ -22,7 +22,7 @@ async function app(o) {
   w.BARS.init({ map: null, onChange() {} }); for (let i = 0; i < 50 && !w.BARS.arenas().length; i++) await wait(5);
   Object.assign(w, { L, I18N: { lang: o.lang || "sv" }, DIALEKT: { list: (k, d) => d }, EVSHEET: { _cache: () => (o.list === null ? {} : { rows: o.list || [], at: 1, key: HOME.lat + "," + HOME.lng }) }, PN: { checkinBtnHTML: (b) => '<button class="ci-btn" data-ci="' + b.id + '">Checka in</button>' } });
   const vm = await import("node:vm"); vm.runInContext(fs.readFileSync(path.join(DOCS, "js/arenapin.js"), "utf8"), w, { filename: "arenapin.js" });
-  const api = { LIVE: true, map, authed: () => o.authed !== false, me: () => (o.me === undefined ? HOME : o.me), lastLoc: () => null, beers: () => [], checkins: () => o.checkins || [], el() {}, parseData: (d) => d, rpc: (n, a) => { calls.push({ n, a: JSON.parse(JSON.stringify(a)) }); return wait(8).then(() => (o.far === "down" ? { error: { message: "x" } } : { data: { events: o.far || [] } })); } };
+  const api = { LIVE: true, map, authed: () => o.authed !== false, me: () => ({ lat: TEG.lat, lng: TEG.lng }), lastLoc: () => (o.me === undefined ? HOME : o.me), beers: () => [], checkins: () => o.checkins || [], el() {}, parseData: (d) => d, rpc: (n, a) => { calls.push({ n, a: JSON.parse(JSON.stringify(a)) }); return wait(8).then(() => (o.far === "down" ? { error: { message: "x" } } : { data: { events: o.far || [] } })); } };
   w.ARENAPIN.init(api); const P = w.ARENAPIN;
   return { w, P, calls, pins, draw: async () => { P._draw(true); await wait(); }, card: (id) => P.barPopupHTML(w.BARS.byId(id)), pin: (n) => pins.map((p) => p.html).find((h) => h.includes('aria-label="' + n)) };
 }
@@ -51,6 +51,7 @@ test("'Barer här inne': all eight, where each is and when it opens; no check-in
   for (const b of TEG.in) { assert.ok(t.includes(b.n), b.n); assert.ok(t.includes(b.w[0]), b.w[0]); } assert.match(t, /Öppnar (1 timme|\d(,\d)? timmar) före match/); assert.doesNotMatch(t, /Närmaste krog|\{n\}|undefined|null/);
   const e = text((await app({ lang: "en" })).card("a-tegera-arena")); assert.match(e, /Bars in here 8/); assert.match(e, /Show 5 more/); assert.match(e, /Opens (1 hour|\d(\.\d)? hours) before the match/); assert.doesNotMatch(e, /före|timm|Öppnar|våning/);
   assert.doesNotMatch((await app({ at: HIT })).card("a-hitachi-arena"), /Barer här inne/, "no source for Hitachi Arena: nothing is said");
+  assert.equal((await app({ me: null })).card("a-tegera-arena").match(/data-ci=/g).length, 8, "my place is not known: the buttons are there, as on each bar");
 });
 test("at the arena each bar has its own check-in, and the arena counts the people of its bars", async () => {
   const ci = [{ bar_id: "x-tegera-sportbaren" }, { bar_id: "x-tegera-sportbaren" }, { bar_id: "a-tegera-arena" }], a = await app({ me: { lat: TEG.lat, lng: TEG.lng }, checkins: ci }), h = a.card("a-tegera-arena");
