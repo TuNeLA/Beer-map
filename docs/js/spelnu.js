@@ -177,8 +177,7 @@
     b.addEventListener("click", function () {
       if (b.disabled) return; b.disabled = true;
       var go = b.querySelector(".sn-go"), was = go.textContent, t = setTimeout(function () { go.textContent = L("Laddar", "Loading"); }, 300), done = function () { clearTimeout(t); go.textContent = was; b.disabled = false; };   // a slow network: the button says so
-      var w = o && o.ways && !res && o.ways[p.id];
-      if (w) { done(); w(function () { play(p.id, { g: o.g, settle: o.settle }); }); } else if (room) { playRoom(p.id); setTimeout(done, 1500); } else play(p.id, { resume: res, g: o && o.g, settle: o && o.settle }).then(done, done);
+      if (room) { playRoom(p.id); setTimeout(done, 1500); } else play(p.id, { resume: res, g: o && o.g, settle: o && o.settle }).then(done, done);
     });
     return b;
   }
@@ -221,6 +220,7 @@
   // hook 2 (spel-ui.js renderHub): the same box on top of the game list of a group, before the games that need all phones
   function hub(body, list, g, close, ways) {
     var o = { g: g, hub: true, noff: true, ways: ways || null, settle: function (cb) { if (close) close(); setTimeout(cb, 450); } }, p = pick(Object.assign(ctx(null), { here: 0, h: 20, names: 0 }));
+    if (p && p.k === "one" && ways && ways[p.id]) p = { k: "one", id: oldest(["tjugan", "potatis", "tio"], mem().last) };   // the tile starts at once; Imposter asks "one phone or all?", so it stays a chip
     var b = box(p, o); b.classList.add("sn-hub");
     body.insertBefore(b, list);
     if (p && p.id) load(p.id)["catch"](function () {});
