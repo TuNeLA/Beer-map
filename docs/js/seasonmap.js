@@ -50,8 +50,9 @@
     // Industrial, Commercial, Education, Medical: the style darkens them by itself (js/basemap.js), these values end as #3b4054 and #4f4968
     // lane ground (1 Jan 2027): snow lies on roofs, parks and land, never on the water, and the amber still has its dark ground
     // (amber on snow land 2.0-2.3:1 before, 4.5-5.3 now). Roofs: js/houses3d.js. Values: research T9-maps, test mapcolours.test.mjs.
+    // Snow is a clean, cool grey-blue in both styles (trees-c, 2 Jan 2027: "still violet"): Skymning has the hue of Natt and keeps its own light.
     snow: { "mb-night": { colorLand: "#343d53", colorGreenspace: "#4f5b72", colorWater: "#0f2341", colorBuildings: "#6c7790", colorRoads: "#4a536b", colorIndustrial: "#4f587d", colorCommercial: "#3406ef", colorEducation: "#3a57ca", colorMedical: "#4d5fa8" },
-      "mb-dusk": { colorLand: "#484568", colorGreenspace: "#606383", colorWater: "#122750", colorBuildings: "#7c7d9b", colorRoads: "#5f5c7e", colorIndustrial: "#675c92", colorCommercial: "#a01dfa", colorEducation: "#6d55d1", colorMedical: "#7160b7" } },
+      "mb-dusk": { colorLand: "#3e4860", colorGreenspace: "#5a667e", colorWater: "#122750", colorBuildings: "#757f95", colorRoads: "#53607a", colorIndustrial: "#546792", colorCommercial: "#2910ff", colorEducation: "#4a73d4", colorMedical: "#5573ba" } },
     autumn: { "mb-night": { colorGreenspace: "#5d3e29" }, "mb-dusk": { colorGreenspace: "#684734" } },
     spring: { "mb-night": { colorGreenspace: "#305238" }, "mb-dusk": { colorGreenspace: "#385c42" } }
   };
@@ -60,6 +61,7 @@
     if (allowed() && s) { if (s.wx && s.wx.fallen) want = "snow"; else if (s.map.autumn) want = "autumn"; else if (s.map.spring) want = "spring"; }
     var set = want && PAL[want][st] ? PAL[want][st] : null, key = want + "|" + st;
     if (key === pal.on) return;
+    if (pal.st !== st) { pal.orig = {}; pal.st = st; }   // an other map style: js/basemap.js has just set its own colours, and the ones we kept belong to the style before
     try {
       Object.keys(pal.orig).forEach(function (k) { m.setConfigProperty("basemap", k, pal.orig[k]); });   // back to the style's own colours first
       pal.orig = {};
@@ -143,6 +145,10 @@
   function clearOf(p, bars, min) { for (var i = 0; i < bars.length; i++) if (dist(p, bars[i]) < min) return false; return true; }
   // the shopping streets, the best first: the named street with the most bars, restaurants and cafés along it (pedestrian streets count more),
   // in the view's town. A tram stop is a "pedestrian street" called A or B in the map data: the lights of Göteborg hung over the stops (2 Jan 2027)
+  // A metre of pedestrian street counts 1, a bar 60, a restaurant or café 25. Long footpaths between homes are pedestrian too: without places a street gets
+  // 60 for its metres at most. An old name of a main street (Storgatan, Kyrkogatan ...) decides in a village where we know no place
+  var MAIN = /^(stor(a )?(ny)?gat|kyrkogat|köpman|torggat|central|järnvägsg|stationsg|drottningg|kungsg|nygat|gågat|(västra |östra )?långgat)/i;
+  function walkers(o, n, any) { return any ? Math.min(o.ped, 60 + 60 * n) : o.ped; }
   function streets(roads, bars, eat) {
     var by = {}, had = {};
     roads.forEach(function (f) {
@@ -155,7 +161,7 @@
         [[bars, o.bars, 45], [eat, o.eat, 30]].forEach(function (k) { for (var j = 0, c; j < k[0].length; j++) { c = k[0][j]; if (c[0] > b[0] - X && c[0] < b[2] + X && c[1] > b[1] - Y && c[1] < b[3] + Y && beside(l, c) < k[2]) k[1][c[2]] = 1; } });
       });
     });
-    return Object.keys(by).map(function (n) { var o = by[n], nb = Object.keys(o.bars).length; o.score = nb * 60 + Object.keys(o.eat).length * 25 + o.ped + Math.min(o.len, 600) * 0.05; return o; }).filter(function (o) { return o.len > 60; }).sort(function (a, b) { return b.score - a.score; });
+    return Object.keys(by).map(function (n) { var o = by[n], nb = Object.keys(o.bars).length, ne = Object.keys(o.eat).length; o.score = nb * 60 + ne * 25 + walkers(o, nb + ne, bars.length + eat.length) + Math.min(o.len, 600) * 0.05 + (MAIN.test(n) ? 30 : 0); return o; }).filter(function (o) { return o.len > 60; }).sort(function (a, b) { return b.score - a.score; });
   }
   function beside(l, b) {   // metres from a place to the nearest point of a street
     for (var best = 1e9, X = kx(b[1]), i = 1; i < l.length; i++) { var ax = (l[i - 1][0] - b[0]) * X, ay = (l[i - 1][1] - b[1]) * 110540, dx = (l[i][0] - l[i - 1][0]) * X, dy = (l[i][1] - l[i - 1][1]) * 110540, q = dx * dx + dy * dy, u = q ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / q)) : 0; best = Math.min(best, Math.sqrt(Math.pow(ax + dx * u, 2) + Math.pow(ay + dy * u, 2))); }
@@ -177,10 +183,12 @@
   }
   // a city has more than one: two more streets with at least a third of the life of the best one get strings of light too (they have no tree). A
   // place counts for one street only, the better one: else the back street gets its lights from the bars of the avenue
+  function square(o) { return /(torg|torget|plats|platsen|plan)$/i.test(o.name); }   // no street: a zigzag over a square is a tangle. The tree can stand there, the lights hang in the best street
   function sides(best, st) {
-    var used = {}, out = [], left = best.filter(function (o) { return o.name !== st.name; });
+    var used = {}, out = [], left = best.filter(function (o) { return o.name !== st.name && !square(o); });
+    if (square(st) && left[0]) { take(left[0]); out.push(left.shift()); }
     function take(o) { [o.bars, o.eat].forEach(function (k) { Object.keys(k).forEach(function (id) { used[id] = 1; }); }); }
-    function own(o) { var n = function (k) { return Object.keys(k).filter(function (id) { return !used[id]; }).length; }, a = n(o.bars), b = n(o.eat); return a + b < 2 ? 0 : a * 60 + b * 25 + Math.min(o.ped, 700); }   // a footpath between homes is no shopping street
+    function own(o) { var n = function (k) { return Object.keys(k).filter(function (id) { return !used[id]; }).length; }, a = n(o.bars), b = n(o.eat); return a + b < 2 ? 0 : a * 60 + b * 25 + Math.min(walkers(o, a + b, 1), 700); }
     best.forEach(function (o) { if (o.name === st.name) take(o); });
     while (out.length < 2 && left.length) { left.sort(function (a, b) { return own(b) - own(a); }); var o = left.shift(); if (own(o) < Math.max(250, st.score / 3)) break; take(o); out.push(o); }
     return out.map(same);
@@ -270,9 +278,9 @@
   // places that they must not stand in front of
   function strings(m, h, T) {
     var S3 = W.STRINGS3D; if (!S3) return; if (!h || !T || !T.st) { S3.hide(); return; }
-    S3.show([T.st].concat(T.side).map(function (st, i) {
+    S3.show([T.st].concat(T.side).filter(function (o) { return !square(o) && o.score > 31; }).map(function (st) {   // 31 = a road that is only long: no place, no pedestrian part, no name of a main street
       var other = [], big = []; T.roads.forEach(function (x) { var p = x.properties || {}; if (p.name !== st.name) lines(x.geometry).forEach(function (l) { if (l.length > 1) { other.push(l); if (/^(primary|secondary|tertiary)$/.test(p.class)) big.push(l); } }); });
-      return { key: st.key, lines: st.ls, roads: other, big: big, bars: T.bars.concat(T.eat), tree: i ? null : h.tree, lanterns: !!h.lanterns, tiles: function (sl) { return q(m, sl); } };
+      return { key: st.key, lines: st.ls, roads: other, big: big, bars: T.bars.concat(T.eat), tree: st === T.st ? h.tree : null, lanterns: !!h.lanterns, tiles: function (sl) { return q(m, sl); } };
     }));
   }
   // Knut: the tree lies 32 m or more from each restaurant: the dot of a restaurant takes the taps round it, and places come first
