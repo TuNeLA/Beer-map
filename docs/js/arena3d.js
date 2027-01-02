@@ -302,11 +302,11 @@
       m.triggerRepaint();
     } catch (e) { fail(e); }
   }
-  // the houses of the base map under a hall (only where the base map still draws houses)
+  // the houses and landmarks of the base map under a hall. Slot "top": a clip layer takes away only what lies below it in the style
   function clip(m, as) {
     try {
       if (!K().std(m)) return; var d = clips(as), src = m.getSource(CLIP); if (src) src.setData(d); else m.addSource(CLIP, { type: "geojson", data: d });
-      if (!m.getLayer(CLIP)) m.addLayer({ id: CLIP, type: "clip", source: CLIP, slot: "middle", minzoom: Z0, layout: { "clip-layer-types": ["model"], "clip-layer-scope": ["basemap"] } });
+      if (!m.getLayer(CLIP)) m.addLayer({ id: CLIP, type: "clip", source: CLIP, slot: "top", minzoom: Z0, layout: { "clip-layer-types": ["model"], "clip-layer-scope": ["basemap"] } });
     } catch (e) { stats.clip = String(e && e.message || e); }
   }
   // does this point [lng, lat] lie in an arena that is drawn here? (js/landmarks3d.js owns() asks: then our plain house steps aside)
