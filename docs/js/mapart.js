@@ -363,8 +363,8 @@
      faces = drawn, rest = "+N" = the last disc (never "+1": the face has the same room), w = row width.
      This is the ONE place for a face on the map: a full figure (js/figure-pin.js) can take over in face() / rowHTML() later. */
   var FACE_D = 31, FACE_STEP = 24, TUCK = 5;   // TUCK = how far the faces reach over the edge of the sign
-  function faceGeo(n, near) {
-    n = Math.max(0, n | 0); var max = near ? 6 : 4, k = n > max ? max - 1 : n, m = k + (n > k ? 1 : 0);
+  function faceGeo(n, near, few) {   // few = 2 or 3 discs at the most (js/bordet.js: no room for more)
+    n = Math.max(0, n | 0); var max = few || (near ? 6 : 4), k = n > max ? max - 1 : n, m = k + (n > k ? 1 : 0);
     return { d: n ? FACE_D : 0, step: FACE_STEP, faces: k, rest: n - k, w: m ? FACE_D + (m - 1) * FACE_STEP : 0 };
   }
   // the middle [x, y] of each of n discs round a sign with radius R. side "b" = under it (the normal place) · "r" / "l" = beside it · "u" = over it.

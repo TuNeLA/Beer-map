@@ -58,7 +58,7 @@ async function sizes(b) {
   const r = await page.evaluate(() => ({ f: [...document.querySelectorAll(".pn-p.pn-f")].map((e) => Math.round(e.getBoundingClientRect().width)), s: [...document.querySelectorAll(".pn-p.pn-s")].map((e) => Math.round(e.getBoundingClientRect().width)),
     rows: [...document.querySelectorAll(".pn-mates")].map((e) => e.querySelectorAll(".pn-rf").length), num: [...document.querySelectorAll(".pn-cl:not(.pn-mates)")].map((e) => e.textContent), hit: [...document.querySelectorAll(".pn-p.pn-s")].map((e) => parseFloat(getComputedStyle(e, "::after").width)) }));
   ok(r.f.length === 1 && r.rows.join() === "2" && r.num.length === 0, "zoom 14: Lisa 300 m away = a face of her own, Oskar and Ida (30 m) = a row of two faces; no number melts friends", r);
-  ok(r.f.every((w) => w === 38) && r.s.length === 1 && r.s[0] === 18 && r.hit[0] >= 44, "a friend 38 px, a stranger a dot of 18 px with 44 px to tap", r);
+  ok(r.f.every((w) => w === 32) && r.s.length === 1 && r.s[0] === 18 && r.hit[0] >= 44, "a friend 32 px (38 px before 2 January: too big), a stranger a dot of 18 px with 44 px to tap", r);
   const t = await page.evaluate(() => { const q = [...document.querySelectorAll(".pn-rf")].map((e) => { const r = e.getBoundingClientRect(); return [r.left + r.width * 0.7, r.top + r.height / 2]; }); return q; });
   for (const p of t) { await page.mouse.click(p[0], p[1]); await wait(page, 250); }
   const tap = await page.evaluate(() => __tap.splice(0)); ok(tap.length === 2 && tap.includes("Oskar") && tap.includes("Ida") && tap[0] !== tap[1], "a tap on each face of the row = that friend", tap);

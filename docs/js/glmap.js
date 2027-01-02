@@ -448,7 +448,7 @@
     var img = faceImg(u) || (!faceBad && row && row.friend_name && GH() ? GH().initialFace(row.friend_name) : null); return { img: img, k: (u && faceImg(u) ? hash36(u) : row && row.friend_name && img ? "i" + hash36(String(row.friend_name).toLowerCase()) : u ? hash36(u) : "0") + (img ? 1 : 0) };
   }
   function BD() { return window.PN && PN.bordet; }   // lane people: who sits in the row at a bar, the order, the names and the time, the side = js/bordet.js
-  function ext(x, side) { var e = BD() && BD().extra(x.row, map.getZoom(), faceOf, side) || {}; e.sel = x.sel; e.lv = x.lv; e.noMe = meOn; return e; }   // noMe (live-c): my face is on the map: no blue dot on a number
+  function ext(x, side, few) { var e = BD() && BD().extra(x.row, map.getZoom(), faceOf, side, few) || {}; e.sel = x.sel; e.lv = x.lv; e.noMe = meOn; return e; }   // noMe (live-c): my face is on the map: no blue dot on a number
   // the town view (bars that lie on each other are one lantern) = js/bordet.js crowds(). Below zoom CROWD_Z all of them
   var CROWD_Z = 14.9, PLACE_MINZ = 12, ZONE_Z = 10.5;   // zonesfix: below Leaflet 10.5 (zones.js Z_OFF) the zones view shows the people: no pill / name / lantern (a stale one hid the busy Stockholm chip). Food icons: from Leaflet 13 (js/places.js NM_Z) = GL 12; an old tile kept six of them in the country view, under my marker, and "Stockholm 15 ute" had no room (1 January, real map)
   function crowdGroups(list, z) {

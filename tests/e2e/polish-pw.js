@@ -99,9 +99,11 @@ async function map(b) {
   const box = (id, sel) => page.evaluate(([id, sel]) => { const p = GLBARS._parts(id), o = __map.getContainer().getBoundingClientRect(); return p ? { t: p.t, l: p.parts.filter((x) => x.sel.indexOf(sel) >= 0).map((x) => [x.l + o.left, x.t + o.top, x.r + o.left, x.b + o.top]) } : null; }, [id, sel]);
   const hit = (a, c) => a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1];
   for (const z of [16, 17]) {
-    await view([60.1510, 15.1874], z); await until(page, () => !!document.querySelector(".al-skal"), null, 9000); await until(page, () => { const p = GLBARS._parts("x-la-parma-ludvika"); return !!p && p.parts.filter((x) => x.sel.indexOf("data-fi") >= 0).length === 3; }, null, 12000); await wait(page, 500); await shot(page, "map-z" + z);
+    await view([60.1510, 15.1874], z); await until(page, () => { const p = GLBARS._parts("x-la-parma-ludvika"); return !!p && p.parts.filter((x) => x.sel.indexOf("data-fi") >= 0).length === 3; }, null, 12000); await wait(page, 500); await shot(page, "map-z" + z);
+    // lane crowd (I-191): the glasses come only when somebody says skål now
+    await page.evaluate(([la, ln]) => { const b = PN.s.beers.find((x) => Math.abs(x.lat - la) < 1e-4 && Math.abs(x.lng - ln) < 1e-4); ALIVE._run(); b.skal_count = (b.skal_count | 0) + 1; ALIVE._run(); }, PARMA);
     const g = await page.evaluate(() => [...document.querySelectorAll(".al-skal")].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })), n = await box("x-la-parma-ludvika", ".pill"), d = await box("x-la-parma-ludvika", ".bar-ico");
-    ok("[bug] z" + z + ": the glasses stand over the sign, not on the number of people", g.length > 0 && n && n.l.length === 1 && g.every((c) => !hit(c, n.l[0]) && !hit(c, [d.l[0][0] + 2, d.l[0][1] + 2, d.l[0][2] - 2, d.l[0][3] - 2])), { g, n, d });
+    ok("[bug] z" + z + ": a new skål: the glasses come up beside the sign, not on the number of people", g.length > 0 && n && n.l.length === 1 && g.every((c) => !hit(c, n.l[0]) && !hit(c, [d.l[0][0] + 2, d.l[0][1] + 2, d.l[0][2] - 2, d.l[0][3] - 2])), { g, n, d });
     const lo = await box("x-lobbybaren-ludvika", ".pill"), fr = await box("x-la-parma-ludvika", "data-fi"), pi = await box("n3472634175", ".pill");
     ok("[bug] z" + z + ": the bars beside my friends keep their number, and it does not touch a face", lo && lo.t === 1 && lo.l.length === 1 && pi && pi.l.length === 1 && fr.l.length === 3 && !fr.l.some((f) => hit(lo.l[0], [f[0] + 2, f[1] + 2, f[2] - 2, f[3] - 2])), { lo, pi, fr });
   }

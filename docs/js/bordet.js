@@ -108,8 +108,8 @@
     return text();
   }
   // the people that are drawn, in their order: my friends first, I am the last one (so I lie behind them), never without me when I am here
-  function drawn(row, near) {
-    var k = W.PNPINS.faceGeo(row.length, near).faces, me = row.filter(function (f) { return f.me; })[0], fr = row.filter(function (f) { return !f.me; });
+  function drawn(row, near, few) {   // few = there is no room for more: the first friend (and me), then "+N"
+    var me = row.filter(function (f) { return f.me; })[0], fr = row.filter(function (f) { return !f.me; }), k = W.PNPINS.faceGeo(row.length, near, few ? (me ? 3 : 2) : 0).faces;
     return fr.slice(0, me ? k - 1 : k).concat(me ? [me] : []);
   }
   function pale(f, now) { return !f.me && !!PN.since && PN.since.of(f, now).kind === "last"; }   // no sign for 3 h, and we are sure
@@ -121,10 +121,10 @@
     return a && a !== n && (/\s/.test(a) || a.length >= 6) && !/^(grekiska|italienska|turkiska|kinesiska|svenska|lilla|stora|gamla|nya)$/i.test(a) ? a : n;
   }
   // row = rowOf(c) or a town lantern's people; faceOf(row) = glmap.js (the loaded character, or the initial); side = where the faces stand (place below)
-  function extra(row, z, faceOf, side) {
+  function extra(row, z, faceOf, side, few) {
     if (!row || !row.length || !W.PNPINS || !W.PNPINS.faceGeo) return null;
     var near = z >= HI_Z, now = Date.now(), cnt = z >= COUNT_Z && row.length < 3;
-    var faces = drawn(row, near).map(function (f) { var x = faceOf(f.row) || {}; return { img: x.img, k: x.k, me: !!f.me, tag: f.me && near ? f.name : "", fi: f.fi, n: cnt ? f.n : 0, pale: pale(f, now) }; });
+    var faces = drawn(row, near, few).map(function (f) { var x = faceOf(f.row) || {}; return { img: x.img, k: x.k, me: !!f.me, tag: f.me && near ? f.name : "", fi: f.fi, n: cnt ? f.n : 0, pale: pale(f, now) }; });
     return keyed({ faces: faces, more: row.length - faces.length, lines: lines(row, z, now), counts: cnt, near: near, side: side || "b" });
   }
   // fk = the part of the picture's key that comes from the friends: two bars with the same look share one picture (js/glmap.js keyOf)
@@ -145,23 +145,29 @@
      The line with the names of my friends and their counts are small print: they go away before they cover anything. */
   var PLACES = [["b", 0, "b", 0, 0], ["b", 0, "b", 15, 0.5], ["b", 0, "b", -15, 0.5], ["b", 0.5, "b", 0, 0.8], ["b", -0.5, "b", 0, 0.8], ["b", 0, "r", 0, 1], ["b", 0, "l", 0, 1], ["b", 1, "b", 0, 1.2], ["b", -1, "b", 0, 1.2],
     ["b", 0.5, "r", 0, 1.6], ["b", -0.5, "l", 0, 1.6], ["b", 1, "r", 0, 2], ["b", -1, "l", 0, 2], ["r", 0, "b", 0, 3], ["l", 0, "b", 0, 3], ["r", 0, "r", 0, 3.3], ["l", 0, "l", 0, 3.3], ["u", 0, "b", 0, 4.5], ["u", 0, "r", 0, 5], ["u", 0, "l", 0, 5]], sides = {};
+  // No free place at all (many bars with friends on a few metres): then fewer faces and "+N", then no name (the sign stays; a tap says it), then both
+  var VARY = [[0, 0, 0], [1, 0, 2.5], [0, 1, 3.5], [1, 1, 5]];
   function place(o) {
-    var was = sides[o.id] | 0, best = null, nm = o.name ? shortName(o.name) : "", ex = {};
-    for (var i = 0; i < PLACES.length; i++) {
-      var q = PLACES[i], cost = q[4] - (i && i === was ? 0.6 : 0); if (!nm && (q[2] !== "b" || q[3])) continue;   // the place it has costs less: no jumping on a small zoom
-      if (best && cost >= best.cost) continue;
-      var e = Object.assign({}, ex[q[0]] || (ex[q[0]] = o.ex(q[0]))); e.sh = q[1]; e.name = nm ? { t: nm, at: o.at, tone: o.tone, pos: q[2], dx: q[3] } : null;
-      var boxes = function (x) { return o.draw(x).map(function (y) { var b = y.bb; if (y.sel === ".pill") b = [b[0] + 2, b[1] + 2, b[2] - 2, b[3] - 2];   // (the tap box of the number is 2 px bigger than the number)
-        return { small: y.small | 0, nm: y.sel === ".cm-lbl", r: Math.abs(b[2] - b[0] - b[3] + b[1]) < 0.5, 0: o.p.x + b[0] * o.k, 1: o.p.y + b[1] * o.k, 2: o.p.x + b[2] * o.k, 3: o.p.y + b[3] * o.k }; }); }, ps = boxes(e);
-      var main = under(ps, 0, o), who, cnt;
+    var was = sides[o.id] | 0, best = null, nm = o.name ? shortName(o.name) : "", mem = o.mem || {}, j, i;   // mem = what each candidate looks like: drawn (listed) once for all rounds
+    var shape = function (i, few, bare, cl) {
+      var q = PLACES[i], k = i + "." + few + bare + cl, x = mem[k]; if (x) return x;
+      var e = Object.assign({}, mem[q[0] + few] || (mem[q[0] + few] = o.ex(q[0], few))); e.sh = q[1]; e.name = nm && !bare ? { t: nm, at: o.at, tone: o.tone, pos: q[2], dx: q[3] } : null; if (cl) e.cl = 1;
+      return (mem[k] = { ex: e, ps: o.draw(e).map(function (y) { var b = y.bb, d = y.sel === ".pill" ? 2 : 0;   // (the tap box of the number is 2 px bigger than the number)
+        return { small: y.small | 0, nm: y.sel === ".cm-lbl", r: Math.abs(b[2] - b[0] - b[3] + b[1]) < 0.5, 0: o.p.x + (b[0] + d) * o.k, 1: o.p.y + (b[1] + d) * o.k, 2: o.p.x + (b[2] - d) * o.k, 3: o.p.y + (b[3] - d) * o.k }; }) });
+    };
+    var look = function (i, few, bare, plus) {
+      var q = PLACES[i], name = nm && !bare, cost = q[4] + plus - (i && i === was ? 0.6 : 0); if (!name && (q[2] !== "b" || q[3])) return;   // the place it has costs less: no jumping on a small zoom
+      if (best && cost >= best.cost) return;
+      var h = shape(i, few, bare, 0), main = under(h.ps, 0, o), who, cnt;
       if (main[0] > 0.3 && o.num && (q[0] === "b" || q[0] === "u")) {   // is it the number that stands in the way? Then it goes to the other corner of the sign
-        var e2 = Object.assign({}, e, { cl: 1 }), p2 = boxes(e2), m2 = under(p2, 0, o); if (m2[0] + 0.3 < main[0]) { e = e2; ps = p2; main = m2; cost += 0.3; }
+        var h2 = shape(i, few, bare, 1), m2 = under(h2.ps, 0, o); if (m2[0] + 0.3 < main[0]) { h = h2; main = m2; cost += 0.3; }
       }
-      who = under(ps, 1, o)[0]; cnt = under(ps, 2, o)[0]; cost += main[0] + Math.min(3.5, main[1]);
-      if (who > 1) { cost += 0.7; e.lines = []; } else cost += who; if (cnt > 1) { cost += 0.2; e.counts = false; } else cost += cnt;
-      if (!best || cost < best.cost) best = { cost: cost, i: i, ex: e, boxes: ps.filter(function (b) { return !(b.small === 1 && !e.lines.length) && !(b.small === 2 && !e.counts); }) };
-      if (cost < 0.3) break;
-    }
+      who = under(h.ps, 1, o)[0]; cnt = under(h.ps, 2, o)[0]; cost += main[0] + Math.min(3.5, main[1]) + (who > 1 ? 0.7 : who) + (cnt > 1 ? 0.2 : cnt);
+      if (best && cost >= best.cost) return;
+      var e = Object.assign({}, h.ex); if (who > 1) e.lines = []; if (cnt > 1) e.counts = false;
+      best = { cost: cost, i: i, ex: e, boxes: h.ps.filter(function (b) { return !(b.small === 1 && who > 1) && !(b.small === 2 && cnt > 1); }) };
+    };
+    for (j = 0; j < (o.first ? 1 : VARY.length) && !(best && best.cost < 6); j++) for (i = 0; i < PLACES.length && !(best && best.cost < 0.3); i++) look(i, VARY[j][0], VARY[j][1], VARY[j][2]);
     if (o.first) return best;
     if (best.i) sides[o.id] = best.i; else delete sides[o.id];
     keyed(best.ex); return best;
@@ -193,7 +199,7 @@
   /* All of them together (js/glmap.js sync). items = [{ id, p, k, draw, ex, name, at, tone }], the most important first; each gets .pl. Everybody starts at the normal place;
      then each one makes room for the others, the most important bar first. Two rounds: the second one knows where the others stand now. */
   function placeAll(items, things) {
-    items.forEach(function (it) { it.pl = place(Object.assign({ first: 1 }, it, { things: [] })); });
+    items.forEach(function (it) { it.mem = {}; it.pl = place(Object.assign({ first: 1 }, it, { things: [] })); });
     var run = function () { items.forEach(function (it, i) { it.pl = place(Object.assign({}, it, { things: things.concat(others(items, i)) })); }); };
     var left = function (min) { return items.length > 1 && items.some(function (it) { return it.pl.cost > min; }); };
     run(); if (left(0)) run(); for (var i = 0; i < 3 && left(8); i++) run();
@@ -207,7 +213,7 @@
      friends of mine are in both: a row of faces needs room). A bar that stands alone keeps its own sign, the open bar is never in a lantern. A rule of the zoom only: a pan never regroups.
      c.all = below this zoom every such bar (14.9; on a tilted map 15.7: the same streets are flatter). From there to TIGHT_Z only bars that both have friends of mine: on 36 px
      there is no room for two rows of faces, and the one lies on the number of the other. → [{ id, mem (its bars), n, lv, lat, lng, fr (the row), known, me }] */
-  var CROWD_PX = 36, TIGHT_Z = 15.7;
+  var CROWD_PX = 36, TIGHT_Z = 17.2;
   function crowds(list, z, c) {
     var out = [], tight = z >= c.all, apart = function (a, b) { return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }; if (z >= Math.max(c.all, TIGHT_Z)) return out;
     var cand = list.filter(function (x) { return !x.sel && x.n > 0 && (!tight || x.row.length); });
@@ -228,8 +234,8 @@
   /* js/glmap.js sync(): every bar and every town lantern where my friends are, each with its place (.pl: extra and boxes). c = what glmap knows: { list (its bars), groups (its lanterns), z, k (zoom scale),
      mode, hi, at(bar) → screen px, far(p) = off the screen, best (order), ext, faceOf, tone, badges } → [{ id, g (lantern) | x (bar), p, pl }] */
   function layAll(c) {
-    var P = W.PNPINS, out = c.groups.filter(function (g) { return g.fr.length; }).map(function (g) { return { id: g.id, g: g, p: c.at(g), k: c.k, draw: function (e) { var q = P.crowdOps(g.n, g.lv, e); return [{ sel: ".bar-ico", bb: [-q.r, -q.r, q.r, q.r] }].concat(q.parts); }, ex: function (sd) { return extra(g.fr, 0, c.faceOf, sd); } }; })
-      .concat(c.list.filter(function (x) { return x.full && !x.cg && x.row.length; }).sort(c.best).map(function (x) { return { id: String(x.c.bar.id), x: x, p: c.at(x.c.bar), k: c.k, draw: function (e) { return P.barOps(x.s, c.mode, c.hi, e).parts; }, ex: function (sd) { return c.ext(x, sd); }, num: !!(x.s.p && !x.s.p.q), name: x.s.name, at: c.badges(x), tone: c.tone(x) }; }));
+    var P = W.PNPINS, out = c.groups.filter(function (g) { return g.fr.length; }).map(function (g) { return { id: g.id, g: g, p: c.at(g), k: c.k, draw: function (e) { var q = P.crowdOps(g.n, g.lv, e); return [{ sel: ".bar-ico", bb: [-q.r, -q.r, q.r, q.r] }].concat(q.parts); }, ex: function (sd, few) { return extra(g.fr, 0, c.faceOf, sd, few); } }; })
+      .concat(c.list.filter(function (x) { return x.full && !x.cg && x.row.length; }).sort(c.best).map(function (x) { return { id: String(x.c.bar.id), x: x, p: c.at(x.c.bar), k: c.k, draw: function (e) { return P.barOps(x.s, c.mode, c.hi, e).parts; }, ex: function (sd, few) { return c.ext(x, sd, few); }, num: !!(x.s.p && !x.s.p.q), name: x.s.name, at: c.badges(x), tone: c.tone(x) }; }));
     if (!out.length) return out;
     var near = out.filter(function (o) { return !c.far(o.p); });
     placeAll(near, things(c.list, near, c.z, c.k, function (l) { return c.at({ lat: l[0], lng: l[1] }); }).concat(c.groups.filter(function (g) { return !g.fr.length; }).map(function (g) { var q = c.at(g), r = 22 * c.k; return { id: g.id, w: 9, hard: 1, r: 1, 0: q.x - r, 1: q.y - r, 2: q.x + r, 3: q.y + r }; })));
