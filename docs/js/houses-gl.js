@@ -137,7 +137,7 @@
     stats.wait = queue.length; if (queue.length) { timer = W.setTimeout(work, 8); return; }
     if (next && look.ready) look.ready();
   }
-  function draws() { var a = next ? Object.assign({}, show, next) : show; keys = Object.keys(a); }   // old and new cells until the swap
+  function draws() { keys = Object.keys(show); }   // the new cells wait for the swap: before it the plain blocks still stand there, and two walls in one place flicker
   // want = plan() of the houses, warm = the bar houses. ready() is called when all of them are made; nothing changes in the picture before that.
   function feed(want, warm) {
     var all = {}, q = []; Object.keys(want).forEach(function (k) { all[k] = want[k]; }); var b = group(warm, "b"); Object.keys(b).forEach(function (k) { all[k] = { items: b[k], lod: 1, d: 0 }; });
@@ -153,13 +153,14 @@
   // o: { slot, before, zMin, sig, skin (for js/houses3d.js skin()), fn, amb, dir, glow, sky, lamps, warm, dark, ready, fail }
   function ensure(m, o) {
     if (!ok(m) || !(W.TREES3D && W.TREES3D.kit)) return false; if (gm !== m) { gm = m; show = {}; next = null; queue = []; keys = []; }
-    look = o; if (!m.getLayer(ID)) { var l = { id: ID, type: "custom", renderingMode: "3d", render: render, onRemove: function () {} }; if (o.slot) { l.slot = o.slot; m.addLayer(l); } else m.addLayer(l, o.before); if (!m._pnHgl) { m._pnHgl = true; m.on("webglcontextrestored", function () { G = null; }); } }
+    look = o; if (!m.getLayer(ID)) { var l = { id: ID, type: "custom", renderingMode: "3d", render: render, onRemove: function () {} }; var ord = m.style && m.style.order || [], up = ["olnu-landmarks", "olnu-trees", "olnu-strings"].filter(function (x) { return m.getLayer(x); }).sort(function (a, b) { return ord.indexOf(a) - ord.indexOf(b); })[0];   // twigs and lights are see-through: they must come after the houses
+      if (o.slot) { l.slot = o.slot; m.addLayer(l, up); } else m.addLayer(l, up || o.before); if (!m._pnHgl) { m._pnHgl = true; m.on("webglcontextrestored", function () { G = null; }); } }
     return true;
   }
   function drop(m) { try { if (m.getLayer(ID)) m.removeLayer(ID); } catch (e) {} show = {}; next = null; queue = []; keys = []; W.clearTimeout(timer); }
 
   W.HOUSESGL = {
-    LAYER: ID, ok: ok, ensure: ensure, plan: plan, feed: feed, commit: commit, drop: drop, drawn: function () { return Object.keys(show).length > 0; }, busy: function () { return !!next; }, key: keyOf,
+    LAYER: ID, ok: ok, ensure: ensure, plan: plan, feed: feed, commit: commit, drop: drop, drawn: function () { return Object.keys(show).length > 0; }, busy: function () { return !!next; }, key: keyOf, has: function (p) { var k = keyOf(p); return !!(show[k] && cells[k] && cells[k].n); },   // is the house with this first corner drawn here? (tests)
     why: function () { return bad; }, sig: function () { return look ? look.sig : ""; }, _state: function () { return Object.assign({ shown: Object.keys(show).length, kept: Object.keys(cells).length, houses: Object.keys(show).reduce(function (n, k) { return n + show[k].items.length; }, 0) }, stats); }, _band: band, _group: group, _reset: function () { bad = ""; }
   };
   if (W.PN && W.PN.mod) W.PN.mod("HOUSESGL");

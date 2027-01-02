@@ -608,6 +608,8 @@
       return o;
     },
     _cand: function (id) { return cands.filter(function (x) { return x.id === id; })[0] || null; },
-    _sync: sync, _flush: flush
+    _sync: sync, _flush: flush,
+    // is the house with this first corner drawn as a true house now: in a cell of js/houses-gl.js, or as a warm house?
+    _has: function (p) { return bodies.some(function (b) { return b.f && b.f.geometry.coordinates[0][0][0] === p[0] && b.f.geometry.coordinates[0][0][1] === p[1]; }) || !!(window.HOUSESGL && window.HOUSESGL.has(p)); }, _bodyAt: function (x, y) { var b = bodyAt(glMap(), { x: x, y: y }); return b && b.id; }
   };
 })();
