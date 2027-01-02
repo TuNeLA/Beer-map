@@ -40,6 +40,8 @@ test("an arena that the list of my place covers is not asked for; nobody signed 
 test("'Ingen match den här veckan' is said only when the app knows it", async () => {
   const a = await app({ far: [] }), no = /Ingen match den här veckan/; assert.doesNotMatch(a.card("a-tegera-arena"), no, "no answer yet"); await wait(); assert.match(a.card("a-tegera-arena"), no, "the server said: none"); assert.match(a.card("a-hitachi-arena"), no, "in my own list");
   const b = await app({ far: "down" }); b.card("a-tegera-arena"); await wait(); assert.doesNotMatch(b.card("a-tegera-arena"), no, "the server did not answer"); const c = await app({ list: null }); assert.doesNotMatch(c.card("a-hitachi-arena"), no, "no list at all");
+  const full = Array.from({ length: 150 }, (_, i) => ({ id: 1000 + i, kind: "quiz", title: "Quiz", place: "Kroken", lat: HOME.lat, lng: HOME.lng, starts_at: iso(1 + i / 5) })), d = await app({ list: full, far: full }); await wait();
+  for (const id of ["a-hitachi-arena", "a-tegera-arena"]) assert.doesNotMatch(d.card(id), no, "150 rows end after 31 hours: the rest of the week is not known (a big city)");
 });
 test("the name is on the sign from zoom 15; farther away it is the small sign", async () => {
   const a = await app({ z: 15 }), b = await app({ z: 14 }); await a.draw(); await b.draw(); assert.match(a.pin("Tegera Arena"), /<b class="ap-nm">Tegera Arena<\/b>/); assert.doesNotMatch(b.pin("Tegera Arena"), /ap-nm/);

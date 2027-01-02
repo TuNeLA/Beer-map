@@ -111,13 +111,14 @@
     var c = sheet(), p = String(c.key || "").split(","); if (!c.at || p.length < 2) return false;
     return Math.abs(a.lat - p[0]) < 0.24 && Math.abs(a.lng - p[1]) < 0.27 / Math.max(0.2, Math.cos(a.lat * Math.PI / 180)) - 0.06;
   }
-  function known(a) { return covers(a) || !!(far[a.id] && far[a.id].at); }
+  function whole(l) { var e = l[l.length - 1]; return l.length < 90 || Date.parse(e.starts_at) - Date.now() > 6 * 864e5; }   // the server sends 150 rows, the first by time: in a big city the end of the week is cut off
+  function known(a) { return covers(a) ? whole(sheet().rows || []) : !!(far[a.id] && far[a.id].at && far[a.id].whole); }
   function askFar(a) {
     var f = far[a.id], now = Date.now(); if (!sheet().at || covers(a) || !A || !A.LIVE || !A.rpc || !A.authed || !A.authed()) return;
     if (f && (f.busy || now - f.at < 20 * 60e3 || now - f.t < 60e3)) return;
     f = far[a.id] = f || { at: 0, rows: [] }; f.busy = true; f.t = now;
     A.rpc("events_near2", { p_lat: a.lat, p_lng: a.lng, p_days: 7 }).then(function (r) {
-      f.busy = false; if (!r || r.error) return; var d = A.parseData ? A.parseData(r.data) : r.data; f.rows = ((d && d.events) || []).filter(isMatch); f.at = Date.now(); farN++; draw(false);
+      f.busy = false; if (!r || r.error) return; var d = A.parseData ? A.parseData(r.data) : r.data, l = (d && d.events) || []; f.whole = whole(l); f.rows = l.filter(isMatch); f.at = Date.now(); farN++; draw(false);
       try { window.ARENA3D.update(); } catch (e) {}
     }, function () { f.busy = false; });
   }
