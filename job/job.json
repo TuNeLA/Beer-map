@@ -1,0 +1,1 @@
+{"script": "trees.py", "args": ["--only", "{part}", "--px", "256", "--spp", "12", "--out", "{out}"], "chunks": [["pine", "birchB"], ["birchB_far"]], "par": 2}
