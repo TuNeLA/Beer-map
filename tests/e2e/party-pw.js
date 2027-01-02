@@ -50,12 +50,14 @@ const hold = (page, t, iso) => page.evaluate(async ([t, iso]) => {
   else { const s = PNSkyFx._slot((PNSeason._sthlmMs || PNSeason._wallMs)(iso)); await PNSkyFx._fix(t, { id: s.id, show: s.show, pal: s.f.pal, fig: s.f.fig, txt: s.f.txt }); PN.fwgl.stats.lod = 0; }   // lod 0 = all of it, also on a slow test machine
   await new Promise((r) => setTimeout(r, 500)); return !old;
 }, [t, iso || "2027-01-01T20:00"]);
+// what stands on the screen of one phone and not of the other (only for the message of a red test)
+const where = async (p, q) => { const L = (x) => x.evaluate(() => [...document.querySelectorAll("button,[role=status],.leaflet-marker-icon")].filter((e) => e.offsetWidth && e.getBoundingClientRect().top < 500).map((e) => (e.id || e.className || e.tagName).toString().slice(0, 30) + ":" + (e.textContent || "").trim().slice(0, 20))); const a = await L(p), b = await L(q); return { onlyA: a.filter((t) => !b.includes(t)).slice(0, 8), onlyB: b.filter((t) => !a.includes(t)).slice(0, 8) }; };
 // share of pixels that differ by more than 24 of 255 in two pictures of the same place
 async function diff(page, a, b) {
   return page.evaluate(async ([a, b]) => { const px = async (s) => { const i = new Image(); i.src = "data:image/png;base64," + s; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
     const x = await px(a), y = await px(b); let n = 0; for (let i = 0; i < x.length; i += 4) if (Math.abs(x[i] - y[i]) > 24 || Math.abs(x[i + 1] - y[i + 1]) > 24 || Math.abs(x[i + 2] - y[i + 2]) > 24) n++; return +(400 * n / x.length).toFixed(2); }, [a.toString("base64"), b.toString("base64")]);
 }
-const AREA = { x: 0, y: 165, width: 325, height: 330 };
+const AREA = { x: 0, y: 200, width: 325, height: 295 };   // under the chips "Ute" and "Kolla till ..." (they come with a poll, not at the same second on two phones: 7.74 % of the old area)
 
 // WCAG 2.3.1 on the real pixels: how many flashes in one second does a quarter of a field of 341 x 256 px see? (at most 3)
 const flashes = (page, iso, from, to) => page.evaluate(async ([iso, from, to]) => {
@@ -83,7 +85,7 @@ async function fw(b) {
   const isNew = await hold(A.page, 7); await hold(B.page, 7);
   // both shows are held at the second 7, so the rockets stand still; the map under them can still be loading: look again until both maps are ready
   let d = 100; for (let i = 0; i < 8 && d >= 0.5; i++) { if (i) await T(A.page, 1500); d = await diff(A.page, await A.page.screenshot({ clip: AREA }), await B.page.screenshot({ clip: AREA })); }
-  ok(d < 0.5, "two phones show the same rockets in the same second (pixels that differ: " + d + " %)"); await shot(A.page, "phone-a"); await shot(B.page, "phone-b"); await B.ctx.close();
+  ok(d < 0.5, "two phones show the same rockets in the same second (pixels that differ: " + d + " %)", d < 0.5 ? undefined : await where(A.page, B.page)); await shot(A.page, "phone-a"); await shot(B.page, "phone-b"); await B.ctx.close();
   const { page, errs, ctx } = A;
   if (isNew) {
     // a pin keeps its own pixels while a shell is open over it
@@ -129,7 +131,8 @@ async function sync(b) {
   for (const k of ["pan", "zoom", "tilt"]) ok(r[k].rock < 2 && r[k].hole < 2, "the map moves (" + k + "): rockets and free places less than 2 px wrong in each of 20 frames", r[k]);
   // the pixels: the ground is darker, the bar sign and its name are not (no box round them needed)
   const look = async () => page.evaluate(() => new Promise((ok) => { const m = BASEMAP.mapbox().getMapboxMap(), c = m.getCanvas(), k = c.width / c.clientWidth, b = window.__b = window.__b || GLBARS.rects().filter((q) => !q.lbl && q.t > 200 && q.b < 560 && q.l > 10 && q.r < 320).map((q) => ((GLBARS._parts(q.id) || {}).parts || []).filter((p) => p.sel === ".bar-ico")[0]).filter(Boolean)[0]; m.once("render", () => { const g = c.getContext("webgl2"), px = (x, y) => { const o = new Uint8Array(4); g.readPixels(Math.round(x * k), c.height - Math.round(y * k), 1, 1, g.RGBA, g.UNSIGNED_BYTE, o); return [...o]; }; ok({ pin: b && px((b.l + b.r) / 2, (b.t + b.b) / 2), by: b && px(b.l - 12, (b.t + b.b) / 2), far: px(30, 420) }); }); m.triggerRepaint(); }));
-  await T(page, 1800); const on = await look(); await shot(page, "sync-dark");   // the signs fade in after a jump of the camera (0.3 s) await page.evaluate(() => PNSky.stop()); await page.waitForFunction(() => !BASEMAP.mapbox().getMapboxMap().getLayer("pn-dark"), null, { timeout: 8000 }).catch(() => {}); await T(page, 300); const off = await look(), lum = (p) => p[0] + p[1] + p[2];
+  await T(page, 1800); const on = await look(); await shot(page, "sync-dark");   // 1.8 s: the signs fade in after a jump of the camera
+  await page.evaluate(() => PNSky.stop()); await page.waitForFunction(() => !BASEMAP.mapbox().getMapboxMap().getLayer("pn-dark"), null, { timeout: 8000 }).catch(() => {}); await T(page, 300); const off = await look(), lum = (p) => p[0] + p[1] + p[2];
   ok(r.dark && r.dark.layer && !r.dark.slot && r.dark.k === 1, "the dark is a layer of the map, over the base map and under our own layers", r.dark);
   ok(on.pin && lum(on.far) < 0.75 * lum(off.far) && lum(on.far) > 0.5 * lum(off.far) && Math.abs(lum(on.pin) - lum(off.pin)) < 12 && Math.abs(lum(on.by) / lum(off.by) - lum(on.far) / lum(off.far)) < 0.08, "the town loses 25 to 50 % of its light, right up to the bar sign (no bright box), and the sign keeps all of it", { on, off });
   ok(await page.evaluate(() => !BASEMAP.mapbox().getMapboxMap().getLayer("pn-dark")), "after the show the layer is gone"); ok(errs.length === 0, "no errors", errs); await ctx.close();

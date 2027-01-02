@@ -78,10 +78,11 @@
   /* ---------- where ----------
      The ground round the bars as a picture of 12 m squares: 1 = free water or free grass. A summed table says at once if a rectangle is free; the best one has
      the most points: log2(width / 100 m) + 0.5 on water + 2 when one sees all of it (in the free part of the screen; not behind the card "Inga pins här just
-     nu" that comes in each town without friends) - 0.7 when the edge of the screen cuts it - (distance to the bars / 900 m) squared. So a small sign that one
-     sees wins against a large one that one must look for, and a lake in front of the town against both.
+     nu" that comes in each town without friends) - 0.7 when the edge of the screen cuts it - 0.4 for each bar that lies on it at this zoom (3 at most)
+     - (distance to the bars / 900 m) squared. So a small sign that one sees wins against a large one that one must look for, and a lake in front of the
+     town against both.
      Cost: once for each town, on a map that stands still: 3 to 40 ms on this machine for the real tiles of 22 towns. */
-  var NN = 2 * R / CELL, WATER = 0.5, SEEN = 2, CUT = 0.7, FAR = 900;
+  var NN = 2 * R / CELL, WATER = 0.5, SEEN = 2, CUT = 0.7, FAR = 900, PIN = 0.4;
   function polys(g) { return !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []; }
   function paths(g) { return !g ? [] : g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [].concat.apply([], polys(g)); }
   function grid(feats, c, M, v) {   // the squares inside the areas get the number v
@@ -102,24 +103,28 @@
       var x1 = (l[i][0] - c[0]) * X + R, y1 = (l[i][1] - c[1]) * KY + R, k, n; if (!(Math.max(x0, x1) < 0 || Math.min(x0, x1) > 2 * R || Math.max(y0, y1) < 0 || Math.min(y0, y1) > 2 * R)) { n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / CELL)); for (k = 0; k <= n; k++) wipe(M, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, w, w); } x0 = x1; y0 = y1; } }); });
   }
   function hits(K, x, y, w, h) { return !!K && x + w > K[0] && x - w < K[2] && y + h > K[1] && y - h < K[3]; }
-  // V = what one sees now, metres from the bars: { box: [left, bottom, right, top] free of buttons, card: the place of the card at the bottom, edge: the whole screen, min: the smallest width of a sign on the screen }
-  function find(M, o, bonus, V, best) {
-    var n = NN, N = n + 1, T = new Int32Array(N * N), i, j, w = o.widths[0], B = V && V.box, K = V && V.card, E = V && V.edge, all; for (j = 0; j < n; j++) { all = 0; for (i = 0; i < n; i++) { all += M[j * n + i]; T[(j + 1) * N + i + 1] = all + T[j * N + i + 1]; } }
+  function sum(M) { var n = NN, N = n + 1, T = new Int32Array(N * N), i, j, all; for (j = 0; j < n; j++) { all = 0; for (i = 0; i < n; i++) { all += M[j * n + i]; T[(j + 1) * N + i + 1] = all + T[j * N + i + 1]; } } return T; }
+  function inBox(T, x, y, w, h) { var N = NN + 1, f = function (v) { return Math.max(0, Math.min(NN, Math.round((v + R) / CELL))); }, a = f(x - w), b = f(y - h), c = f(x + w), d = f(y + h); return T[d * N + c] - T[b * N + c] - T[d * N + a] + T[b * N + a]; }   // x, y = metres from the bars
+  // V = what one sees now, metres from the bars: { box: [left, bottom, right, top] free of buttons, card: the place of the card at the bottom, edge: the whole screen, min: the smallest width of a sign on the screen (62 px) }, P = the bars as a summed table
+  function find(M, o, bonus, V, best, P) {
+    var n = NN, N = n + 1, T = sum(M), i, j, w = o.widths[0], B = V && V.box, K = V && V.card, E = V && V.edge, m = V && V.min || 0;
     for (; w >= o.widths[o.widths.length - 1]; w *= 0.9) {
-      var s = w / o.box[0], h = o.box[1] * s, a = Math.ceil((w + 10) / CELL), b = Math.ceil((h + 10) / CELL), top = Math.log(w / 100) / Math.LN2 + bonus, W2 = Math.max(w, V && V.min || 0) / 2, H2 = W2 * h / w; if (best && top + SEEN <= best.sc) return best;
+      var s = w / o.box[0], h = o.box[1] * s, a = Math.ceil((w + 10) / CELL), b = Math.ceil((h + 10) / CELL), top = Math.log(w / 100) / Math.LN2 + bonus, W2 = Math.max(w, m) / 2, H2 = W2 * h / w; if (best && top + SEEN <= best.sc) return best;
       for (j = 0; j + b <= n; j++) for (i = 0; i + a <= n; i++) { if (T[(j + b) * N + i + a] - T[j * N + i + a] - T[(j + b) * N + i] + T[j * N + i] !== a * b) continue;
         var x = (i + a / 2) * CELL - R, y = (j + b / 2) * CELL - R, sc = top - (x * x + y * y) / (FAR * FAR);
         if (B) sc += x - W2 > B[0] && y - H2 > B[1] && x + W2 < B[2] && y + H2 < B[3] ? (hits(K, x, y, W2, H2) ? 0 : SEEN) : hits(E, x, y, W2, H2) ? -CUT : 0;
+        if (best && sc <= best.sc) continue; if (P && m) sc -= Math.min(3, inBox(P, x, y, W2 + m * 0.32, H2 + m * 0.2)) * PIN;   // the sign of a bar is 40 x 25 px: it would lie on ours
         if (!best || sc > best.sc) best = { sc: sc, x: x, y: y, s: s, w: w, h: h }; }
     }
     return best;
   }
   // t = { c: the middle of the bars, bars, houses, names: points, water, parks: areas, roads: function → lines, bridges, piers: lines, view: V, taken: [{ p, w, h }] } → { p, s, w, h, on, sc }
   function place(o, t) {
-    var b = null, q = null, c = t.c;
+    var b = null, q = null, c = t.c, P = null, B = new Uint8Array(NN * NN), X = kx(c[1]);
+    t.bars.forEach(function (p) { var i = Math.floor(((p[0] - c[0]) * X + R) / CELL), j = Math.floor(((p[1] - c[1]) * KY + R) / CELL); if (i >= 0 && j >= 0 && i < NN && j < NN) B[j * NN + i]++; }); P = sum(B);
     function look(on, w, h, gain) {
       var M = grid(t[on === "water" ? "water" : "parks"], c), r; if (on === "park") { grid(t.water, c, M, 0); along(M, c, t.roads ? t.roads() : [], 9); block(M, c, t.houses, 20, 20); } along(M, c, (t.bridges || []).concat(t.piers || []), 9);
-      block(M, c, t.bars, w, h); block(M, c, t.names || [], 110, 40); t.taken.forEach(function (x) { block(M, c, [x.p], x.w / 2 + 20, x.h / 2 + 20); }); r = find(M, o, on === "water" ? WATER : 0, t.view, b); if (r && (!b || r.sc > b.sc + gain)) { b = r; q = on; }
+      block(M, c, t.bars, w, h); block(M, c, t.names || [], 110, 40); t.taken.forEach(function (x) { block(M, c, [x.p], x.w / 2 + 20, x.h / 2 + 20); }); r = find(M, o, on === "water" ? WATER : 0, t.view, b, P); if (r && (!b || r.sc > b.sc + gain)) { b = r; q = on; }
     }
     if (!o.land) look("water", 130, 90, 0); if (!b || b.sc < 3) look("park", 130, 90, 0);   // 130 x 90 m: the name of a bar stands there
     if (!b || b.sc < 2) { if (!o.land) look("water", 75, 55, 0.5); look("park", 75, 55, 0.5); }   // in the middle of a large town each park lies beside a pub: closer, when it helps much
@@ -144,9 +149,9 @@
   function seenNow(m, c) {
     try {
       var map = A.map.getContainer(), pad = W.PN.glhit.uiPad(map) || {}, o = map.getBoundingClientRect(), X = kx(c[1]), chip = D.getElementById("pn-ikv2"), q = chip && chip.getBoundingClientRect(), mid = o.width / 2;
-      var t = Math.max(pad.top || 0, q && q.height ? q.bottom - o.top : 0) + 8, b = o.height - (pad.bottom || 0) - 8, l = (pad.left || 0) + 8, r = o.width - (pad.right || 0) - 8, cw = Math.min(210, mid);
+      var t = Math.max(pad.top || 0, q && q.height ? q.bottom - o.top : 0) + 8, b = o.height - (pad.bottom || 0) - 8, l = (pad.left || 0) + 8, r = o.width - (pad.right || 0) - 8, cw = Math.min(210, mid), low = o.height - (parseFloat(D.documentElement.style.getPropertyValue("--pn-ban-b")) || (pad.bottom || 0) + 68);   // low = the foot of the card (js/pnds.js sets it)
       var box = function (x0, y0, x1, y1) { var P = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(function (k) { var g = m.unproject(k); return [(g.lng - c[0]) * X, (g.lat - c[1]) * KY]; }); return [Math.max(P[0][0], P[2][0]), Math.max(P[2][1], P[3][1]), Math.min(P[1][0], P[3][0]), Math.min(P[0][1], P[1][1])]; };
-      return b - t < 60 ? null : { box: box(l, t, r, b), card: nobody() ? box(mid - cw, b - 150, mid + cw, b) : null, edge: box(0, 0, o.width, o.height), min: MINPX * res(m, c[1]) };
+      return b - t < 60 ? null : { box: box(l, t, r, b), card: nobody() ? box(mid - cw, low - 146, mid + cw, low + 4) : null, edge: box(0, 0, o.width, o.height), min: MINPX * res(m, c[1]) };
     } catch (e) { return null; }
   }
   var STREET = ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "street", "street_limited", "major_rail", "minor_rail"];
@@ -270,6 +275,6 @@
     return true;
   }
   W.PNMapObj = { show: show, hide: hide, move: move, country: country, where: where, signs: signs, cheer: cheer, data: load, plan: plan, stats: stats, init: function (api) { if (!S() || !api || !api.map) return; A = api; api.map.on("click", tap); S().on(today); W.setInterval(live, 30000); var n = 0, t = W.setInterval(function () { if (hook() || ++n > 120) { W.clearInterval(t); today(); } }, 500); },
-    _spec: spec, _view: function () { return view; }, _place: place, _geo: geo, _on: function () { return on; }, _today: today, _live: live, _tap: tap };
+    _spec: spec, _view: function () { return view; }, _place: place, _seen: seenNow, _geo: geo, _on: function () { return on; }, _today: today, _live: live, _tap: tap };
   if (W.PN && W.PN.mod) W.PN.mod("PNMapObj");
 })();
