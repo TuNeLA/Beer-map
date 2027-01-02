@@ -243,7 +243,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
 
     // what I have sent is sent: it must not stand in the field the next time, ready to go out twice (independent review, 1 Jan 2027). Words that I have NOT sent still wait
     await sect("sent", async () => {
-      const S = makeServer(), { ctx, page, errs } = await open(browser, S), go = async () => { await page.evaluate((g) => window.SOCIAL.openChat({ id: g, name: "Ludvika Lager" }), GID); await until(page, () => { const i = document.getElementById("chat-inp"); return i && i.getClientRects().length > 0 && document.querySelectorAll(".chat-list li[data-mid]").length >= 6; }, null, 15000); };
+      const S = Object.assign(makeServer(), { delay: 400 }), { ctx, page, errs } = await open(browser, S), go = async () => { await page.evaluate((g) => window.SOCIAL.openChat({ id: g, name: "Ludvika Lager" }), GID); await until(page, () => { const i = document.getElementById("chat-inp"); return i && i.getClientRects().length > 0 && document.querySelectorAll(".chat-list li[data-mid]").length >= 6; }, null, 15000); };
       const val = () => page.evaluate(() => document.getElementById("chat-inp").value), shut = async () => { await page.evaluate(() => document.getElementById("sheet-close").click()); await until(page, () => { const i = document.getElementById("chat-inp"); return !i || !i.getClientRects().length; }, null, 4000); };
       await go(); await page.fill("#chat-inp", "Hej, vi ses snart"); await page.keyboard.press("Enter");
       const out = await until(page, () => [...document.querySelectorAll(".chat-list li.chat-msg.me .cm-body")].some((b) => /vi ses snart/.test(b.textContent)), null, 9000); await wait(page, 400); await shut(); await go();
