@@ -68,3 +68,8 @@ test("a house over a tile edge gets no roof code (the map layer would skip it wi
   const edge = (Math.floor(((LNG + 180) / 360) * 2 ** 14) / 2 ** 14) * 360 - 180, at = (x0) => box(0, 0, 80, 20).map((p) => [edge + (p[0] + x0) / kx, LAT + p[1] / 110540]);
   assert.ok(inOneTile(at(40))); assert.equal(inOneTile(at(-40)), null); assert.ok(inOneTile(at(-12)), "a small part over the edge is allowed");
 });
+
+test("merge: an old town with 600 houses wall to wall takes less than 3 seconds (the whole of Sweden runs in slices of 165 s)", () => {
+  let seed = 7; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, P = []; for (let j = 0; j < 25; j++) for (let i = 0; i < 25; i++) { const x = i * 12, y = j * 10; P.push({ rings: [[[x, y], [x + 12, y], [x + 12, y + 10], [x, y + 10], [x, y]]], h: 3 + Math.round(R() * 20), c: "b" }); }
+  const t = performance.now(), { solids } = mergeParts(P); assert.ok(performance.now() - t < 3000, String(performance.now() - t)); assert.ok(solids.length > 100 && solids.length < 600); const m2 = solids.reduce((s, q) => s + Math.abs(ringArea(q.g.outer)) - q.g.holes.reduce((a, h) => a + Math.abs(ringArea(h)), 0), 0); assert.ok(Math.abs(m2 - 75000) < 75000 * 0.06, String(m2));
+});
