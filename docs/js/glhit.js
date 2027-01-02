@@ -144,15 +144,20 @@
     return out;
   }
   /* my own face (people-b "my own pin cuts the O of Oskar", polish-b "my own face covers the start of La Parma"): it stands on its point. Would it lie there on a name, a number, a sign or a
-     friend, then it steps to the free side and a small blue dot stays on the point (js/mapart.js meOps side). No free side: where it covers least. g = the point in GL px (the names that the
-     map has really drawn are asked there), p = the same in screen px, all = taken() */
-  var ASIDE = { "": [0, 0], r: [27, 0], l: [-27, 0], d: [0, 27], u: [0, -27] };   // = ME_STEP in js/mapart.js
+     friend, then it steps beside it, near or a little farther, and a small blue dot stays on the point (js/mapart.js meOps at). Nowhere free: where it covers least. g = the point in GL px (the
+     names that the map has really drawn are asked there), p = the same in screen px, all = taken(). Image px: [x, y] of the middle of my face; the "Du" tag hangs under it, over it when it stands over the point */
+  var ASIDE = { "": [0, 0], r: [27, 0], l: [-27, 0], d: [0, 27], u: [0, -27], R: [46, 0], L: [-46, 0], D: [0, 46], U: [0, -46] };
   function aside(m, g, p, k, all, names) {
-    var best = "", bn = 1e9;
-    Object.keys(ASIDE).some(function (sd) {
-      var x = ASIDE[sd][0] * k, y = ASIDE[sd][1] * k, r = 18 * k, t = 10 * k, b = [x - r, y - r - (sd === "u" ? t : 0), x + r, y + r + (sd === "u" ? 0 : t)], n = all.filter(function (q) { return p.x + b[0] < q[2] && p.x + b[2] > q[0] && p.y + b[1] < q[3] && p.y + b[3] > q[1]; }).length;
-      try { if (m && m.getLayer(names)) n += m.queryRenderedFeatures([[g.x + b[0], g.y + b[1]], [g.x + b[2], g.y + b[3]]], { layers: [names] }).length; } catch (e) {}
-      if (n < bn) { bn = n; best = sd; } return !n;
+    var best = "", bn = 1e9, r = 18 * k, lay = null;
+    try { lay = m && m.getLayer(names) ? { layers: [names] } : null; } catch (e) {}
+    Object.keys(ASIDE).some(function (sd, i) {
+      var x = ASIDE[sd][0] * k, y = ASIDE[sd][1] * k, up = ASIDE[sd][1] < 0, t0 = up ? y - r - 10 * k : y + r - 4 * k, n = i * 0.01;   // (i: the near steps first)
+      all.forEach(function (q) {   // q lies under my face (round) or under the tag
+        var dx = Math.max(q[0] - p.x - x, 0, x + p.x - q[2]), dy = Math.max(q[1] - p.y - y, 0, y + p.y - q[3]);
+        if (r - Math.sqrt(dx * dx + dy * dy) > 2 || (Math.min(p.x + x + 14 * k, q[2]) - Math.max(p.x + x - 14 * k, q[0]) > 2 && Math.min(p.y + t0 + 14 * k, q[3]) - Math.max(p.y + t0, q[1]) > 2)) n += 1;
+      });
+      try { if (lay) n += m.queryRenderedFeatures([[g.x + x - r + 2, g.y + y - r + 2], [g.x + x + r - 2, g.y + y + r - 2]], lay).length; } catch (e) {}
+      if (n < bn) { bn = n; best = sd; } return n < 0.5;
     });
     return best;
   }

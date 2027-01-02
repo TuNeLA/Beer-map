@@ -71,16 +71,18 @@ test("live-c: the small blue dot on a number only when nothing else on the map s
 
 /* ---------- where it stands: the real bars of Ludvika (the readers' picture: Lisa and Oskar stood at the roundabout) ---------- */
 const BAR = { parma: [60.15124, 15.18797, "La Parma Pub & Restaurang"], pitch: [60.14997, 15.18679, "Pitchers"], lobby: [60.15098, 15.18663, "Lobbybaren (Grand Hotel Elektra)"], grek: [60.15205, 15.18059, "Grekiska Grill & Bar"] };
+const BAR3 = (id) => ({ lat: BAR[id][0], lng: BAR[id][1] });
 const ZK = (z) => (z >= 16 ? 1 : z >= 15 ? 0.875 + (z - 15) * 0.125 : 0.875);
 function town(z, who, o = {}) {
   const { P, B } = bordet(o), k = ZK(z), mpp = 156543.03 * Math.cos(60.15 * Math.PI / 180) / 2 ** z; let pt = (b) => ({ x: 195 + (b.lng - 15.1874) * 111320 * Math.cos(60.15 * Math.PI / 180) / mpp, y: 420 - (b.lat - 60.1506) * 111320 / mpp });
   const fr = (names) => names.map((n, i) => (n === "Du" ? { key: "me", me: true, name: "Du", row: {} } : { key: n, name: n, fi: i, n: 2, row: {} }));
+  if (o.places) { const f = pt; pt = (b) => { const q = o.places.find((x) => x.at && x.lat === b.lat && x.lng === b.lng); return q ? q.at : f(b); }; }
   if (o.tilt) { const f = pt; pt = (b) => ({ x: f(b).x, y: 420 + (f(b).y - 420) * 0.5 }); }   // a tilted map: the same streets are half as high
   const list = Object.keys(BAR).map((id) => { const w = who[id] || [0, []]; return { c: { bar: { id, lat: BAR[id][0], lng: BAR[id][1] } }, s: { k: "pub", name: BAR[id][2], p: w[0] ? { n: String(w[0]), q: w[0] < 3 } : null }, row: fr(w[1]), full: true, pin: w[0] > 0, prio: w[0], n: w[0] }; });
   const groups = B.crowds ? B.crowds(list, z, { all: o.tilt ? 15.7 : 14.9, at: pt, step: (n) => (n >= 15 ? 3 : n >= 8 ? 2 : n >= 3 ? 1 : 0) }) : [];
-  const out = B.layAll({ list, groups, z, k, mode: "f", hi: z >= 16, at: pt, far: () => false, best: (a, b) => b.prio - a.prio, ext: (x, sd) => B.extra(x.row, z, () => ({ k: "x" }), sd), faceOf: () => ({ k: "x" }), tone: () => "", badges: () => "" });
+  const out = B.layAll({ list, groups, z, k, mode: "f", hi: z >= 16, at: pt, far: () => false, wide: o.wide, me: o.me, best: (a, b) => b.prio - a.prio, ext: (x, sd, few) => B.extra(x.row, z, () => ({ k: "x" }), sd, few), faceOf: () => ({ k: "x" }), tone: () => "", badges: () => "" });
   const signs = list.filter((x) => !x.cg).map((x) => { const p = pt(x.c.bar); return { id: x.c.bar.id, b: [p.x - 16 * k, p.y - 16 * k, p.x + 16 * k, p.y + 16 * k] }; });
-  return { out, signs, groups, k, side: (id) => B.side(id), box: (o) => o.pl.boxes.map((b) => [b[0], b[1], b[2], b[3]]) };
+  return { out, signs, groups, k, pt, side: (id) => B.side(id), box: (o) => o.pl.boxes.map((b) => [b[0], b[1], b[2], b[3]]) };
 }
 const FRI = { parma: [16, ["Du", "Oskar", "Lisa", "Ida"]], pitch: [9, ["Maja"]], lobby: [4, []], grek: [2, []] }, TWO = { parma: [7, ["Lisa", "Oskar"]], pitch: [5, ["Du", "Ida"]], lobby: [3, []], grek: [1, []] };
 test("people-g: in Ludvika the friends stand under the sign of their bar at zoom 15, 16, 17 and 18, never on the sign, the number or the name of an other bar", () => {
@@ -118,12 +120,20 @@ test("I-191: a person in the street may not cover any sign, number, name or face
   const all = H.taken(parts, (id) => id !== "hidden", (l) => ({ x: l[0] * 1000, y: l[1] * 1000 }), 1), near = H.taken(parts, (id) => id !== "hidden", (l) => ({ x: l[0] * 1000, y: l[1] * 1000 }), 1, { x: 0, y: 0 });
   assert.equal(all.length, 4, "the sign, the number and the name of the busy bar, and the sign far away"); assert.deepEqual(Array.from(all[1]), [0, -26, 30, 0]); assert.deepEqual(Array.from(all[2]), [-30, 20, 30, 38]); assert.equal(near.length, 3);
 });
-test("people-b, polish-b: my face stands on its point; would it lie on a name or a friend there, it steps beside it, and never on a name that the map has drawn", () => {
-  const H = loadScript("js/glhit.js", { PN: {} }).PN.glhit, p = { x: 100, y: 100 }, none = { getLayer: () => null };
-  assert.equal(H.aside(none, p, p, 1, [], "n"), ""); const name = [90, 88, 190, 106], sd = H.aside(none, p, p, 1, [name], "n"), d = H.ASIDE[sd]; assert.ok(sd, "not on the name");
-  assert.ok(!hit([100 + d[0] - 18, 100 + d[1] - 18, 100 + d[0] + 18, 100 + d[1] + 28], name), "free of it: " + sd);
+test("people-b, polish-b: my face stands on its point; would it lie on a name or a friend there, it steps beside it (near, or a little farther), never on the next sign", () => {
+  const H = loadScript("js/glhit.js", { PN: {} }).PN.glhit, p = { x: 100, y: 100 }, none = { getLayer: () => null }, mine = (sd) => { const d = H.ASIDE[sd]; return [100 + d[0] - 18, 100 + d[1] - 18, 100 + d[0] + 18, 100 + d[1] + 18]; };
+  assert.equal(H.aside(none, p, p, 1, [], "n"), "", "nothing there: on the point");
+  const sign = [84, 57, 116, 89], name = [40, 91, 160, 109], two = [40, 91, 160, 127];   // I stand on the name under a sign ("Grekiska Grill & Bar"; the pictures of 2 January: my face went up and hid the sign)
+  for (const [nm, t] of [["one line", name], ["two lines", two]]) { const sd = H.aside(none, p, p, 1, [sign, t], "n"); assert.ok(sd, nm + ": not on the name"); for (const q of [sign, t]) assert.ok(deep(mine(sd), q) <= 2, nm + ": " + sd + " lies on " + q); }
+  assert.equal(H.aside(none, p, p, 1, [name], "n"), "d"); assert.equal(H.aside(none, p, p, 1, [two, sign], "n"), "D", "a name of two lines: one step farther");
   const m = { getLayer: () => true, queryRenderedFeatures: (b) => (hit([b[0][0], b[0][1], b[1][0], b[1][1]], [70, 60, 160, 140]) && b[0][0] < 90 ? [1] : []) }; assert.equal(H.aside(m, p, p, 1, [], "n"), "r", "the map says where it has drawn a name");
-  const P = art(), x = P.meOps({ img: {}, tag: "Du", side: "r" }); assert.equal(x.x, 27); assert.deepEqual([x.x, x.y], Array.from(H.ASIDE.r), "one step for the picture and for the place finder"); assert.ok(x.ops.some((o) => o.o === "c" && o.x === 0 && o.fill === "#4AA3FF"), "a small blue dot stays on the point"); assert.equal(P.meOps({ img: {}, tag: "Du" }).x, 0); assert.equal(P.meOps({ img: {} }).r, 18, "36 px, 44 in the beta");
+  const P = art(), x = P.meOps({ img: {}, tag: "Du", at: H.ASIDE.r }); assert.deepEqual([x.x, x.y], Array.from(H.ASIDE.r), "the picture stands where the place finder says"); assert.ok(x.ops.some((o) => o.o === "c" && o.x === 0 && o.fill === "#4AA3FF"), "a small blue dot stays on the point"); assert.equal(P.meOps({ img: {}, tag: "Du" }).x, 0); assert.equal(P.meOps({ img: {} }).r, 18, "36 px, 44 in the beta");
+});
+test("people-b: my own face in the street is taken room: the names of my friends at the bar make room for it; a name beside the faces is not cut by the edge of the screen", () => {
+  const G = { parma: [5, ["Lisa", "Oskar"]] }, t0 = town(17, G), o0 = t0.out[0], nm = o0.pl.boxes.find((b) => b.nm), me = { x: (nm[0] + nm[2]) / 2, y: (nm[1] + nm[3]) / 2 }, t = town(17, G, { me });
+  assert.equal(o0.pl.ex.name.pos, "b"); for (const b of t.out[0].pl.boxes) assert.ok(b.small || deep([me.x - 19, me.y - 19, me.x + 19, me.y + 29], [b[0], b[1], b[2], b[3]]) < 1.6, "free of my face");
+  const p = t0.pt(BAR3("parma")), place = (wide) => town(17, G, { places: [{ id: "r", lat: 0, lng: 0, at: { x: p.x, y: (nm[1] + nm[3]) / 2 } }], wide }).out[0];   // a restaurant where the name would stand
+  assert.equal(place(0).pl.ex.name.pos, "r", "with room the name goes beside the faces"); const cut = place(Math.round(p.x + 62)); assert.ok(cut.pl.boxes.every((b) => b.small || b[2] <= p.x + 64), "at the edge of the screen it goes to the other side"); assert.notEqual(cut.pl.ex.name.pos, "r");
 });
 test("polish-b: no words on a line of less than 60 m ('Fågelvägen 30 m' covered a bar and a face)", () => {
   const made = []; function Group() {} Group.prototype = { initialize() {}, onAdd() {}, onRemove() {}, addLayer(l) { if (l.tx) made.push(l.tx); }, removeLayer() {} };

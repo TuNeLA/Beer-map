@@ -487,8 +487,8 @@
       });
     });
     var myP = meLL ? map.latLngToContainerPoint(meLL) : null, sat = !!BD() && BD().seat(list, "row", myP, function (x) { return map.latLngToContainerPoint([+x.c.bar.lat, +x.c.bar.lng]); }), groups = crowdGroups(list, z);   // lane people: my live position stands on a sign where my friends are: I sit in their row
-    if (BD() && !sat) BD().seat(groups, "fr", myP, function (g) { return map.latLngToContainerPoint([g.lat, g.lng]); });   // maplight: town view
-    meOn = !!meLL || list.some(function (x) { return x.me || (x.row[0] && x.row[0].me); }); try { meOn = meOn || !!(window.PN && PN.meMerged && PN.meMerged()); } catch (e) {}   // is my face somewhere on the map?
+    if (BD() && !sat) sat = BD().seat(groups, "fr", myP, function (g) { return map.latLngToContainerPoint([g.lat, g.lng]); });   // maplight: town view
+    var mine = list.some(function (x) { return x.me || (x.row[0] && x.row[0].me); }); try { mine = mine || !!(window.PN && PN.meMerged && PN.meMerged()); } catch (e) {} meOn = !!meLL || mine;   // is my face somewhere on the map? mine = at a bar, or my drink pin is me
     // mapart P3b: walk the full pills best first; a pill whose real image box (−2 px) touches one already placed shows as a dot.
     // The selected bar is never demoted. Only pills near the view count (off-screen ones keep their tier).
     var size = map.getSize(), placed = [], demoted = 0, discs = icoDiscs(list.filter(function (x) { return !x.cg; }), z, size), MF = window.MAPFADE; if (MF) MF.begin();   // maplabels: pill hysteresis
@@ -496,7 +496,7 @@
     var best = function (a, b) { return (b.sel ? 1 : 0) - (a.sel ? 1 : 0) || b.prio - a.prio; }, boxOf = function (p, im, k, q) { var W = im.data.width / R, H = im.data.height / R; return [p.x - im.ox * k + q, p.y - im.oy * k + q, p.x + (W - im.ox) * k - q, p.y + (H - im.oy) * k - q]; };
     var at = function (b) { return map.latLngToContainerPoint([+b.lat, +b.lng]); }, farOff = function (p) { return p.x < -150 || p.y < -150 || p.x > size.x + 150 || p.y > size.y + 150; }, md = xlo ? "x" : "f", kz = zk(z);
     // lane crowd: first the bars and the lanterns where my friends are, all together: the faces touch their sign, and nothing covers a number, a name or a place (js/bordet.js layAll)
-    var fb = BD() ? BD().layAll({ list: list, groups: groups, z: z, k: kz, mode: md, hi: hi, at: at, far: farOff, best: best, ext: ext, faceOf: faceOf, tone: tone, badges: function (x) { return attrsOf(x.c.bar, sun); } }) : [];
+    var fb = BD() ? BD().layAll({ list: list, groups: groups, z: z, k: kz, mode: md, hi: hi, at: at, far: farOff, wide: size.x, me: sat || mine ? null : myP, best: best, ext: ext, faceOf: faceOf, tone: tone, badges: function (x) { return attrsOf(x.c.bar, sun); } }) : [];
     fb.forEach(function (o) { if (o.g) { o.g.ex = o.pl.ex; return; } o.x.ex = o.pl.ex; o.x.im = image(m, o.x.s, md, hi, o.pl.ex); if (!farOff(o.p)) o.pl.boxes.forEach(function (b) { placed.push(b); }); if (MF) MF.keep(o.id); });
     groups.forEach(function (g) { g.im = crowdImage(m, g); if (!g.im) { g.mem.forEach(function (y) { y.cg = null; }); return; } placed.push(boxOf(at(g), g.im, kz, 2)); });
     list.filter(function (x) { return x.full && !x.cg && !x.im; }).sort(best).forEach(function (x) {
@@ -801,7 +801,7 @@
     var P = art(); if (!P || !P.meOps) return "";
     var f = faceOf({ is_mine: true }), t = tag || f.img ? L1("Du", "You") : "", k = "pn-me-" + (f.img ? "a" + f.k : "d") + (t ? "-" + t : "") + (f.img && sd ? "@" + sd : "");
     if (!m.hasImage(k)) {
-      var mk = function (img) { var x = P.meOps({ img: img, tag: t, side: sd }), b = P.bboxOf(x.ops), e = Math.ceil(Math.max(-b[0], -b[1], b[2], b[3])), r = P.raster(x.ops, R, [-e, -e, e, e]);   // square, centred on the point
+      var mk = function (img) { var x = P.meOps({ img: img, tag: t, at: sd && GH() ? GH().ASIDE[sd] : null }), b = P.bboxOf(x.ops), e = Math.ceil(Math.max(-b[0], -b[1], b[2], b[3])), r = P.raster(x.ops, R, [-e, -e, e, e]);   // square, centred on the point
         m.addImage(k, r.canvas.getContext("2d").getImageData(0, 0, r.canvas.width, r.canvas.height), { pixelRatio: R }); return x.r; };
       try { mk(f.img); } catch (e) { faceBad = true; try { k = "pn-me-d" + (t ? "-" + t : ""); if (!m.hasImage(k)) mk(null); } catch (e2) { return ""; } }
     }

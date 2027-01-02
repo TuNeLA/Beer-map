@@ -506,14 +506,13 @@
      ring with a white edge and a small "Du" tag; without a character = the blue target dot (blue core, white ring, soft
      outer ring: DESIGN.md "never colour only"). Drawn by glmap in the TOP layer, beside a bar icon when I am at one. */
   var ME_BLUE = "#2B6FD6", ME_R = 18;   // crowd (owner I-193): 36 px as before 1 January, not 44
-  // o = { img (my character) or nothing = the blue target dot, tag ("Du"), side: "" = my face stands on the point · "r" "l" "u" "d" = it steps beside the point, because a
-  // name, a number or a friend is there, and a small blue dot stays on the point (js/glmap.js meAside) }. ME_STEP = how far
-  var ME_STEP = 27;
+  // o = { img (my character) or nothing = the blue target dot, tag ("Du"), at: [x, y] = my face stands so far beside the point (js/glhit.js aside: a name, a number or a friend is there),
+  // and a small blue dot stays on the point }
   function meOps(o) {
-    o = o || {}; var ops = [], rad, sd = o.img ? o.side || "" : "", x = sd === "r" ? ME_STEP : sd === "l" ? -ME_STEP : 0, y = sd === "u" ? -ME_STEP : sd === "d" ? ME_STEP : 0;
+    o = o || {}; var ops = [], rad, x = o.img && o.at ? o.at[0] : 0, y = o.img && o.at ? o.at[1] : 0, off = x || y;
     if (o.img) {
       rad = ME_R;   // as big as a friend who is not at a bar (.pn-f below)
-      if (sd) { rrect(ops, Math.min(0, x) - 2.5, Math.min(0, y) - 2.5, Math.abs(x) + 5, Math.abs(y) + 5, 2.5, { fill: K.edge }); rrect(ops, Math.min(0, x) - 1.5, Math.min(0, y) - 1.5, Math.abs(x) + 3, Math.abs(y) + 3, 1.5, { fill: "#FFFFFF" }); circle(ops, 0, 0, 6.5, { fill: K.edge, sh: true }); circle(ops, 0, 0, 5.5, { fill: "#FFFFFF" }); circle(ops, 0, 0, 3.5, { fill: K.blue }); }
+      if (off) { rrect(ops, Math.min(0, x) - 2.5, Math.min(0, y) - 2.5, Math.abs(x) + 5, Math.abs(y) + 5, 2.5, { fill: K.edge }); rrect(ops, Math.min(0, x) - 1.5, Math.min(0, y) - 1.5, Math.abs(x) + 3, Math.abs(y) + 3, 1.5, { fill: "#FFFFFF" }); circle(ops, 0, 0, 5.5, { fill: K.edge }); circle(ops, 0, 0, 4.5, { fill: "#FFFFFF" }); circle(ops, 0, 0, 3, { fill: K.blue }); }
       circle(ops, x, y, rad + 1, { fill: K.edge, sh: true }); circle(ops, x, y, rad, { fill: "#FFFFFF" }); circle(ops, x, y, rad - 1.5, { fill: K.blue });
       circle(ops, x, y, rad - 4, { fill: K.navy2 }); ops.push({ o: "i", img: o.img, x: x, y: y, r: rad - 4 });
     } else {
@@ -522,7 +521,7 @@
       circle(ops, 0, 0, rad + 1, { fill: K.edge, sh: true }); circle(ops, 0, 0, rad, { fill: "#FFFFFF" }); circle(ops, 0, 0, rad - 3.5, { fill: K.blue });
     }
     if (o.tag) {
-      var t = String(o.tag), w = Math.ceil(tw(t, 10, 700)) + 10, h = 14, tx = Math.round(x - w / 2), ty = Math.round(sd === "u" ? y - rad - h + 4 : y + rad - 4);
+      var t = String(o.tag), w = Math.ceil(tw(t, 10, 700)) + 10, h = 14, tx = Math.round(x - w / 2), ty = Math.round(y < 0 ? y - rad - h + 4 : y + rad - 4);
       rrect(ops, tx - 1.5, ty - 1.5, w + 3, h + 3, h / 2 + 1.5, { fill: "#FFFFFF" });
       rrect(ops, tx, ty, w, h, h / 2, { fill: ME_BLUE });
       text(ops, x, ty + h / 2, t, 10, 700, "#FFFFFF", { align: "center" });

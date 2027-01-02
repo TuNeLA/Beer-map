@@ -159,7 +159,7 @@
     };
     var load = function (h) { var a = h.st, d = o.others ? under(h, o.others, o.id) : null; return d ? a.map(function (v, n) { return v + d[n]; }) : a; };
     var look = function (i, few, bare, plus) {
-      var q = PLACES[i], name = nm && !bare, cost = q[4] + plus - (i && i === was ? 0.6 : 0); if (!name && (q[2] !== "b" || q[3])) return;   // the place it has costs less: no jumping on a small zoom
+      var q = PLACES[i], name = nm && !bare, cost = q[4] + plus - (i && i === was ? 0.35 : 0); if (!name && (q[2] !== "b" || q[3])) return;   // the place it has costs less: no jumping on a small zoom
       if (best && cost >= best.cost) return;
       var h = shape(i, few, bare, 0), c = load(h), h2, c2;
       if (c[0] > 0.3 && o.num && (q[0] === "b" || q[0] === "u")) {   // is it the number that stands in the way? Then it goes to the other corner of the sign
@@ -192,7 +192,7 @@
       for (var j = 0; j < ps.length; j++) {
         var b = ps[j], k = b.small; if (b[0] - 2 > x1 || b[2] + 2 < x0 || b[1] - 2 > y1 || b[3] + 2 < y0 || most[k] === 1 || (k && t.soft)) continue;
         var d = deep(b, t); if (d <= (b.nm ? -2 : -1)) continue;
-        if (d <= 1.5) { if (most[k] < 0.04) most[k] = 0.04; continue; }   // side by side: fine, a little more room is better (each box has an empty edge)
+        if (d <= 1.5) { if (most[k] < 0.02) most[k] = 0.02; continue; }   // side by side: fine, a little more room is better (each box has an empty edge)
         var mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = Math.min(b[2], x1) - Math.max(b[0], x0), g = Math.min(b[3], y1) - Math.max(b[1], y0);
         if (t.hard || (mx > b[0] && mx < b[2] && my > b[1] && my < b[3]) || w * g > 0.25 * (x1 - x0) * (y1 - y0)) most[k] = 1; else if (most[k] < 0.25) most[k] = 0.25;
       }
@@ -202,10 +202,11 @@
   }
   /* All of them together (js/glmap.js sync). items = [{ id, p, k, draw, ex, name, at, tone }], the most important first; each gets .pl. Everybody starts at the normal place;
      then each one makes room for the others, the most important bar first. Two rounds: the second one knows where the others stand now. */
-  function placeAll(items, things) {
+  function placeAll(items, things, wide) {   // wide = the width of the screen: a name beside the faces that the edge cuts is no good place (only for a sign that is on the screen)
     items.forEach(function (it) {
       it.pl = place(Object.assign({ first: 1 }, it, { things: [] })); it.mem = {};
       it.near = things.filter(function (t) { return t[2] > it.p.x - 295 && t[0] < it.p.x + 295 && t[3] > it.p.y - 65 && t[1] < it.p.y + 130; });   // as far as a row with its names can reach
+      if (wide && it.p.x > 20 && it.p.x < wide - 20) [[-1e4, 0], [wide, 1e4]].forEach(function (e) { it.near.push({ id: "edge", w: 2, hard: true, soft: false, r: false, 0: e[0], 1: -1e4, 2: e[1], 3: 1e4 }); });
     });
     var run = function () { items.forEach(function (it, i) { it.pl = place(Object.assign({}, it, { things: it.near, others: others(items, i) })); }); };
     var left = function (min) { return items.length > 1 && items.some(function (it) { return it.pl.cost > min; }); };
@@ -239,13 +240,17 @@
     return out;
   }
   /* js/glmap.js sync(): every bar and every town lantern where my friends are, each with its place (.pl: extra and boxes). c = what glmap knows: { list (its bars), groups (its lanterns), z, k (zoom scale),
-     mode, hi, at(bar) → screen px, far(p) = off the screen, best (order), ext, faceOf, tone, badges } → [{ id, g (lantern) | x (bar), p, pl }] */
+     mode, hi, at(bar) → screen px, far(p) = off the screen, wide = its width, me = my own face in the street (screen px), best (order), ext, faceOf, tone, badges } → [{ id, g (lantern) | x (bar), p, pl }] */
   function layAll(c) {
     var P = W.PNPINS, out = c.groups.filter(function (g) { return g.fr.length; }).map(function (g) { return { id: g.id, g: g, p: c.at(g), k: c.k, draw: function (e) { var q = P.crowdOps(g.n, g.lv, e); return [{ sel: ".bar-ico", bb: [-q.r, -q.r, q.r, q.r] }].concat(q.parts); }, ex: function (sd, few) { return extra(g.fr, 0, c.faceOf, sd, few); } }; })
       .concat(c.list.filter(function (x) { return x.full && !x.cg && x.row.length; }).sort(c.best).map(function (x) { return { id: String(x.c.bar.id), x: x, p: c.at(x.c.bar), k: c.k, draw: function (e) { return P.barOps(x.s, c.mode, c.hi, e).parts; }, ex: function (sd, few) { return c.ext(x, sd, few); }, num: !!(x.s.p && !x.s.p.q), name: x.s.name, at: c.badges(x), tone: c.tone(x) }; }));
     if (!out.length) return out;
     var near = out.filter(function (o) { return !c.far(o.p); });
-    placeAll(near, things(c.list, near, c.z, c.k, function (l) { return c.at({ lat: l[0], lng: l[1] }); }).concat(c.groups.filter(function (g) { return !g.fr.length; }).map(function (g) { var q = c.at(g), r = 22 * c.k; return { id: g.id, w: 9, hard: true, soft: false, r: true, 0: q.x - r, 1: q.y - r, 2: q.x + r, 3: q.y + r }; })));
+    var all = things(c.list, near, c.z, c.k, function (l) { return c.at({ lat: l[0], lng: l[1] }); }).concat(c.groups.filter(function (g) { return !g.fr.length; }).map(function (g) { var q = c.at(g), r = 22 * c.k; return { id: g.id, w: 9, hard: true, soft: false, r: true, 0: q.x - r, 1: q.y - r, 2: q.x + r, 3: q.y + r }; }));
+    // my own face in the street: names and faces make room for it (on a sign it stands beside the sign: js/glmap.js meCover)
+    var m = c.me, r = 19 * c.k, on = function (p) { return Math.abs(p.x - m.x) < 32 * c.k && Math.abs(p.y - m.y) < 32 * c.k; };
+    if (m && !near.some(function (o) { return on(o.p); }) && !c.list.some(function (x) { return !x.cg && (x.pin || c.z >= 15) && on(c.at(x.c.bar)); })) all.push({ id: "me", w: 6, hard: true, soft: false, r: false, 0: m.x - r, 1: m.y - r, 2: m.x + r, 3: m.y + r + 10 * c.k });
+    placeAll(near, all, c.wide);
     placeAll(out.filter(function (o) { return c.far(o.p); }), []);
     return out;
   }
