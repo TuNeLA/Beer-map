@@ -43,7 +43,8 @@
 .ps-name{font-size:var(--fs-12);font-weight:700;letter-spacing:.02em;line-height:15px;overflow-wrap:break-word;max-width:100%}
 .ps-date{font-size:var(--fs-12);margin-top:3px;letter-spacing:.06em}
 .ps-n{position:absolute;right:-6px;top:-8px;font-size:var(--fs-12);font-weight:700;background:#f3ead5;border:1.5px solid var(--ink);border-radius:var(--r-pill);padding:0 5px}
-.ps-town .ps-name{font-size:var(--fs-14)}
+.ps-page.ps-towns{gap:var(--sp-3) var(--sp-2);padding:var(--sp-4) var(--sp-2)}
+.ps-stamp.ps-town{min-height:56px;padding:6px 4px}
 .ps-empty{background:var(--s2,#172134);border-radius:var(--r-lg);padding:14px;margin-top:10px}
 .ps-more,.ps-fine{font-size:var(--fs-12);margin-top:8px}
 /* ui1 B5: the mini map uses the main map's bar discs (mapart.js) on the main map style; non-interactive */

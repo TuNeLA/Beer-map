@@ -120,13 +120,13 @@
   }
   function ico(n) { return window.PNI && window.PNI.svg ? window.PNI.svg(n) : ""; }
   function stampHTML(kind, name, ev, n, seed, extra) {
-    var h = hash(seed), ink = INKS[h % INKS.length], shape = kind === "town" ? (h % 2 ? "circ" : "dbl") : SHAPES[(h >> 3) % SHAPES.length];
-    var rot = ((h >> 7) % 25) - 12;
+    var town = kind === "town", h = hash(seed), ink = INKS[h % INKS.length], shape = town ? ["dbl", "rect", "hex"][h % 3] : SHAPES[(h >> 3) % SHAPES.length];
+    var rot = town ? ((h >>> 7) % 13) - 6 : ((h >> 7) % 25) - 12;
     var nm = String(name || L("Okänd krog", "Unknown bar")).toUpperCase();
     // the stamp is as wide as its longest word, so no word breaks ("STOCKHOL / M") and no name is cut
-    var long = Math.max.apply(null, nm.split(/[\s/-]+/).map(function (w) { return w.length; })), px = Math.min(184, Math.round(long * 10 + (shape === "circ" || shape === "oval" ? 44 : 30)));
-    return '<div class="ps-stamp ps-' + kind + " ps-" + shape + '" style="--ink:' + ink + ";--rot:" + rot + "deg;--w:" + Math.max(shape === "circ" ? 104 : 100, px) + 'px">' +
-      '<span class="ps-top">' + esc(kind === "town" ? L("STAD", "TOWN") : (extra || L("KROG", "BAR"))) + "</span>" +
+    var long = Math.max.apply(null, nm.split(/[\s/-]+/).map(function (w) { return w.length; })), px = Math.min(184, Math.round(town ? long * 9 + 26 : long * 10 + (shape === "circ" || shape === "oval" ? 44 : 30)));   // towns are low, three in a row: the heading says "Städer", so no word "STAD" and no circle (reader pages-h: three towns filled half a screen)
+    return '<div class="ps-stamp ps-' + kind + " ps-" + shape + '" style="--ink:' + ink + ";--rot:" + rot + "deg;--w:" + Math.max(shape === "circ" ? 104 : town ? 84 : 100, px) + 'px">' +
+      (town ? "" : '<span class="ps-top">' + esc(extra || L("KROG", "BAR")) + "</span>") +
       '<span class="ps-name">' + esc(nm) + "</span>" +
       '<span class="ps-date">' + esc(fmtDate(ev)) + "</span>" +
       (n > 1 ? '<span class="ps-n">×' + n + "</span>" : "") + "</div>";
@@ -172,7 +172,7 @@
     }).join("") + "</div>";
     if (d.countries.length) h += '<div class="ps-flags">' + ico("globe") + esc(d.countries.join(" · ")) + "</div>";
     var towns = d.towns.slice().sort(function (a, b) { return String(b.first).localeCompare(String(a.first)); });
-    h += '<h4 class="ps-h">' + esc(L("Städer", "Towns")) + '</h4><div class="ps-page">' + towns.map(function (t) { return stampHTML("town", t.town, t.first, t.nights | 0, "t:" + t.town); }).join("") + "</div>";
+    h += '<h4 class="ps-h">' + esc(L("Städer", "Towns")) + '</h4><div class="ps-page ps-towns">' + towns.map(function (t) { return stampHTML("town", t.town, t.first, t.nights | 0, "t:" + t.town); }).join("") + "</div>";
     var bars = d.bars.slice().sort(function (a, b) { return String(b.last).localeCompare(String(a.last)); });
     var shown = bars.slice(0, 60);
     h += '<h4 class="ps-h">' + esc(L("Krogar", "Bars")) + '</h4><div class="ps-page">' + shown.map(function (b) {
