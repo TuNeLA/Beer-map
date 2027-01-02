@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { DOCS, functionSource } from "./load.mjs";
+import { world } from "./drinks-world.mjs";
 const rd = (f) => fs.readFileSync(path.join(DOCS, f), "utf8");
 const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -25,6 +26,11 @@ test("the time on the glass: the dark edge lies under ALL figures (each figure h
   const html = vm.runInNewContext("(" + functionSource(rd("js/app-beer.js"), "timeHTML") + ")", { U: { esc: (s) => s } })("5:23");
   assert.equal(html.replace(/<[^>]+>/g, ""), "5:23", "a screen reader and the tests read the time one time"); assert.deepEqual([...html.matchAll(/data-c="(.)"/g)].map((m) => m[1]), ["5", ":", "2", "3"]);
   const css = rd("beerui.css"); assert.match(css, /\.bt-t>span::before\{content:attr\(data-c\);[^}]*z-index:-1;[^}]*text-shadow:var\(--bu-edge-t\)/); assert.doesNotMatch(css, /#btn-beer\.cooldown:not\(\.undo\) #beer-label\{[^}]*text-stroke/);
+});
+
+test("a tap on the clock: only the time and the water, each time; no other question stands over it (before: three sentences, and a second box 'Bytt till La Parma?')", async () => {
+  const w = world(); w.btn.classList.add("cooldown"); w.beerLeft = 462000; await w.press(); assert.equal(w.toasts[0], "Paus till 20:07."); assert.equal(w.last.action.label, "Ett glas vatten"); await w.go(9000); await w.press(); assert.equal(w.toasts.length, 2); assert.match(w.toasts[1], /^Paus till \d\d:\d\d\.$/);
+  assert.match(rd("drinks.css"), /#toasts:has\(>\[data-id="wait"\]\)>\[data-id="ac-sug"\]\{display:none\}/); assert.match(rd("js/autoci.js"), /toastEl\(swap \? "Bytt till " \+ n \+ "\?" : "Är du på " \+ n \+ "\?", "ac-sug"\)/, "the id of that question");
 });
 
 /* ---------- the picture that one sends, page 2 of the report, "Ditt 2026": no strangers (reader pages-c) ---------- */
