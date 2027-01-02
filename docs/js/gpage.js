@@ -272,10 +272,10 @@
   }
 
   /* ---------- the parts ---------- */
-  function barName(p) {
-    if (p.place) return p.place;
-    try { if (p.bar_id && window.BARS && window.BARS.byId) { var b = window.BARS.byId(p.bar_id); if (b && b.name) return b.name; } } catch (e) {}
-    return "";
+  function barName(p) {   // polish2: the short name ("La Parma"), as on the map and in the lists of friends
+    var n = p.place || "", K = window.PN && window.PN.barkit;
+    try { if (!n && p.bar_id && window.BARS && window.BARS.byId) n = (window.BARS.byId(p.bar_id) || {}).name || ""; } catch (e) {}
+    return n && K ? K.short(n) : n;
   }
   // d-social (design 07, I-114): ONE "who is out" card. Its top is this button (who is out now, where, the newest beer /
   // check-in; tap = show them). The faces with tonight's counts are the strip under it (loadMem). The card shows when
@@ -289,7 +289,7 @@
     var box = wrap.querySelector(".gpg-now-b"); if (!box) return;
     box.innerHTML = "";
     var out = (d && d.out) || [];
-    var places = []; out.forEach(function (p) { var b = barName(p), K = window.PN && window.PN.barkit; if (b && K) b = K.short(b); if (b && places.indexOf(b) < 0) places.push(b); });
+    var places = []; out.forEach(function (p) { var b = barName(p); if (b && places.indexOf(b) < 0) places.push(b); });
     var title = out.length ? T("out1").replace("{n}", out.length) : T("out0");
     var where = out.length ? places.slice(0, 2).join(", ") + (places.length > 2 ? " +" + (places.length - 2) : "") : T("none");
     box.appendChild(h("span", { class: "gpg-now-t" }, [h("span", { class: "gpg-dot" + (out.length ? " on" : ""), "aria-hidden": "true" }), h("b", { text: title })]));
@@ -297,7 +297,7 @@
     if (d && d.last) {
       var x = d.last, who = x.me ? T("you") : (x.name || "?");
       var what = x.kind === "checkin" ? who + " " + T("ci") : who;   // cifix3: no emoji here (pnds scrub removed it 120 ms later = a late text change)
-      var pl = x.place && places.slice(0, 2).indexOf(x.place) < 0 ? " · " + x.place : "";   // a place that is on the line above is not said twice
+      var xp = x.place ? barName(x) : "", pl = xp && places.slice(0, 2).indexOf(xp) < 0 ? " · " + xp : "";   // a place that is on the line above is not said twice
       main.appendChild(h("div", { class: "gpg-now-s muted", text: T("last") + " " + what + pl + " · " + ago(x.at) }));
     }
     box.appendChild(main);
