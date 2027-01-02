@@ -1,0 +1,1 @@
+{"script": "hats.py", "args": ["job/in/0/sh", "{out}", "3.18", "16", "{part}"], "chunks": [["s5"]], "par": 2}
