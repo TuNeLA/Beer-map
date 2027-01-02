@@ -4,7 +4,7 @@
    scripts/objs.py) + season/digits.json for a year. Our own shapes, no model files. Mapbox only. Every layer lies over the whole base map (also
    its names: "Tisken" was written across the year) and under every layer of ours: bars, pins, faces and their names are always above it.
    show({ id, items: [[name, dx, dy, scale, turn]], ... }) + ONE place rule:
-     widths: [m, ...]     a sign: the best free rectangle on water or grass near the bars of the town in view: large, near, and in the free part of the
+     widths: [most, least]  a sign: the best free rectangle on water or grass near the bars of the town in view: large, near, and in the free part of the
                           screen (owner 2 Jan 2027: "what about other cities?"). The rule and its numbers: place(). Each town keeps its place
      at: [lng, lat]       a fixed point (+ north: metres to the north, so the pin of a bar does not cover it; lift: metres in the air)
      many: [{ p: [lng, lat], a: degrees }, ...]   the same object at many places (lanterns across a street)
@@ -23,17 +23,17 @@
   function off() { var s = S(); return !s || s.off() || !s.alive(); }
   function still() { return S().reduced(); }
 
-  /* ---------- the signs of the calendar: [items, box w, box h, widths (metres), the line for a tap; none = the card of js/seasoncard.js] ---------- */
-  var BIG = [260, 200, 150, 110, 80], TWO = [420, 340, 260, 200, 150, 110];
+  /* ---------- the signs of the calendar: [items, box w, box h, [largest, smallest width] in metres, the line for a tap; none = the card of js/seasoncard.js] ---------- */
+  var BIG = [260, 60], TWO = [420, 85];
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function spec(id, p) {
     var n = id === "advent" ? W.PNCal.adventN(p.y, p.mo, p.d) : 0, q = {
-      year: [[["#" + p.y, 0, 0]], 297, 130, [445, 356, 290, 222, 167, 122, 89], L("Gott nytt år! Välkommen till ", "Happy New Year! Welcome to ") + p.y + "."],
-      star: [[["zirka", 0, 0]], 130, 130, [300, 240, 190, 150, 110, 80]],
+      year: [[["#" + p.y, 0, 0]], 297, 130, [445, 62], L("Gott nytt år! Välkommen till ", "Happy New Year! Welcome to ") + p.y + "."],
+      star: [[["zirka", 0, 0]], 130, 130, [300, 60]],
       orthojul: [[["zirka", -70, 0], ["candles", 70, 0]], 270, 130, TWO],
       knut: [[["bock", -70, 0], ["gran", 70, 0]], 270, 130, TWO],
-      oldny: [[["#" + p.y, -70, 0], ["zirka", 148, 0]], 437, 130, [560, 440, 350, 270, 200, 150]],
-      lunar: [[["gate", -72, 0], ["goat", 76, 0]], 300, 130, [450, 360, 280, 210, 160, 120]],
+      oldny: [[["#" + p.y, -70, 0], ["zirka", 148, 0]], 437, 130, [560, 110]],
+      lunar: [[["gate", -72, 0], ["goat", 76, 0]], 300, 130, [450, 85]],
       semla: [[["semla", 0, 0]], 130, 130, BIG], heart: [[["heart", 0, 0]], 109, 98, BIG],
       easter: [[["easter", 0, 0]], 130, 130, BIG, L("Glad påsk!", "Happy Easter!")],
       maypole: [[["maypole", 0, 0]], 130, 130, BIG, L("Glad midsommar!", "Happy Midsummer!")],
@@ -80,12 +80,12 @@
 
   /* ---------- where ----------
      The ground round the bars as a picture of 12 m squares: 1 = free water or free grass. A summed table says at once if a rectangle is free; the best one has
-     the most points: log2(width / 100 m) + 0.5 on water + 2 when one sees all of it in the free part of the screen - 0.5 behind the card "Inga pins här just
-     nu" (it comes in each town without friends) - 0.7 when the edge of the screen cuts it - 0.4 for each bar that lies on it at this zoom (3 at most)
+     the most points: log2(width / 100 m) + 0.5 on water + 2 when one sees all of it in the free part of the screen - 0.5 outside the screen or behind the card
+     "Inga pins här just nu" (it comes in each town without friends) - 0.7 when the edge of the screen cuts it - 0.4 for each bar that lies on it at this zoom (3 at most)
      - (distance to the bars / 900 m) squared. So a small sign that one sees wins against a large one that one must look for, and a lake in front of the
      town against both.
-     Cost: once for each town, on a map that stands still: 3 to 40 ms on this machine for the real tiles of 22 towns. */
-  var NN = 2 * R / CELL, WATER = 0.5, SEEN = 2, CUT = 0.7, FAR = 900, PIN = 0.4;
+     Cost: once for each town, on a map that stands still: 3 to 60 ms for the real tiles of 22 towns. */
+  var NN = 2 * R / CELL, WATER = 0.5, SEEN = 2, CUT = 0.7, HID = 0.5, FAR = 900, PIN = 0.4;
   function polys(g) { return !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []; }
   function paths(g) { return !g ? [] : g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [].concat.apply([], polys(g)); }
   function grid(feats, c, M, v) {   // the squares inside the areas get the number v
@@ -110,13 +110,13 @@
   function inBox(T, x, y, w, h) { var N = NN + 1, f = function (v) { return Math.max(0, Math.min(NN, Math.round((v + R) / CELL))); }, a = f(x - w), b = f(y - h), c = f(x + w), d = f(y + h); return T[d * N + c] - T[b * N + c] - T[d * N + a] + T[b * N + a]; }   // x, y = metres from the bars
   // V = what one sees now, metres from the bars: { box: [left, bottom, right, top] free of buttons, card: the place of the card at the bottom, edge: the whole screen, min: the smallest width of a sign on the screen (62 px) }, P = the bars as a summed table
   function find(M, o, bonus, V, best, P) {
-    var n = NN, N = n + 1, T = sum(M), i, j, w = o.widths[0], B = V && V.box, K = V && V.card, E = V && V.edge, m = V && V.min || 0;
+    var n = NN, N = n + 1, T = sum(M), i, j, w = o.widths[0], B = V && V.box, K = V && V.card, E = V && V.edge, px = V && V.min || 0, m = px * slim(o);
     for (; w >= o.widths[o.widths.length - 1]; w *= 0.9) {
       var s = w / o.box[0], h = o.box[1] * s, a = Math.ceil((w + 10) / CELL), b = Math.ceil((h + 10) / CELL), top = Math.log(w / 100) / Math.LN2 + bonus, W2 = Math.max(w, m) / 2, H2 = W2 * h / w; if (best && top + SEEN <= best.sc) return best;
       for (j = 0; j + b <= n; j++) for (i = 0; i + a <= n; i++) { if (T[(j + b) * N + i + a] - T[j * N + i + a] - T[(j + b) * N + i] + T[j * N + i] !== a * b) continue;
         var x = (i + a / 2) * CELL - R, y = (j + b / 2) * CELL - R, sc = top - (x * x + y * y) / (FAR * FAR);
-        if (B) sc += x - W2 > B[0] && y - H2 > B[1] && x + W2 < B[2] && y + H2 < B[3] ? (hits(K, x, y, W2, H2) ? -0.5 : SEEN) : hits(E, x, y, W2, H2) ? -CUT : 0;
-        if (best && sc <= best.sc) continue; if (P && m) sc -= Math.min(3, inBox(P, x, y, W2 + m * 0.32, H2 + m * 0.2)) * PIN;   // the sign of a bar is 40 x 25 px: it would lie on ours
+        if (B) sc += x - W2 > B[0] && y - H2 > B[1] && x + W2 < B[2] && y + H2 < B[3] ? (hits(K, x, y, W2, H2) ? -HID : SEEN) : hits(E, x, y, W2, H2) ? -CUT : -HID;
+        if (best && sc <= best.sc) continue; if (P && px) sc -= Math.min(3, inBox(P, x, y, W2 + px * 0.32, H2 + px * 0.2)) * PIN;   // the sign of a bar is 40 x 25 px: it would lie on ours
         if (!best || sc > best.sc) best = { sc: sc, x: x, y: y, s: s, w: w, h: h }; }
     }
     return best;
@@ -147,6 +147,7 @@
     if ((tries[k] || 0) > 5 || !(t = town(m))) return null; tries[k] = (tries[k] || 0) + 1; q = place(o, t); if (q) L.push(q); return q;
   }
   function minPx() { try { return A.map.getContainer().clientWidth > 900 ? 84 : MINPX; } catch (e) { return MINPX; } }   // the smallest width of a sign on the screen; a computer is looked at from further away
+  function slim(o) { return o.box[1] > 0.8 * o.box[0] ? 0.8 : 1; }   // a round sign is as high as it is wide: 50 px are enough
   function nobody() { try { var b = A.map.getBounds(), q = W.PN.s, at = function (p) { return p && isFinite(p.lat) && isFinite(p.lng) && b.contains([+p.lat, +p.lng]); }; return !(q.beers || []).concat(q.checkins || []).some(at); } catch (e) { return false; } }   // then the card of js/mapempty.js comes
   // what one sees now, metres from the point c: the free part of the screen (no top bar, no button, no dock), the place of the card at the bottom, and the
   // smallest width of a sign. In the tilted view the narrow near edge counts
@@ -175,7 +176,7 @@
   function places(o) { if (o.many) return o.many; var p = o.spot ? o.spot.p : o.at; return [{ p: [p[0], p[1] + (o.north || 0) / KY], a: o.turn || 0 }]; }
   // keepPx: a car (one place). A sign is never smaller than minPx() on the screen: a small park in the middle of Malmö gave a "2027" of 23 px at the first zoom.
   // So it is a pin in the town view, and it gets its real size when one comes near
-  function size(o, m) { var s = o.spot ? o.spot.s : o.scale || 1; if (o.spot) s = Math.max(s, minPx() * res(m, o.spot.p[1]) / o.box[0]); if (o.keepPx) s = Math.max(s, o.keepPx * res(m, o.at[1]) / (o.len || o.box[0])); return s; }
+  function size(o, m) { var s = o.spot ? o.spot.s : o.scale || 1; if (o.spot) s = Math.max(s, minPx() * slim(o) * res(m, o.spot.p[1]) / o.box[0]); if (o.keepPx) s = Math.max(s, o.keepPx * res(m, o.at[1]) / (o.len || o.box[0])); return s; }
   // right under our own lowest layer that lies over the base map. The dark of a firework night comes under the signs (js/fwgl.js dark)
   var LOW = ["olnu-clouds", "olnu-heat", "pn-light-halo-a", "pn-light-halo-b", "pn-ss-glow", "pn-ss-wire", "pn-ss-bulb-bloom", "olnu-place", "olnu-bar-dote", "olnu-bar-dot", "olnu-bar-lbl", "olnu-bar-full"];
   // (the library draws and places the names of the base map after the LAST 3D shape of all: so the empty pictures of hush() stand after every shape of ours)
