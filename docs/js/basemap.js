@@ -57,8 +57,8 @@
   // The four loud colours (Industrial, Commercial, Education, Medical) are NOT what you see: at dusk and night the Standard style takes colour and light
   // away from these areas (school -40 % colour -23 % light, hospital -20 -20, shops hue -24 -78 -20, industry -5 -12). With the wanted colour itself the
   // schools of Ludvika were black patches (1 January, seen on the real map). These values END as #4b4365 and #353a51. The test does the same sum.
-  var LOOK_DUSK = { water: 1, amber: ["#9590b5", "#8580a6"], thin: 0.8, path: "#595479", sand: "#625b60", ambient: { intensity: 0.32, color: "hsl(235, 30%, 55%)" } };
-  var LOOK_NIGHT = { water: 1, amber: ["#7481a2", "#657193"], thin: 0.8, path: "#414b65", sand: "#4b4b50", ambient: { intensity: 0.35, color: "hsl(225, 35%, 45%)" } };
+  var LOOK_DUSK = { water: 1, amber: ["#9590b5", "#8580a6"], thin: 0.8, path: "#5e5a7d", sand: "#625b60", ambient: { intensity: 0.32, color: "hsl(235, 30%, 55%)" } };
+  var LOOK_NIGHT = { water: 1, amber: ["#7481a2", "#657193"], thin: 0.8, path: "#47516c", sand: "#4b4b50", ambient: { intensity: 0.35, color: "hsl(225, 35%, 45%)" } };
   var LIST = [
     { id: "mb-dusk", light: 1, mb: STD, look: LOOK_DUSK, cfg: stdCfg("dusk", "", { colorWater: "#122750", colorGreenspace: "#2f5146", colorLand: "#443f66",
       colorIndustrial: "#635690", colorCommercial: "#a711fd", colorEducation: "#6b4bd2", colorMedical: "#6d57b7",
@@ -71,6 +71,26 @@
     { id: "classic", hidden: 1, chip: ["#22252b", "#e6e0d2"], sv: "Reserv", en: "Fallback" }
   ];
   var BY = {}; LIST.forEach(function (s) { BY[s.id] = s; });
+  // DAYLIGHT (reader ground-a, 2 Jan 2027: "also darker on a sunny terrace, where she needs more light, not less"). From sunrise to sunset Skymning has a
+  // lighter ground, about as light as it was before 1 January, with a calm lake. Everybody (this file, js/seasonmap.js) names the EVENING colour; tone() moves
+  // it towards the day by the height of the sun. So snow, autumn and spring have their day too, and nothing jumps at sunset: 16 small steps in about an hour.
+  // Natt stays dark all day: who picks it wants that. The same sums as above for the four loud colours: they END as a hint lighter than the land (#726e99).
+  var DAY = { "mb-dusk": { colorLand: "#6b6891", colorWater: "#2b5c9f", colorGreenspace: "#4a7f69", colorRoads: "#9692b8", colorMotorways: "#d2cde8", colorTrunks: "#d2cde8", colorBuildings: "#8782ad",
+    colorIndustrial: "#928fb9", colorCommercial: "#b676fc", colorEducation: "#a29ce3", colorMedical: "#a29dd3", amber0: "#cdc8e5", amber1: "#bdb8d8", path: "#837fa6", sand: "#8c8579" } };
+  var sun = 0, asked = {}, sunT = 0;   // sun: 0 = evening ground, 1 = day ground; asked = the evening colours that the map has now
+  function evening(st, k) { var L = st.look || {}; return k === "amber0" ? L.amber[0] : k === "amber1" ? L.amber[1] : st.cfg[k] || L[k]; }
+  function tone(k, v, st) {
+    var d = DAY[(st || BY[cur] || {}).id]; if (!d || !d[k] || !sun || !/^#[0-9a-f]{6}$/i.test(v)) return v; var e = evening(st || BY[cur], k), n = function (h, i) { return parseInt(h.substr(i, 2), 16); };
+    return "#" + [1, 3, 5].map(function (i) { return Math.max(0, Math.min(255, Math.round(n(v, i) + (n(d[k], i) - n(e, i)) * sun))).toString(16).padStart(2, "0"); }).join("");
+  }
+  function lit(st) { var o = {}; asked = {}; Object.keys(st.cfg).forEach(function (k) { o[k] = tone(k, st.cfg[k], st); if (o[k] !== st.cfg[k] || (DAY[st.id] || {})[k]) asked[k] = st.cfg[k]; }); return o; }
+  // the sun where the PERSON is: the place where the map started, and it follows small steps (a train ride), not a look at New York from a dark pub.
+  // It starts at sunrise, full day when it stands 6 degrees high (a winter noon in Dalarna is a day too)
+  var home = null;
+  function sunNow() {
+    try { var s = window.PNSeason, c = map.getCenter(); if (!home || (Math.abs(c.lat - home.lat) < 4 && Math.abs(c.lng - home.lng) < 6)) home = { lat: c.lat, lng: c.lng };
+      var t = (window.ALIVE._sunAlt(s && s.clock ? s.clock() : Date.now(), home.lat, home.lng) + 1.5) / 7.5; t = Math.max(0, Math.min(1, t)); return Math.round(t * t * (3 - 2 * t) * 16) / 16; } catch (e) { return 0; }
+  }
   var ALIAS = { mapbox: "mb-night" };   // anything else unknown → DEFAULT (Skymning)
 
   var A = null, map = null, rasters = [], classicAttr = "";
@@ -319,6 +339,12 @@
     if (x[0] === "match") for (var i = 2; i < x.length - 1; i += 2) { if (x[i] === "cemetery") o[i + 1] = YARD; else if (x[i] === "sand" && sand) o[i + 1] = sand; }
     return o;
   }
+  function lines(fr, L0) {   // main roads, footpaths, beaches: no setting of the style, so they get their colour here, in the light of this hour
+    var am = L0.amber && [tone("amber0", L0.amber[0]), tone("amber1", L0.amber[1])];
+    ["roads", "bridge-roads"].forEach(function (id) { var o = lookSaved.paint[id]; if (o && o["line-color"] != null) fr.setPaintProperty(id, "line-color", am ? amberExpr(o["line-color"], am) : o["line-color"]); });
+    paths(fr, L0.path && tone("path", L0.path));
+    if ((lookSaved.paint.landuse || {})["fill-color"]) fr.setPaintProperty("landuse", "fill-color", groundExpr(lookSaved.paint.landuse["fill-color"], L0.sand && tone("sand", L0.sand)));
+  }
   function look(m, st) {
     var fr = frag(m); if (!fr || !fr._layers) return;
     var L0 = st.look || {};
@@ -330,13 +356,8 @@
           if (l) { o[p] = fr.getPaintProperty(id, p); if (p === "line-color") o["line-width"] = fr.getPaintProperty(id, "line-width"); lookSaved.paint[id] = o; }
         });
       }
-      ["roads", "bridge-roads"].forEach(function (id) {
-        var o = lookSaved.paint[id]; if (!o || o["line-color"] == null) return;
-        fr.setPaintProperty(id, "line-color", L0.amber ? amberExpr(o["line-color"], L0.amber) : o["line-color"]);
-        if (o["line-width"] != null) fr.setPaintProperty(id, "line-width", L0.thin ? thinExpr(o["line-width"], L0.thin) : o["line-width"]);
-      });
-      paths(fr, L0.path);
-      if ((lookSaved.paint.landuse || {})["fill-color"]) fr.setPaintProperty("landuse", "fill-color", groundExpr(lookSaved.paint.landuse["fill-color"], L0.sand));
+      lines(fr, L0);
+      ["roads", "bridge-roads"].forEach(function (id) { var o = lookSaved.paint[id]; if (o && o["line-width"] != null) fr.setPaintProperty(id, "line-width", L0.thin ? thinExpr(o["line-width"], L0.thin) : o["line-width"]); });
       buildingsNear(fr);
       zoneLabels(fr);
       if (lookSaved.paint.water) fr.setPaintProperty("water", "fill-color", L0.water ? ["config", "colorWater"] : lookSaved.paint.water["fill-color"]);
@@ -350,6 +371,18 @@
       lookSaved.lit = !!L0.ambient;
     } catch (e) { lookErr = String(e && e.message || e); try { console.warn("olnu basemap look", lookErr); } catch (x) {} }
   }
+  // js/seasonmap.js sets and reads the evening colours on the map object; here they get the light of this hour. One place, so no module has to know about it
+  function daylight(m) {
+    var set = m.setConfigProperty, get = m.getConfigProperty; if (!set || !get) return; set = set.bind(m); get = get.bind(m);
+    m.setConfigProperty = function (id, k, v) { if (id === "basemap" && k in asked) { asked[k] = v; v = tone(k, v); } return set(id, k, v); };
+    m.getConfigProperty = function (id, k) { return id === "basemap" && k in asked ? asked[k] : get(id, k); };
+    m._pnRaw = set;
+  }
+  function shine() {   // once a minute, and when the map stopped: has the sun moved one step?
+    var k = sunNow(), m = mb && mb.getMapboxMap(), st = BY[cur]; if (k === sun || !m || !st || !st.cfg || mbStyleBusy) return; sun = k; if (!DAY[st.id]) return;
+    try { Object.keys(asked).forEach(function (q) { m._pnRaw("basemap", q, tone(q, asked[q])); }); var fr = frag(m); if (fr && lookSaved) lines(fr, st.look || {}); } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent("basemap:light", { detail: { sun: sun } })); } catch (e) {}
+  }
   function mbStyled(m) {
     var s = BY[cur]; if (!s || !s.mb) return;
     clean(m);
@@ -359,11 +392,11 @@
   function mbSetStyle(st) {
     var m = mb.getMapboxMap();
     if (mbUrl === st.mb && st.cfg) {   // same Standard style: only the config changes (no new style download)
-      try { m.setConfig("basemap", st.cfg); mbStyled(m); return; } catch (e) {}
+      try { m.setConfig("basemap", lit(st)); mbStyled(m); return; } catch (e) {}
     }
     lookSaved = null;
     mbUrl = st.mb; mbStyleBusy = true;
-    var o = { diff: false }; if (st.cfg) o.config = { basemap: st.cfg };
+    var o = { diff: false }; if (st.cfg) o.config = { basemap: lit(st) };
     m.setStyle(st.mb, o);
   }
   function applyMb(name, seq, why) {
@@ -386,15 +419,15 @@
           crossSourceCollisions: true, performanceMetricsCollection: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
           bearingSnap: 180, clickTolerance: 4, refreshExpiredTiles: false,
           language: sv() ? "sv" : "en", locale: { "Map.Title": sv() ? "Karta" : "Map" } };   // lane locate: "Norge", "Danmark" (no language = English names), and the name a screen reader says for the map
-        if (st.cfg) opts.config = { basemap: st.cfg };
+        sun = sunNow(); if (st.cfg) opts.config = { basemap: lit(st) };
         var m = new window.mapboxgl.Map(opts); mbLoads++;
         mb = { getMapboxMap: function () { return m; } };
-        map._attachGL(m);
+        daylight(m); map._attachGL(m); m.on("moveend", shine); if (!sunT) { sunT = setInterval(function () { if (!document.hidden) shine(); }, 60000); document.addEventListener("visibilitychange", function () { if (!document.hidden) shine(); }); }   // a phone that wakes up in the morning: at once
         m.on("load", function () { mbLoaded = true; if (isMb(cur)) { rastersOn(false); attrOnLoad(); } });
         m.on("style.load", function () {
           mbStyleBusy = false; lookSaved = null;
           var s = BY[cur]; if (!s || !s.mb) return;
-          if (s.cfg && s.mb === mbUrl) { try { m.setConfig("basemap", s.cfg); } catch (e) {} }
+          if (s.cfg && s.mb === mbUrl) { try { m.setConfig("basemap", lit(s)); } catch (e) {} }
           mbStyled(m);
         });
         m.on("error", function (e) {
@@ -512,6 +545,8 @@
       } catch (e) { out.err = e.message; }
       return out;
     },
+    // the light of this hour: sun() = 0 evening ... 1 day; tone(key, colour) = an evening colour (key of DAY, e.g. "colorBuildings") as it must look now. Event "basemap:light" when it changes
+    sun: function () { return DAY[cur] ? sun : 0; }, tone: function (k, v) { return tone(k, v); }, _shine: shine,
     layer: function () { return null; },   // the MapLibre layer is gone (glmap)
     /* a1map I-06 (owner: "the Hemzon map shows the OLD grey map"): the small free raster maps (mbx raster engine: no Mapbox
        map load each) get the main map's look: the dark grey tiles tinted to the PNI navy (land ≈ #414B70, streets light
