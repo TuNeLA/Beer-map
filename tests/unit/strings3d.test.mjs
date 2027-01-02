@@ -115,6 +115,18 @@ test("our houses come after the ones of Mapbox: the wires go to the real walls a
   const L3 = FEATS().map((f) => ({ geometry: f.geometry, properties: { height: 3 } })), { m, S3, street, tick } = start({ feats: [] }); S3.show([street({ tiles: () => L3 })]); await wait(60); for (let i = 0; i < 2; i++) { tick(900); await wait(930); } assert.equal(S3._state().walls, 0);
   m.src["olnu-houses"]._data = { features: FEATS() }; (m.ev.sourcedata || []).forEach((f) => f({ sourceId: "olnu-houses", isSourceLoaded: true })); await wait(150); assert.ok(S3._state().walls > 10, JSON.stringify(S3._state()));
 });
+test("the house of a bar counts, also when it stands only in the source of the bars; the warm part of a house hangs as high as the house", async () => {
+  const c = (f) => { const b = box(f.geometry.coordinates[0]); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; }, all = start(); all.S3.show([all.street()]); await wait(60); const w = all.S3._now().wires.find((x) => !x.pa && !x.pb), deg = (p) => [(all.S3._now().O[0] + p[0] / all.S3._now().C - 0.5) * 360, 0], lng = deg(w.a)[0];
+  const H = FEATS(), M0 = H.map((f) => f.geometry.coordinates[0].map(M)), hook = M([lng, 60.15]), y = w.a[1] + (-(my(60.1502) - my(O[1])) * C), k = M0.reduce((b, r, i) => { const d = edge(r, [hook[0], y]); return d < b.d ? { d, i } : b; }, { d: 9 }).i, f = H[k]; assert.ok(f, "the house of the first hook");
+  const bars = (p) => ({ _data: { features: [{ geometry: f.geometry, properties: p }, { geometry: { type: "Point", coordinates: c(f) }, properties: { k: "glow" } }] } }), rest = H.filter((x) => x !== f), at = (S) => { const q = S.S3._now().wires; return q.some((x) => [[x.a, x.pa], [x.b, x.pb]].some(([p, pole]) => !pole && hyp(p[0] - w.a[0], p[1] - w.a[1]) < 1)); };
+  const none = start({ feats: rest }); none.S3.show([none.street()]); await wait(60); assert.ok(!at(none), "without the house: no hook there");
+  for (const p of [{ k: "house", h: 9 }, { k: "bar", h: 13 }]) { const s = start({ feats: rest }); s.m.src["olnu-bars3d"] = bars(p); s.S3.show([s.street()]); await wait(60); assert.ok(at(s), "a hook on the house of the bar: " + p.k); }
+  const warm = start(); warm.m.src["olnu-bars3d"] = bars({ k: "bar", h: 5 }); warm.S3.show([warm.street()]); await wait(60); assert.deepEqual(JSON.stringify(warm.S3._now().wires), JSON.stringify(all.S3._now().wires), "the warm part takes nothing away");
+});
+test("our files fill only the gaps (satellite map, edge of our area): Mapbox's houses and ours count together", async () => {
+  const F = FEATS(), ours = F.filter((f) => LINES.some((l) => edge(l.map(M), M(f.geometry.coordinates[0][0])) < 15)).slice(0, 8), T = F.map((f) => ({ geometry: f.geometry, properties: { height: 12 } })), a = start({ feats: ours }); a.S3.show([a.street({ tiles: (l) => (l === "building" ? T : []) })]); await wait(60); for (let i = 0; i < 2; i++) { a.tick(900); await wait(930); }
+  const s = a.S3._state(); assert.match(s.streets[0], /mapbox$/); assert.ok(s.walls > 10 && s.walls > s.poles, JSON.stringify(s));
+});
 test("the layer stays the last one in its slot: houses or trees that come later do not hide the lights", async () => {
   const { m, S3, street } = start(); S3.show([street()]); await wait(60); m.addLayer({ id: "olnu-trees", slot: "middle" }); m.fire("idle"); assert.equal(m.style._order.at(-1), "olnu-strings"); const n = m.moved; m.fire("idle"); assert.equal(m.moved, n, "not moved again");
 });

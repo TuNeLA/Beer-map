@@ -136,25 +136,28 @@
   }
 
   /* ---------- the houses beside the street: ours (js/map3d.js draws them from this source), and Mapbox's own where we have none ---------- */
-  // the wall ends where the roof begins: e = measured (the new house files), else a gable or a hip is the upper 3.6 m (js/houses3d.js wallH), a rim 1 m
-  function wallTop(p) { return p.e > 0 ? p.e : p.r === 1 || p.r === 2 ? p.h - 3.6 : p.r === 4 ? p.h - 1 : p.h; }
+  // the wall ends where the roof begins: e = measured (the new house files), else a gable or a hip is the upper 3.6 m (js/houses3d.js wallH), a rim 1 m.
+  // k "bar" = the warm house of a bar, roof and all
+  function wallTop(p) { return Math.max(0, p.e > 0 ? p.e : p.r === 1 || p.r === 2 ? p.h - 3.6 : p.r === 4 ? p.h - 1 : p.k === "bar" ? p.h - 4 : p.h || 0); }
   function collect(m, P, o, e) {
-    var H = [], cell = {}, B = [180, 90, -180, -90], D = 30;
+    var H = [], cell = {}, B = [180, 90, -180, -90], D = 30, own;
     o.lines.forEach(function (l) {
       var q = l.map(P), R = ruler(q), s, a, b, p; l.forEach(function (c) { B = [Math.min(B[0], c[0]), Math.min(B[1], c[1]), Math.max(B[2], c[0]), Math.max(B[3], c[1])]; });
       for (s = 0; s <= R.len; s += D / 2) { p = at(R, s); for (a = -1; a < 2; a++) for (b = -1; b < 2; b++) cell[(Math.floor(p[0] / D) + a) + "_" + (Math.floor(p[1] / D) + b)] = 1; }
     });
-    function take(g, h) {
-      if (!g || !(h > 2)) return; (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []).forEach(function (q) {
+    function take(g, h, k) {   // k = the warm part of a house: the wall of the house itself counts, if we know it
+      if (!g) return; (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []).forEach(function (q) {
         var c = q[0][0]; if (c[0] < B[0] - 0.003 || c[0] > B[2] + 0.003 || c[1] < B[1] - 0.0015 || c[1] > B[3] + 0.0015) return;
-        var r = q[0].map(P), b = box(r), x, y; for (x = Math.floor(b[0] / D); x <= b[2] / D; x++) for (y = Math.floor(b[1] / D); y <= b[3] / D; y++) if (cell[x + "_" + y]) { H.push({ r: r, h: h, b: b }); return; }
+        var r = q[0].map(P), b = box(r), x, y; for (x = Math.floor(b[0] / D); x <= b[2] / D; x++) for (y = Math.floor(b[1] / D); y <= b[3] / D; y++) if (cell[x + "_" + y]) { k = k && around(H, r); H.push({ r: r, h: k ? k.h : h, b: b }); return; }
       });
     }
+    function around(L, r) { var b = box(r), c = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; return L.filter(function (q) { return inside([q], c); })[0]; }
     try { m.getSource("olnu-houses")._data.features.forEach(function (f) { take(f.geometry, wallTop(f.properties)); }); } catch (x) {}
-    if (H.length > 3) { H.own = true; return H; }
-    H = []; try { m.getSource("olnu-bars3d")._data.features.forEach(function (f) { if (f.properties.k === "house") take(f.geometry, f.properties.h); }); } catch (x) {}   // the house of a bar, where we have only that one
-    if (o.tiles) o.tiles("building").forEach(function (f) { var p = f.properties || {}; if (p.underground !== "true" && !(+p.min_height > 3)) take(f.geometry, +p.height || 0); });
-    H.forEach(function (h) { e.seen[h.r[0].join()] = h; }); H = Object.keys(e.seen).map(function (i) { return e.seen[i]; }); if (H.length > 1500) e.seen = {}; H.own = false; return H;   // what we saw before stays known: the tiles of the far end go away
+    try { m.getSource("olnu-bars3d")._data.features.forEach(function (f) { var k = f.properties.k; if (k === "house" || k === "bar") take(f.geometry, wallTop(f.properties), k === "bar"); }); } catch (x) {}   // a house that is all bar stands only here
+    own = H; if (own.length > 3 && own.length * 3 > Object.keys(cell).length) { own.own = true; return own; }   // one house for 30 m of street: we have them all
+    H = []; if (o.tiles) o.tiles("building").forEach(function (f) { var p = f.properties || {}; if (p.underground !== "true" && !(+p.min_height > 3)) take(f.geometry, +p.height || 0); });
+    H.forEach(function (h) { e.seen[h.r[0].join()] = h; }); H = Object.keys(e.seen).map(function (i) { return e.seen[i]; }); if (H.length > 1500) e.seen = {};   // what we saw before stays known: the tiles of the far end go away
+    H = own.concat(own.length ? H.filter(function (h) { return !around(own, h.r); }) : H); H.own = false; return H;   // ours fill only the gaps: both sets count
   }
 
   /* ---------- the layer (WebGL 2, instanced): 1. wires and poles as thin ribbons, 2. the bulbs or the lanterns ---------- */
