@@ -1,0 +1,1 @@
+{"script": "horse3d.py", "args": ["job/in/0/shh", "{out}", "250", "48", "{part}"], "chunks": [["gold", "red"]], "par": 2}

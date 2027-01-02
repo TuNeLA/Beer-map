@@ -1,0 +1,37 @@
+name: render (throw-away)
+# Made by pn-tools/render.sh. Blender pictures for one lane. This branch holds no app code and is never merged.
+on:
+  push:
+    branches: ['ci/render-*']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        n: [0]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Blender 5.3.1 from PyPI
+        run: |
+          python -m pip install -q --disable-pip-version-check uv
+          uv pip install --system -q bpy==5.3.1 opencv-python-headless scikit-image shapely
+      - name: Does Blender start
+        run: |
+          python -c "import bpy; print(bpy.app.version_string)" || { sudo apt-get update -qq; sudo apt-get install -y -qq libsm6 libxi6 libxfixes3 libxrender1 libxkbcommon0 libgl1 libegl1 >/dev/null; python -c "import bpy; print(bpy.app.version_string)"; }
+      - name: Render
+        run: python job/run.py ${{ matrix.n }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-${{ matrix.n }}
+          path: out
+          retention-days: 3
+          compression-level: 0
