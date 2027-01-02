@@ -16,7 +16,7 @@
   "use strict";
   var W = window, RAD = Math.PI / 180, CIRC = 40075016.69, KY = 110540, ID = "olnu-houses-gl";
   var CELL = [0.0025, 0.005], SLICE = 5, STEP = 12, NEAR = 380, KEEP = 110, KEEP_B = 16e6, MAX_TRI = 150000;
-  var gm = null, G = null, bad = "", cells = {}, show = {}, next = null, ripe = null, tag = null, keys = [], queue = [], timer = 0, look = null, tick = 0, fid = 0;
+  var gm = null, G = null, bad = "", cells = {}, show = {}, next = null, ripe = null, tag = null, keys = [], queue = [], timer = 0, last = 0, look = null, tick = 0, fid = 0;
   var stats = { cells: 0, made: 0, ms: 0, max: 0, tri: 0, calls: 0, wait: 0, err: "" };
 
   function mx(lng) { return lng / 360 + 0.5; }
@@ -145,10 +145,12 @@
     if (warm) { var out = []; x.items.forEach(function (i) { var ring = (i.part || i.f.geometry.coordinates[0]).slice(0, -1).map(function (p) { return [(mx(p[0]) - c.O[0]) * C, -(my(p[1]) - c.O[1]) * C]; }); band(calm(ring), [4, 6, 9, 12, 15][i.bar], [0.3, 0.4, 0.62, 0.76, 0.9][i.bar], out); }); c.glow = new Float32Array(out); }
     free(cells[k]); cells[k] = c; ms = now() - t0; stats.made++; stats.ms += ms; stats.max = Math.max(stats.max, ms); return true;
   }
+  // A turn takes SLICE ms. When the phone is busy with the picture, our next turn comes late (250 ms on a slow one): then a turn may take a third of that pause,
+  // 40 ms at most. Without this the roofs needed 10 s longer on a slow phone (2 Jan 2027).
   function work() {
-    timer = 0; if (!look || bad) return; var t0 = now();
-    try { while (queue.length && now() - t0 < SLICE) { if (make(queue[0][0], queue[0][1])) queue.shift(); } } catch (e) { bad = String(e && e.message || e).slice(0, 160); stats.err = bad; try { console.warn("olnu houses-gl", bad); } catch (q) {} if (look.fail) look.fail(); return; }
-    stats.wait = queue.length; if (queue.length) { timer = W.setTimeout(work, 8); return; }
+    timer = 0; if (!look || bad) return; var t0 = now(), room = Math.max(SLICE, Math.min(40, last ? (t0 - last) * 0.33 : 0)); last = 0;
+    try { while (queue.length && now() - t0 < room) { if (make(queue[0][0], queue[0][1])) queue.shift(); } } catch (e) { bad = String(e && e.message || e).slice(0, 160); stats.err = bad; try { console.warn("olnu houses-gl", bad); } catch (q) {} if (look.fail) look.fail(); return; }
+    stats.wait = queue.length; if (queue.length) { last = now(); timer = W.setTimeout(work, 8); return; }
     if (next) { ripe = next; next = null; if (look.ready) look.ready(tag); }   // ripe: every cell of this set is made. A newer set can come before the swap: it waits for its own turn
   }
   function draws() { keys = Object.keys(show); }   // the new cells wait for the swap: before it the plain blocks still stand there, and two walls in one place flicker
