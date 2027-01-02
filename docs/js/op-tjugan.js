@@ -61,7 +61,7 @@
       K.screen({ cls: "op-auc", busy: g.at > 0, title: K.tx(cat().t), sub: sub(), main: [first ? p(F(L("Ni har 10 låtsaskronor var och köper {0} saker. Visa med fingrarna vad du bjuder.", "You have 10 pretend kronor each and buy {0} things. Show your bid with your fingers."), need(g.n)), "op-small") : s.told ? told() : null, card("op-in1"), bar(), first && !s.names ? who() : null], foot: foot });
     }
     // no names: who is which animal. The purses stand in the order round the table, from the one who holds the phone
-    function who() { return p(F(L("{0} håller i telefonen, sedan medurs.", "{0} holds the phone, then clockwise."), K.nm(0)), "op-small op-whois"); }
+    function who() { return p(F(L("{0} håller i telefonen, sedan medurs.", "{0} holds the phone, then clockwise."), K.nm(0)), "op-small op-seat"); }
     function told() { return el("div", { class: "op-told" }, [el("span", { text: K.s.told }), K.s.last ? el("button", { type: "button", class: "op-link", text: L("Ångra", "Undo"), onclick: K.guard(undo) }) : null]); }
     function bid() { K.s.seen = 1; K.save(); K.count({ word: L("Visa!", "SHOW!"), sub: thing(K.s.g.deck[K.s.g.at]), step: 620, wait: 1100, on: function () { set("who"); } }); }
     function sWho() {

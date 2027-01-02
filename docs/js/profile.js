@@ -102,9 +102,9 @@
     var y = lastYear(), af = W("AFTER"); if (!A || !af || !af.openWrapped) return;
     A.openSheet(L("Tillbakablick", "Look back"), function (body) {
       var list = A.el("div", { class: "ds-list" });
-      [y ? [L("Ditt ", "Your ") + y, "year", 1] : null, [L("Förra månaden", "Last month"), "month", 1], [L("Den här månaden", "This month"), "month", 0], [L("Året hittills", "This year so far"), "year", 0]].forEach(function (x) {
+      [y ? [L("Ditt ", "Your ") + y, "year", 1, "sparkle"] : null, [L("Förra månaden", "Last month"), "month", 1, "history"], [L("Den här månaden", "This month"), "month", 0, "moon"], [L("Året hittills", "This year so far"), "year", 0, "calendar"]].forEach(function (x) {   // each row its own icon
         if (!x) return;
-        list.appendChild(A.el("button", { type: "button", class: "ds-row pn-row pf-back", html: '<span class="ds-row-i" aria-hidden="true">' + pni("calendar") + '</span><span class="ds-row-t"><span>' + esc(x[0]) + '</span></span><span class="ds-chev" aria-hidden="true"></span>',
+        list.appendChild(A.el("button", { type: "button", class: "ds-row pn-row pf-back", html: '<span class="ds-row-i" aria-hidden="true">' + pni(x[3]) + '</span><span class="ds-row-t"><span>' + esc(x[0]) + '</span></span><span class="ds-chev" aria-hidden="true"></span>',
           onclick: function () { af.openWrapped(x[1], x[2]); } }));
       });
       body.appendChild(list);

@@ -214,4 +214,11 @@ test("Min kväll of a person who drinks no alcohol: her own number and the place
   const s = rd("js/nightlog.js"), d = functionSource(s, "draw"), f = functionSource(s, "softLine"); assert.match(d, /dry = d\.tonight && !n/); assert.match(d, /dry \? \[\] : \[\[String\(n\)/); assert.match(d, /dry && !nb \? \[\]/);
   assert.match(f, /L\("utan alkohol", "no alcohol"\)/); assert.ok(f.indexOf("put({});") > 0 && f.indexOf("put({});") < f.indexOf('A.rpc("my_soft_tonight"'), "nothing jumps when the server answers");
 });
+test("Tio blankt: one round is a whole game with a winner; 'En runda till' goes on and adds up (three rounds were long)", () => {
+  const s = rd("js/op-tio.js"), f = functionSource(s, "sRound"); assert.doesNotMatch(s, /ROUNDS|Tre rundor/); assert.match(f, /"En runda till"/); assert.match(f, /K\.ended\(s\.n\); K\.s = s;/, "over: the sheet does not say Fortsätt"); assert.match(f, /many \? total\(s\.t\) : byRound\(s\.t, 0\)/);
+  assert.match(functionSource(s, "draw"), /ph === "round" \|\| ph === "end"/, "a game that was open during the update ends well");
+});
+test("the top list of towns counts 'personer', not 'soldater'", () => {
+  const a = functionSource(rd("js/after.js"), "leagueBox"); assert.doesNotMatch(a, /soldat(er)?\b(?!er)[^_"]* (·|per|för)/); assert.match(a, /" personer · "/); assert.doesNotMatch(rd("js/dialekt-packs/sv-neutral.js").match(/"after\.(poang_per_aktiv|for_fa_soldater)": "[^"]*"/g).join(), /: "[^"]*soldat/);
+});
 

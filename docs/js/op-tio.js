@@ -1,12 +1,13 @@
 /* PintsNow — Tio blankt (lane games, 1 Jan 2027; R7-games idea 6). Stop the clock on 10,00. It runs for three seconds where all can see
    it, then it hides and you count in your head. About 15 seconds a turn, no reading, no sound, no cards: the first tap is the game.
-   Nobody types anything: the phone just goes on ("Nästa person"), and "Alla har kört" closes the round. Then it knows how many you are
-   and runs two more rounds. The smallest sum of misses wins (a clear winner, hardly ever a tie). Last place gets water for the table.
+   Nobody types anything: the phone just goes on ("Nästa person"), and "Alla har kört" closes the round. One round is a whole game: the one
+   closest wins, last place gets water for the table. "En runda till" goes on and adds the misses up (2 Jan 2027, reader games-e: three rounds
+   were long, because only one person plays at a time).
    The time comes from the event itself (timeStamp), so a slow phone does not cost hundredths. A hidden page throws the turn away.
    Never a text about being drunk or sober: this is no such test. Shell: js/onephone.js. */
 (function () {
   "use strict";
-  var PN = window.PN = window.PN || {}, GOAL = 1000, SHOW = 3000, MAX = 20000, ROUNDS = 3;
+  var PN = window.PN = window.PN || {}, GOAL = 1000, SHOW = 3000, MAX = 20000;
   /* ---------- rules (pure); times in hundredths of a second ---------- */
   function cs(ms) { return Math.round(ms / 10); }
   function miss(c) { return Math.abs(c - GOAL); }
@@ -27,7 +28,7 @@
     }
     function cur() { return K.s.t[K.s.at]; }
     function who(i) { return el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(K.nm(i), { fit: "44,38,32,28,24,22", lines: 1 })]); }
-    function sub() { return K.s.n ? F(L("Runda {0} av {1}", "Round {0} of {1}"), K.s.r + 1, ROUNDS) : L("Runda 1", "Round 1"); }
+    function sub() { return F(L("Runda {0}", "Round {0}"), K.s.r + 1); }
     function sReady(note) {
       var s = K.s, first = s.r === 0 && s.at === 0;
       var b = el("button", { type: "button", class: "op-round go", onclick: K.guard(function () { go(); }) }, [el("b", { text: L("Starta", "Start") })]);
@@ -77,25 +78,20 @@
       else foot.push(K.main(s.names ? F(L("Ge telefonen till {0}", "Give the phone to {0}"), K.nm(s.at + 1)) : L("Nästa person", "Next person"), function () { s.at++; if (!s.t[s.at]) s.t[s.at] = []; s.phase = "ready"; K.save(); draw(); }, { "data-gia": "right" }));
       K.screen({ cls: "op-tio3 g" + g, chip: s.n ? undefined : false, busy: !!(s.n || s.at || s.r), sub: sub(), main: [who(s.at), digits(T(c), "nat res"), el("h2", { class: "op-diff", text: diffT(c) }), p(word(c)), s.rec ? el("div", { class: "op-twist", "data-gi": "trophy", text: L("Nytt rekord på den här telefonen", "New record on this phone") }) : s.best && (s.t.length > 1 || s.r) ? p(F(L("Närmast hittills: {0}, {1}", "Closest so far: {0}, {1}"), K.nm(s.best.i), T(s.best.c)), "op-small") : null], foot: foot });
     }
-    function closeRound() { var s = K.s; if (!s.n) { s.n = s.t.length; K.setTable({ n: s.n, names: null }); } s.phase = s.r >= ROUNDS - 1 && s.n > 1 ? "end" : "round"; K.save(); draw(); }
+    function closeRound() { var s = K.s; if (!s.n) { s.n = s.t.length; K.setTable({ n: s.n, names: null }); } s.phase = "round"; K.save(); draw(); }
     function row(x, k, val, sub2) { return el("div", { class: "op-rk" + (k ? "" : " first"), role: "listitem", style: "--i:" + k }, [el("b", { class: "op-rkn", text: String(k + 1) }), K.av(x.i, "op-avs"), el("span", { class: "op-rkt", text: K.nm(x.i), "data-fit": "18,16,14", "data-lines": "2" }), el("span", { class: "op-rkv" }, [el("b", { text: val }), el("small", { text: sub2 })])]); }
-    function sRound() {
-      var s = K.s, l = byRound(s.t, s.r);
-      K.screen({ cls: "op-tio4", busy: true, sub: sub(), main: [el("h1", { class: "op-q", text: F(L("{0} var närmast", "{0} was closest"), K.nm(l[0].i)) }), el("div", { class: "op-ranks", role: "list" }, l.map(function (x, k) { return row(x, k, T(x.c), diffT(x.c)); }))],
-        foot: [K.main(F(L("Runda {0} av {1}", "Round {0} of {1}"), s.r + 2, ROUNDS), function () { s.r++; s.at = 0; s.phase = "ready"; K.save(); draw(); })] });
+    function sRound() {   // the end of the game, and the door to one more round
+      var s = K.s, many = s.r > 0, l = many ? total(s.t) : byRound(s.t, 0), won = l[0], alone = l.length < 2;
+      K.ended(s.n); K.s = s; K.S.sound.play("win"); K.buzz([20, 40, 20]);   // it is over: the tile in the sheet does not say "Fortsätt". "En runda till" saves it again
+      K.screen({ cls: "op-tio5", sub: many ? F(L("{0} rundor", "{0} rounds"), s.r + 1) : null, main: [el("div", { class: "op-win" }, [K.av(won.i, "op-avx"), K.big(alone ? T(many ? won.m : won.c) : F(L("{0} vann!", "{0} won!"), K.nm(won.i)), { cls: "op-st op-in1", fit: "48,42,36,30", lines: 2 }),
+          p(many ? F(L("Bara {0} sekunder fel på {1} rundor.", "Only {0} seconds off in {1} rounds."), T(won.m), s.r + 1) : diffT(won.c))]),
+        alone ? null : el("div", { class: "op-ranks", role: "list" }, l.map(function (x, k) { return many ? row(x, k, T(x.m), L("fel totalt", "off in total")) : row(x, k, T(x.c), diffT(x.c)); })), alone ? null : p(F(L("{0} hämtar vatten till bordet.", "{0} gets water for the table."), K.nm(l[l.length - 1].i)))],
+        foot: [K.main(L("En runda till", "One more round"), function () { s.r++; s.at = 0; s.phase = "ready"; K.s = s; K.began(s.n); K.save(); draw(); }, { "data-gi": "again" }), K.sec(L("Byt spel", "Another game"), K.others)] });
     }
-    function sEnd() {
-      var s = K.s, l = total(s.t), lose = l[l.length - 1];
-      K.ended(s.n); K.s = s; K.S.sound.play("win"); K.buzz([20, 40, 20]);
-      K.screen({ cls: "op-tio5", main: [el("div", { class: "op-win" }, [K.av(l[0].i, "op-avx"), K.big(F(L("{0} vann!", "{0} won!"), K.nm(l[0].i)), { cls: "op-st op-in1", fit: "48,42,36,30", lines: 2 }), p(F(L("Bara {0} sekunder fel på tre rundor.", "Only {0} seconds off in three rounds."), T(l[0].m)))]),
-        el("div", { class: "op-ranks", role: "list" }, l.map(function (x, k) { return row(x, k, T(x.m), L("fel totalt", "off in total")); })), l.length > 1 ? p(F(L("{0} hämtar vatten till bordet.", "{0} gets water for the table."), K.nm(lose.i))) : null],
-        foot: [K.main(L("Kör igen", "Play again"), start, { "data-gi": "again" }), K.sec(L("Byt spel", "Another game"), K.others)] });
-      K.s = null;
-    }
-    function draw() { var ph = K.s.phase; if (ph === "res") sRes(); else if (ph === "round") sRound(); else if (ph === "end") sEnd(); else sReady(); }
+    function draw() { var ph = K.s.phase; if (ph === "res") sRes(); else if (ph === "round" || ph === "end") sRound(); else sReady(); }
     return { start: start, resume: draw, hide: function () { if (run) { end(); K.s.phase = "ready"; K.save(); sReady(L("Telefonen somnade mitt i. Kör samma tur igen.", "The phone fell asleep. Play the same turn again.")); } },
       who: function () { K.who({ min: 2, max: 10, force: true, ok: function (n, names) { var s = K.s; if (s && s.n === n) { s.names = names; K.save(); draw(); } else start(); } }); },
-      _run: function () { return run; }, how: [["Tryck på Starta. Klockan syns i tre sekunder.", "Tap Start. You see the clock for three seconds."], ["Räkna i huvudet och tryck var som helst på skärmen vid 10,00.", "Count in your head and tap anywhere on the screen at 10.00."], ["Skicka telefonen vidare. Tre rundor, minst fel totalt vinner.", "Pass the phone on. Three rounds, the smallest total miss wins."]] };
+      _run: function () { return run; }, how: [["Tryck på Starta. Klockan syns i tre sekunder.", "Tap Start. You see the clock for three seconds."], ["Räkna i huvudet och tryck var som helst på skärmen vid 10,00.", "Count in your head and tap anywhere on the screen at 10.00."], ["Skicka telefonen vidare. Närmast vinner. Kör en runda till om ni vill, då räknas felen ihop.", "Pass the phone on. The closest one wins. Play one more round if you like, then the misses add up."]] };
   }
   PN.onephone.reg("tio", make, { cs: cs, miss: miss, fmt: fmt, grade: grade, byRound: byRound, total: total });
 })();

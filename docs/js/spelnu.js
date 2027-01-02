@@ -33,7 +33,7 @@
   var GAMES = [
     { id: "imposter", name: L("Imposter", "Imposter"), min: 3, max: 10, m: 5, f: ["party-imposter-words.js", "op-imp.js"], one: L("Alla utom en får samma ord. Vem bluffar?", "Everybody but one gets the same word. Who is bluffing?") },
     { id: "potatis", name: L("Heta potatisen", "Hot potato"), min: 3, max: 10, m: 3, f: ["op-potatis.js"], one: L("Säg ett ord och skicka vidare. Snabbt!", "Say a word and pass it on. Fast!") },
-    { id: "tio", name: L("Tio blankt", "Ten flat"), min: 1, max: 10, m: 3, f: ["op-tio.js"], one: L("Stoppa den gömda klockan på 10,00.", "Stop the hidden clock on 10.00.") },
+    { id: "tio", name: L("Tio blankt", "Ten flat"), min: 1, max: 10, m: 2, f: ["op-tio.js"], one: L("Stoppa den gömda klockan på 10,00.", "Stop the hidden clock on 10.00.") },
     { id: "tjugan", name: L("Auktionen", "The auction"), min: 2, max: 6, m: 4, f: ["op-tjugan-c.js", "op-tjugan.js"], one: L("Tio låtsaskronor var. Bjud med fingrarna.", "Ten pretend kronor each. Bid with your fingers.") },
     { id: "smyg", name: L("Smygjakten", "The quiet hunt"), min: 3, max: 10, m: 0, f: ["op-smyg.js"], one: L("Hemliga uppdrag mot varandra, hela kvällen.", "Secret missions for each other, all evening.") },
     { id: "forfest", name: L("Förfest", "Pre-party"), min: 2, max: 12, m: 15, f: null, one: L("Läs kortet, gör vad det säger, skicka vidare.", "Read the card, do what it says, pass it on.") }

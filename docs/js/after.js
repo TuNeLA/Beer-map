@@ -615,7 +615,7 @@
     var el = A.el, sec = el("section", { class: "af-league" }), list = el("ol", { class: "top-list af-llist" });
     sec.appendChild(el("h3", { text: L("Stad mot stad · veckan", "Town vs town · this week") }));
     sec.appendChild(list);
-    sec.appendChild(el("p", { class: "muted af-lnote", text: L("Poäng per aktiv soldat: utekvällar + hemma säkert + incheckningar + skål. Aldrig antal öl. Minst 3 soldater per stad.",
+    sec.appendChild(el("p", { class: "muted af-lnote", text: L("Poäng per aktiv person: utekvällar + hemma säkert + incheckningar + skål. Aldrig antal öl. Minst 3 personer per stad.",
       "Points per active user: nights out + home safe + check-ins + cheers. Never number of beers. Min 3 users per town.") }));
     body.appendChild(sec);
     list.appendChild(el("li", { class: "muted top-empty", text: "…" }));
@@ -628,8 +628,8 @@
         list.appendChild(el("li", {}, [el("div", { class: "top-row af-lrow" + (x.is_mine ? " mine" : "") }, [
           el("span", { class: "top-rank", text: x.rank ? String(x.rank).padStart(2, "0") : "–" }),
           el("span", { class: "top-main" }, [el("span", { class: "top-name", text: x.town + (x.is_mine ? L(" · din stad", " · your town") : "") }),
-            el("span", { class: "top-sub", text: x.rank ? L(U.n1((x.users | 0) + " soldater · " + (x.nights | 0) + " kvällar"), (x.users | 0) + " users · " + (x.nights | 0) + " nights")
-              : L(DIALEKT.v("after.for_fa_soldater", 0, {x: (x.users | 0)}, "för få soldater för tabellen ({x}/3)"), "too few users (" + (x.users | 0) + "/3)") })]),
+            el("span", { class: "top-sub", text: x.rank ? L(U.n1((x.users | 0) + " personer · " + (x.nights | 0) + " kvällar"), (x.users | 0) + " users · " + (x.nights | 0) + " nights")
+              : L(DIALEKT.v("after.for_fa_soldater", 0, {x: (x.users | 0)}, "för få personer för tabellen ({x}/3)"), "too few users (" + (x.users | 0) + "/3)") })]),
           el("span", { class: "top-n", text: (x.points | 0) + L(" poäng", " pts") })
         ])]));
       });

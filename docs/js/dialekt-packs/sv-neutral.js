@@ -652,9 +652,9 @@
   "after.hall_inne_for": "Håll inne för röstskål (max 5 s)",
   "after.mikrofonen_a_redo": "🎙️ Mikrofonen är redo. Håll inne knappen och prata.",
   "after.max_rostskal_per": "Max 10 röstskål per kväll. Skriv istället!",
-  "after.poang_per_aktiv": "Poäng per aktiv soldat: utekvällar + hemma säkert + incheckningar + skål. Aldrig antal öl. Minst 3 soldater per stad.",
+  "after.poang_per_aktiv": "Poäng per aktiv person: utekvällar + hemma säkert + incheckningar + skål. Aldrig antal öl. Minst 3 personer per stad.",
   "after.soldater_x_kvallar": " soldater · {x} kvällar · {x} hemma säkert",
-  "after.for_fa_soldater": "för få soldater för tabellen ({x}/3)",
+  "after.for_fa_soldater": "för få personer för tabellen ({x}/3)",
   "after.hittade_inte_krogen": "Hittade inte krogen. Tryck på den på kartan och checka in.",
   "after.KEBAB_NEWS": [
   "🌯 Kebabradarn är på: tryck 🚕 och 🌯 Öppet nu för mat nära dig.",
