@@ -31,6 +31,8 @@
 (function () {
   "use strict";
   var U = window.U;
+  // a value goes to the map only when it is new: js/houses3d.js put() says why (battery)
+  function mapPut(m, id, name, v) { var H = window.HOUSES3D; if (H && H.put) return H.put(m, id, name, v); if (name === "zoom") m.setLayerZoomRange(id, v[0], v[1]); else if (name === "visibility") m.setLayoutProperty(id, name, v); else m.setPaintProperty(id, name, v); return true; }
   var HOUSE_Z = 13.5, MAX_TILES = 14, MAX_BTILES = 12, BAR_MIN_H = 8, ARENA_H = 14;
   var A = null, map = null, on = false, gm = null, hookedMap = null;
   var hix = null, hixP = null, htiles = {}, horder = [];      // docs/buildings3d (OSM + Microsoft, ODbL)
@@ -307,7 +309,7 @@
   function roofs(m) {
     if (m.style && m.style._loaded === false) return;   // the style is being changed: nothing to add to (an error here would cost a pause)
     var H = window.HOUSES3D, hc = houseCol();
-    if (hc !== colNow) { colNow = hc; var fc = farCol(); ["olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d"].forEach(function (id) { if (m.getLayer(id)) m.setPaintProperty(id, "fill-extrusion-color", id === "olnu-bars-3d" ? hc : fc); }); }   // the weather or the daylight came after the map
+    if (hc !== colNow) { colNow = hc; var fc = farCol(); ["olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d"].forEach(function (id) { if (m.getLayer(id)) mapPut(m, id, "fill-extrusion-color", id === "olnu-bars-3d" ? hc : fc); }); }   // the weather or the daylight came after the map
     if (!H || (!lmList.length && !bodies.length) || cur() === "mb-sat") { showBars(m, false); return showRoofs(m, false); }
     if (!H.check(function () { dirtyH = true; soon(); }, m) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: baseCol(), dark: darkNow(), day: sunNow(),
       done: function () { if (glMap() === m) roofsIdle(m); }, fail: function () { if (glMap() === m) { showBars(m, false); showRoofs(m, false); dirtyH = dirtyB = true; soon(); } } })) {
@@ -336,9 +338,9 @@
   // the plain blocks of the houses that have a roof code stop at the zoom where the roofs take over (after the first roofs are drawn)
   function showRoofs(m, v) {
     if (!m.getLayer("olnu-houses-far")) return;
-    roofsOn = v; var H = window.HOUSES3D; m.setLayerZoomRange("olnu-houses-far", HOUSE_Z - 1, v ? H.Z_MIN : 24);
+    roofsOn = v; var H = window.HOUSES3D; mapPut(m, "olnu-houses-far", "zoom", [HOUSE_Z - 1, v ? H.Z_MIN : 24]);
   }
-  function showBars(m, v) { if (!m.getLayer("olnu-bars-body")) return; barsOn = v; m.setLayerZoomRange("olnu-bars-body", HOUSE_Z - 1.5, v ? window.HOUSES3D.Z_MIN : 24); }
+  function showBars(m, v) { if (!m.getLayer("olnu-bars-body")) return; barsOn = v; mapPut(m, "olnu-bars-body", "zoom", [HOUSE_Z - 1.5, v ? window.HOUSES3D.Z_MIN : 24]); }
 
   /* ---------- GL layers ---------- */
   // Is the style there, with the imported Standard map, so that layers can be added? Not isStyleLoaded(): that also waits for every tile and picture on its
@@ -373,7 +375,7 @@
       // the warm house of a bar as a plain block: far away, and where no roofs can be made. Near: js/houses3d.js
       addLayer(m, { id: "olnu-bars-body", type: "fill-extrusion", source: "olnu-bars3d", minzoom: HOUSE_Z - 1.5, filter: ["==", ["get", "k"], "bar"],
         paint: { "fill-extrusion-color": warm, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": opB, "fill-extrusion-emissive-strength": 0.9 } }, std, before);
-      m.setPaintProperty("olnu-bars-body", "fill-extrusion-color", warm);
+      mapPut(m, "olnu-bars-body", "fill-extrusion-color", warm);
       // calm: a bar that is not clearly in a house = a soft warm glow on the ground under its pin (no block)
       addLayer(m, { id: "olnu-bars-glow", type: "circle", source: "olnu-bars3d", minzoom: HOUSE_Z - 1.5, filter: ["==", ["get", "k"], "glow"],
         paint: { "circle-color": ST_COL, "circle-blur": 1, "circle-pitch-alignment": "map", "circle-emissive-strength": 1,
@@ -394,9 +396,9 @@
             "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.8, 0.9] } }, false, "olnu-houses-3d");
       }
       ["olnu-houses-3d", "olnu-houses-far"].forEach(function (id) {
-        if (!m.getLayer(id)) return; m.setPaintProperty(id, "fill-extrusion-color", farC); m.setLayoutProperty(id, "visibility", sat ? "none" : "visible");
+        if (!m.getLayer(id)) return; mapPut(m, id, "fill-extrusion-color", farC); mapPut(m, id, "visibility", sat ? "none" : "visible");
       });
-      if (m.getLayer("olnu-mb3d")) m.setPaintProperty("olnu-mb3d", "fill-extrusion-color", ["case", ["boolean", ["feature-state", "hl"], false], "#ffb020", ["boolean", ["feature-state", "sel"], false], "#8fd8ff", col]);
+      if (m.getLayer("olnu-mb3d")) mapPut(m, "olnu-mb3d", "fill-extrusion-color", ["case", ["boolean", ["feature-state", "hl"], false], "#ffb020", ["boolean", ["feature-state", "sel"], false], "#8fd8ff", col]);
       return true;
     } catch (e) { try { console.warn("olnu map3d", e && e.message); } catch (x) {} return false; }
   }
@@ -416,7 +418,7 @@
         var hs = buildHouses(); m.getSource("olnu-houses").setData(hs.fc); houseSig = sig;
         if (hs.changed) bf = buildBars();
       }
-      m.getSource("olnu-bars3d").setData(bf);
+      var bs = m.getSource("olnu-bars3d"), bt = JSON.stringify(bf); if (bs._pn !== bt) { bs._pn = bt; bs.setData(bf); }   // each poll comes here; the same bars = nothing to send, no new picture
       dirtyB = dirtyH = false; roofs(m);
     } catch (e) {}
   }

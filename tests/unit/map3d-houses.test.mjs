@@ -57,7 +57,7 @@ test("a long jump: the plain blocks come back at once; a normal move does not to
     const log = [], m = { getZoom: () => 16, getLayer: () => ({}), setLayerZoomRange: (id, a, b) => log.push([id, b]) };
     const scope = { roofsOn: true, barsOn: true, bodies: [], rfT: 0, rpT: 0, rfN: 7, lmList: [1], lmKey: 1, HOUSE_Z: 15, HOUSE: {}, houseCol: () => "#8b87b0", farCol: () => "#8b87b0", baseCol: () => "#8b87b0", darkNow: () => "dusk", sunNow: () => 0, colNow: "#8b87b0", DARKISH: {}, cur: () => "mb-dusk", isStd: () => false, glMap: () => null, setTimeout: () => 1, clearTimeout() {},
       map: { getCenter: () => ({ lng: 15.2, lat: 60.15 }) }, window: { HOUSES3D: { Z_MIN: 14.3, check: () => true, ensure: () => true, bars: () => false, feed: () => answer } } };
-    const f = loadFunctions(["roofs", "showRoofs", "showBars", "roofsIdle"], scope); f.roofs(m);
+    const f = loadFunctions(["mapPut", "roofs", "showRoofs", "showBars", "roofsIdle"], scope); f.roofs(m);
     assert.deepEqual(log, calls, String(answer)); assert.equal(f.ctx.roofsOn, on);
   }
 });

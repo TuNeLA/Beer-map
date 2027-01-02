@@ -335,6 +335,13 @@
   function snowNow() { try { var s = W.PNSeason && !W.PNSeason.off() && W.PNSeason.now(); return !!(s && s.wx && s.wx.fallen); } catch (e) { return false; } }
 
   /* ---------- layers ---------- */
+  // Mapbox draws a new picture after EVERY set call, also with the same value; a picture ends with "idle", and "idle" asks here again. So the map never rested
+  // (2 to 4 pictures a second for as long as the app was open: battery, 2 Jan 2027). A value goes to the map only when it is new. What a layer has is written on the
+  // layer itself: a new layer (after a change of the map style) gets everything again.
+  function put(m, id, name, v) {
+    var l = m.getLayer(id), t = JSON.stringify(v), had = l && (l._pn || (l._pn = {})); if (!l || had[name] === t) return false; had[name] = t;
+    if (name === "zoom") m.setLayerZoomRange(id, v[0], v[1]); else if (name === "visibility") m.setLayoutProperty(id, name, v); else m.setPaintProperty(id, name, v); return true;
+  }
   function ensure(m, o) {   // o: { std, before, base, dark ("dusk" | "night" | ""), day (0-1), sat }
     var g = mesh(m); if (!live(m)) return false; if (!g && !sun(m, o.dark)) { state = "no"; stats.why = "no light"; return false; }
     try {
@@ -363,15 +370,15 @@
           "building-flood-light-wall-radius": bySt(function (i) { return [5, 6, 9, 11, 13][i]; }), "building-flood-light-ground-radius": bySt(function (i) { return [3, 5, 8, 11, 14][i]; }) },
         paint: { "building-color": B.color, "building-emissive-strength": B.glow, "building-facade-emissive-chance": B.chance, "building-flood-light-color": "#ffc46b", "building-flood-light-intensity": B.flood, "building-flood-light-ground-attenuation": 0.6,
           "building-ambient-occlusion-intensity": 0.3, "building-cast-shadows": false } });
-      m.setPaintProperty(L_BAR, "building-color", B.color); m.setPaintProperty(L_BAR, "building-emissive-strength", B.glow); m.setPaintProperty(L_BAR, "building-facade-emissive-chance", B.chance); m.setPaintProperty(L_BAR, "building-flood-light-intensity", B.flood);
-      m.setPaintProperty(L_FOOT, "fill-extrusion-color", P.foot); m.setPaintProperty(L_ROOF, "building-color", P.color); m.setPaintProperty(L_ROOF, "building-emissive-strength", P.glow); m.setPaintProperty(L_ROOF, "building-facade-emissive-chance", lit);
-      m.setPaintProperty(L_REST, "fill-extrusion-color", far);
-      [L_REST, L_SHADE, L_FOOT, L_ROOF, L_BAR].forEach(function (id) { m.setLayoutProperty(id, "visibility", o.sat ? "none" : "visible"); });
+      put(m, L_BAR, "building-color", B.color); put(m, L_BAR, "building-emissive-strength", B.glow); put(m, L_BAR, "building-facade-emissive-chance", B.chance); put(m, L_BAR, "building-flood-light-intensity", B.flood);
+      put(m, L_FOOT, "fill-extrusion-color", P.foot); put(m, L_ROOF, "building-color", P.color); put(m, L_ROOF, "building-emissive-strength", P.glow); put(m, L_ROOF, "building-facade-emissive-chance", lit);
+      put(m, L_REST, "fill-extrusion-color", far);
+      [L_REST, L_SHADE, L_FOOT, L_ROOF, L_BAR].forEach(function (id) { put(m, id, "visibility", o.sat ? "none" : "visible"); });
       return true;
     } catch (e) { return pause(m, e && e.message || "layer"); }
   }
   function ensureMesh(g, m, o, far) {
-    [L_BAR, L_ROOF, L_FOOT].forEach(function (id) { if (m.getLayer(id)) m.removeLayer(id); }); m.setPaintProperty(L_REST, "fill-extrusion-color", far); [L_REST, L_SHADE].forEach(function (id) { m.setLayoutProperty(id, "visibility", o.sat ? "none" : "visible"); });
+    [L_BAR, L_ROOF, L_FOOT].forEach(function (id) { if (m.getLayer(id)) m.removeLayer(id); }); put(m, L_REST, "fill-extrusion-color", far); [L_REST, L_SHADE].forEach(function (id) { put(m, id, "visibility", o.sat ? "none" : "visible"); });
     hook = { m: m, done: o.done, fail: o.fail }; if (m.style && m.style._pnHs !== hsId) { m.style._pnHs = hsId; if (!g.drawn()) barSig = ""; }
     var n = function (h) { return rgb(h).map(function (v) { return v / 255; }); }, hour = new Date().getHours(), snow = snowNow(), sk = { base: o.base, dark: o.dark, day: o.day || 0, snow: snow, hour: hour, bar: -1 }, S = W.HOUSES3D.skin;
     var ok = g.ensure(m, { slot: o.std ? "middle" : "", before: o.before, zMin: Z_MIN, sig: [o.base, o.dark, o.day || 0, snow, litPart(hour)].join("|"), skin: sk, fn: function (f, q) { return S(f, f._s >= 0 ? Object.assign({}, q, { bar: f._s }) : q); },
@@ -476,7 +483,7 @@
   }
 
   W.HOUSES3D = {
-    SRC: SRC, ROOFS: L_ROOF, BARS: L_BAR, BAR_SRC: BRS, Z_MIN: Z_MIN, own: own, outset: outset, within: within, bars: bars, barsSeen: barsSeen, warmRoof: warmRoof, COAT: COAT, coatH: coatH,
+    SRC: SRC, ROOFS: L_ROOF, BARS: L_BAR, BAR_SRC: BRS, Z_MIN: Z_MIN, own: own, outset: outset, within: within, bars: bars, barsSeen: barsSeen, warmRoof: warmRoof, COAT: COAT, coatH: coatH, put: put,
     check: check, ok: function () { return live(); }, layer: function (m) { return mesh(m) ? W.HOUSESGL.LAYER : L_ROOF; }, wait: wait, ensure: ensure, feed: feed, verify: verify, expect: expect, tint: tint, blocks: blocks, look: look, skin: skin,
     reset: function () { fed = null; misses = 0; barSig = ""; hsId++; },   // a new style: the source is gone
     _state: function () { return Object.assign({ state: mesh() ? "ok" : state, way: mesh() ? "mesh" : state === "ok" ? "building" : "blocks", fed: fed && { c: fed.c, R: fed.R }, mesh: W.HOUSESGL ? W.HOUSESGL._state() : null }, stats); }
