@@ -299,3 +299,5 @@ walktime       52
 x8             135
 yearsign-map   82
 zones          111
+looks-map      600
+looks2-map     400
