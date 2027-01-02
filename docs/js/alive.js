@@ -152,7 +152,7 @@
   };
   // Where the glasses may come up: their middle, from the middle of the sign (px at 100 %): left over the sign, over it, at its left, under the number. boxes = all that is drawn
   // there (js/glmap.js taken: signs, numbers, names, faces, my own marker). Nothing free = no glasses
-  var SPOTS = [[-25, -23], [-5, -36], [-31, 0], [32, 12]], HALF = 10, LIFT = 6;
+  var SPOTS = [[-25, -23], [-5, -37], [-31, 2], [31, 16], [-29, 20]], HALF = 10, LIFT = 6;
   function spot(p, k, boxes) {
     return SPOTS.map(function (d) { return [Math.round(d[0] * k), Math.round(d[1] * k)]; }).filter(function (d) {
       var x = p.x + d[0], y = p.y + d[1]; return !boxes.some(function (b) { return x - HALF < b[2] && x + HALF > b[0] && y - HALF - LIFT < b[3] && y + HALF > b[1]; });

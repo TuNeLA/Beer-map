@@ -26,17 +26,19 @@ test("alive: k rule — under 3 people there is no clink and no sparks, even wit
   eq(s, []);
 });
 
-test("alive: clink at a bar with skål taps and >= 3 people; sparks at >= 5 people without skål", () => {
+// lane crowd (2 Jan 2027, owner I-191 "a cheers symbol above how many people are at the bar. So it's just covering it"): no sign that stands at the bar all evening. Before: "skal:a" here
+test("alive: old skål taps show nothing; sparks at >= 5 people", () => {
   const A = AL();
   const s = A._signals([bar("a", 3, { sk: 2 }), bar("bb", 5), bar("ccc", 4)], mem());
-  eq(s.map((x) => x.k + ":" + x.id), ["skal:a", "lively:bb"]);
+  eq(s.map((x) => x.k + ":" + x.id), ["lively:bb"]);
 });
 
 test("alive: a NEW skål tap since the last poll clinks for 90 s, then stops", () => {
   const A = AL(), m = mem();
   A._signals([bar("a", 3, { sk: 0 })], m);                                   // first poll: remember 0
   let s = A._signals([bar("a", 3, { sk: 1 })], Object.assign(m, { now: m.now + 20e3 }));
-  assert.equal(s[0] && s[0].k, "skal");
+  assert.equal(s[0] && s[0].k, "skal"); assert.ok(s[0].r > 0, "it knows which skål it is: each one is drawn once");
+  eq(A._signals([bar("a", 3, { sk: 1 })], Object.assign({}, m, { store: true })), [], "store build: no glasses");
   s = A._signals([bar("a", 3, { sk: 1 })], Object.assign(m, { now: m.now + 100e3 }));
   eq(s, []);
 });
@@ -77,10 +79,9 @@ test("alive: glow weight — closed by OSM hours = 0, unknown hours glow only in
   assert.equal(A._glowW({}, at("2026-11-13T09:00:00Z")), 0);       // Fri 10:00
 });
 
-test("the two glasses never lie on the faces of my friends or on the sign of another bar: over the sign, else at its left, else not at all", () => {
-  const S = AL()._spot, pt = (b) => ({ x: b.x, y: b.y }), me = { id: "a", x: 100, y: 100 };
-  assert.equal(S(me, [me], pt, false), "top"); assert.equal(S(me, [me], pt, true), "left", "the row of friends stands over the sign");
-  assert.equal(S(me, [me, { id: "b", x: 104, y: 62 }], pt, false), "left", "another sign stands right over it");
-  assert.equal(S(me, [me, { id: "b", x: 104, y: 62 }, { id: "c", x: 70, y: 104 }], pt, false), "", "no room");
-  assert.equal(S(me, [me, { id: "b", x: 160, y: 62 }], pt, false), "top");
+test("the two glasses come up on a free place only: never on the number, a face, a name or an other sign; nothing free = no glasses", () => {
+  const S = AL()._spot, p = { x: 100, y: 100 }, sign = [84, 84, 116, 116], number = [100, 74, 135, 99], over = (d, b) => p.x + d[0] - 9 < b[2] && p.x + d[0] + 9 > b[0] && p.y + d[1] - 9 < b[3] && p.y + d[1] + 9 > b[1];
+  const a = S(p, 1, [sign, number]); assert.ok(a && a[0] < 0 && a[1] < 0, "left over the sign: " + a); assert.ok(!over(a, sign) && !over(a, number));
+  const b = S(p, 1, [sign, number, [60, 50, 90, 90]]); assert.ok(b && !over(b, number) && !over(b, sign) && !over(b, [60, 50, 90, 90]), "a face stands there: the next free place " + b);
+  assert.equal(S(p, 1, [[0, 0, 200, 200]]), null, "no room");
 });

@@ -454,7 +454,7 @@
      that stands alone keeps its own pin. Zoom-only rule (a pan never regroups); the open bar is never grouped. */
   var CROWD_Z = 14.9, CROWD_PX = 36, PLACE_MINZ = 12, ZONE_Z = 10.5;   // zonesfix: below Leaflet 10.5 (zones.js Z_OFF) the zones view shows the people: no pill / name / lantern (a stale one hid the busy Stockholm chip). Food icons: from Leaflet 13 (js/places.js NM_Z) = GL 12; an old tile kept six of them in the country view, under my marker, and "Stockholm 15 ute" had no room (1 January, real map)
   function crowdGroups(list, z) {
-    var out = [], b = BL(); if (!b || z >= CROWD_Z || z < ZONE_Z) return out;
+    var out = [], b = BL(), tilt = 0; try { tilt = gm.getPitch() > 20 ? 0.8 : 0; } catch (e) {} if (!b || z >= CROWD_Z + tilt || z < ZONE_Z) return out;   // tilted, the same streets are flatter: three signs lay on each other at zoom 15
     var cand = list.filter(function (x) { return !x.sel && x.n > 0; });
     cand.forEach(function (x) { x.pt = map.latLngToContainerPoint([+x.c.bar.lat, +x.c.bar.lng]); });
     cand.sort(function (p, q) { return q.n - p.n || (String(p.c.bar.id) < String(q.c.bar.id) ? -1 : 1); });
