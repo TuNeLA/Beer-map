@@ -8,9 +8,9 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { sweref99tmToWgs84 } from "./lm-buildings.mjs";
-import { mergeParts, clipToBox, ringArea, ringGap } from "./lm-merge.mjs";
+import { mergeParts, clipToBox, cutOutBox, ringArea, ringGap } from "./lm-merge.mjs";
 import { open, blocks, turn } from "./lm-blocks.mjs";
-import { readPnl, partHeight, pointsIn, groundOf, fitHouse, levelCut, finish } from "./lm-rooffit.mjs";
+import { readPnl, partHeight, pointsIn, groundOf, fitHouse, levelCut, lowPart, finish } from "./lm-rooffit.mjs";
 import { frame, keyOf, KY } from "./lm-tile.mjs";
 
 const around = (r) => r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + Math.hypot(q[0] - p[0], q[1] - p[1]); }, 0);   // metres round an outline
@@ -46,14 +46,15 @@ function guess(ring, holes, s, B) {
 }
 
 /* ---------- one solid -> one or more houses in metres ---------- */
-export function cutAt(g, cut) {   // { outer, holes } -> the two sides of a straight cut
+export function cutAt(g, cut) {   // { outer, holes } -> the two sides of a straight cut, or the inside and the outside of a box
   const T = { outer: turn(g.outer, cut.th, cut.o), holes: g.holes.map((h) => turn(h, cut.th, cut.o)) }, F = 1e5, c = Math.cos(cut.th), s = Math.sin(cut.th), back = (r) => r.map(([u, v]) => [cut.o[0] + u * c - v * s, cut.o[1] + u * s + v * c]);
+  if (cut.box) return [...clipToBox(T, cut.box), ...cutOutBox(T, cut.box)].map((x) => ({ outer: back(x.outer), holes: x.holes.map(back) }));
   const sides = cut.axis ? [[-F, -F, F, cut.at], [-F, cut.at, F, F]] : [[-F, -F, cut.at, F], [cut.at, -F, F, F]]; return sides.flatMap((b) => clipToBox(T, b)).map((x) => ({ outer: back(x.outer), holes: x.holes.map(back) }));
 }
 function shape(g, s, store, out, depth) {
   const ring = ringArea(g.outer) > 0 ? g.outer : g.outer.slice().reverse(), bb = box(ring), T = store(bb); let f = null, P = null, gr = null;
   if (T.length) { gr = groundOf(T, ring); if (gr !== null) { P = pointsIn(T, ring, bb); f = fitHouse(ring, g.holes, P, gr); } }
-  if (f && depth < 3) { const cut = levelCut(ring, g.holes, P, gr, f); if (cut) { const p = cutAt({ outer: ring, holes: g.holes }, cut).filter((x) => Math.abs(ringArea(x.outer)) > 6); if (p.length > 1) { for (const q of p) shape(q, s, store, out, depth + 1); return; } } }
+  if (f && depth < 4) { const cut = levelCut(ring, g.holes, P, gr, f) || lowPart(ring, g.holes, P, gr, f); if (cut) { const p = cutAt({ outer: ring, holes: g.holes }, cut).filter((x) => Math.abs(ringArea(x.outer)) > 6); if (p.length > 1) { for (const q of p) shape(q, s, store, out, depth + 1); return; } } }
   if (!f || !f.sure) { const h = f ? { ...s, h: Math.max(1.9, f.mid), k: "L" } : s; f = guess(ring, g.holes, h, blocks(ring, g.holes)); f.half = h.k === "L"; }
   out.push({ ring, holes: g.holes, f, c: s.c });
 }
@@ -66,7 +67,7 @@ export const UNIT = 2500, MARGIN = 200;
 export function unitsOf(raw, keep) {   // -> Map "N_E" -> { own: [part], guest: [part] }
   const U = new Map(), at = (k) => U.get(k) || U.set(k, { own: [], guest: [] }).get(k); let dropped = 0;
   for (const p of raw) {
-    const r = open(p.m[0]), m2 = Math.abs(ringArea(r)); if (m2 < 5 || m2 > 250000 || (m2 < 40 && m2 / around(r) < 0.5)) { dropped++; continue; } const bb = box(r), x = (bb[0] + bb[2]) / 2, y = (bb[1] + bb[3]) / 2, w = keep ? sweref99tmToWgs84(x, y) : null; if (keep && !keep(keyOf(w[0], w[1]))) { dropped++; continue; }
+    const r = open(p.m[0]), m2 = Math.abs(ringArea(r)); if (m2 < 8 || m2 > 250000 || (m2 < 40 && m2 / around(r) < 0.5)) { dropped++; continue; } const bb = box(r), x = (bb[0] + bb[2]) / 2, y = (bb[1] + bb[3]) / 2, w = keep ? sweref99tmToWgs84(x, y) : null; if (keep && !keep(keyOf(w[0], w[1]))) { dropped++; continue; }
     const q = { rings: p.m.map(open), bb, m2, c: p.c, t: p.t }, ux = Math.floor(x / UNIT), uy = Math.floor(y / UNIT); at(uy * 25 + "_" + ux * 25).own.push(q);
     for (let j = Math.floor((y - MARGIN) / UNIT); j <= Math.floor((y + MARGIN) / UNIT); j++) for (let i = Math.floor((x - MARGIN) / UNIT); i <= Math.floor((x + MARGIN) / UNIT); i++) if (i !== ux || j !== uy) at(j * 25 + "_" + i * 25).guest.push(q);
   }

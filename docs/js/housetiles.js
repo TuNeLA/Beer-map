@@ -16,7 +16,7 @@
 (function () {
   "use strict";
   var W = window, CACHE = "pn-houses", META = "meta.json", MAX_MB = 50, D = [0.02, 0.04], KY = 110540, RAD = Math.PI / 180;
-  var base = null, ixP = null, ix = null, sets = {}, mem = {}, memOrder = [], MEM = 24, meta = null, metaT = 0, stats = { net: 0, phone: 0, bytes: 0, ms: 0, tiles: 0, err: "" };
+  var base = null, ixP = null, ix = null, sets = {}, mem = {}, memOrder = [], count = {}, MEM = [24, 30000], meta = null, metaT = 0, stats = { net: 0, phone: 0, bytes: 0, ms: 0, tiles: 0, err: "" };
 
   /* ---------- read a tile ---------- */
   function decode(b, key) {
@@ -81,10 +81,14 @@
   function load(key) {
     if (mem[key]) { touch(key); return mem[key]; } var t0 = W.performance.now(), name = sets[key] + "/" + key + ".bin", c = null, far = false;
     var p = (mem[key] = store().then(function (x) { c = x; return c ? c.match(place() + name) : null; }).then(function (hit) { far = !hit; return hit || net(name).then(function (r) { put(c, name, r.clone()); return r; }); })
-      .then(function (r) { return r.arrayBuffer(); }).then(function (b) { var fc = decode(new Uint8Array(b), key); stats[far ? "net" : "phone"]++; if (far) stats.bytes += b.byteLength; stats.tiles++; stats.ms = Math.round(W.performance.now() - t0); note(name, b.byteLength); return fc; }));
+      .then(function (r) { return r.arrayBuffer(); }).then(function (b) { var fc = decode(new Uint8Array(b), key); stats[far ? "net" : "phone"]++; if (far) stats.bytes += b.byteLength; stats.tiles++; count[key] = fc.features.length; touch(key); stats.ms = Math.round(W.performance.now() - t0); note(name, b.byteLength); return fc; }));
     touch(key); p.catch(function () { if (mem[key] === p) delete mem[key]; }); return p;
   }
-  function touch(k) { var i = memOrder.indexOf(k); if (i >= 0) memOrder.splice(i, 1); memOrder.push(k); while (memOrder.length > MEM) delete mem[memOrder.shift()]; }
+  // read tiles in memory: at most MEM[0] of them and MEM[1] houses (the centre of Falun has 4 000 in one tile), never fewer than 6
+  function touch(k) {
+    var i = memOrder.indexOf(k), n; if (i >= 0) memOrder.splice(i, 1); memOrder.push(k);
+    for (;;) { n = memOrder.reduce(function (a, q) { return a + (count[q] || 0); }, 0); if (memOrder.length <= 6 || (memOrder.length <= MEM[0] && n <= MEM[1])) return; delete mem[memOrder.shift()]; }
+  }
 
   /* ---------- what stays on the phone ---------- */
   function pos(k) { try { var c = JSON.parse(W.localStorage.getItem(k) || "null"); return c && isFinite(c.lat) && isFinite(c.lng) ? [+c.lat, +c.lng, +c.z || 0] : null; } catch (e) { return null; } }

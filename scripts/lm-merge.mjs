@@ -189,6 +189,11 @@ export function clipToBox(g, b) {
   return fromTree(bool(I, toPaths([m], o), toPaths([{ outer: [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], holes: [] }], o)), o).filter((x) => Math.abs(ringArea(x.outer)) > 1);
 }
 
+// the rest of a house outside a box
+export function cutOutBox(g, b) {
+  const m = { outer: open(g.outer), holes: g.holes.map(open) }, o = m.outer[0]; return fromTree(bool(X, toPaths([m], o), toPaths([{ outer: [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], holes: [] }], o)), o).filter((x) => Math.abs(ringArea(x.outer)) > 1);
+}
+
 /* ---------- a clean outline for a pitched roof ---------- */
 // Porches, bays and steps of 1-3 m in a wall make the roof generator give up: it lays a flat table on the house (30 % of the pitched
 // roofs in the centre of Ludvika, research R2 1 Jan 2027). squareOff takes the small steps out of the walls, boxOff makes a house

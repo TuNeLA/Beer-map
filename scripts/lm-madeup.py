@@ -51,7 +51,7 @@ def make(rng, half):
     size = 1250 if half else 2400
     for gx in range(60, size, 42):
         for gy in range(60, size, 42):
-            if rng.random() < 0.25:
+            if rng.random() < 0.25 or (890 < gx < 1070 and 890 < gy < 1060):
                 continue
             zone = (gx // 420 + gy // 420) % 4
             ang = math.radians([12, 33, -20, 58][zone]) + (rng.choice([0, math.pi / 2])) + rng.normal(0, 0.01)
@@ -89,7 +89,10 @@ def make(rng, half):
     H.append(dict(id=hid, kind="gable", parts=[dict(ring=rect(720, 22, 16, 7, 0.2), typ="Samhällsfunktion", use="Samfund")], blocks=[dict(cx=720, cy=22, ang=0.2, a=16, b=7, e=9, t=18, kind="gable")], e=9, t=18, new=False, off=[0, 0])); hid += 1
     # a church whose tower stands inside the same outline, and a school with a large tree over its roof
     H.append(dict(id=hid, kind="tower", parts=[dict(ring=rect(820, 22, 18, 6, 0.1), typ="Samhällsfunktion", use="Samfund")], blocks=[dict(cx=820, cy=22, ang=0.1, a=18, b=6, e=8, t=15, kind="gable"), dict(cx=820 - 14 * math.cos(0.1), cy=22 - 14 * math.sin(0.1), ang=0.1, a=4, b=4, e=24, t=36, kind="pyr")], e=8, t=36, new=False, off=[0, 0])); hid += 1
-    H.append(dict(id=hid, kind="school", parts=[dict(ring=rect(920, 22, 20, 7, 0.0), typ="Samhällsfunktion", use="Skola")], blocks=[dict(cx=920, cy=22, ang=0, a=20, b=7, e=7, t=7, kind="flat")], e=7, t=7, new=False, off=[0, 0], tree=[926, 24, 5, 19]))
+    H.append(dict(id=hid, kind="school", parts=[dict(ring=rect(920, 22, 20, 7, 0.0), typ="Samhällsfunktion", use="Skola")], blocks=[dict(cx=920, cy=22, ang=0, a=20, b=7, e=7, t=7, kind="flat")], e=7, t=7, new=False, off=[0, 0], tree=[926, 24, 5, 19])); hid += 1
+    # a shopping centre in ONE outline: low in the middle, high along two sides (one of them with a gable roof), a middle part at the corner
+    a = 0.3; c, s = math.cos(a), math.sin(a); at = lambda u, v: (980 + u * c - v * s, 970 + u * s + v * c); B = lambda u, v, l, w, e, t, k, turn=0: dict(cx=at(u, v)[0], cy=at(u, v)[1], ang=a + turn, a=l / 2, b=w / 2, e=e, t=t, kind=k)
+    H.append(dict(id=hid, kind="mall", parts=[dict(ring=rect(980, 970, 50, 40, a), typ="Verksamhet", use="Handel")], blocks=[B(0, 0, 100, 80, 5, 5, "flat"), B(-37.5, 0, 80, 25, 15, 18, "gable", math.pi / 2), B(0, 30, 100, 20, 14, 14, "flat"), B(35, -30, 30, 20, 9, 9, "flat")], e=5, t=18, new=False, off=[0, 0]))
     return H
 
 

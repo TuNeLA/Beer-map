@@ -114,7 +114,7 @@
     clip = it.part ? ears(it.part.slice(0, -1).map(ll)) : null; if (clip && !clip.length) clip = ears(it.part.slice(0, -1).map(ll).reverse()); push = it.bar ? COAT : 0;
     walls(r, 0, H.e, H, !shed); holes.forEach(function (h) { walls(h, 0, H.e, H, !shed); });
     if (near && !shed && !it.bar && H.e > 2.2) { push = 0.05; r.forEach(function (a, i) { var b = r[(i + 1) % r.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.3) wall(a, b, 0, 0.45, H.foot, 150, 200, 0, 0); }); push = 0; }
-    var one = H.list.length === 1 && H.list[0].k && r.length === 4 && !holes.length; if (!one) lid(r, holes, H.rim ? H.e - 0.45 : H.e, H.roof, H.rim ? 226 : 250);
+    var b0 = H.list[0], one = H.list.length === 1 && b0.k && r.length === 4 && !holes.length && (b0.u1 - b0.u0) * (b0.v1 - b0.v0) > 0.93 * Math.abs(area(r)); if (!one) lid(r, holes, H.rim ? H.e - 0.45 : H.e, H.roof, H.rim ? 226 : 250);
     if (H.rim) rim(r, H.e, H.small); H.list.forEach(function (b) { roof(b, H); }); clip = null; push = 0;
   }
   function rim(r, z, m) { var n = r.length, i, q = []; for (i = 0; i < n; i++) { var a = r[(i + n - 1) % n], b = r[i], c = r[(i + 1) % n], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, x = -(b[1] - a[1]) / l1 - (c[1] - b[1]) / l2, y = (b[0] - a[0]) / l1 + (c[0] - b[0]) / l2, d = Math.max(0.5, (x * x + y * y) / 2); q.push([b[0] + 0.35 * x / d, b[1] + 0.35 * y / d]); } for (i = 0; i < n; i++) { var j = (i + 1) % n; face([[r[i][0], r[i][1], z, 0, 0, 255], [r[j][0], r[j][1], z, 0, 0, 255], [q[j][0], q[j][1], z, 0, 0, 255], [q[i][0], q[i][1], z, 0, 0, 255]], m); } }

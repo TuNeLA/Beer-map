@@ -124,13 +124,13 @@ export function fitHouse(ring, holes, P, ground) {
   let A = null; const many = (b, z0) => {   // share of the points in a box above z0 that come from a pulse with more than one echo: a tree 0.5 and more, a tower below 0.25
     if (!A) A = { q: turn(P.x.map((x, i) => [x, P.y[i]]), B.th, B.o) }; let n = 0, m = 0; for (let i = 0; i < P.n; i++) { const q = A.q[i]; if (q[0] < b.u0 || q[0] > b.u1 || q[1] < b.v0 || q[1] > b.v1 || P.z[i] - ground < z0) continue; n++; if (P.f[i] & 2) m++; } return n ? m / n : 1;
   };
-  const sure = list.reduce((s, b) => s + b.inl * b.n, 0) / Math.max(1, list.reduce((s, b) => s + b.n, 0)), h = finish(list, B, Q, z, m2 > 220 ? many : null); h.sure = z.length >= 12 && Math.max(sure, h.inl) > 0.45 && !(h.wall < 1.9 && h.top > 7); h.mid = mid(dense(z, 3)); return h;
+  const sure = list.reduce((s, b) => s + b.inl * b.n, 0) / Math.max(1, list.reduce((s, b) => s + b.n, 0)), h = finish(list, B, Q, z, many, turn(holes.reduce((a, q) => a.concat(q), r), B.th, B.o)); h.sure = z.length >= 12 && Math.max(sure, h.inl) > 0.45 && !(h.wall < 1.9 && h.top > 7); h.mid = mid(dense(z, 3)); return h;
 }
 const same = (x, y, d) => Math.abs(x - y) < d;
-export function finish(list, B, Q, z, many) {   // also for a guessed roof (Q and z empty)
+export function finish(list, B, Q, z, many, R) {   // also for a guessed roof (Q and z empty)
   for (const b of list) { b.e = Math.max(1.8, b.e); if (b.t < b.e + 0.3) { b.k = 0; b.var = 0; } if (!b.k) b.t = b.e = Math.max(1.8, b.t); }
   const m = list[0]; for (const b of list.slice(1)) { if (same(b.e, m.e, 0.5)) { const d = m.e - b.e; b.e += d; if (!b.k || !same(b.t, m.t, 0.5)) b.t += d; } if (b.k && m.k && same(b.t, m.t, 0.5)) b.t = m.t; }   // one line of eaves, one ridge
-  const real = list.filter((b) => !b.none), h = { wall: Math.min(...list.map((b) => b.e)), list: real }; cross(h, Q, z); raised(h, Q, z, many);
+  const real = list.filter((b) => !b.none), h = { wall: Math.min(...list.map((b) => b.e)), list: real }; cross(h, Q, z); if (z.length) for (let i = 0; i < (z.length > 700 ? 2 : 1); i++) { raised(h, Q, z, many, R); joinUp(h, Q, z); }   // a large house: look again after the first wings stand
   h.list = h.list.filter((b) => b.k || b.e > h.wall + 0.05); let s = 0, inl = 0, n = 0; for (let i = 0; i < z.length; i++) { const d = Math.abs(z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1])); if (d < 2.5) { s += d; n++; } if (d < 0.4) inl++; }
   return { th: B.th, o: B.o, wall: h.wall, top: Math.max(h.wall, ...h.list.map((b) => b.t)), list: h.list, n: z.length, err: s / Math.max(1, n), inl: inl / Math.max(1, z.length), sure: false };
 }
@@ -144,23 +144,54 @@ function cross(h, Q, z) {
     if (!n || o <= w + 0.02 * n) { if (out0) b[f[1]] = mid2; else b[f[0]] = mid2; if (b.k > 2) { const lo = [3, 4, 5, 7, 9, 10].includes(b.k), hi = [3, 4, 6, 8, 9, 10].includes(b.k), keep = out0 ? lo : hi; b.k = b.k > 8 ? b.k - 8 : keep ? (al ? (out0 ? 7 : 8) : out0 ? 5 : 6) : al ? 2 : 1; } b.cut = 1; }
   }
 }
-// something stands on the roof (a stair house, a machine room, a tower): a group of points well above the roof that is a flat box
-function raised(h, Q, z, many) {
-  const C = new Map(), key = (x, y) => x * 4096 + y; for (let i = 0; i < z.length; i++) { const d = z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1]); if (d < 1.3) continue; const k = key(Math.floor(Q[i][0] / 1.5) + 2000, Math.floor(Q[i][1] / 1.5) + 2000); (C.get(k) || C.set(k, []).get(k)).push(i); }
-  const seen = new Set(); let n = 0;
-  for (const k0 of C.keys()) {
-    if (seen.has(k0) || n >= 4) continue; const st = [k0], ids = []; seen.add(k0); while (st.length) { const k = st.pop(); ids.push(...C.get(k)); for (const d of [1, -1, 4096, -4096, 4097, 4095, -4097, -4095]) if (C.has(k + d) && !seen.has(k + d)) { seen.add(k + d); st.push(k + d); } }
-    if (ids.length < 8) continue; const t = mid(ids.map((i) => z[i])), on = ids.filter((i) => Math.abs(z[i] - t) < 0.5); if (on.length < 8 || on.length < 0.6 * ids.length) { if (many && n < 2 && tower(h, Q, z, ids, many)) n++; continue; }   // rough = a tree, or the spire of a church
-    const srt = (f) => on.map((i) => Q[i][f]).sort((a, b) => a - b), U = srt(0), V = srt(1), p = (a, x) => a[Math.min(a.length - 1, Math.floor(x * a.length))], b = { u0: p(U, 0.02) - 0.3, u1: p(U, 0.98) + 0.3, v0: p(V, 0.02) - 0.3, v1: p(V, 0.98) + 0.3 }; const m2 = (b.u1 - b.u0) * (b.v1 - b.v0);
-    if (b.u1 - b.u0 < 2 || b.v1 - b.v0 < 2) continue; let all = 0, hit = 0; for (let i = 0; i < z.length; i++) if (Q[i][0] > b.u0 && Q[i][0] < b.u1 && Q[i][1] > b.v0 && Q[i][1] < b.v1) { all++; if (Math.abs(z[i] - t) < 0.5) hit++; }
-    if (hit < 0.62 * all || m2 < 6) continue; h.list.push(Object.assign(b, { k: 0, var: 0, e: t, t, n: hit, s: 0, inl: 1, up: 1 })); n++;
+/* ---------- where the drawn roof is wrong: rectangles of cells in which the points stand clearly above (sign 1) or below (sign -1) it ---------- */
+function wrong(h, Q, z, sign, min) {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const q of Q) { if (q[0] < a) a = q[0]; if (q[0] > c) c = q[0]; if (q[1] < b) b = q[1]; if (q[1] > d) d = q[1]; } const per = z.length / Math.max(1, (c - a) * (d - b)), S = per > 1.3 ? 1.5 : per > 0.6 ? 2 : 2.6, nu = Math.ceil((c - a) / S + 0.01), nv = Math.ceil((d - b) / S + 0.01); if (nu * nv > 40000) return [];
+  const all = new Uint16Array(nu * nv), hit = new Uint16Array(nu * nv); let any = 0; for (let i = 0; i < z.length; i++) { const k = Math.floor((Q[i][1] - b) / S) * nu + Math.floor((Q[i][0] - a) / S); all[k]++; if (sign * (z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1])) > min) { hit[k]++; any++; } } if (any < 8) return [];
+  const yes = new Int8Array(nu * nv); for (let k = 0; k < yes.length; k++) yes[k] = !all[k] ? -1 : hit[k] >= 0.6 * all[k] ? 1 : 0; const out = [];
+  for (let n = 0; n < 6; n++) {   // the largest rectangle of yes cells again and again (an empty cell says nothing: it may be inside, but not be many)
+    let best = null; const up = new Int32Array(nu), sum = (i0, i1, j0, j1) => { let s = 0; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (yes[j * nu + i] === 1) s++; return s; };
+    for (let j = 0; j < nv; j++) { const st = []; for (let i = 0; i <= nu; i++) { if (i < nu) up[i] = yes[j * nu + i] ? up[i] + 1 : 0; const H = i < nu ? up[i] : 0; let at = i; while (st.length && st[st.length - 1][1] > H) { const [x, y] = st.pop(), m = y * (i - x); if ((!best || m > best.m) && y > 1 && i - x > 1) { const ok = sum(x, i - 1, j - y + 1, j); if (ok >= 0.6 * m) best = { m, i0: x, i1: i - 1, j0: j - y + 1, j1: j, ok }; } at = x; } if (!st.length || st[st.length - 1][1] < H) st.push([at, H]); } }
+    if (!best || best.ok < 4) break; for (let j = best.j0; j <= best.j1; j++) for (let i = best.i0; i <= best.i1; i++) yes[j * nu + i] = 0; out.push({ u0: a + best.i0 * S, u1: a + (best.i1 + 1) * S, v0: b + best.j0 * S, v1: b + (best.j1 + 1) * S, S });
+  }
+  return out;
+}
+// pull the sides of a rectangle to the real corners of the house when they are near; else to the outermost points
+function snap(r, lines, Q, z, ok) {
+  const pts = []; for (let i = 0; i < z.length; i++) if (Q[i][0] > r.u0 && Q[i][0] < r.u1 && Q[i][1] > r.v0 && Q[i][1] < r.v1 && ok(i)) pts.push(Q[i]); const o = { ...r }; for (const [f, x, g] of [["u0", 0, -1], ["u1", 0, 1], ["v0", 1, -1], ["v1", 1, 1]]) { const V = pts.map((p) => p[x]).sort((a, b) => a - b), e = V.length ? V[g < 0 ? Math.floor(0.02 * V.length) : Math.min(V.length - 1, Math.ceil(0.98 * V.length))] + g * 0.25 : r[f]; let best = e, d = r.S * 0.9 + 0.2; for (const l of lines[x]) if (Math.abs(l - e) < d) { d = Math.abs(l - e); best = l; } o[f] = best; } return o;
+}
+const linesOf = (R) => [0, 1].map((x) => [...new Set(R.map((p) => Math.round(p[x] * 20) / 20))]);
+// something stands on the roof (a higher wing, a stair house, a machine room, a tower): each rectangle gets the roof that fits its points best
+function raised(h, Q, z, many, R) {
+  const L = linesOf(R || []); let n = 0; for (const r0 of wrong(h, Q, z, 1, 1.3)) {
+    if (n >= 5) break; const up = (i) => z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1]) > 1, r = snap(r0, L, Q, z, up), A = (r.u1 - r.u0) / 2, H = (r.v1 - r.v0) / 2, m2 = 4 * A * H; if (Math.min(A, H) < 1 || m2 < 7) continue;
+    const U = [], V = [], Z = [], ids = []; for (let i = 0; i < z.length; i++) { const u = Q[i][0] - r.u0 - A, v = Q[i][1] - r.v0 - H; if (Math.abs(u) > A || Math.abs(v) > H) continue; ids.push(i); U.push(u); V.push(v); Z.push(z[i]); } if (ids.length < 7) continue;
+    const st = ids.length / 600; if (st > 1) for (let i = 0; i < 600; i++) { const j = Math.floor(i * st); U[i] = U[j]; V[i] = V[j]; Z[i] = Z[j]; } const nz = Math.min(600, ids.length);   // every so many, not the first ones: the points come cell by cell
+    const base = mid(ids.map((i) => houseZ(h.wall, h.list, Q[i][0], Q[i][1]))), tree = many ? many(r, base + 1.3) : 0, f = fitBlock(U, V, Z, nz, A, H); if (tree > 0.35) continue;
+    if (f.inl < 0.6 || f.t < base + 1.2) { if (tower(h, Q, z, ids.filter(up), many || (() => 0))) n++; continue; } if (f.k && f.e < base - 1) { f.k = 0; f.t = mid(Z); } if (!f.k) f.e = f.t; h.list.push({ u0: r.u0, u1: r.u1, v0: r.v0, v1: r.v1, k: f.k, var: f.var, e: f.e, t: f.t, n: ids.length, s: f.s, inl: f.inl, up: 1 }); n++;
   }
 }
-
+// two raised rectangles side by side that are one wing (a gable that was found as two slopes): one roof, when it fits as well
+function joinUp(h, Q, z) {
+  const near = (x, y) => Math.abs(x - y) < 1.2; for (let again = 0; again < 4; again++) {
+    const U = h.list.filter((b) => b.up && b.k !== 13); let done = true; for (let i = 0; i < U.length && done; i++) for (let j = i + 1; j < U.length && done; j++) {
+      const a = U[i], b = U[j], su = near(a.v0, b.v0) && near(a.v1, b.v1) && (near(a.u1, b.u0) || near(b.u1, a.u0)), sv = near(a.u0, b.u0) && near(a.u1, b.u1) && (near(a.v1, b.v0) || near(b.v1, a.v0)); if (!su && !sv) continue;
+      const r = { u0: Math.min(a.u0, b.u0), u1: Math.max(a.u1, b.u1), v0: Math.min(a.v0, b.v0), v1: Math.max(a.v1, b.v1) }, A = (r.u1 - r.u0) / 2, H = (r.v1 - r.v0) / 2, P = [[], [], []]; for (let q = 0; q < z.length; q++) { const u = Q[q][0] - r.u0 - A, v = Q[q][1] - r.v0 - H; if (Math.abs(u) <= A && Math.abs(v) <= H) { P[0].push(u); P[1].push(v); P[2].push(z[q]); } }
+      const n = P[2].length, st = Math.max(1, n / 600), pick = (x) => Array.from({ length: Math.min(n, 600) }, (_, q) => x[Math.floor(q * st)]), f = fitBlock(pick(P[0]), pick(P[1]), pick(P[2]), Math.min(n, 600), A, H); if (f.s > (a.s * a.n + b.s * b.n) / (a.n + b.n) + 0.05) continue;
+      if (!f.k) f.e = f.t; h.list = h.list.filter((x) => x !== a && x !== b); h.list.push({ ...r, k: f.k, var: f.var, e: f.e, t: f.t, n, s: f.s, inl: f.inl, up: 1 }); done = false;
+    } if (done) return;
+  }
+}
+// a part of the house that is clearly lower than the drawn roof -> its rectangle in the frame of the house: it must become a house of its own
+export function lowPart(ring, holes, P, ground, fit) {
+  const r = open(ring), m2 = Math.abs(area2(r)); if (m2 < 60 || !fit || !fit.sure || fit.inl > 0.93) return null; const { ix } = roofPoints(P, ground, m2), Q = turn(ix.map((i) => [P.x[i], P.y[i]]), fit.th, fit.o), z = ix.map((i) => P.z[i] - ground), L = linesOf(turn(r, fit.th, fit.o)), h = { wall: fit.wall, list: fit.list };
+  for (const r0 of wrong(h, Q, z, -1, 1.5)) { const c = snap(r0, L, Q, z, (i) => houseZ(h.wall, h.list, Q[i][0], Q[i][1]) - z[i] > 1.2), a = (c.u1 - c.u0) * (c.v1 - c.v0); if (a > Math.max(16, 0.04 * m2) && Math.min(c.u1 - c.u0, c.v1 - c.v0) > 2 && a < 0.85 * m2) return { box: [c.u0, c.v0, c.u1, c.v1], th: fit.th, o: fit.o }; }
+  return null;
+}
 // a tower or a dome on a large building: a compact group of points far above the roof, and not a tree (few pulses with more echoes)
 function tower(h, Q, z, ids, many) {
   const srt = (f) => ids.map((i) => Q[i][f]).sort((a, b) => a - b), U = srt(0), V = srt(1), p = (a, x) => a[Math.min(a.length - 1, Math.floor(x * a.length))], b = { u0: p(U, 0.03) - 0.3, u1: p(U, 0.97) + 0.3, v0: p(V, 0.03) - 0.3, v1: p(V, 0.97) + 0.3 }, lu = b.u1 - b.u0, lv = b.v1 - b.v0, base = mid(ids.map((i) => houseZ(h.wall, h.list, Q[i][0], Q[i][1])));
-  if (ids.length < 10 || Math.min(lu, lv) < 2.5 || Math.max(lu, lv) > 15 || Math.max(lu, lv) > 1.9 * Math.min(lu, lv)) return false; const Z = ids.map((i) => z[i]).sort((x, y) => x - y), e = p(Z, 0.3), t = p(Z, 0.97); if (mid(Z) - base < 3 || t < 13) return false;
+  if (ids.length < 10 || Math.min(lu, lv) < 2.5 || Math.max(lu, lv) > 15 || Math.max(lu, lv) > 1.9 * Math.min(lu, lv)) return false; const Z = ids.map((i) => z[i]).sort((x, y) => x - y), dz = (p(Z, 0.97) - p(Z, 0.3)) / 0.664, t = p(Z, 0.97) + 0.173 * dz, e = t - dz; if (mid(Z) - base < 3 || t < 13) return false;
   const C = new Set(ids.map((i) => Math.floor((Q[i][0] - b.u0) / 1.6) + "," + Math.floor((Q[i][1] - b.v0) / 1.6))); if (C.size < 0.5 * Math.ceil(lu / 1.6) * Math.ceil(lv / 1.6) || many(b, base + 2) > 0.3) return false;
   h.list.push(Object.assign(b, { k: t - e > 1.5 ? 13 : 0, var: 0, e: t - e > 1.5 ? e : mid(Z), t: t - e > 1.5 ? t : mid(Z), n: ids.length, s: 0, inl: 1, up: 1 })); return true;
 }
