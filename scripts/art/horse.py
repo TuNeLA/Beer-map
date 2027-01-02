@@ -68,6 +68,8 @@ if __name__ == "__main__":
     for n in sys.argv[2:] or ["0", "4", "7", "10"]:
         if n == "0": P, F = carve(); Q = P
         if n == "4": Q, F = carve(); P = toy(Q)
+        if n == "A": P, F = carve(facet=1.1, seed=5); Q = P   # the natural one, a little uneven as by hand
+        if n == "B": Q, F = carve(facet=1.1, seed=5); P = toy(Q, 0.68, 1.24, 1.10, 0.92)   # the toy
         if n == "7": P, F = carve(T=thick(1.18), r=22, p=2.0, slot=1.6); Q = P
         if n == "10": P, F = carve(facet=5.0, r=11, p=3.2); Q = P
         np.savez(out + "/horse" + n + ".npz", V=P, F=F, S=Q); print(n, P.shape, P.min(0).round(1), P.max(0).round(1), flush=True)

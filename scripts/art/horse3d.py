@@ -13,10 +13,10 @@ def body(d, yaw, m, sx=1.0, name="horse"):
     u = me.uv_layers.new(name="side"); u.data.foreach_set("uv", uv[F.reshape(-1)].reshape(-1).astype(np.float32)); me.validate(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); me.materials.append(m); return o
 
 
-def painted(base, paint, gloss=0.28, height=0.5):   # base = material under the paint, paint = picture with alpha. The paint lies a little higher than the wood
+def painted(base, paint, gloss=0.28, height=0.5, coat=0.35):   # base = material under the paint, paint = picture with alpha. The paint lies a little higher than the wood
     nt = base.node_tree; b = [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"][0]; out = [n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"][0]
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(paint); t.extension = "CLIP"; t.interpolation = "Cubic"; q = nt.nodes.new("ShaderNodeBsdfPrincipled"); mx = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(t.outputs["Color"], q.inputs["Base Color"]); q.inputs["Roughness"].default_value = gloss; q.inputs["Coat Weight"].default_value = 0.35; q.inputs["Coat Roughness"].default_value = 0.15
+    nt.links.new(t.outputs["Color"], q.inputs["Base Color"]); q.inputs["Roughness"].default_value = gloss; q.inputs["Coat Weight"].default_value = coat; q.inputs["Coat Roughness"].default_value = 0.2; q.inputs["Specular IOR Level"].default_value = 0.22
     bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.6; bp.inputs["Distance"].default_value = height; nt.links.new(t.outputs["Alpha"], bp.inputs["Height"]); nt.links.new(bp.outputs[0], q.inputs["Normal"])
     nt.links.new(t.outputs["Alpha"], mx.inputs[0]); nt.links.new(b.outputs[0], mx.inputs[1]); nt.links.new(q.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0]); return base
 
@@ -53,8 +53,17 @@ def h9(S):   # only the head, large
     o = body(np.load(S + "/horse0.npz"), 205, painted(gold(), S + "/paint-gold1.png"), 2.05); o.location = (62, 0, -92)
 def h10(S): floor(); body(np.load(S + "/horse10.npz"), 207, painted(gold(0.24, "#f0ac30"), S + "/paint-gold0.png"))
 
-ELEV = {"h1": 8, "h2": 15, "h3": 8, "h4": 15, "h5": 12, "h6": 0, "h7": 10, "h9": 8, "h10": 15}
+# ---------- the best three ----------
+def gilt(): return mat("gilt", "#ffbd38", 0.27, metal=0.72, coat=0.25, bump=(0.07, 0.10, 2.2))   # gold paint: it mirrors the room AND takes the lamp, so it never gets brown
+def coin(r=52, y=24, z=52):   # a brass coin with a rim of pearls
+    g = mat("coin", "#ffbd38", 0.25, metal=0.75, coat=0.25); disc(r, y, 6, g, z=z, bev=2.2); disc(r - 5.5, y - 2.4, 2.4, mat("field", "#ffc95a", 0.40, metal=0.55), z=z, bev=0.8)
+    for i in range(44): a = TAU * i / 44; bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1.7, location=((r - 2.9) * math.sin(a), y - 3.2, z + (r - 2.9) * math.cos(a))); bpy.ops.object.shade_smooth(); bpy.context.object.data.materials.append(g)
+def P1(S): body(np.load(S + "/horseB.npz"), 203, painted(gilt(), S + "/paint-gold3.png", 0.5, 0.7, 0.06))
+def P2(S): body(np.load(S + "/horseA.npz"), 199, painted(gilt(), S + "/paint-gold3.png", 0.5, 0.7, 0.06))
+def P3(S): coin(); o = body(np.load(S + "/horseB.npz"), 199, painted(mat("red", "#c81e1c", 0.38, coat=0.22), S + "/paint-red3.png", 0.5, 0.7, 0.06), 0.92)
+
+ELEV = {"P1": 9, "P2": 9, "P3": 8, "h1": 8, "h2": 15, "h3": 8, "h4": 15, "h5": 12, "h6": 0, "h7": 10, "h9": 8, "h10": 15}
 if __name__ == "__main__":
     src, out, px, smp = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4]); os.makedirs(out, exist_ok=True)
     for n in sys.argv[5:]:
-        t = time.time(); reset(smp); light(); camera(BOX, px * 3 / BOX[2], ELEV.get(n, 12)); room(ELEV.get(n, 12)); globals()[n](src); render(out + "/" + n + ".png"); print("done", n, round(time.time() - t, 1), flush=True)
+        t = time.time(); reset(smp); light(); camera(BOX, px * 3 / BOX[2], ELEV.get(n, 12)); room(ELEV.get(n, 12), front=0.55, card={"P1": (46, 20, 1.5), "P2": (38, 20, 1.5), "P3": (38, 20, 0.7)}.get(n)); globals()[n](src); render(out + "/" + n + ".png"); print("done", n, round(time.time() - t, 1), flush=True)

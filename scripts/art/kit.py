@@ -53,7 +53,7 @@ def light(key=3.3, fill=0.55, rim=2.2):
     sun("rim", 140, 38, rim, (0.86, 0.92, 1.0), 16)
 
 
-def room(elev=8.0, power=1.0):
+def room(elev=8.0, power=1.0, front=0.55, card=None):
     # what shiny things see (only for mirror rays): dark floor, violet air, a big soft lamp upper left, a thin cool strip right. Without it
     # gold is brown mud. Idea and numbers: the art director's pn_studio.py (the same room for all things of PintsNow)
     from mathutils import Euler
@@ -62,7 +62,8 @@ def room(elev=8.0, power=1.0):
     up = Vector((0, 0, 1)); up.rotate(Euler((-math.radians(elev), 0, 0))); t = (np.arcsin(np.clip(D @ np.array(up), -1, 1)) / (np.pi / 2))[..., None]
     img = 0.75 * np.where(t > 0, (1 - t) * np.array([0.30, 0.29, 0.55]) + t * np.array([0.42, 0.46, 0.75]), (1 + t) * np.array([0.17, 0.16, 0.31]) + (-t) * np.array([0.015, 0.02, 0.06]))
     def lamp(az, e, half, edge, col, pw): ang = np.degrees(np.arccos(np.clip(D @ cam(az, e), -1, 1))); return np.clip((half + edge - ang) / edge, 0, 1)[..., None] ** 1.5 * np.array(col) * pw
-    img = img + lamp(-35, 42, 20, 14, (1.0, 0.95, 0.86), 4.5) + lamp(115, 18, 9, 9, (0.8, 0.88, 1.0), 2.2) + lamp(-100, 10, 10, 14, (0.95, 0.75, 0.9), 0.8) + lamp(-8, 12, 16, 30, (1.0, 0.86, 0.62), 0.55)
+    img = img + lamp(-35, 42, 20, 14, (1.0, 0.95, 0.86), 4.5) + lamp(115, 18, 9, 9, (0.8, 0.88, 1.0), 2.2) + lamp(-100, 10, 10, 14, (0.95, 0.75, 0.9), 0.8) + lamp(-10, 16, 14, 30, (1.0, 0.86, 0.62), front)
+    if card: img = img + lamp(card[0], card[1], 16, 34, (1.0, 0.90, 0.70), card[2])   # a reflector card, as a photographer does: a flat side that is turned by x degrees mirrors what stands at 2x
     px = np.ones((H_, W_, 4), np.float32); px[..., :3] = img * power; im = bpy.data.images.new("room", W_, H_, float_buffer=True); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(px.reshape(-1)); im.pack()
     nt = bpy.context.scene.world.node_tree; air = [n for n in nt.nodes if n.type == "BACKGROUND"][0]; out = [n for n in nt.nodes if n.type == "OUTPUT_WORLD"]; out = out[0] if out else nt.nodes.new("ShaderNodeOutputWorld")
     e_ = nt.nodes.new("ShaderNodeTexEnvironment"); e_.image = im; b = nt.nodes.new("ShaderNodeBackground"); lp = nt.nodes.new("ShaderNodeLightPath"); mx = nt.nodes.new("ShaderNodeMixShader")

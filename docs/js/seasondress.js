@@ -4,7 +4,7 @@
    - One hat that SITS ON the ÖL! button like on a head (I-134, lane btndress 19 Nov: centred, the brim follows the circle
      with a little overlap on the rim and a soft shadow under it; the tip flops / tilts away from Annat, .ss-flip when Annat
      is up-right): Santa hat (Christmas), party hat (New Year), flower crown (Midsummer), student cap (Valborg), leaves +
-     acorn (October). It never takes a tap (pointer-events: none), never covers the label, the GLÖGG mug, the
+     acorn (October). It never takes a tap (pointer-events: none), never covers the label, the
      timer, "Ångra" or Annat. It goes down with the pressed button and the hat hops once after the tap. Reduced motion: no
      hop. Check: tests/e2e/btndress-pw.js (pixel mask).
    - Snow (I-144, owner 21 Nov "the snow on the button looks bad", also after the I-134 white hair; default B4 from the
@@ -15,21 +15,27 @@
      for the button at rest; the wait and "Ångra" hide them (the hat, the beanie and its flakes stay, OWNER-INPUTS A37).
    - The button colour per season (body.ss-c-<season>): Christmas, New Year, Valborg, Midsummer, Autumn. Normal days keep
      today's amber. The wait (pint glass + timer) and "Ångra" keep their own look (the colour is for the button at rest).
-   - Christmas 1 - 26 Dec: the button says ÖL! with a small mug above and a GLÖGG sub-line (T-19, O-4; it said GLÖGG before). It is still ONE drink, exactly
+   - Christmas 1 - 26 Dec: the button says ÖL! with a GLÖGG sub-line (T-19, O-4; it said GLÖGG before). It is still ONE drink, exactly
      as before: only the look changes (no new drink type, no new RPC).
    - Map decorations are allowed in store builds; so is the dress (no drinking celebration in it).
    - Kill switch: PNSeason.off() (?seasons=0 / PN.CFG.seasons === false). */
 (function () {
   "use strict";
   var W = window, D = W.document;
-  var el = null, mug = null, cur = "", curS = "", curC = "", curG = null, hopT = 0;
+  var el = null, cur = "", curS = "", curC = "", curG = null, hopT = 0;
   // I-134 (owner 19 Nov: "I want it to feel like they're actually sitting on the button, like the button is a head").
   // Every piece is drawn in BUTTON UNITS: the ÖL! circle has
   // its centre at (0, 0) and radius 50, so a brim is simply an arc of that circle. The piece box (CSS .ss-p) maps the
   // viewBox onto the button with --x0 / --y0 / --w / --h (units), so it scales with the button (106 px at 390, 96 at 360).
   // Safe zones (measured at 390 and 360 px): Annat's 50 px circle is centred near (-61, -75) r 24-26 (or mirrored);
-  // the label starts at y = -3; the GLÖGG mug spans x -15..15 from y = -32. Brims end above y = -30 at x = +-36.
-  var BOX = { santa: [-62, -122, 124, 100], party: [-62, -130, 124, 108], cap: [-62, -96, 124, 74], leaves: [-62, -96, 124, 74],
+  // the label starts at y = -21 (the dots of Ö), x = +-36. A band ends above y = -24 there.
+  // I-199 (owner 2 Jan 2027: "I would want to see more time put into, like, the Christmas hat"): the hats in PIC are PICTURES of real 3D
+  // things (Blender, scripts/art/: cloth that falls, fur, one light from the upper left; the ball of the button hides their back and takes
+  // their shadow). season/art/<name>.webp, 3x, cut to what is drawn; its BOX line comes from scripts/art/pack.py. Loaded only on its days.
+  // A picture that does not load = the button without a hat (and the holiday badge of js/after.js comes back).
+  var PIC = { santa: 1 };
+  function pic(k) { return '<img class="ss-g" src="./season/art/' + k + '.webp" alt="" draggable="false">'; }
+  var BOX = { santa: [-39.9, -78.4, 109.3, 87.4], party: [-62, -130, 124, 108], cap: [-62, -96, 124, 74], leaves: [-62, -96, 124, 74],
     crown: [-62, -78, 124, 62], star: [-62, -124, 124, 102], goat: [-62, -118, 124, 96], lion: [-62, -124, 124, 102], pouch: [-62, -112, 124, 90], semla: [-62, -112, 124, 90], hearts: [-62, -108, 124, 86], beanie: [-62, -112, 124, 90], frost: [-62, -62, 124, 124], fl: [-62, -130, 124, 112] };
   // a point on the circle of radius r, a degrees from the top (clockwise): [x, y]
   function pt(r, a) { var t = a * Math.PI / 180; return [+(r * Math.sin(t)).toFixed(1), +(-r * Math.cos(t)).toFixed(1)]; }
@@ -79,7 +85,7 @@
       '<g style="stroke:var(--ss-snow)" stroke-width="1.6">' + arms + "</g></g>";
   }
   // where 2 flakes settle on each hat (button units, the hat's own drawing; they flip with the hat). Never on the label,
-  // the GLÖGG mug or Annat: all above y = -44 and inside |x| < 27.
+  // Annat: all above y = -44 and inside |x| < 27.
   var FLAKES = { beanie: [[-14, -80, 10, 12], [15, -72, 8, -10]], santa: [[-16, -74, 11, 10], [10, -92, 8.5, -8]],
     party: [[-5, -68, 8, 15], [6, -93, 6.5, -10]], cap: [[-26, -46, 7, 12], [26, -46, 7, -12]],
     crown: [[-20, -58, 7, 10], [26, -55, 7, -14]], leaves: [[-13, -59, 8, 12], [14, -64, 7, -10]],
@@ -167,16 +173,6 @@
       '<g class="ss-g"><path d="' + arc(52, 54) + '" stroke="#3f8f2a" stroke-width="5" fill="none" stroke-linecap="round"/>' + o + "</g></svg>";
   }
   var SVG = {
-    // Santa hat: the white fur brim hugs the top of the button, the red top flops over to the side away from Annat
-    santa: '<svg viewBox="' + BOX.santa.join(" ") + '" aria-hidden="true"><defs>' + BLUR + '<linearGradient id="ss-sr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".55" stop-color="#d8202c"/><stop offset="1" stop-color="#8e0b15"/></linearGradient>' +
-      '<radialGradient id="ss-sw" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe6ee"/></radialGradient></defs>' +
-      shade(45.5, 42, 6) + '<g class="ss-g">' +
-      '<path d="M-35 -42C-34 -74 -15 -101 10 -105C30 -108 47 -98 53 -80C46 -85 37 -84 33 -76C29 -67 33 -53 37 -40A53 53 0 0 0 -35 -42Z" fill="url(#ss-sr)"/>' +
-      '<path d="M-22 -70C-14 -88 0 -98 14 -101" stroke="#ff9e9e" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"/>' +
-      '<path class="ss-brim" d="' + arc(52, 43) + '" stroke="url(#ss-sw)" stroke-width="14" fill="none" stroke-linecap="round"/>' +
-      '<path d="' + arc(51, 40) + '" stroke="#c9d3de" stroke-width="1.8" fill="none" stroke-dasharray="2 5" stroke-linecap="round"/>' +
-      '<path d="' + arc(56.5, 28) + '" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/>' +
-      '<circle cx="53" cy="-77" r="9" fill="url(#ss-sw)"/><circle cx="50" cy="-80" r="3" fill="#fff"/></g></svg>',
     // party hat: a gold-striped cone on a gold trim, tilted a little away from Annat
     party: '<svg viewBox="' + BOX.party.join(" ") + '" aria-hidden="true"><defs>' + BLUR + '<linearGradient id="ss-pg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9820f"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#c48a12"/></linearGradient>' +
       '<clipPath id="ss-pc"><path d="M-25 -45L2 -118L27 -44A51.5 51.5 0 0 0 -25 -45Z"/></clipPath></defs>' +
@@ -206,19 +202,12 @@
       '<g transform="translate(-33 -44) rotate(-58) scale(.62)"><use href="#ss-ml" fill="url(#ss-lr)"/></g>' +
       '<g transform="translate(-13 -57) rotate(-30) scale(.95)"><use href="#ss-ml" fill="url(#ss-lo)"/><path d="M0 13V-17M0-2 14-6M0-2-14-6M0 3 8 9M0 3-8 9" stroke="#7a2a06" stroke-width="1" fill="none" opacity=".55"/></g>' +
       '<g transform="translate(13 -61) rotate(22) scale(1.05)"><use href="#ss-ml" fill="url(#ss-lr)"/><path d="M0 13V-17M0-2 14-6M0-2-14-6" stroke="#5a1004" stroke-width="1" fill="none" opacity=".55"/></g>' +
-      '<g transform="translate(34 -50) rotate(28)"><ellipse cy="3" rx="6.5" ry="8" fill="url(#ss-ac)"/><path d="M-8-1a8 6 0 0 1 16 0c-4 2-12 2-16 0Z" fill="#6b4520"/><path d="M0-6v-4" stroke="#4a2e12" stroke-width="2.2" stroke-linecap="round"/></g></g></svg>',
-    // IC-11 (review 13 Dec): a Swedish glögg glass, not a coffee cup: a small straight glass with a handle, the glögg in it
-    // (ink at .55 = a filled glass on the red button), a cinnamon stick and 2 short steam lines. Ink = the label colour.
-    mug: '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M13.5 5.5c-1.6-1.6 1.6-2.4 0-4M18.5 5.5c-1.6-1.6 1.6-2.4 0-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/>' +
-      '<path d="M24.5 3.5 21 15" stroke="var(--ss-glogg-top)" stroke-width="2.4" stroke-linecap="round"/>' +
-      '<path d="M11.6 13.5h15.8l-1.1 12.3a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8Z" fill="currentColor" opacity=".55"/>' +
-      '<path d="M11 8h17l-1.6 17.8a2.3 2.3 0 0 1-2.3 2.1h-9.2a2.3 2.3 0 0 1-2.3-2.1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' +
-      '<path d="M27.6 12.5h1.9a3.6 3.6 0 0 1 0 7.2h-2.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
+      '<g transform="translate(34 -50) rotate(28)"><ellipse cy="3" rx="6.5" ry="8" fill="url(#ss-ac)"/><path d="M-8-1a8 6 0 0 1 16 0c-4 2-12 2-16 0Z" fill="#6b4520"/><path d="M0-6v-4" stroke="#4a2e12" stroke-width="2.2" stroke-linecap="round"/></g></g></svg>'
   };
   SVG.star = starSvg(); SVG.goat = goatSvg(); SVG.lion = lionSvg(); SVG.pouch = pouchSvg(); SVG.semla = semlaSvg(); SVG.hearts = heartsSvg();
   SVG.crown = crownSvg(); SVG.frost = frostSvg(); SVG.beanie = beanieSvg();
   // one piece: <i class="ss-p ..."> placed in button units (CSS .ss-p); box = BOX key, svg = its drawing (default SVG[box])
-  function piece(cls, box, svg) { var b = BOX[box]; return '<i class="ss-p ' + cls + '" style="--x0:' + b[0] + ";--y0:" + b[1] + ";--w:" + b[2] + ";--h:" + b[3] + '">' + (svg || SVG[box]) + "</i>"; }
+  function piece(cls, box, svg) { var b = BOX[box]; return '<i class="ss-p ' + cls + '" style="--x0:' + b[0] + ";--y0:" + b[1] + ";--w:" + b[2] + ";--h:" + b[3] + '">' + (svg || (PIC[box] ? pic(box) : SVG[box])) + "</i>"; }
   function S() { return W.PNSeason; }
   function btn() { return D.getElementById("btn-beer"); }
   function place() {
@@ -238,16 +227,17 @@
     W.clearTimeout(hopT); hopT = W.setTimeout(function () { if (el) el.classList.remove("ss-hop"); }, 700);
   }
   // T-19 (review 13 Dec, owner O-4): the label stays "ÖL!" in every dress (the intro says "Tryck ÖL!"; the core button must say
-  // what it does). GLÖGG is a small sub-line under it (+ the mug above). Before, an I18N override made the label say GLÖGG.
+  // what it does). GLÖGG is a small sub-line under it. Before, an I18N override made the label say GLÖGG.
   var sub = null;
   function glogg(on) {
     if (on === curG) return; curG = on;
     D.body.classList.toggle("ss-glogg", !!on);
     var b = btn(); if (!b) return;
-    if (on && !mug) { mug = D.createElement("span"); mug.className = "ss-mug"; mug.setAttribute("aria-hidden", "true"); mug.innerHTML = SVG.mug; b.insertBefore(mug, b.firstChild); }
     if (on && !sub) { sub = D.createElement("span"); sub.className = "ss-sub"; try { sub.textContent = I18N.L("GLÖGG", "MULLED WINE"); } catch (e) { sub.textContent = ""; } var l = D.getElementById("beer-label"); b.insertBefore(sub, l ? l.nextSibling : null); }
     if (sub) sub.hidden = !on;
   }
+  // T-12 (O-3): the dress owns the ÖL! art; the holiday badge of js/after.js goes away while a hat is on (and comes back after)
+  function badge() { try { if (W.AFTER && W.AFTER.holiday) W.AFTER.holiday(); } catch (e) {} }
   function apply(s) {
     var b = btn(); if (!b || !s) return;
     var off = S().off(), kind = off ? "" : s.dress || "", look = off || !s.snowcap ? "" : s.snowlook || "clean", col = off ? "" : s.color || "";
@@ -256,18 +246,16 @@
       cur = want; curS = look;
       if (!el) { el = D.createElement("span"); el.className = "ss-dress"; el.setAttribute("aria-hidden", "true"); b.parentNode.insertBefore(el, b.nextSibling); }
       // I-144 B4, paint order: frost (on the rim) - the beanie (no-hat days) or the season hat - the flakes on the hat - the rim flakes
-      var hat = kind && SVG[kind] ? kind : /beanie/.test(look) ? "beanie" : "", fl = /beanie|flakes/.test(look);
+      var hat = kind && BOX[kind] ? kind : /beanie/.test(look) ? "beanie" : "", fl = /beanie|flakes/.test(look);
       el.innerHTML = (/frost/.test(look) ? piece("ss-frost", "frost") : "") + (hat ? piece("ss-d ss-d-" + hat, hat) : "") +
         (fl ? piece("ss-fl ss-fl-hat", "fl", flakesSvg(hat, false)) + piece("ss-fl ss-fl-rim", "fl", flakesSvg(hat, true)) : "");
       el.hidden = !el.children.length;
       el.setAttribute("data-dress", want);
-      place();
-      // T-12 (O-3): the dress owns the ÖL! art; the holiday badge of js/after.js goes away while a hat is on (and comes back after)
-      try { if (W.AFTER && W.AFTER.holiday) W.AFTER.holiday(); } catch (e) {}
+      el.querySelectorAll("img").forEach(function (im) { im.addEventListener("error", function () { var p = im.parentNode; if (p && p.parentNode === el) el.removeChild(p); el.hidden = !el.children.length; badge(); }); });
+      place(); badge();
     }
     if (col !== curC) { if (curC) D.body.classList.remove("ss-c-" + curC); curC = col; if (col) D.body.classList.add("ss-c-" + col); }
     glogg(!off && !!s.glogg);
-    if (mug) mug.hidden = !curG;
   }
   // I-117 "the Annat button looks a little bit weird" (sheet 11): the "Vilken sort?" strip (.bp-strip, barsplus.js) covered the
   // top of Annat. When both show, the strip moves up until it ends 8 px above Annat. Annat itself is not restyled (I-125).
