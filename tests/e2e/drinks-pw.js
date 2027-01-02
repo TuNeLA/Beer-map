@@ -2,7 +2,7 @@
 // free   an alcohol-free beer is no alcohol: its own tile; ÖL! + "Alkoholfri" leaves the number (one undo_beer, one post_soft) and "Jag kör" works
 // annat  the sheet "Annan dryck": my last choice first, equal tiles, 44 px+; a cider = the number at once, "Ångra" 5 s on the small button, one call, no joke
 // main   the big button says CIDER! / VIN! / DRINK! / 0,0! / LÄSK!: fits in the circle at 390 and 320 px and under every season hat, one press logs that drink,
-//        never a beer; Inställningar has the row; the card in Annat asks one time
+//        never a beer; Inställningar has the row; one line asks about the word after the third cider
 // wait   the pause: the glass fills up with the timer, a tap gives ONE line with the time and water as its button, blue water pours in, no foam at the end
 // store  store build: no number that flies, one plain fact
 // lost   review 1 Jan 2027: a wine and an ÖL! are on paper from the tap. The GPS still looks and the page dies: both count at the next start, one time, with no pin.
@@ -65,6 +65,7 @@ const clock = (page, left) => page.evaluate((left) => { const m = JSON.parse(loc
 const fit = (page) => page.evaluate(() => { const b = document.getElementById("btn-beer").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.getElementById("beer-label")); const t = r.getBoundingClientRect(), R = b.width / 2 - 3, cx = b.left + b.width / 2, cy = b.top + b.height / 2, fs = parseFloat(getComputedStyle(document.getElementById("beer-label")).fontSize);
   const h = fs * 0.36, far = Math.max(...[t.left, t.right].map((x) => Math.hypot(x - cx, h))); const k2 = getComputedStyle(document.getElementById("btn-beer")).getPropertyValue("--k2").trim(), c = document.createElement("i"); c.style.color = k2; document.body.appendChild(c); const own = getComputedStyle(document.getElementById("btn-beer")).backgroundImage.includes(getComputedStyle(c).color); c.remove();   // own = the colour of my drink is on the button
   return { ok: far <= R - 6 && t.width > 10, own, far: Math.round(far), R: Math.round(R), w: Math.round(t.width), fs }; });
+const zero = (page) => page.waitForFunction(() => !/· \d+$/.test(((document.querySelector("#pn-ikv2 .pn-ikv2-t") || {}).textContent || "").trim()), null, { timeout: 5000 }).catch(() => {});   // undo_beer answers, then js/mycount.js lets the 0 wait 1.2 s
 const DOCK = { x: 30, y: 590, width: 330, height: 254 };
 
 const P = {
@@ -82,7 +83,7 @@ const P = {
     await js(page, "#btn-beer"); await wait(page, 2600);
     ok("free: ÖL! counts first", await chip(page) === "1" && srv.beers === 1, await chip(page));
     await js(page, '.bp-strip [data-bmp-full]'); await wait(page, 500); await js(page, '.bp-strip [data-bpt="alkfri"]'); await wait(page, 1900); await shot(page, "04-ol-och-alkoholfri");
-    const after = { chip: await chip(page), t: await toasts(page), b: await big(page), drink: await page.evaluate(() => window.LASK.drinksTonight()) };
+    await zero(page); const after = { chip: await chip(page), t: await toasts(page), b: await big(page), drink: await page.evaluate(() => window.LASK.drinksTonight()) };
     ok("free: 'Alkoholfri' after ÖL! takes the beer out of the number: 1 undo_beer, no pause, one true line", n(calls, "undo_beer") === 1 && srv.beers === 0 && after.chip === "0" && !/cooldown/.test(after.b.cls) && after.t.join("|") === "Alkoholfri öl. Räknas inte som alkohol.", after);
     await page.evaluate(() => window.SKJUTS && window.SKJUTS.setDriver(true)); await wait(page, 900);
     ok("free: 'Jag kör ikväll' works (no sheet 'Kör inte ikväll')", after.drink === 0 && n(calls, "driver_set") === 1 && !(await page.evaluate(() => !!document.querySelector(".mn-block"))), { drink: after.drink, calls: calls.map((c) => c[0]) });
@@ -90,9 +91,9 @@ const P = {
     ok("free: and it is logged as no alcohol", n(calls, "post_soft") === 2, calls.map((c) => c[0]));
     await page.evaluate(() => window.SKJUTS && window.SKJUTS.setDriver(false)); await wait(page, 500); await clean(page); await page.evaluate(() => window.NIGHTLOG.open()); await wait(page, 1300); await shot(page, "05-min-kvall");
     const nl = await page.evaluate(() => (document.querySelector(".nl") || {}).textContent || "");
-    ok("free: 'Min kväll' names them", /Utan alkohol ikväll: 2 alkoholfria öl/.test(nl) && /Inget med alkohol ikväll/.test(nl), nl.slice(0, 200));
+    ok("free: 'Min kväll' names them", /^Ingen alkohol ikväll\.2utan alkohol/.test(nl) && /2 alkoholfria öl/.test(nl) && !/0drycker|–första/.test(nl), nl.slice(0, 200));
     // the third time: the server takes only 3 beers back in a night, so the same line offers 0,0! on the button
-    await js(page, "#sheet-close"); await wait(page, 600); await clean(page); await js(page, "#btn-beer"); await wait(page, 2600); await js(page, '.bp-strip [data-bmp-full]'); await wait(page, 500); await js(page, '.bp-strip [data-bpt="alkfri"]'); await wait(page, 2100); await shot(page, "06-byt-till-00"); const c3 = await chip(page);   // js/mycount.js lets a 0 wait 1.2 s before the number goes
+    await js(page, "#sheet-close"); await wait(page, 600); await clean(page); await js(page, "#btn-beer"); await wait(page, 2600); await js(page, '.bp-strip [data-bmp-full]'); await wait(page, 500); await js(page, '.bp-strip [data-bpt="alkfri"]'); await wait(page, 2100); await zero(page); await shot(page, "06-byt-till-00"); const c3 = await chip(page);   // js/mycount.js lets a 0 wait 1.2 s before the number goes
     const t3 = (await toasts(page)).join("|"); await js(page, "#toasts .toast button"); await wait(page, 500); const b3 = await big(page);
     ok("free: the third time the same line offers 'Byt till 0,0!', then the button says 0,0!", t3 === "Alkoholfri öl. Räknas inte som alkohol.Byt till 0,0!" && b3.t === "0,0!" && srv.beers === 0 && c3 === "0", { t3, b: b3.t, c3 });
     ok("free: no page errors", errs.length === 0, errs); await ctx.close();
@@ -121,9 +122,10 @@ const P = {
   async main(b) {
     let { ctx, page, errs, calls } = await open(b, { beers: 1, ls: { "olnu.kinds": { c: { cider: 3 }, last: "cider", at: Date.now() - 864e5 } } });
     await shot(page, "10-knapp-ol", DOCK);
-    await js(page, "#btn-other"); await wait(page, 900); await page.evaluate(() => { const c = document.querySelector(".mk-card"); if (c) c.scrollIntoView({ block: "end" }); }); await wait(page, 200); await shot(page, "11-fragan-i-annat");
-    ok("main: after 3 ciders the sheet asks one time, in the sheet (no pop-up)", await page.evaluate(() => /Ska den stora knappen säga CIDER/.test((document.querySelector(".mk-card") || {}).textContent || "")));
-    if (!(await js(page, ".mk-yes"))) await js(page, "#sheet-close");   // old code: no question; go on, for the "before" pictures
+    // lane drinks2 (2 Jan 2027, reader drinks-e): no card in the sheet (it moved all tiles 140 px). One line with a button, on the free map, after a log
+    await js(page, "#btn-other"); await wait(page, 900); await shot(page, "11-annat-utan-fraga"); ok("main: no question in the sheet Annat", await page.evaluate(() => !!document.querySelector(".dk") && !/stora knappen/.test(document.getElementById("sheet-body").textContent))); await js(page, "#sheet-close"); await wait(page, 700); await clean(page);
+    await page.evaluate(() => { PN.popq._reset(); PN.popq._idle(20000); MAINKIND.line(); }); await wait(page, 700); await shot(page, "11b-fragan", DOCK);
+    ok("main: after 3 ciders one line asks 'Ska den stora knappen säga CIDER?'", (await toasts(page)).join() === "Ska den stora knappen säga CIDER?Ja, byt", await toasts(page)); await js(page, '#toasts [data-id="mk-offer"] .btn');
     await wait(page, 900); let g = await big(page);
     ok("main: 'Ja, byt' = the button says CIDER! (name 'Logga en cider')", g.t === "CIDER!" && g.aria === "Logga en cider", g); await clean(page); await wait(page, 200); await shot(page, "12-knapp-cider", DOCK);
     await page.click("#btn-beer"); await wait(page, 420); await shot(page, "13a-cider-tryck"); await wait(page, 1300); g = await big(page); await shot(page, "13b-cider-angra", DOCK);

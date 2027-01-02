@@ -25,7 +25,7 @@
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   /* ---------- pure parts ---------- */
-  var ANIMALS = [["Räven", "The fox"], ["Ugglan", "The owl"], ["Björnen", "The bear"], ["Grodan", "The frog"], ["Haren", "The hare"], ["Igelkotten", "The hedgehog"], ["Svanen", "The swan"], ["Grisen", "The pig"], ["Ekorren", "The squirrel"], ["Musen", "The mouse"]];
+  var ANIMALS = PN.spelnu.ANIMALS;
   // whose: Lisas, Räven → Rävens, Nils → Nils (Swedish: no extra s after s, x, z)
   function gen(name) { var n = String(name || ""); return en() ? n + "'s" : /[sxz]$/i.test(n) ? n : n + "s"; }
   // one card that this phone has not seen; when all are seen: one of the third that was seen longest ago. seen = {id: ms}
@@ -267,10 +267,12 @@
   }
   function numBtn(n, on, o) { return el("button", { type: "button", class: "op-num" + (on ? " on" : ""), "data-n": n, text: String(n), onclick: guard(function () { S().feel("tap"); var t = table(); done(o, n, t && t.names && t.names.length === n ? t.names : null); }) }); }
   function clean(s) { return String(s || "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 14); }
-  // names that this phone knows: me, friends at my bar, the group (Förfest's memory), guests of earlier evenings
+  // names that this phone knows: me, friends at my bar, friends who are out tonight, the group (Förfest's memory), guests of earlier evenings, my other friends
+  var pals = null;
+  function myName() { try { return clean((A && A.getName && A.getName()) || ""); } catch (e) { return ""; } }
   function suggest() {
-    var out = [], ff = lsGet("olnu.ff", {}) || {}, nmz = lsGet("olnu.ffNames", {}) || {}, g = (st.g && st.g.id) || ff.gid, me = ""; try { me = (A && A.getName && A.getName()) || ""; } catch (e) {}
-    [me].concat(PN.spelnu.here().names, (g && nmz[g]) || [], ff.guests || []).forEach(function (x) { x = clean(x); if (x && !out.some(function (y) { return y.toLowerCase() === x.toLowerCase(); })) out.push(x); });
+    var out = [], ff = lsGet("olnu.ff", {}) || {}, nmz = lsGet("olnu.ffNames", {}) || {}, g = (st.g && st.g.id) || ff.gid;
+    [myName()].concat(PN.spelnu.mates(), (g && nmz[g]) || [], ff.guests || [], pals || []).forEach(function (x) { x = clean(x); if (x && !out.some(function (y) { return y.toLowerCase() === x.toLowerCase(); })) out.push(x); });
     return out.slice(0, 14);
   }
   function nameScreen(o, list) {
@@ -280,13 +282,19 @@
     var chips = el("div", { class: "op-chips", role: "list" }, list.map(function (x, i) {
       return el("button", { type: "button", role: "listitem", class: "op-chip on", "aria-label": F(L("Ta bort {0}", "Remove {0}"), x), onclick: function () { list.splice(i, 1); nameScreen(o, list); } }, [av(i, "sm", list), el("b", { text: x }), el("span", { class: "op-x", "aria-hidden": "true" })]);
     }));
-    var more = sug.filter(function (x) { return !list.some(function (y) { return y.toLowerCase() === x.toLowerCase(); }); });
+    // one tap = one name more; the names of my other friends come a moment later and change only this row (the keyboard stays)
+    function sugBox(l) {
+      var more = l.filter(function (x) { return !list.some(function (y) { return y.toLowerCase() === x.toLowerCase(); }); });
+      return el("div", { class: "op-chips op-sug", hidden: !more.length || null }, more.map(function (x) { return el("button", { type: "button", class: "op-chip", "aria-label": F(L("Lägg till {0}", "Add {0}"), x), onclick: function () { add(x); } }, [el("span", { class: "op-plus", "aria-hidden": "true" }), el("b", { text: x })]); }));
+    }
+    var box = sugBox(sug);
+    if (!pals) { pals = []; try { AVATAR.forFriends().then(function (d) { pals = d && d.byName ? Object.keys(d.byName).filter(function (n) { return !d.byName[n].is_me; }).sort() : []; if (pals.length && box.isConnected) { var b2 = sugBox(suggest()); box.replaceWith(b2); box = b2; } }, function () {}); } catch (e) {} }
     var inp = el("input", { class: "op-in", type: "text", maxlength: "14", placeholder: L("Nästa namn", "Next name"), "aria-label": L("Nästa namn", "Next name"), enterkeyhint: "next", autocomplete: "off", autocapitalize: "words" });
     var form = el("form", { class: "op-form" }, [inp, el("button", { type: "submit", class: "gs-sec op-add", text: L("Lägg till", "Add") })]);
     form.addEventListener("submit", function (e) { e.preventDefault(); if (clean(inp.value)) add(inp.value); });
     var ok = list.length >= o.min;
-    screen({ cls: "op-who op-namescr", chip: false, cancel: o.named ? backTo(o) : function () { numScreen(o); }, main: [el("h2", { class: "op-q", text: L("Vilka spelar?", "Who plays?") }), p(L("Skriv dem i den ordning ni sitter.", "Type them in the order you sit."), "op-small"), chips, form,
-      more.length ? el("div", { class: "op-chips op-sug" }, more.map(function (x) { return el("button", { type: "button", class: "op-chip", "aria-label": F(L("Lägg till {0}", "Add {0}"), x), onclick: function () { add(x); } }, [el("span", { class: "op-plus", "aria-hidden": "true" }), el("b", { text: x })]); })) : null, o.note ? p(o.note, "op-small") : null],
+    screen({ cls: "op-who op-namescr", chip: false, cancel: o.named ? backTo(o) : function () { numScreen(o); }, main: [el("h2", { class: "op-q", text: L("Vilka spelar?", "Who plays?") }), p(o.free ? L("Tryck på ett namn eller skriv ett nytt.", "Tap a name or type a new one.") : L("Ta dem i den ordning ni sitter.", "Take them in the order you sit."), "op-small"), chips, form,
+      box, o.note ? p(o.note, "op-small") : null],
       foot: [main(ok ? F(L("Kör med {0}", "Go with {0}"), list.length) : F(L("Minst {0} personer", "At least {0} people"), o.min), function () { done(o, list.length, list.slice()); }, { disabled: !ok || null })] });
     st.t0 = 0;   // typing is fast: no double-tap guard here
   }
@@ -311,8 +319,9 @@
     }
     function hide() { clearTimeout(t); clearTimeout(t2); t = t2 = null; if (!on) return; on = false; paint(); if (seen && o.seen) { var f = o.seen; o.seen = null; f(); } }
     function show() {
-      on = true; if (!b.classList.contains("broken")) { b.classList.add("broken"); tone([[2400, 0, 0.05, 0.4, "square", 700]]); if (o.broke) o.broke(); }
-      paint(); buzz(14); t2 = setTimeout(hide, ms); setTimeout(function () { if (on) seen = true; }, 250);
+      // on the screen = seen, also for a very short look. Before: only after 250 ms more, so a quick finger broke the seal and the button under it stayed grey (reader "smyg-grey")
+      on = seen = true; if (!b.classList.contains("broken")) { b.classList.add("broken"); tone([[2400, 0, 0.05, 0.4, "square", 700]]); if (o.broke) o.broke(); }
+      paint(); buzz(14); t2 = setTimeout(hide, ms);
     }
     function down(e) { if (e && e.cancelable) e.preventDefault(); if (on || t) return; t = setTimeout(function () { t = null; show(); }, 150); }
     b.addEventListener("pointerdown", down);
@@ -320,7 +329,7 @@
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     b.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); down(); } });
     b.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "Enter") hide(); });
-    b.addEventListener("click", function (e) { if (e.detail === 0 && !on) { show(); seen = true; } });   // VoiceOver / TalkBack: one press = a look
+    b.addEventListener("click", function (e) { if (e.detail === 0 && !on) show(); });   // VoiceOver / TalkBack: one press = a look
     b.addEventListener("blur", hide);
     b.hide = hide; paint();
     return b;
@@ -419,7 +428,7 @@
       foot: [sec(L("Passa", "Pass"), o.on)] });
   }
 
-  var K = { el: el, L: L, F: F, tx: tx, p: p, big: big, both: both, main: main, sec: sec, screen: screen, guard: guard, fit: fit, after: after, every: every, still: still, who: who, nm: nm, av: av, gen: gen, people: people, pass: pass, hold: hold, count: count,
+  var K = { el: el, L: L, F: F, tx: tx, p: p, big: big, both: both, main: main, sec: sec, screen: screen, guard: guard, fit: fit, after: after, every: every, still: still, who: who, nm: nm, av: av, gen: gen, me: myName, people: people, pass: pass, hold: hold, count: count,
     ask: ask, panel: panel, others: others, podium: podium, forfeit: forfeit, began: began, ended: ended, save: save, drop: drop, card: card, table: table, setTable: setTable, shuffle: shuffle, buzz: buzz, tone: tone, splat: splat, loud: loud, log: log,
     rec: function (k, v) { if (v !== undefined) put(function (m) { m.rec[k] = v; }); return mem().rec[k]; }, close: close, mem: mem, need: function (f) { return PN.spelnu.need(f); }, names: function () { return st && st.s && st.s.names; } };
   Object.defineProperty(K, "s", { get: function () { return st && st.s; }, set: function (v) { if (st) st.s = v; } });

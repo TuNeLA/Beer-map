@@ -7,6 +7,8 @@
       check-in rules), and the drink waits 5 s on the phone. "Ångra" (small button, or the big one when it is my button) = it was never
       sent. Then one post_other_v2. The app goes to the background = it is sent at once. Killed in the 5 s = sent at the next start of
       the same night, when the server does not have it.
+      After the send the server takes it back for 2 minutes, as a beer, if it says so (undo_until of post_other_v2 + undo_other, SQL in the DONE file of
+      lane drinks2): "Ångra" stays on my big button, and on the small one for 10 s, then it is the first row of the sheet. Without that SQL: 5 s, as before.
    3. Water, soda, alcohol-free beer (soft): one plain line with tonight's number + "Ångra" 5 s, then post_soft (0538). Never a drink:
       never in the count, the care card, the driver rule or a friend's phone. No signal or "slow_down" = a queue (max 10, tonight only).
       The server knows water and soda: an alcohol-free beer goes as soda + a note on this phone (SQL idea: soft_log.sub, lane DONE file).
@@ -128,7 +130,7 @@
     o = o || {};
     if (hold || ALC.indexOf(kind) < 0 || !PN.LIVE) return false;
     if (X().left() > 0) { toast(I.t("otherWait", U.mmss(X().left())), { id: "wait" }); return false; }
-    var t = Date.now(), h = hold = { kind: kind, via: o.via || "annat", at: t, tap: t, on: 0, gps: 1, lat: null, lng: null, precise: false, night: night(t), sent: 0,
+    endKept(); var t = Date.now(), h = hold = { kind: kind, via: o.via || "annat", at: t, tap: t, on: 0, gps: 1, lat: null, lng: null, precise: false, night: night(t), sent: 0,
       ghost: ghostNow() };   // from here no second drink can start
     save();
     if (!PN.s.authed) {   // no answer to the sign-in in 5 s = the drink is kept with the time of the tap
@@ -172,7 +174,7 @@
     var now = Date.now(), n = drinksNow(), w0 = waiting(), x = X(), was = use();
     h.on = 1; h.at = h.from = now; h.until = now + HOLD_MS; h.oc = othersNow(); h.cd = x.left() ? now + x.left() : 0; h.was = { last: was.last, at: was.at };
     used(h.kind); save();
-    x.set(now + HOLD_MS + OTHER_MS);
+    x.set(now + HOLD_MS + OTHER_MS); U.ls.set("olnu.otherCdKind", h.kind);   // the colour of the glass in the pause (js/mainkind.js)
     n = (n == null ? othersNow() : n) + w0;
     try { if (!store()) W.FX.sound.ok(); } catch (e) {}
     try { if (W.MYCOUNT && W.MYCOUNT.early) W.MYCOUNT.early(n + 1); } catch (e) {}
@@ -185,7 +187,37 @@
   function save() { if (hold) U.ls.setJSON(HKEY, hold); else U.ls.del(HKEY); }
   function undoable() { return !!(hold && hold.on && !hold.sent && Date.now() < hold.until); }
   // for the painters: { end, kind, the } while "Ångra" stands on the button `via`
-  function undoOf(via) { return undoable() && (hold.via === "main") === (via === "main") ? { on: true, busy: false, end: hold.until, at: hold.from, kind: hold.kind, the: two(THE, hold.kind) } : null; }
+  function undoOf(via) {
+    var k = undoable() || sending() ? hold : keptOn() ? kept : null, main = via === "main"; if (!k || (k.via === "main") !== main) return null;
+    var end = k === kept || !longer() ? k.until : k.from + TAKE_MS; if (!main) end = Math.min(end, k.from + SMALL_MS);
+    return Date.now() < end ? { on: true, busy: !!k.busy, end: end, at: k.from, kind: k.kind, the: two(THE, k.kind) } : null;
+  }
+  /* The server has it and still takes it back. kept = { kind, via, from, until, was, busy }. longer() = the last answer said so: "Ångra" stands from the tap to
+     the end of the 2 minutes, with no look at the clock while the drink is on its way (a tap in that moment: h.regret) */
+  var SMALL_MS = 10e3, TAKE_MS = 120e3, LKEY = "olnu.undoOther", kept = null, keptT = 0;   // the small button is also the door to water: it says "Ångra" only for 10 s
+  function longer() { return U.ls.get(LKEY, "") === "1"; }
+  function sending() { return !!(hold && hold.on && hold.sent && longer()); }
+  function keptOn() { return !!kept && (kept.busy || Date.now() < kept.until); }
+  function endKept() { clearInterval(keptT); kept = null; }
+  function keepUndo(h, d) {
+    endKept(); var until = Date.parse(d.undo_until); if (!isFinite(until)) { U.ls.del(LKEY); return; }
+    U.ls.set(LKEY, "1"); kept = { kind: h.kind, via: h.via, from: h.from, was: h.was, busy: false, until: Date.now() + Math.max(10e3, Math.min(TAKE_MS, until - Date.now())) };   // the clock of a phone can be wrong
+    keptT = setInterval(function () { if (!keptOn()) endKept(); repaint(); }, 1000);
+    if (h.regret) takeBack();
+  }
+  function takeBack() {
+    var k = kept, gone = function (t, o) { toast(t, Object.assign({ ms: 5000, id: "undo" }, o)); repaint(); }; k.busy = true; repaint();
+    PN.rpc("undo_other", {}).then(null, function (e) { return { error: e || {} }; }).then(function (r) {
+      if (kept !== k) return; k.busy = false;
+      if (r.error) { gone(L("Det gick inte att ångra. Försök igen.", "Could not undo. Try again."), { err: true }); return; }
+      var d = PN.parseData(r.data) || {}, m = me(), mine = PN.myBeer(); endKept();
+      if (!d.ok) { gone(L("Det går inte att ångra längre.", "It is too late to undo.")); return; }
+      if (m) m.other_count = d.other_count | 0; if (mine) mine.other_count = d.other_count | 0;
+      X().unlog(d.other_count | 0); back({ kind: k.kind, was: k.was, cd: 0 }); buzz([15, 30, 15], true);
+      gone(cap(two(THE, k.kind)) + L(" togs bort.", " was removed."), { ms: 4000, ok: true }); PN.refresh();
+    });
+    return true;
+  }
   // Drinks that my phone counts and the server does not know yet: the one with "Ångra" or on its way, and all that wait in the queue (js/outbox.js). So my number,
   // the ring (10 minutes from the tap) and the line "sparad" say the same: the drink counts (1 Jan 2027; before, the number went back). has = the server has it already.
   function held() { return (hold && hold.on && !(hold.sent && has(hold.oc, "other_count")) ? 1 : 0) + waiting(); }
@@ -194,9 +226,11 @@
   var base = {};   // id of a drink that went out and got no answer → how many of its sort the server had before it
   function waits(id) { return W.OUTBOX.list().some(function (x) { return x.id === id; }); }
   // a beer right after it (js/app-beer.js beerTap): a new drink ends the "Ångra" of the one before
-  function flush() { if (undoable()) deliver(false); }
+  function flush() { endKept(); if (undoable()) deliver(false); }
   function undo() {
-    if (!undoable() || Date.now() - hold.from < GUARD_MS) return false;
+    if (sending()) { hold.regret = true; return true; }
+    if (!undoable()) return keptOn() && !kept.busy ? takeBack() : false;
+    if (Date.now() - hold.from < GUARD_MS) return false;
     var h = hold; drop(); back(h);
     toast(cap(two(THE, h.kind)) + L(" togs bort.", " was removed."), { ms: 4000, id: "undo", ok: true });
     buzz([15, 30, 15], true);
@@ -211,7 +245,7 @@
     try { if (M) { if (M.drank) M.drank(h.tap); else M.onBeerAccepted(d, {}); } if (W.LATER) W.LATER.onBeerAccepted(d, {}); } catch (e) {}
   }
   function drop() { clearTimeout(holdT); clearInterval(tickT); hold = null; save(); try { PN.toastClear("dk"); } catch (e) {} }
-  function forget() { if (hold) drop(); clearTimeout(shT); sh = null; }   // log-out (js/x8.js wipe): what still has "Ångra" never goes out on the next account
+  function forget() { endKept(); if (hold) drop(); clearTimeout(shT); sh = null; }   // log-out (js/x8.js wipe): what still has "Ångra" never goes out on the next account
   function back(h) {   // the drink did not happen: the count, the clock and my order go back
     X().set(h.cd > Date.now() ? h.cd : 0); unused(h.kind, h.was);
     try { if (W.MYCOUNT && W.MYCOUNT.settle) W.MYCOUNT.settle(); } catch (e) {}
@@ -298,7 +332,7 @@
     if (m) m.other_count = Math.max(h.oc + 1, d.other_count | 0);
     if (mine) mine.other_count = Math.max((mine.other_count | 0) + 1, d.other_count | 0);
     X().log(d.other_count | 0);
-    drop();
+    drop(); keepUndo(h, d);
     if ((d.wait_seconds | 0) > 0) X().set(Date.now() + (d.wait_seconds | 0) * 1000);
     var big = !!(total > 0 && PN.drinkFx(total, total - 1));
     if (!PN.s.busy) try { W.MYCOUNT.onBeerAccepted(d, { total: total, big: big }); } catch (e) {}   // busy = an ÖL! is on its way: the number is its answer
@@ -313,9 +347,11 @@
     if (a && a.setLastLoc) a.setLastLoc(isFinite(d.lat) ? +d.lat : h.lat, isFinite(d.lng) ? +d.lng : h.lng);
     repaint(); PN.refresh();   // no map jump: the tap was 5 s ago
     try { if (W.INSTALL1) W.INSTALL1.onBeerAccepted(); } catch (e) {}   // lane start: the home screen question comes after the first Annat too (it waits for a calm moment, once)
+    askWord();
     // my first drink of the night and no group: "Vem är du ute med?" as after ÖL! (js/firstnight.js has all the rules: no sheet open, 2 times at most …)
     try { var FN = W.FIRSTNIGHT; if (!big && FN && FN.want(total, { big: big, ghost: false })) FN.show({}); } catch (e) {}
   }
+  function askWord() { try { W.MAINKIND.line(); } catch (e) {} }   // "Ska den stora knappen säga CIDER?": after the log, never while I choose
   // What a page that died left on paper: a drink of this file or an ÖL! that had not gone out yet. The queue counts it with the time of the tap, and tells when the
   // night is over. OLD_MS: an other open page may still be at work with it; that page asks taken().
   function left() {
@@ -385,6 +421,7 @@
   function softSend() {
     clearTimeout(shT); if (!sh) return;
     sh = null;
+    askWord();
     if (offline()) late(L("Ingen täckning. Det räknas när du är online igen.", "No signal. It counts when you are back online."), { id: "water", cls: "water", ms: 5000 });
     pump();
   }
@@ -438,7 +475,7 @@
     if (k === "ol") { if (W.MAINKIND) W.MAINKIND.beer(); } else if (SOFT.indexOf(k) >= 0) soft(k); else take(k);
   }
   function open() {
-    if (hold) { if (hold.via !== "main") undo(); return; }   // the small button says "Ångra"
+    if (hold || undoOf("annat")) { if (!hold || hold.via !== "main") undo(); return; }   // the small button says "Ångra"
     syncSoft();
     PN.openSheet(I.t("softTitle"), build);
   }
@@ -446,6 +483,7 @@
   function build(body) {
     var el = PN.el, left = X().left(), u = use(), lk = last(), mk = W.MAINKIND ? W.MAINKIND.own() : "ol", alc = order(u.c, mk), box = el("div", { class: "dk" });
     if (mk !== "ol") alc.unshift("ol");   // my big button is not for beer: beer is a tile like the others
+    if (keptOn()) box.appendChild(el("button", { type: "button", class: "btn dk-undo", onclick: function () { PN.closeSheet(); undo(); } }, [el("span", { "aria-hidden": "true", html: W.PNI ? W.PNI.svg("undo", "") : "" }), el("b", { text: L("Ångra ", "Undo ") + two(THE, kept.kind) })]));
     if (lk && !(ALC.indexOf(lk) >= 0 ? left > 0 : softOff)) {
       box.appendChild(el("button", { type: "button", class: "btn dk-last" + (SOFT.indexOf(lk) >= 0 ? " dk-blue" : ""), "data-last": lk, onclick: function () { choose(lk); } }, [
         el("span", { class: "dk-li", "aria-hidden": "true", html: icon(lk) }), el("b", { text: name(lk) }), el("small", { text: L("Senast", "Last") })]));
@@ -460,7 +498,6 @@
     more.hidden = true;
     mb = el("button", { type: "button", class: "btn btn-ghost dk-more", text: L("Fler", "More"), onclick: function () { more.hidden = false; mb.remove(); } });
     box.appendChild(top); box.appendChild(mb); box.appendChild(more); box.appendChild(info);
-    try { var c = W.MAINKIND && W.MAINKIND.card(u); if (c) box.appendChild(c); } catch (e) {}
     body.appendChild(box);
     // the 10-minute pause is for alcohol only: those tiles are grey and say how long; the rest works
     function paint() {

@@ -1,5 +1,5 @@
-/* PintsNow — Tjugan: the cards (PN.tjuganCards, lazy, lane games, 1 Jan 2027; R7-games 6.3). 15 categories with 21 things each:
-   [svenska, english]. 21 = 6 people x 3 things + 3 that nobody wants. own = "Lisas …" on the poster at the end.
+/* PintsNow — Auktionen (id tjugan): the cards (PN.tjuganCards, lazy, lane games, 1 Jan 2027; R7-games 6.3). 15 categories with 21 things each:
+   [svenska, english]. A game uses 8 to 14 of them. own = "Lisas …" on the poster at the end.
    Rules (tests/unit/onephone.test.mjs and content-safety.test.mjs read this file): no alcohol, no brands, no real people, nothing mean
    about a group of people. A good thing makes somebody say "jag vill ha den", or makes the table laugh. */
 (function () {

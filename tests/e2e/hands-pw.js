@@ -157,7 +157,8 @@ async function clock(b) {
   const posts = () => Object.keys(calls).filter((k) => /post_beer/.test(k)).length;
   await finger(60); await wait(page, 500); const t1 = await toasts();
   // merged with lane drinks: the button is not "disabled" in the pause any more, it answers by itself ('Ett glas vatten' stands beside the line)
-  ok("a tap on the clock (" + at.t + "): one line, 'Paus till 21:47.' + 'Glömt en dryck?', no drink is sent", t1.length === 1 && /Paus till \d\d:\d\d\./.test(t1[0]) && /Glömt en dryck\?/.test(t1[0]) && !/nästa|öl\b/i.test(t1[0].replace("Glömt en dryck?", "")) && posts() === 0, { at, t1 });
+  // lane drinks2 (2 Jan 2027, readers hands-g + drinks-f): only the time and the water. 'Glömt en dryck?' stands in Min kväll
+  ok("a tap on the clock (" + at.t + "): one line, 'Paus till 21:47.' + 'Ett glas vatten', no drink is sent", t1.length === 1 && /^Paus till \d\d:\d\d\. ?Ett glas vatten$/.test(t1[0]) && posts() === 0, { at, t1 });
   const want = await page.evaluate((t) => { const m = /(\d+):(\d\d)/.exec(t); return U.timeHM(Date.now() + (m[1] * 60 + +m[2]) * 1000); }, await page.evaluate(() => document.getElementById("beer-label").textContent));
   ok("the time in the line is the end of the clock", t1.length === 1 && t1[0].indexOf(want) >= 0, { want, t1 });
   await finger(60); await wait(page, 400); ok("a new tap does not put a second line there", (await toasts()).length === 1, await toasts());

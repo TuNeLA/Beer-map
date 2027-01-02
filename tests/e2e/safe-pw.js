@@ -304,7 +304,7 @@ async function safetyMocks(page, st, calls) {
     await safetyMocks(w.page, { age_ok: true, terms_ver: 1, config: { v: 1 } }, []);
     await w.page.goto(BASE); await wait(w.page, 5000);
     const web = await w.page.evaluate(() => ({ flag: window.OLNU_STORE, packs: window.OLNU_PEN ? window.OLNU_PEN.packs().map((p) => p.id) : null, demo: window.DEMO ? window.DEMO.on() : null }));
-    ok("web build keeps Klassiskt; demo still off without flag", web.flag === false && web.packs.includes("klunk") && web.demo === false, web);
+    ok("web build: the same packs, no 'Ta en klunk' (lane drinks2, 2 Jan 2027); demo still off without flag", web.flag === false && web.packs.join() === "utm,skal,streck" && web.demo === false, web);
     await w.ctx.close();
   }
   // ---------- 7. delete v2 ----------

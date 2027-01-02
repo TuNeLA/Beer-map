@@ -180,11 +180,11 @@ const acts = (S, a) => S.calls.filter((c) => c[0] === "spel_act" && (!a || c[1].
     if (ENG === "chromium") {
       /* 7. B10: drink pack end = no "mest skyldiga"; GR-12 unanimous hellre = no skål */
       {
-        const S = St({ spel_state: () => sview({ v: 2, game: "aldrig", phase: "end", round: 12, goal: 12, pub: { pen: "klunk", board: [{ k: "me", name: "Anton", score: 5 }, { k: "l", name: "Lisa", score: 2 }] } }) });
+        const S = St({ spel_state: () => sview({ v: 2, game: "aldrig", phase: "end", round: 12, goal: 12, pub: { pen: "skal", board: [{ k: "me", name: "Anton", score: 5 }, { k: "l", name: "Lisa", score: 2 }] } }) });
         const { ctx, page } = await open(browser, S);
         await roomIn(page); await page.waitForSelector(".sp-p-end .sp-body", { timeout: 20000 }).catch(() => {}); await wait(page, 500);
         const t = await txt(page, ".sp-body");
-        ok("B10 Klassiskt pack end: no 'mest skyldiga' and no ranking", !/mest skyldiga/.test(t) && !(await vis(page, ".sp-board")), t.slice(0, 200));
+        ok("B10 Skålstraff pack end: no 'mest skyldiga' and no ranking", !/mest skyldiga/.test(t) && !(await vis(page, ".sp-board")), t.slice(0, 200));
         S.spel_state = () => sview({ v: 3, game: "hellre", phase: "result", round: 2, goal: 12, pub: { pen: "utm", prompt: 0, res: { a: [{ k: "me", name: "Anton" }, { k: "l", name: "Lisa" }], b: [], drink: "b" } } });
         await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await wait(page, 3500);
         const h = await txt(page, "#sp.sp-p-result .sp-body");   // bgissa: the result is a staged reveal (no .sp-drink headline); read the whole result

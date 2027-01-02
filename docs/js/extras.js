@@ -407,7 +407,7 @@
     otherTonight: function () { try { return getLog().others | 0; } catch (e) { return 0; } },
     // js/drinks.js: the 10-minute clock, the small button and tonight's log of Annat
     _other: { left: otherLeft, set: function (end) { if (end > Date.now()) U.ls.set(OTHER_CD_KEY, String(Math.round(end))); else U.ls.del(OTHER_CD_KEY); }, paint: applyOther,
-      gone: function () { otherMissing = true; applyOther(); }, log: function (n) { var l = getLog(); l.others = Math.max((l.others | 0) + 1, n | 0); saveLog(l); } },
+      gone: function () { otherMissing = true; applyOther(); }, log: function (n) { var l = getLog(); l.others = Math.max((l.others | 0) + 1, n | 0); saveLog(l); }, unlog: function (n) { var l = getLog(); l.others = n | 0; saveLog(l); } },
 
     init: function (api) {
       A = api;

@@ -44,6 +44,14 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 .ff-addb{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:var(--r-xl);border:1px solid rgba(245,166,35,.6);background:rgba(245,166,35,.16);color:var(--amber-2);font-weight:700;font-size:var(--fs-16)}
 .ff-warn{margin:10px 0 0;font-size:var(--fs-s);color:#ffcdc4;line-height:1.35}
 
+/* "Hur många är ni?": one tap on a number and the first card comes */
+.ff .ff-hmq{margin-top:var(--sp-3);font:400 var(--fs-28)/32px var(--display);letter-spacing:0}
+.ff-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3)}
+.ff-num{min-height:76px;border:1px solid var(--ds-border-2);border-radius:var(--r-lg);background:rgba(255,255,255,.08);color:var(--ds-text);font:400 var(--fs-34)/1 var(--display) !important}
+@media (prefers-reduced-motion:no-preference){.ff-num:active{transform:scale(.96);transition:transform var(--m-2) var(--e-std)}}
+.ff-num:active{border-color:var(--ds-amber-t);color:var(--ds-amber-t)}
+@media (max-height:620px){.ff-num{min-height:56px}.ff .ff-hmq{margin-top:0}}
+
 .ff-modes{display:flex;flex-direction:column;gap:10px}
 .ff-mh{padding:0 2px}
 .ff-mode{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:104px;padding:14px 14px 14px 12px;border-radius:var(--r-xl);border:0;

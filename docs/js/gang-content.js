@@ -313,7 +313,7 @@
         cheers: ["{n} skål delades ut", "Skål: {n} gånger"],
         takeover: DIALEKT.list({0: "gang.paper.small.takeover"}, ["Gänget höll {bar}", "{bar} – ockuperat av {group}"]),
         crawl: ["Krogrundan: alla stopp klara", "Rundan i hamn"],
-        crowd: DIALEKT.list({1: "gang.paper.small.crowd"}, ["{n} ute i {town}", "{town} fick besök av {group}"]),
+        crowd: DIALEKT.list({1: "gang.paper.small.crowd"}, ["{n} ute i {town}", "Hela {town} hörde {group}"]),
         filler: DIALEKT.list("gang.paper.small.filler", ["Vädret: grått, men gänget lyste", "Börsen: kebab upp, sömn ner", "Sport: soffhäng i världsklass",
                  "Insändare: ”Mer pommes åt folket”", "Horoskop: vatten och vila gynnar dig", "Debatt: Vem tar taxin nästa gång?"], {n: 6})
       },

@@ -117,6 +117,26 @@
     box.appendChild(card); root.appendChild(box);
     try { list.querySelector("button").focus(); } catch (e) {}
   }
+  // Imposter: the same game on one phone or on everybody's. one() = the game for one phone (js/spelnu.js)
+  function twoWays(gm, one) {
+    if (!root) return;
+    var old = root.querySelector(".sp-ask"); if (old) old.remove();
+    var way = function (h, p, fn) { return el("button", { type: "button", class: "sp-card sp-mode", style: "--sp-c:" + gm.col, onclick: function () { box.remove(); fn(); } }, [el("span", { class: "sp-card-tx" }, [el("span", { class: "sp-card-h" }, [el("b", { text: h })]), el("span", { class: "sp-card-s", text: p })])]); };
+    var box = el("div", { class: "sp-ask sp-modebox", role: "alertdialog", "aria-modal": "true", "aria-label": gm.name });
+    box.addEventListener("click", function (e) { if (e.target === box) box.remove(); });
+    box.appendChild(el("div", { class: "sp-ask-c" }, [el("h3", { text: gm.name }), el("div", { class: "gs-modes" }, [
+      way(L("En telefon", "One phone"), L("Den går runt bordet. 3–10 personer.", "It goes round the table. 3–10 people."), one),
+      way(L("Allas telefoner", "Everybody's phone"), L("Alla ser sitt ord på sin egen. 3–16 personer.", "Each one sees the word on their own. 3–16 people."), function () { launch(gm.id); })]),
+      el("button", { type: "button", class: "sp-sec sp-ask-no", text: TX.askNo, onclick: function () { box.remove(); } })]));
+    root.appendChild(box); try { box.querySelector(".sp-mode").focus(); } catch (e) {}
+  }
+  // I am in more than one group: the games for everybody's phone invite a whole group, so I choose which one
+  function whichGroup() {
+    var b = el("div", { class: "sp-who", role: "radiogroup", "aria-label": L("Vilken grupp spelar?", "Which group plays?") }, [el("h3", { class: "gs-grp sp-grp", text: L("Vilken grupp spelar?", "Which group plays?") })]);
+    b.appendChild(el("div", { class: "sp-who-l" }, st.groups.map(function (g) { var on = !!st.g && st.g.id === g.id; return el("button", { type: "button", class: "sp-who-g", role: "radio", "aria-checked": String(on), text: g.name || "?", onclick: function () {
+      if (on || !st) return; var y = root.querySelector(".sp-body").scrollTop; st.g = { id: g.id, name: g.name || "" }; st.liveRoom = st.liveParty = null; st.liveKnown = 0; renderHub(); root.querySelector(".sp-body").scrollTop = y; } }); })));
+    return b;
+  }
   function used(id) { var r = lsGet(LS_RECENT, []).filter(function (x) { return x !== id; }); r.unshift(id); lsSet(LS_RECENT, r.slice(0, 3)); }
 
   /* ---------- texts ---------- */
@@ -230,7 +250,7 @@
     ensureRoot().hidden = false;
     document.documentElement.classList.add("sp-on");
     var fresh = !st;
-    st = { g: g || null, view: "hub", room: null, d: null, v: 0, sel: [], win: null, busy: false, timer: null, off: !!(opts && opts.off), live: st && st.live || null };
+    st = { g: g || null, view: "hub", room: null, d: null, v: 0, sel: [], win: null, busy: false, timer: null, off: !!(opts && opts.off), live: st && st.live || null, groups: opts && opts.groups && opts.groups.length > 1 ? opts.groups.slice(0, 8) : null };
     if (fresh && window.SHEETNAV && window.SHEETNAV.layer) nav = window.SHEETNAV.layer(onBack, "spel");
     if (what && what.room) { enterRoom(what.room, what.game); return; }
     if (what && what.open) { renderHub(); launch(what.game || "kort", true, true); return; }   // PN.spel.openRoom: join the live room (lobby = a seat, running = a request)
@@ -298,8 +318,8 @@
     st.view = "hub";
     root.className = "sp sp-hub";
     root.innerHTML = "";
-    root.appendChild(topBar(TX.hubT, st.g && st.g.name ? st.g.name : TX.hubSub, close));
-    var body = el("div", { class: "sp-body" });
+    root.appendChild(topBar(TX.hubT, st.groups ? "" : st.g && st.g.name ? st.g.name : TX.hubSub, close));
+    var body = el("div", { class: "sp-body" }), nu = window.PN && PN.spelnu;
     var liveBox = el("div", { class: "sp-livebox", hidden: true });
     body.appendChild(liveBox);
     var s = sorted();
@@ -307,6 +327,7 @@
     var lastMode = null;
     s.list.forEach(function (gm) {
       if (st.g && st.g.evg && gm.grp) return;   // 📨 event group: Kvällens lekar + Gängkamp are group-only
+      if (nu && gm.id === "imposter") return;   // it stands on top one time, and asks: one phone or everybody's (reader games-b: it stood here two times)
       if (gm.mode !== lastMode) { lastMode = gm.mode; list.appendChild(el("h3", { class: "gs-grp sp-grp", role: "presentation", text: groupName(gm.mode) })); }
       var rec = s.rec.indexOf(gm.id) >= 0;
       var b = el("button", { type: "button", class: "sp-card", role: "listitem", "data-g": gm.id, style: "--sp-c:" + gm.col, onclick: function () { if (modesOf(gm).length > 1) modePick(gm); else launch(gm.id); } }, [
@@ -320,7 +341,8 @@
       list.appendChild(b);
     });
     body.appendChild(list);
-    if (window.PN && PN.spelnu) PN.spelnu.hub(body, list, st.g, close);   // lane games: the games on one phone stand first (js/spelnu.js)
+    if (nu) nu.hub(body, list, st.g, close, { imposter: function (one) { twoWays(game("imposter"), one); } });   // lane games: the games on one phone stand first (js/spelnu.js)
+    if (st.groups) body.insertBefore(whichGroup(), list);
     try { var gg = st.g && window.GPAGE && window.GPAGE.spelGang ? window.GPAGE.spelGang(st.g, close) : null; if (gg) body.appendChild(gg); } catch (e) {}   // d2group (AUDIT-NAV Q13): Gänget fun pack = a section of this hub
     launchSync();
     if (!st.g) body.appendChild(el("p", { class: "sp-note", text: TX.noGroup }));
@@ -651,7 +673,7 @@
   function hostName(d) { var k = d.v554 ? d.host_k : (hostP(d) || {}).k, p = (d.players || []).filter(function (x) { return x.k === k; })[0]; return p ? p.name : "?"; }
   // may I do the host's steps? the host, or a seated player when the host was quiet 45 s (0554 host_away, like party rooms)
   function lead(d) { return isHost(d) || !!(d.v554 && d.host_away && d.me && d.me.seat === "play"); }
-  function drinkPack() { var p = PK(); return p === "skal" || p === "klunk"; }   // B10: no ranking with a drink pack
+  function drinkPack() { return PK() === "skal"; }   // B10: no ranking with a drink pack
   function store() { return !!(window.OLNU_PEN && window.OLNU_PEN.store && window.OLNU_PEN.store()); }   // a1priv: a store build
   function aborted(d) {   // gmspel GR-11: ended before the goal = no winner (0554 pub.aborted; old server: from the scores)
     var pub = d.pub || {}; if (pub.aborted != null) return !!pub.aborted;
@@ -819,7 +841,7 @@
   // a1priv C1 step 2: drink-tagged cards (SPEL_CARDS.drink) only with a drink pack in a web build; "Jag har aldrig" drink lines
   // never (T03-01: a confession of drinking never costs a sip); hot lines (SPEL_CARDS.hot) only when the host opts in (not in a
   // store build). kind = {dry, hot}; null = the full deck (a room started by an old client or on an old server).
-  function deckKind(id, pack) { return { dry: store() || !(pack === "skal" || pack === "klunk"), hot: (id === "aldrig" || id === "vem") && !store() && !!lsGet(LS_HOT, false) }; }
+  function deckKind(id, pack) { return { dry: store() || pack !== "skal", hot: (id === "aldrig" || id === "vem") && !store() && !!lsGet(LS_HOT, false) }; }
   var deckMemo = {};
   function deckList(id, kind) {
     var c = C(), all = c[id] || [], key = id + ":" + (kind ? (kind.dry ? 1 : 0) + "" + (kind.hot ? 1 : 0) : "full") + ":" + all.length;

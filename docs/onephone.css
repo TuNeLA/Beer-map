@@ -4,6 +4,7 @@
 :root { --op-wax: #c2253d; --op-wax2: #ff8a7a; --op-night: #08080c; --op-veil: rgba(255, 255, 255, .1); --op-veil2: rgba(255, 255, 255, .2); --op-soft: rgba(255, 255, 255, .78); }
 html.op-on, html.op-on body { overflow: hidden; overscroll-behavior: none; }
 html.op-on body #toasts { z-index: 2600 !important; }
+html.op-on #toasts > [data-id="ac-sug"] { display: none; }   /* "Bytt till La Parma?" was there before the game: it never covers a card (it snoozes by itself) */
 .op { position: fixed; inset: 0; z-index: 2150; display: flex; flex-direction: column; color: var(--ds-text); font-family: var(--ds-sans); outline: 0; overflow: hidden;
   background: radial-gradient(140% 75% at 50% -8%, var(--sn-a), transparent 74%), linear-gradient(var(--sn-b), var(--op-base, var(--ds-bg))); background-color: var(--op-base, var(--ds-bg));
   padding: var(--sat, 0px) var(--sar, 0px) 0 var(--sal, 0px); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -55,6 +56,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-num:active { transform: scale(.94); }
 .op-namescr .op-main { justify-content: flex-start; padding-top: var(--sp-4); }
 .op-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); width: 100%; }
+.op-sug[hidden] { display: none; }
 .op-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 var(--sp-3) 0 var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--op-veil2); background: transparent; color: var(--ds-text); font: 600 var(--fs-16)/1 var(--ds-sans); }
 .op-chip.on { background: var(--op-veil); border-color: var(--ds-amber); }
 .op-chip b { font-weight: 600; }
@@ -221,6 +223,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-bill .op-flip { opacity: .5; } .op-bill .op-both { gap: var(--sp-3); position: relative; } .op-bill .op-both::before { content: ""; position: absolute; left: 12%; right: 12%; top: 50%; border-top: 2px dashed var(--sn-bill2); }
 .op-purse { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; width: 100%; } .op-purse > div { flex: 1 1 0; min-width: 52px; max-width: 92px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-radius: var(--r-md); background: var(--op-veil); }
 .op-purse .op-avs { width: 36px; height: 36px; font-size: 20px; } .op-purse b { font: 400 var(--fs-18)/1.1 var(--ds-stencil); white-space: nowrap; } .op-purse .full { opacity: .45; }
+.op-purse.six { gap: 4px; } .op-purse.six > div { min-width: 0; } .op-purse.six b { font-size: var(--fs-16); }   /* six people in one row, also at 360 px */
 .op-dots { display: flex; gap: 3px; } .op-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--sn-bill); box-sizing: border-box; } .op-dots i.on { background: var(--sn-bill); }
 .op-told { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 var(--sp-2); font: 600 var(--fs-16)/1.35 var(--ds-sans); color: var(--op-soft); }
 .op-nums.six { grid-template-columns: repeat(4, 1fr); } .op-nums.six .op-num:last-child { grid-column: span 2; } .op-num:disabled { opacity: .25; }
@@ -248,11 +251,12 @@ html.op-on body #toasts { z-index: 2600 !important; }
 /* a small phone, many people or a long card: closer together, without the upside-down copy (js/onephone.js fit()) */
 .op-meas * { animation: none !important; }
 .op-tight .op-main { gap: var(--sp-2); padding-top: 0; padding-bottom: var(--sp-2); } .op-tight .op-flip { display: none; }
+.op-tight .op-left { display: none; }   /* who is which animal: only when there is room for it */
 .op-tight .op-q { font-size: var(--fs-22); } .op-tight .op-hold { min-height: 200px; } .op-tight .op-print { height: 92px; } .op-tight .op-print svg { width: 44px; height: 44px; }
 .op-tight .op-people { gap: 8px; } .op-tight .op-people .op-pers { min-height: 52px; } .op-tight .op-people.tall .op-pers { min-height: 104px; padding: var(--sp-2); gap: 4px; }
 .op-tight .op-ranks { gap: 4px; } .op-tight .op-rk { min-height: 44px; padding: 0 var(--sp-3); } .op-tight .op-rk .op-avs { width: 32px; height: 32px; font-size: var(--fs-18); } .op-tight .op-win { gap: var(--sp-2); } .op-tight .op-win .gs-av.op-avx { width: 60px; height: 60px; font-size: 34px; box-shadow: 0 0 0 6px var(--op-veil); }
 .op-tight .op-card2 { gap: 4px; padding: var(--sp-2) var(--sp-3); } .op-tight .op-imps .op-avl { width: 40px; height: 40px; font-size: var(--fs-22); } .op-tight .op-score > div { padding: 2px; } .op-tight .op-score b { font-size: var(--fs-28); }
 .op-tight .op-poster { padding: var(--sp-3); } .op-tight .op-poster ol { margin-top: 6px; } .op-tight .op-poster li { padding: 5px 0; font-size: var(--fs-18); } .op-tight .op-poster .op-avs { width: 32px; height: 32px; font-size: var(--fs-18); }
-@media (max-height: 700px) { .op-word.mis { font-size: var(--fs-22); } .op-hf { gap: 6px; padding-top: var(--sp-2); } }
+@media (max-height: 700px) { .op-word.mis { font-size: var(--fs-22); } .op-hf { gap: 4px; padding-top: var(--sp-1); } }
 @media (max-width: 379px) { .op-people:not(.tall) .op-pers { padding: var(--sp-1) var(--sp-2); gap: var(--sp-2); } .op-people:not(.tall) .gs-av { width: 36px; height: 36px; font-size: var(--fs-18); } .op .op-go { font-size: var(--fs-18); } .op-opts { flex-wrap: nowrap; gap: 6px; } .op-step b { min-width: 76px; font-size: var(--fs-14); } .op .op-snd { padding: 0 var(--sp-2); font-size: var(--fs-14); } }
 .op-tight .op-mash { width: min(84vw, 300px); margin: -10px 0 -8px; } .op-tight .op-mash b { font-size: clamp(54px, 18vw, 84px); }

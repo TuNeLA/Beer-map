@@ -474,8 +474,9 @@
       var box = el("div", { class: "gm gm-tr" });
       body.appendChild(box);
       if (!me && !feed) { window.PN.fill.empty(box, busy ? [] : ["game_poll"], { what: ["kvällens spår", "tonight's trail"], fn: openMe }, function () { return el("p", { class: "muted", text: T("loading") }); }); return; }
-      trailCards(box);
-      trailEvents(box);
+      // a friend waits for my "Stämmer" = that list is first. Decided one time for each opening: nothing jumps under a finger (reader pages-g)
+      var v = openView || {}; if (v.askFirst == null && feed) v.askFirst = asked();
+      (v.askFirst ? [trailEvents, trailCards] : [trailCards, trailEvents]).forEach(function (f) { f(box); });
       if (me) missionsBlock(box, me);
       // Group games
       box.appendChild(el("h3", { text: T("groupsHead") }));
@@ -564,6 +565,7 @@
     return null;
   }
   function canCheck(c) { return !!(c && c.state === "wait" && !c.is_me && c.mine == null); }
+  function asked() { return ((feed && feed.groups) || []).some(function (g) { return ((g.bingo && g.bingo.claims) || []).some(canCheck); }); }
   function checkButtons(g, c, after) {
     var row = el("div", { class: "gm-tr-chk" });
     [[true, "checkYes"], [false, "checkNo"]].forEach(function (x) {
@@ -625,7 +627,8 @@
   function trailEvents(box) {
     var gs = (feed && feed.groups) || [], all = [];
     gs.forEach(function (g) { (g.events || []).forEach(function (e) { all.push({ e: e, g: g }); }); });
-    all.sort(function (a, b) { return String(b.e.at).localeCompare(String(a.e.at)); });
+    all.forEach(function (x) { x.q = canCheck(x.e.t === "tick" && x.e.state === "wait" ? claimOf(x.g, x.e.idx) : null) ? 1 : 0; });   // the questions first
+    all.sort(function (a, b) { return b.q - a.q || String(b.e.at).localeCompare(String(a.e.at)); });
     box.appendChild(el("div", { class: "gm-tr-h", text: T("trNow") }));
     if (!feed) { box.appendChild(el("p", { class: "muted", text: T("loading") })); return; }
     if (!all.length) { box.appendChild(el("p", { class: "gm-note", text: T("trNone") })); return; }

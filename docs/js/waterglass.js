@@ -1,7 +1,8 @@
 /* PintsNow — WATERGLASS (lane drinks, 1 Jan 2027; research R6 6A). window.WATERGLASS = PN.waterglass.
-   The 10-minute pause was a dead button, and its picture (a glass that fills up, foam over the rim at the end) said "your next beer is
-   ready". Now the glass shows what I have in my hand, standing still, and a tap has an answer:
-   - one line with the time in the text ("Paus till 21:52.") and water as its button ("Ett glas vatten"). Never "next beer".
+   The 10-minute pause was a dead button, and at its end foam ran over the rim ("your next beer is ready"). Now the glass fills up with the
+   timer (owner I-192, js/app-beer.js fillAt), nothing happens at the end, and a tap has an answer:
+   - one line with the time in the text ("Paus till 21:52.") and water as its button ("Ett glas vatten"). Never "next beer". It stands alone: the
+     question "Bytt till La Parma?" steps back while it is there (drinks.css).
    - the button pours: blue water slides up under my drink, one plain line "Vatten loggat · 1 glas ikväll" with "Ångra" (js/drinks.js).
      My drink stays in view above it. The drop in the glass shows how many glasses of water I had tonight.
    - never a second answer for one tap: js/lateadd.js keeps the hold ("Glömt en dryck?"), this file has the tap.
@@ -9,16 +10,15 @@
    Reduced motion: the water is there at once. Store builds: the same (no bubbles, no celebration). Styles: docs/drinks.css. */
 (function () {
   "use strict";
-  var W = window, D = document, PN = W.PN, U = W.U, I = W.I18N, HINT = "olnu.wait.hint";
+  var W = window, D = document, PN = W.PN, U = W.U, I = W.I18N;
   var downWait = false, downAt = 0;
   function L(s, e) { return I.L ? I.L(s, e) : I.lang === "en" ? e : s; }
   function btn() { return D.getElementById("btn-beer"); }
   function waiting(b) { return !!b && b.classList.contains("cooldown") && !b.classList.contains("undo"); }
   // left = ms of the pause that the button shows now. The id "wait" and the words are the same as in js/lateadd.js (lane hands): one line.
   function answer(left) {
-    var n = +U.ls.get(HINT, "0") || 0, tip = n < 2 ? " " + L("Glömt en dryck? Håll in knappen.", "Forgot a drink? Hold the button.") : "", DR = W.DRINKS;
-    if (tip) U.ls.set(HINT, String(n + 1));
-    PN.toast(L("Paus till ", "Pause until ") + U.timeHM(Date.now() + left) + "." + tip, { id: "wait", ms: 6000, action: DR && !DR.softOff() ? { label: L("Ett glas vatten", "A glass of water"), fn: function () { DR.soft("vatten"); } }
+    var DR = W.DRINKS;   // only the time and the water: "Glömt en dryck?" stands in Min kväll. Here it told how to get round the pause (reader drinks-f, hands-g)
+    PN.toast(L("Paus till ", "Pause until ") + U.timeHM(Date.now() + left) + ".", { id: "wait", ms: 6000, action: DR && !DR.softOff() ? { label: L("Ett glas vatten", "A glass of water"), fn: function () { DR.soft("vatten"); } }
       : W.LATEADD ? { label: L("Glömt en dryck?", "Forgot a drink?"), fn: function () { W.LATEADD.open(); } } : null });
     try { if (!(U.isIOS && U.isIOS())) W.FX.vibrate(12); } catch (e) {}   // an iPhone ticks by itself (fx.js hapticTrigger)
   }

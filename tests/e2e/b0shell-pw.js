@@ -70,8 +70,9 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       await until(page, () => document.querySelectorAll("#sp .sp-card[data-g]").length > 5);
       await wait(page, 600);
       const ids = await page.evaluate(() => [...document.querySelectorAll("#sp .sp-cards > .sp-card[data-g]")].map((c) => c.getAttribute("data-g")));
-      ok("hub order = the line-up (Gängkollen, Skämskort, Gissa gänget, Imposter, Radarn, Flocken, Bluffen, Förfest; Kvällens lekar lives in Ikväll, blek T13-13)",
-        JSON.stringify(ids) === JSON.stringify(["quiz", "kort", "gissa", "imposter", "vagen", "flocken", "hatten", "forfest"]), ids);
+      ok("hub order = the line-up (Gängkollen, Skämskort, Gissa gänget, Radarn, Flocken, Bluffen, Förfest; Kvällens lekar lives in Ikväll, blek T13-13)",
+        JSON.stringify(ids) === JSON.stringify(["quiz", "kort", "gissa", "vagen", "flocken", "hatten", "forfest"]), ids);
+      ok("Imposter stands on the page one time: among the games for one phone, and it asks 'one phone or all?' (reader games-b, 2 Jan 2027)", await page.evaluate(() => document.querySelectorAll('#sp [data-g="imposter"]').length === 1 && !!document.querySelector('#sp .sn-hub .sn-chip[data-g="imposter"]')));
       ok("hub: no own card for vem / aldrig / hellre / kung, Östra lägret parked (hidden)", !["vem", "aldrig", "hellre", "kung", "survivor", "spin", "duel"].some((g) => ids.includes(g)), ids);
       const grp = await txt(page, "#sp .sp-grp");
       // blek (T13-13): Kvällens lekar moved to Ikväll, so the "Hela kvällen" group is gone from the hub

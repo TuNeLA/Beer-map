@@ -23,13 +23,18 @@
     return n;
   }
 
+  /* ---------- the people without names ---------- */
+  // nobody types at a table: the animals sit in this order, to the left. The same for every game on one phone (js/onephone.js, js/forfest.js)
+  var ANIMALS = [["Räven", "The fox"], ["Ugglan", "The owl"], ["Björnen", "The bear"], ["Grodan", "The frog"], ["Haren", "The hare"], ["Igelkotten", "The hedgehog"], ["Svanen", "The swan"], ["Grisen", "The pig"], ["Ekorren", "The squirrel"], ["Musen", "The mouse"]];
+  function animals(n) { return ANIMALS.slice(0, n).map(function (a) { return L(a[0], a[1]); }); }
+
   /* ---------- the games ---------- */
   // min / max = people, m = minutes (0 = all evening), f = the files of the game (after onephone.js). Förfest has its own screen.
   var GAMES = [
     { id: "imposter", name: L("Imposter", "Imposter"), min: 3, max: 10, m: 5, f: ["party-imposter-words.js", "op-imp.js"], one: L("Alla utom en får samma ord. Vem bluffar?", "Everybody but one gets the same word. Who is bluffing?") },
     { id: "potatis", name: L("Heta potatisen", "Hot potato"), min: 3, max: 10, m: 3, f: ["op-potatis.js"], one: L("Säg ett ord och skicka vidare. Snabbt!", "Say a word and pass it on. Fast!") },
-    { id: "tio", name: L("Tio blankt", "Ten flat"), min: 1, max: 10, m: 3, f: ["op-tio.js"], one: L("Stoppa den gömda klockan på 10,00.", "Stop the hidden clock on 10.00.") },
-    { id: "tjugan", name: L("Tjugan", "The twenty"), min: 2, max: 6, m: 5, f: ["op-tjugan-c.js", "op-tjugan.js"], one: L("Tjugo låtsaskronor. Bjud med fingrarna.", "Twenty pretend kronor. Bid with your fingers.") },
+    { id: "tio", name: L("Tio blankt", "Ten flat"), min: 1, max: 10, m: 2, f: ["op-tio.js"], one: L("Stoppa den gömda klockan på 10,00.", "Stop the hidden clock on 10.00.") },
+    { id: "tjugan", name: L("Auktionen", "The auction"), min: 2, max: 6, m: 4, f: ["op-tjugan-c.js", "op-tjugan.js"], one: L("Tio låtsaskronor var. Bjud med fingrarna.", "Ten pretend kronor each. Bid with your fingers.") },
     { id: "smyg", name: L("Smygjakten", "The quiet hunt"), min: 3, max: 10, m: 0, f: ["op-smyg.js"], one: L("Hemliga uppdrag mot varandra, hela kvällen.", "Secret missions for each other, all evening.") },
     { id: "forfest", name: L("Förfest", "Pre-party"), min: 2, max: 12, m: 15, f: null, one: L("Läs kortet, gör vad det säger, skicka vidare.", "Read the card, do what it says, pass it on.") }
   ];
@@ -52,7 +57,7 @@
       '<circle cx="48" cy="55" r="38" fill="var(--sn-steel)"/><circle cx="48" cy="55" r="30" fill="var(--sn-pap)"/><path d="M48 25a30 30 0 0125.980 45L48 55z" fill="var(--sn-red)"/><path d="M48 29v5M48 76v5M74 55h-5M27 55h-5" stroke="var(--sn-ink)" stroke-width="3" stroke-linecap="round"/>' +
       '<path d="M48 55l22 12.700" stroke="var(--sn-ink)" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="55" r="5" fill="var(--sn-ink)"/>',
     tjugan: '<g transform="rotate(-10 48 50)"><rect x="6" y="28" width="84" height="46" rx="6" fill="var(--sn-bill2)"/><rect x="6" y="24" width="84" height="46" rx="6" fill="var(--sn-bill)"/><rect x="12" y="30" width="72" height="34" rx="3" fill="none" stroke="var(--sn-bill2)" stroke-width="2.500"/><circle cx="48" cy="47" r="15" fill="var(--sn-pap)"/>' +
-      '<text x="48" y="54.500" font-size="20" text-anchor="middle" fill="var(--sn-ink)" style="font-family:var(--ds-stencil)">20</text><circle cx="21" cy="47" r="3.500" fill="var(--sn-bill2)"/><circle cx="75" cy="47" r="3.500" fill="var(--sn-bill2)"/></g><circle cx="74" cy="76" r="16" fill="var(--sn-gold2)"/>' +
+      '<text x="48" y="54.500" font-size="20" text-anchor="middle" fill="var(--sn-ink)" style="font-family:var(--ds-stencil)">10</text><circle cx="21" cy="47" r="3.500" fill="var(--sn-bill2)"/><circle cx="75" cy="47" r="3.500" fill="var(--sn-bill2)"/></g><circle cx="74" cy="76" r="16" fill="var(--sn-gold2)"/>' +
       '<circle cx="74" cy="73" r="16" fill="var(--sn-gold)"/><circle cx="74" cy="73" r="11" fill="none" stroke="var(--sn-gold2)" stroke-width="2.500"/><path d="M70 66v14M71 74l6-7M72 73l6 7" stroke="var(--sn-ink)" stroke-width="3" stroke-linecap="round" fill="none"/>',
     smyg: '<path d="M48 7c20 0 33 13 33 31 0 11-5 19-12 24l8 29H19l8-29c-7-5-12-13-12-24C15 20 28 7 48 7z" fill="var(--sn-gold2)"/><path d="M48 3c20 0 33 13 33 31 0 11-5 19-12 24l8 29H19l8-29c-7-5-12-13-12-24C15 16 28 3 48 3z" fill="var(--sn-gold)"/>' +
       '<path d="M48 14c13 0 22 8 22 20 0 9-5 16-12 19l6 25H32l6-25c-7-3-12-10-12-19 0-12 9-20 22-20z" fill="var(--sn-ink)"/><path d="M29 35c9-11 29-11 38 0-9 11-29 11-38 0z" fill="var(--sn-pap)"/><circle cx="50" cy="35" r="7.500" fill="var(--sn-bill2)"/><circle cx="50" cy="35" r="3.800" fill="var(--sn-ink)"/><circle cx="52.500" cy="32.500" r="1.600" fill="var(--sn-pap)"/>',
@@ -64,6 +69,8 @@
   /* ---------- what this phone knows: the evening, the bar, friends here ---------- */
   function night(t) { return new Date((t || Date.now()) - 6 * 3600e3).toDateString(); }   // one evening ends at 06:00
   function mem() { var m = lsGet(KEY, {}) || {}, ok = m.night === night(); return { table: ok ? m.table || null : null, games: ok ? m.games || {} : {}, last: m.last || {} }; }
+  // how many we are tonight: every game on one phone uses the same number (the key of js/onephone.js)
+  function setTable(n) { var m = lsGet(KEY, {}) || {}; if (m.night !== night()) m = { night: night(), last: m.last, rec: m.rec, cards: m.cards }; m.table = { n: n, names: null }; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }
   function canon(id) { try { return W.BARS && W.BARS.canonId ? String(W.BARS.canonId(String(id))) : String(id); } catch (e) { return String(id); } }
   // {bar: id or null, names: [friends with a check-in at the same bar, under 4 h old]}
   function here() {
@@ -72,6 +79,13 @@
     var me = l.filter(function (c) { return c && c.is_mine && c.bar_id && young(c); })[0], names = []; if (!me) return { bar: null, names: names };
     l.forEach(function (c) { var n = c && !c.is_mine && c.is_friend && c.bar_id && young(c) && canon(c.bar_id) === canon(me.bar_id) ? String(c.name || "").trim() : ""; if (n && names.indexOf(n) < 0) names.push(n); });
     return { bar: canon(me.bar_id), names: names };
+  }
+
+  // my friends who are out tonight, my own bar first (I see them on the map anyway): the names that one tap puts into a game
+  function mates() {
+    var n = here().names, add = function (x) { var s = x && x.is_friend && !x.is_mine ? String(x.name || "").trim() : ""; if (s && n.indexOf(s) < 0) n.push(s); };
+    try { ((A && A.checkins && A.checkins()) || []).concat((A && A.beers && A.beers()) || []).forEach(add); } catch (e) {}
+    return n;
   }
 
   /* ---------- which game stands on the tile (pure) ---------- */
@@ -122,7 +136,10 @@
   function play(id, o) {
     o = o || {};
     var settle = o.settle || function (cb) { if (W.OLNU_AFTER_SHEET) W.OLNU_AFTER_SHEET(cb, "spel"); else cb(); };
-    if (id === "forfest") { var nm = known(); settle(function () { if (W.FORFEST) W.FORFEST.open(o.g || null, nm.length >= 2 ? { now: nm } : null); }); return Promise.resolve(); }
+    if (id === "forfest") {   // the names of the evening = a card at once. Else the number (asked one time in an evening) and the animals, as in the other games. Never the old form with a grey button
+      var nm = known(), t = mem().table, fo = nm.length >= 2 ? { now: nm } : t && t.n >= 2 ? { now: animals(t.n), animals: true } : { ask: true };
+      settle(function () { if (W.FORFEST) W.FORFEST.open(o.g || null, fo); }); return Promise.resolve();
+    }
     return load(id).then(function () { PN.onephone.open(id, { api: A, g: o.g || null, resume: !!o.resume, settle: settle }); },
       function () { say(L("Spelet kunde inte laddas. Öppna appen med nät en gång, sen fungerar det utan.", "Could not load the game. Open the app online once, then it works offline.")); });
   }
@@ -130,9 +147,9 @@
   // the people at this table, if the phone knows them: the names of this evening, else my friends at my bar + me
   function known() { var t = mem().table, h = here().names, me = myName(); return t && t.names ? t.names.slice() : h.length ? (me ? [me] : []).concat(h) : []; }
   // a room game needs the other phones, and it sends an invitation to the whole group. So one group = straight into the game; more
-  // groups = the hub with the name of the group on top, and the person chooses: never an invitation to the wrong group by one tap.
+  // groups = the hub, and the person chooses the group there: never an invitation to the wrong group by one tap. No id = the hub ("Fler spel").
   function playRoom(id) {
-    var go = function (l) { if (!W.SPEL) return; if (l.length === 1) W.SPEL.play({ id: l[0].id, name: l[0].name }, id); else W.SPEL.open(l[0] ? { id: l[0].id, name: l[0].name } : null, { groups: l }); };
+    var go = function (l) { if (!W.SPEL) return; if (id && l.length === 1) W.SPEL.play({ id: l[0].id, name: l[0].name }, id); else W.SPEL.open(l[0] ? { id: l[0].id, name: l[0].name } : null, { groups: l }); };
     var run = function () { Promise.resolve(A.rpc("my_groups", {})).then(function (r) {
       var l = r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null;
       go((Array.isArray(l) ? l : []).filter(function (g) { return g && g.id && !g.dm && !g.is_dm && !g.hidden; }).map(function (g) { return { id: g.id, name: g.name || "", out: g.active_count | 0 }; }).sort(function (x, y) { return y.out - x.out; }));
@@ -165,23 +182,26 @@
     return b;
   }
   function chip(g, o) {
-    return el("button", { type: "button", class: "sn-chip", "data-g": g.id, onclick: function () { play(g.id, { g: o && o.g, settle: o && o.settle }); } }, [pic(g.id), el("span", { text: g.name })]);
+    var one = function () { play(g.id, { g: o && o.g, settle: o && o.settle }); }, w = o && o.ways && o.ways[g.id];   // ways: this game has a second way to play (Imposter: everybody's phone), the hub asks which one
+    return el("button", { type: "button", class: "sn-chip", "data-g": g.id, onclick: function () { if (w) w(one); else one(); } }, [pic(g.id), el("span", { text: g.name })]);
   }
   // Smygjakten runs beside the evening: one line with the score, one tap back in
   function hunt(o) {
     var x = mem().games.smyg; if (!x || !x.s || !x.s.on) return null;
     var pts = (x.s.names || []).map(function (n, i) { return [n, (x.s.pts || [])[i] | 0]; }).sort(function (a, b) { return b[1] - a[1]; }).filter(function (q) { return q[1] > 0; }).slice(0, 2);
     return el("button", { type: "button", class: "sn-hunt", "data-g": "smyg", onclick: function () { play("smyg", { resume: true, g: o && o.g, settle: o && o.settle }); } }, [pic("smyg"),
-      el("span", { class: "sn-tx" }, [el("b", { text: L("Smygjakten pågår", "The quiet hunt is on") }), el("small", { text: pts.length ? pts.map(function (q) { return q[0] + " " + q[1]; }).join(" · ") : L("Ingen har lyckats än", "Nobody has scored yet") })]), el("span", { class: "sn-chev", "aria-hidden": "true" })]);
+      el("span", { class: "sn-tx" }, [el("b", { text: L("Smygjakten pågår", "The quiet hunt is on") }), el("small", { text: pts.length ? pts.map(function (q) { return q[0] + " " + q[1]; }).join(" · ") : L("I din telefon. Ingen har lyckats än.", "On your phone. Nobody has scored yet.") })]), el("span", { class: "sn-chev", "aria-hidden": "true" })]);
   }
   function box(p, o) {
     var kids = [o && o.hub ? heading(L("En telefon räcker", "One phone is enough")) : heading(title(here().names), p && p.k === "room" ? "" : L("En telefon räcker", "One phone is enough")), hunt(o), p ? tileBtn(p, o) : null];
-    kids.push(el("div", { class: "sn-chips", role: "group", "aria-label": L("Fler spel på en telefon", "More games on one phone") },
-      GAMES.filter(function (g) { return (!p || g.id !== p.id) && !(o && o.noff && g.id === "forfest"); }).map(function (g) { return chip(g, o); })));
+    // the hub shows them all. The sheet "Min kväll" is about my evening: one game and one quiet button (reader games-a: six loud games stood over my numbers)
+    if (o && o.hub) kids.push(el("div", { class: "sn-chips", role: "group", "aria-label": L("Fler spel på en telefon", "More games on one phone") },
+      GAMES.filter(function (g) { return (!p || g.id !== p.id) && !(o.noff && g.id === "forfest"); }).map(function (g) { return chip(g, o); })));
+    else kids.push(el("button", { type: "button", class: "btn sn-more", "data-gi-spel": "1", text: p ? L("Fler spel", "More games") : L("Alla spel", "All games"), onclick: function () { playRoom(); } }));
     return el("section", { class: "sn-box", "aria-label": L("Spela nu", "Play now") }, kids);
   }
-  // hook 1 (gameinvite.js ikvRow): r = the row "Spel" of the sheet, live = an open lobby of my group. The row comes back as it was;
-  // right after the sheet is built (a microtask, before the first paint) the box goes in before it. Safety rows stay on top.
+  // hook 1 (gameinvite.js ikvRow): r = the row "Spel" of the sheet, live = an open lobby of my group. Right after the sheet is built
+  // (a microtask, before the first paint) the box takes its place. Safety rows stay on top.
   function tile(r, live) {
     if (!r || !r.setAttribute) return r;
     Promise.resolve().then(function () {
@@ -189,8 +209,7 @@
       var p = pick(ctx(live)), b = box(p && p.k !== "join" ? p : null), rest = list.cloneNode(false), n = r, nx;
       while (n) { nx = n.nextSibling; rest.appendChild(n); n = nx; }
       list.parentNode.insertBefore(b, list.nextSibling); list.parentNode.insertBefore(rest, b.nextSibling);
-      if (live) list.parentNode.insertBefore(r, b);   // a friend waits in a lobby: that row stands first
-      if (live) r.classList.add("sn-live");
+      if (live) { list.parentNode.insertBefore(r, b); r.classList.add("sn-live"); } else r.remove();   // a friend waits in a lobby: that row stands first. Else "Fler spel" is the door (the old row opened the list of my groups, not games)
       if (!list.firstChild) list.remove();
       if (!rest.firstChild) rest.remove();
       var sec = b.closest(".ds-section"), h = sec && sec.querySelector(".ds-section-h"); if (h) { h.textContent = title(here().names); b.classList.add("sn-noh"); }
@@ -199,15 +218,16 @@
     return r;
   }
   // hook 2 (spel-ui.js renderHub): the same box on top of the game list of a group, before the games that need all phones
-  function hub(body, list, g, close) {
-    var o = { g: g, hub: true, noff: true, settle: function (cb) { if (close) close(); setTimeout(cb, 450); } }, p = pick(Object.assign(ctx(null), { here: 0, h: 20, names: 0 }));
+  function hub(body, list, g, close, ways) {
+    var o = { g: g, hub: true, noff: true, ways: ways || null, settle: function (cb) { if (close) close(); setTimeout(cb, 450); } }, p = pick(Object.assign(ctx(null), { here: 0, h: 20, names: 0 }));
+    if (p && p.k === "one" && ways && ways[p.id]) p = { k: "one", id: oldest(["tjugan", "potatis", "tio"], mem().last) };   // the tile starts at once; Imposter asks "one phone or all?", so it stays a chip
     var b = box(p, o); b.classList.add("sn-hub");
     body.insertBefore(b, list);
     if (p && p.id) load(p.id)["catch"](function () {});
     return b;
   }
 
-  var api = { GAMES: GAMES, game: game, pick: pick, title: title, list: list, oldest: oldest, night: night, here: here, known: known, pic: pic, tile: tile, hub: hub, play: play, load: load, need: need, init: function (a) { A = a; } };
+  var api = { GAMES: GAMES, ANIMALS: ANIMALS, animals: animals, setTable: setTable, game: game, pick: pick, title: title, list: list, oldest: oldest, night: night, here: here, mates: mates, known: known, pic: pic, tile: tile, hub: hub, play: play, load: load, need: need, init: function (a) { A = a; } };
   W.SPELNU = api; PN.spelnu = api;
   if (PN.mod) PN.mod("SPELNU");
 })();

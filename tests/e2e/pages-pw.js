@@ -103,7 +103,7 @@ const parts = {
     // the answer of a game of the night, as a page of the report
     await page.evaluate(() => { document.getElementById("sheet-close").click(); }); await wait(page, 600); await page.evaluate((d) => AFTER2.story(AFTER2._model(d)), report({ moments: [{ id: 101, kind: "vad", q: "first_home", phase: "settled", answer: { v: K.Lisa }, opts: [{ v: K.Anton }, { v: K.Lisa }], names: Object.fromEntries(NAMES.map((n) => [K[n], n])), picks: [{ k: K.Ida, pick: K.Lisa, right: true }] }] })); await up(page);
     await page.evaluate(() => { const s = AFTER2._st(); s.i = s.m.cards.findIndex((c) => c.type === "list") - 1; document.querySelector('.a2 [data-a2="next"]').click(); }); await wait(page, 1200); await shot(page, "report-vad");
-    const v = await page.evaluate(() => document.querySelector(".a2-card").innerText); ok("report: the answer of the game fills its page, with the name of the friend", /Vem går hem först/.test(v) && /Svar: Lisa/.test(v) && /Ida hade rätt/.test(v) && !/Svar: \?|\? hade/.test(v), v); await ctx.close();
+    const v = await page.evaluate(() => document.querySelector(".a2-card").innerText); ok("report: the answer of the game fills its page, with the name of the friend", /Lisa gick hem först\.\s+Ida gissade rätt\./.test(v) && !/Svar:|\?/.test(v) && await page.evaluate(() => !!document.querySelector(".a2-card .a2-solo") && !document.querySelector(".a2-card .a2-medal")), v); await ctx.close();
   },
   async mine(b) {
     const { ctx, page } = await open(b); await page.evaluate(() => AFTER2.open(null, null)); await up(page);

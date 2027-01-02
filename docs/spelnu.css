@@ -36,6 +36,8 @@
   color: var(--ds-text); font: 600 var(--fs-14)/1 var(--ds-sans); cursor: pointer; white-space: nowrap; touch-action: manipulation; transition: transform var(--m-2) var(--e-std); }
 .sn-chip:active { transform: scale(.96); }
 .sn-chip .sn-pic { width: 30px; height: 30px; }
+/* the sheet "Min kväll": one game and this one quiet button to all the others */
+#sheet-body .btn.sn-more { width: 100%; min-height: 48px; margin: 0; border: 1px solid var(--ds-border-2); border-radius: var(--r-lg); background: transparent; box-shadow: none; color: var(--ds-text); font: 600 var(--fs-16)/22px var(--ds-sans); }
 .sn-hunt { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 64px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--sn-a); border-radius: var(--r-lg); background: linear-gradient(135deg, var(--sn-b), var(--ds-card)); color: var(--ds-text); text-align: left; cursor: pointer; }
 .sn-hunt .sn-pic { width: 40px; height: 40px; }
 .sn-hunt .sn-tx b { font: 600 var(--fs-16)/1.3 var(--ds-sans); }

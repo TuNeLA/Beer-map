@@ -79,7 +79,9 @@
         answer_by: x.answer_by, at: x.created_at || new Date().toISOString(), local: true };
     });
   }
-  function all() { return localItems().concat(items.filter(function (x) { return (gkFlag() || x.type !== "duel") && !(answered[x.k] > Date.now() - 600000); }), duelItems()); }
+  // lane drinks2 (2 Jan 2027): the medal ceremony of the morning (js/ceremony.js door): vote, or the medals are there
+  function cerItems() { try { return window.CEREMONY.inbox(); } catch (e) { return []; } }
+  function all() { return localItems().concat(cerItems(), items.filter(function (x) { return (gkFlag() || x.type !== "duel") && !(answered[x.k] > Date.now() - 600000); }), duelItems()); }
   function unseen() { var s = seenAt(); return all().filter(function (x) { return (Date.parse(x.at) || 0) - srvSkew > s; }).length + feedUnseen(); }
   /* ---------- nights2 (logs2 item 4): notices push did not deliver (my_ntf_feed, 0390 + 0541: 7 days, max 20) ----------
      The server holds back pushes over the night cap (1 "ute" push per night, 4 in all, the digest once a week) and keeps
@@ -179,7 +181,7 @@
   var duelSig = "";
   U.vInterval(function () {
     if (!A || off) return;
-    var sg = duelItems().map(function (x) { return x.k; }).join(",");
+    var sg = duelItems().concat(cerItems()).map(function (x) { return x.k; }).join(",");
     if (sg !== duelSig) { duelSig = sg; paintBadge(); if (pane && document.body.contains(pane) && !pane.hidden) render(pane, false); }
   }, 4000);
   function hideTab() { document.querySelectorAll(".ib-tab").forEach(function (x) { x.hidden = true; }); }
@@ -232,6 +234,9 @@
       sub = L("Gängkamp ikväll. Svara innan " + (x.answer_by ? U.timeHM(x.answer_by) : "kl 05"), "Gang battle tonight. Answer before " + (x.answer_by ? U.timeHM(x.answer_by) : "05:00"));
       tap = function () { if (window.DUEL && window.DUEL.open && x.group_id) window.DUEL.open({ id: x.group_id, name: x.group_name || "" }); };   // fixS T-13: the Gängkamp sheet
       acts = [act(L("Anta", "Accept"), "yes", function (b) { duel(x, true, b); }), act("", "x", function (b) { duel(x, false, b); }, NO)];
+    } else if (x.type === "cer") {
+      ico = "medal"; acc = "games"; title = x.title; sub = x.group_name + " · " + x.sub; tap = x.open;
+      if (!x.done) acts = [act(L("Rösta", "Vote"), "yes", x.open)];
     } else if (x.type === "join") {
       ico = "users"; acc = "group"; title = L("Du blev inbjuden till en grupp", "You were invited to a group");
       sub = L("Kod ", "Code ") + x.code;

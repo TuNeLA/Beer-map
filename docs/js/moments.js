@@ -324,6 +324,15 @@
       var d = A.parseData(r.data) || {}; return Array.isArray(d.rounds) ? d.rounds : [];
     }, function () { return null; });
   }
+  // The answer in the report is one plain sentence (reader pages-j: "Svar: Lisa", then "Ida hade rätt!" had to be read two times). null = a question that we do not know
+  function answerLine(q, v) {
+    var L = (window.I18N && window.I18N.L) || function (s) { return s; };
+    if (q === "bars" && v === T("mom.o.3+")) v = L("3 krogar eller fler", "3 bars or more");
+    var s = q === "first_home" ? L("{v} gick hem först.", "{v} went home first.") : q === "last_home" ? L("{v} var sist kvar.", "{v} stayed the longest.") : q === "first_out" ? L("{v} var först ute.", "{v} was out first.")
+      : q === "bars" ? L("Det blev {v}.", "It was {v}.") : q === "skal_n" ? L("Gänget fick {v} skål.", "The gang got {v} cheers.") : null;
+    return s && fill(s, { v: v });
+  }
+  function rightLine(names) { var L = (window.I18N && window.I18N.L) || function (s) { return s; }; return names.length ? fill(L("{names} gissade rätt.", "{names} guessed right."), { names: joinNames(names) }) : L("Ingen gissade rätt.", "Nobody guessed right."); }
   function reportCards(m) {
     var out = [], rs = (m && m.d && m.d.moments) || [];
     rs.forEach(function (r) {
@@ -331,9 +340,10 @@
       if (r.q === "last_home_t" || r.q === "all_come") return;
       if ((r.kind === "vad" || r.kind === "halvtid") && r.answer) {
         var rn = rightNames(Object.assign({}, r, { me: "" })).filter(function (x) { return x !== "?"; });
-        if (optLabel(Object.assign({}, r, { me: "" }), r.answer.v) === "?") return;   // the one in the answer has left the group: no page "Svar: ?"
-        out.push({ type: "list", kick: T("mom.rep." + r.kind), sub: T("mom.q." + r.q), icon: "sparkle",
-          lines: [T("mom.answer", { v: optLabel(Object.assign({}, r, { me: "" }), r.answer.v) }), rn.length ? T("mom.right", { names: joinNames(rn) }) : T("mom.noright")] });
+        var v = optLabel(Object.assign({}, r, { me: "" }), r.answer.v), own = answerLine(r.q, v);
+        if (v === "?") return;   // the one in the answer has left the group: no page "Svar: ?"
+        out.push({ type: "list", k: r.answer.v, kick: T("mom.rep." + r.kind), sub: own ? "" : T("mom.q." + r.q), icon: "sparkle",   // k: the friend in the answer stands on the page (js/after2.js)
+          lines: [own || T("mom.answer", { v: v }), rightLine(rn)] });
       } else if (r.kind === "bord") {
         out.push({ type: "list", kick: T("mom.rep.bord"), sub: "", icon: "users",   // trust (T15 3.5 A): no bar, no time and no name here: a table can be two persons
           lines: [T("mom.bord.m" + (r.mission || 1)), r.done_at ? T("mom.rep.bordOk") : T("mom.rep.bordNot")] });

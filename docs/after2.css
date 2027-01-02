@@ -55,7 +55,6 @@ html.a2-on,html.a2-on body{overflow:hidden}
 .a2-fig:nth-child(even){transform:translateY(-10px)}
 .a2-fig svg{display:block;width:100%;height:auto}
 .a2-back{position:absolute;left:0;right:0;bottom:22%;width:auto;z-index:0;transform:scale(.9);transform-origin:50% 100%}
-.a2-dark .a2-fig svg{filter:brightness(.2) saturate(.8)}
 .a2-solo{position:relative;height:min(100%,400px,106vw);aspect-ratio:200/214}   /* 106vw: the box is never wider than the screen (360 px: 374 px wide before) */
 .a2-solo>svg{display:block;width:100%;height:100%}
 .a2-solo>.pnav{position:absolute;left:50%;bottom:36px;transform:translateX(-50%) scale(1.7);transform-origin:50% 100%}
@@ -115,7 +114,9 @@ html.a2-on,html.a2-on body{overflow:hidden}
 .a2-mine small{font-size:var(--fs-16);line-height:22px;color:var(--ds-text-2);overflow-wrap:anywhere}
 .a2-note .pi{width:var(--pn-ic-s);height:var(--pn-ic-s);vertical-align:-.2em;margin-right:var(--sp-1)}
 /* the year story (js/yearstory.js): I stand in front of the others */
-.a2-behind{position:absolute;left:0;right:0;bottom:22px;width:auto;z-index:0;opacity:.9}
+.a2-behind{position:absolute;left:0;right:0;bottom:20px;height:min(80%,320px,85vw);z-index:0;display:flex;justify-content:space-between;pointer-events:none}
+.a2-behind>.a2-fig{flex:0 0 auto;height:100%;max-width:none;margin:0;aspect-ratio:96/214;transform:none}
+.a2-behind>.a2-fig svg{height:100%}
 .a2-behind~.a2-solo{z-index:1}
 .a2-rank .rk-ico{width:46px;height:46px;color:var(--ds-on-amber)}
 /* medals */
@@ -155,7 +156,7 @@ html.a2-on,html.a2-on body{overflow:hidden}
 @media (prefers-reduced-motion:no-preference){.a2-sh-card{animation:a2-up var(--m-5) var(--e-in) backwards}}
 @keyframes a2-up{from{transform:translateY(32px);opacity:0}}
 .a2-sh-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:var(--sp-3);align-items:center;font-size:var(--fs-14);line-height:20px;color:var(--ds-text-2)}
-.a2-sh-cv{display:block;width:auto;height:min(46vh,420px);max-width:100%;aspect-ratio:9/16;margin:0 auto;border-radius:var(--r-lg);border:1px solid var(--ds-border)}
+.a2-sh-cv{display:block;width:auto;height:min(46vh,420px);height:clamp(168px,calc(100dvh - 400px),420px);max-width:100%;aspect-ratio:9/16;margin:0 auto;border-radius:var(--r-lg);border:1px solid var(--ds-border)}
 .a2-sw-list{background:var(--ds-card);border:1px solid var(--ds-border);border-radius:var(--r-lg)}
 .a2-sw-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:var(--sp-3) var(--sp-4);border:0;background:transparent;
   color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans);text-align:left;cursor:pointer}

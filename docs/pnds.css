@@ -712,9 +712,9 @@ summary:active{transform:none}
 @keyframes pnFadeThrough{0%{opacity:0}30%{opacity:0}100%{opacity:1}}
 /* ÖL!: ONE press on ONE element (T6 S1). Finger down = the button sinks 3 px (the ring and "Annat" stay). Finger up = .pn-rel, or the squash
    of a tap that counts (juice.css jcPop, it wins). Before: a scale on the button + a second squash on the box round it + 7 DOM bubbles. */
-#btn-beer.pn-squash{scale:.94;translate:0 3px;transition-property:scale,translate}
+#btn-beer.pn-squash{scale:.92;translate:0 3px;transition-property:scale,translate}
 #btn-beer.pn-rel{animation:pnRel var(--m-4) var(--e-std)}
-@keyframes pnRel{from{scale:.94;translate:0 3px}}
+@keyframes pnRel{from{scale:.92;translate:0 3px}}
 /* js/eggs.js (the logo): a burst is fast at the start and slows down in the air. The bubbles of ÖL! are a canvas (js/juice.js). */
 .pn-foam{position:fixed;width:10px;height:10px;border-radius:50%;background:#fff6e0;box-shadow:0 0 0 1px rgba(245,166,35,.5);pointer-events:none;z-index:2000;
   animation:pnFoam var(--m-6) var(--e-in) forwards}

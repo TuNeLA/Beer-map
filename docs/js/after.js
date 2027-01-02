@@ -383,7 +383,7 @@
       if (A.sheetOpen()) {
         // Another morning card (Din kväll) is open: offer ours as a toast, never on top of it.
         whenSheetFree(function () {
-          A.toast(out ? L(DIALEKT.v("after.bakisrapporten_ar_klar", 0, {}, "Bakisrapporten är klar."), "Your morning report is ready.") : fill(pick((C().safeHome || {}).missing), { names: joinNames(miss) }),
+          A.toast(out ? window.PN.morningPaper.dry(d) ? L("Din morgon är klar.", "Your morning is ready.") : L(DIALEKT.v("after.bakisrapporten_ar_klar", 0, {}, "Bakisrapporten är klar."), "Your morning report is ready.") : fill(pick((C().safeHome || {}).missing), { names: joinNames(miss) }),
             { ms: 12000, action: { label: L("Visa", "Show"), fn: show } });
         }, 10 * 60000);
       } else show();
@@ -408,34 +408,42 @@
 
   /* ---------- 4. Ditt 2026 and the month (was Öl Wrapped): the pages are js/yearstory.js ---------- */
   var WRAP_KEY = "olnu.afWrapped", yearSeen = false;   // yearSeen: I opened my year from the profile, so the message about it does not come after it
+  // Never an empty year (lane rewards, 1 Jan 2027): no night out in the year that the door means = the other one (this year or last year). A new user in January was
+  // out yesterday: she gets her 2027, not a joke about the sofa (lane drinks2, 2 Jan 2027). No night at all = one plain line.
   function openWrapped(kind, offset) {
-    if (!A || !A.LIVE || off.my_wrapped) return; if (kind === "year" && offset === 0) { thisYear(); return; }
-    call("my_wrapped", { p_kind: kind || "month", p_offset: offset == null ? 1 : offset }).then(function (r) {
-      if (r.error) { if (!r.off) A.toast(L("Tillbakablicken gick inte att hämta. Försök igen.", "Could not load the look back. Try again."), { err: true }); return; }
-      showWrapped(A.parseData(r.data));
-    });
+    if (!A || !A.LIVE || off.my_wrapped) return;
+    var o = offset == null ? 1 : offset, other = kind === "year" ? [1 - o] : [];
+    (function ask(o) {
+      call("my_wrapped", { p_kind: kind || "month", p_offset: o }).then(function (r) {
+        if (r.error) { if (!r.off) A.toast(L("Tillbakablicken gick inte att hämta. Försök igen.", "Could not load the look back. Try again."), { err: true }); return; }
+        var d = A.parseData(r.data); if (!(d.nights | 0) && other.length) ask(other.pop()); else showWrapped(d);
+      });
+    })(o);
   }
   function showWrapped(d) {
-    if (!(d.nights | 0)) A.toast(L("Ingen kväll ute den här perioden. Soffan tackar för sällskapet.", "No nights out in this period."), { cls: "water", ms: 5000 });
+    if (!(d.nights | 0)) A.toast(d.kind === "month" ? L("Ingen kväll ute den månaden.", "No night out that month.") : L("Här visas ditt år efter din första kväll ute.", "Your year will be here after your first night out."), { ms: 5000 });
     else { if (d.kind === "year") yearSeen = true; afterSheet(function () { window.PN.yearStory.show(d); }); }
   }
-  // Automatic: once on the 1st–3rd of a month (January: the year).
+  // Automatic: once on the 1st–3rd of a month (January: the year, the whole month). In the daytime and only on the free map: the one gate for what nobody asked for
+  // (js/popq.js): never over a game, a page, a card or a sheet, and not while somebody types (reader rewards-d: it lay on the title of a game on a Friday at 21:40).
+  // It counts as shown when it is shown: a night out does not eat it.
+  function dayNow() { var h = sthlm().h; return h >= 9 && h < 18; }
   function autoWrapped() {
-    if (!A || !A.LIVE || off.my_wrapped || A.sheetOpen()) return;
-    var s = sthlm(); if ((s.m > 1 && s.d > 3) || s.h < 5) return;   // January: the whole month (the year story), once on each phone
+    if (!A || !A.LIVE || off.my_wrapped) return;
+    var s = sthlm(); if ((s.m > 1 && s.d > 3) || !dayNow()) return;
     var key = s.y + "-" + s.m;
     if (U.ls.get(WRAP_KEY, "") === key) return;
     var kind = s.m === 1 ? "year" : "month";
     call("my_wrapped", { p_kind: kind, p_offset: 1 }).then(function (r) {
       if (r.error) return;
-      var d = A.parseData(r.data);
-      U.ls.set(WRAP_KEY, key);
-      if (!(d.nights | 0)) return;
-      whenSheetFree(function () {
-        if (kind === "year" && yearSeen) return;
-        A.toast(kind === "year" ? L("Ditt " + String(d.from).slice(0, 4) + " är klart.", "Your " + String(d.from).slice(0, 4) + " is ready.") : L("Din månad är klar: " + monthLabel(d.from) + ".", "Your month is ready: " + monthLabel(d.from) + "."),
-          { cls: "promo", ms: 15000, action: { label: L("Öppna", "Open"), fn: function () { showWrapped(d); } } });
-      }, 10 * 60000);
+      var d = A.parseData(r.data), text;
+      if (!(d.nights | 0)) { U.ls.set(WRAP_KEY, key); return; }
+      text = kind === "year" ? L("Ditt " + String(d.from).slice(0, 4) + " är klart.", "Your " + String(d.from).slice(0, 4) + " is ready.") : L("Din månad är klar: " + monthLabel(d.from) + ".", "Your month is ready: " + monthLabel(d.from) + ".");
+      window.PN.popq.offer({ key: "wrapped", prio: "social", wait: 30 * 60000, ms: 15000, what: text, show: function () {
+        if ((kind === "year" && yearSeen) || !dayNow()) return false;
+        U.ls.set(WRAP_KEY, key);
+        return A.toast(text, { cls: "promo", ms: 15000, action: { label: L("Öppna", "Open"), fn: function () { showWrapped(d); } } });
+      } });
     });
   }
   // From Profil: the sheet goes first. Its own step back in the history comes late and closed the full-screen story at once (run ci/rewards-2).
@@ -443,13 +451,6 @@
     if (!A.sheetOpen()) { open(); return; }
     var n = 0, land = function () { if (n++) return; window.removeEventListener("popstate", land); setTimeout(open, 0); };
     window.addEventListener("popstate", land); A.closeSheet(); setTimeout(land, 450);
-  }
-  // Never an empty year (lane rewards, 1 Jan 2027): before the first night out of this year, every door to "the year" opens last year.
-  function thisYear() {
-    call("my_wrapped", { p_kind: "year", p_offset: 0 }).then(function (r) {
-      var d = r.error ? null : A.parseData(r.data);
-      if (d && (d.nights | 0)) showWrapped(d); else openWrapped("year", 1);
-    });
   }
 
   /* ---------- 6. Röstskål in the group chat ---------- */
@@ -614,7 +615,7 @@
     var el = A.el, sec = el("section", { class: "af-league" }), list = el("ol", { class: "top-list af-llist" });
     sec.appendChild(el("h3", { text: L("Stad mot stad · veckan", "Town vs town · this week") }));
     sec.appendChild(list);
-    sec.appendChild(el("p", { class: "muted af-lnote", text: L("Poäng per aktiv soldat: utekvällar + hemma säkert + incheckningar + skål. Aldrig antal öl. Minst 3 soldater per stad.",
+    sec.appendChild(el("p", { class: "muted af-lnote", text: L("Poäng per aktiv person: utekvällar + hemma säkert + incheckningar + skål. Aldrig antal öl. Minst 3 personer per stad.",
       "Points per active user: nights out + home safe + check-ins + cheers. Never number of beers. Min 3 users per town.") }));
     body.appendChild(sec);
     list.appendChild(el("li", { class: "muted top-empty", text: "…" }));
@@ -627,8 +628,8 @@
         list.appendChild(el("li", {}, [el("div", { class: "top-row af-lrow" + (x.is_mine ? " mine" : "") }, [
           el("span", { class: "top-rank", text: x.rank ? String(x.rank).padStart(2, "0") : "–" }),
           el("span", { class: "top-main" }, [el("span", { class: "top-name", text: x.town + (x.is_mine ? L(" · din stad", " · your town") : "") }),
-            el("span", { class: "top-sub", text: x.rank ? L(U.n1((x.users | 0) + " soldater · " + (x.nights | 0) + " kvällar"), (x.users | 0) + " users · " + (x.nights | 0) + " nights")
-              : L(DIALEKT.v("after.for_fa_soldater", 0, {x: (x.users | 0)}, "för få soldater för tabellen ({x}/3)"), "too few users (" + (x.users | 0) + "/3)") })]),
+            el("span", { class: "top-sub", text: x.rank ? L(U.n1((x.users | 0) + " personer · " + (x.nights | 0) + " kvällar"), (x.users | 0) + " users · " + (x.nights | 0) + " nights")
+              : L(DIALEKT.v("after.for_fa_soldater", 0, {x: (x.users | 0)}, "för få personer för tabellen ({x}/3)"), "too few users (" + (x.users | 0) + "/3)") })]),
           el("span", { class: "top-n", text: (x.points | 0) + L(" poäng", " pts") })
         ])]));
       });
@@ -922,7 +923,7 @@
       loadLeague(false).then(function () { A.renderTicker(); });
       loadChecks(true);
       if (pendingCi) setTimeout(runPendingCheckin, 600);
-      setTimeout(function () { if (!A.sheetOpen()) autoWrapped(); else whenSheetFree(autoWrapped, 5 * 60000); }, 4000);
+      setTimeout(autoWrapped, 4000);
     },
     onReadyShow: function () {
       // Morning card is async; it waits for any other sheet (Din kväll) and never stacks on top of it.

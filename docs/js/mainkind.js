@@ -6,10 +6,12 @@
    - Beer is then the first tile in Annat (js/drinks.js).
    - My beer now is an alcohol-free one (js/mybeer.js, kind "alkfri"): the button keeps its name and colour, and a press logs an
      alcohol-free beer, never a beer with alcohol.
-   - 0,0! and LÄSK! are never alcohol (drinks.js soft) and only I see them: no place, no pin, no check-in comes with the press. (The idea
-     "ask for the place, as ÖL! does, so that friends see that I am out" waits for the owner: lane DONE file.)
-   - Asked once, in a friendly place: a small card in the sheet "Annan dryck" when I logged the same kind 3 times, or a button in the
-     toast of the third "Alkoholfri". Else: Inställningar → "Stora knappen". Never a pop-up. The choice stays on this phone (olnu.mainkind).
+   - 0,0! and LÄSK! are never alcohol (drinks.js soft) and only I see them. Friends saw nobody on the map, so the one who does not drink was
+     invisible (reader drinks-c, 2 Jan 2027). Now the first press of an evening out asks ONE time: "Visa att du är ute?". Yes = a press also
+     checks me in at my bar, as ÖL! does; nobody sees what I drink. No (or no answer) = nothing is read and nothing is sent, as before.
+     The switch stands in the sheet "Stora knappen". The server has no pin without a drink away from a bar (SQL idea: lane DONE file).
+   - Asked at most 2 times: one line with a button, after I logged the same kind 3 times and when the map is free, or a button in the
+     toast of the third "Alkoholfri". Else: Inställningar → "Stora knappen". The choice stays on this phone (olnu.mainkind).
    Styles: docs/drinks.css. Tests: tests/unit/drinks.test.mjs, tests/e2e/drinks-pw.js. */
 (function () {
   "use strict";
@@ -35,18 +37,23 @@
   }
   // the look: body.mk-on + data-mk on the button (docs/drinks.css)
   function paint() {
-    var b = $("btn-beer"); if (!b) return;
-    var k = driving() ? "ol" : own(), on = k !== "ol";
-    if (D.body.classList.contains("mk-on") === on && (b.getAttribute("data-mk") || "ol") === k) return;
+    if (look()) try { PN.tickCooldown(); } catch (e) {}   // the word, its name for screen readers and the clock come with the look ("Jag kör ikväll" on / off)
+  }
+  function look() {   // true = it changed. js/app-beer.js tickCooldown asks each time: at the end of the pause my own colour comes back
+    var b = $("btn-beer"); if (!b) return false;
+    var k = driving() ? "ol" : own(), on = k !== "ol"; if (on && !SOFT[k] && clockLeft() > 0) k = poured() || k;
+    if (D.body.classList.contains("mk-on") === on && (b.getAttribute("data-mk") || "ol") === k) return false;
     D.body.classList.toggle("mk-on", on);
     if (on) b.setAttribute("data-mk", k); else b.removeAttribute("data-mk");
-    try { PN.tickCooldown(); } catch (e) {}   // the word, its name for screen readers and the clock come with the look ("Jag kör ikväll" on / off)
+    return true;
   }
+  // The glass of the pause keeps the colour of the drink that started it (reader drinks-d: I chose VIN! and my cider turned into wine). js/drinks.js start() writes it
+  function poured() { var p = U.ls.get("olnu.otherCdKind", ""); return !p ? "" : p === "cider" || p === "vin" ? p : "drink"; }
   function refresh() { paint(); try { PN.tickCooldown(); } catch (e) {} try { W.MYBEER.sync(); W.LASK.sync(); } catch (e) {} try { W.EXTRAS._other.paint(); } catch (e) {} }
   function choose(k) {
     if (KINDS.indexOf(k) < 0) return;
     if (k === "ol") U.ls.del(KEY); else U.ls.set(KEY, k);
-    U.ls.set(ASK, "9");   // the card never comes again
+    U.ls.set(ASK, "9");   // the question never comes again
     refresh();
   }
 
@@ -66,8 +73,50 @@
     if (PN.s.busy) return;
     if (f.left > 0) { if (W.WATERGLASS) W.WATERGLASS.answer(f.left); return; }
     feel(b);
-    if (SOFT[f.kind]) W.DRINKS.soft(f.kind, { via: "main" }); else W.DRINKS.take(f.kind, { via: "main" });   // 0,0! and LÄSK!: no place, no pin
+    if (SOFT[f.kind]) { if (W.DRINKS.soft(f.kind, { via: "main" })) out(); } else W.DRINKS.take(f.kind, { via: "main" });   // 0,0! and LÄSK!: no place, no pin, until I say that friends may see me
   }, true);
+
+  /* ---------- "Visa att du är ute?": 0,0! and LÄSK! can put me at my bar, without a drink ---------- */
+  var OUT = "olnu.mainkind.out", NOBAR = "olnu.mainkind.nobar";   // OUT: "1" yes, "0" no, "" not asked. NOBAR: until when "Var dricker du?" does not come again
+  function ghost() { try { return !!W.EXTRAS.ghostOn(); } catch (e) { return false; } }
+  function atHome() { var l = PN.s.lastLoc; try { return !!(l && W.PRIVACY && W.PRIVACY.inHome(l.lat, l.lng)); } catch (e) { return false; } }
+  function showsOut() { return U.ls.get(OUT, "") === "1"; }
+  function out() {
+    var v = U.ls.get(OUT, ""), h = new Date().getHours();
+    if (v === "0" || ghost() || PN.myCheckin()) return;   // checked in already = my friends see me
+    if (v === "1") { here(false); return; }
+    if ((h >= 5 && h < 15) || atHome()) return;   // a 0,0 at lunch or on my sofa is not an evening out: ask another time
+    var ask = { key: "mk-out", prio: "mine", wait: 60000, ms: 4000, what: "0,0 out?", show: function () { var s = $("sheet"); if (s && !s.hidden) return false; question(); } };
+    setTimeout(function () { if (PN.popq) PN.popq.offer(ask); else ask.show(); }, PN.popq ? 800 : 5200);   // one box at a time: the line "Alkoholfri öl loggad · Ångra" goes first (800 ms: it is drawn, so the gate sees it)
+  }
+  // the place is read only now. told = I have just said yes, so the answer says what friends see
+  function here(told) {
+    var F = W.FASTPOS, gp = function () { return PN.getPosition(); }, now = Date.now();
+    PN.whereWords = [L("Var är du?", "Where are you?"), L("Välj krogen. Dina vänner ser att du är där.", "Pick the bar. Your friends see that you are there.")];
+    (F && F.forTap ? F.forTap(gp) : gp()).then(function (pos) { return PN.askWhere(pos, +U.ls.get(NOBAR, "0") > now); }).then(function (s) {
+      PN.whereWords = null;
+      if (s && s._ciBar) { PN.moveCheckin(s._ciBar, false, true); if (told) PN.toast(L("Nu ser dina vänner att du är på ", "Now your friends see that you are at ") + s._ciBar.name + ".", { ms: 5000, ok: true }); return; }
+      U.ls.set(NOBAR, String(now + 3 * 3600e3));
+      if (told) PN.toast(L("Klart. Nästa gång du är på en krog ser dina vänner det.", "Done. Next time you are at a bar your friends will see it."), { ms: 5000, ok: true });
+    }, function () { PN.whereWords = null; if (told) PN.toast(L("Klart. Det syns när telefonen hittar dig.", "Done. It shows when the phone finds you."), { ms: 5000 }); });
+  }
+  function question() {
+    PN.openSheet(L("Visa att du är ute?", "Show that you are out?"), function (body) {
+      body.appendChild(PN.el("p", { class: "mk-outp", text: L("Dina vänner ser vilken krog du är på, som när du checkar in. De ser inte vad du dricker.", "Your friends see which bar you are at, as when you check in. They do not see what you drink.") }));
+      body.appendChild(PN.el("div", { class: "mk-outb" }, [
+        PN.el("button", { type: "button", class: "btn btn-amber btn-block mk-out-y", text: L("Ja, visa mig", "Yes, show me"), onclick: function () { U.ls.set(OUT, "1"); PN.closeSheet(); setTimeout(function () { here(true); }, 350); } }),
+        PN.el("button", { type: "button", class: "btn btn-ghost btn-block mk-out-n", text: L("Nej, bara jag ser det", "No, only I see it"), onclick: function () { U.ls.set(OUT, "0"); PN.closeSheet(); } })]));
+      body.appendChild(PN.el("p", { class: "muted", text: L("Du kan ändra dig i Inställningar, under Stora knappen.", "You can change it in Settings, under Big button.") }));
+    });
+  }
+  // the switch in the sheet "Stora knappen": only for the buttons without alcohol
+  function outRow() {
+    var sw = PN.el("span", { class: "switch", "aria-hidden": "true" }), b = PN.el("button", { type: "button", role: "switch", class: "ds-row pn-row mk-out" }, [PN.el("span", { class: "ds-row-t" }, [
+      PN.el("span", { text: L("Visa att jag är ute", "Show that I am out") }), PN.el("small", { text: L("Vännerna ser din krog, inte vad du dricker.", "Friends see your bar, not what you drink.") })]), sw]);
+    function sync() { var on = showsOut(); b.setAttribute("aria-checked", String(on)); sw.setAttribute("aria-checked", String(on)); b.hidden = !SOFT[own()]; }
+    b.addEventListener("click", function () { U.ls.set(OUT, showsOut() ? "0" : "1"); sync(); });
+    b.sync = sync; sync(); return b;
+  }
 
   /* ---------- the choice ---------- */
   function face6(k, on) {   // a small copy of the real button: the same word and colour
@@ -76,21 +125,22 @@
   function label(k) { return k === "ol" ? L("Öl", "Beer") : W.DRINKS.name(k); }
   function sheet(back) {
     PN.openSheet(L("Stora knappen", "Big button"), function (body) {
-      var now = own(), box = PN.el("div", { class: "mk-pick", role: "radiogroup", "aria-label": L("Stora knappen", "Big button") });
+      var now = own(), sw = outRow(), box = PN.el("div", { class: "mk-pick", role: "radiogroup", "aria-label": L("Stora knappen", "Big button") });
       KINDS.forEach(function (k) {
         var b = PN.el("button", { type: "button", role: "radio", class: "mk-o", "data-mkk": k, "aria-checked": String(k === now), "aria-label": label(k) }, [face6(k), PN.el("span", { class: "mk-n", text: label(k) })]);
         b.addEventListener("click", function () {
-          choose(k); try { W.FX.vibrate(12); } catch (e) {}
+          choose(k); sw.sync(); try { W.FX.vibrate(12); } catch (e) {}
           box.querySelectorAll(".mk-o").forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); });
         });
         box.appendChild(b);
       });
       body.appendChild(PN.el("p", { class: "muted", text: L("Vad dricker du oftast? Knappen visar det, och ett tryck loggar det. Allt annat finns under Annat.", "What do you drink most? The button shows it, and one tap logs it. All the rest is under Other.") }));
       body.appendChild(box);
-      body.appendChild(PN.el("p", { class: "muted mk-foot", text: L("0,0! och LÄSK! räknas aldrig som alkohol. Bara du ser dem.", "0.0! and SODA! never count as alcohol. Only you see them.") }));
+      body.appendChild(PN.el("div", { class: "ds-list mk-outl" }, [sw]));
+      body.appendChild(PN.el("p", { class: "muted mk-foot", text: L("0,0! och LÄSK! räknas aldrig som alkohol. Bara du ser vad du har loggat.", "0.0! and SODA! never count as alcohol. Only you see what you logged.") }));
     });
   }
-  // the card in the sheet "Annan dryck": shown at most 2 times, only when I logged the same kind 3 times and my button is still ÖL!
+  // which word I am asked about: at most 2 times, only when I logged the same kind 3 times and my button is still ÖL!
   function offer(u, asked, mine) {
     if (mine !== "ol" || (asked | 0) >= 2) return "";
     var k = KINDS.slice(1).filter(function (x) { return (u.c[x] | 0) >= 3; }).sort(function (a, b) { return (u.c[b] | 0) - (u.c[a] | 0); })[0];
@@ -104,22 +154,22 @@
     U.ls.set(ASK, String(asked() + 1));
     return { label: L("Byt till ", "Change to ") + word("ol0"), fn: function () { yes("ol0"); } };
   }
-  function card(u) {
-    var k = offer(u, asked(), own()); if (!k) return null;
-    U.ls.set(ASK, String(asked() + 1));
-    var c = PN.el("div", { class: "mk-card", role: "group" }, [face6(k), PN.el("div", { class: "mk-ct" }, [
-      PN.el("b", { text: L("Ska den stora knappen säga " + word(k), "Should the big button say " + word(k)).replace(/!$/, "") + "?" }),
-      PN.el("small", { text: L("Då loggar du med ett tryck. Öl finns kvar under Annat.", "Then one tap logs it. Beer stays under Other.") })]),
-      PN.el("div", { class: "mk-cb" }, [
-        PN.el("button", { type: "button", class: "btn btn-small btn-amber mk-yes", text: L("Ja, byt", "Yes, change"), onclick: function () { PN.closeSheet(); yes(k); } }),
-        PN.el("button", { type: "button", class: "btn btn-small btn-ghost mk-no", text: L("Nej tack", "No thanks"), onclick: function () { U.ls.set(ASK, "9"); c.remove(); } })])]);
-    return c;
+  // One line with a button, after the drink is logged, when the map is free (js/popq.js). Before: a card in the sheet "Annan dryck". It pushed all tiles 140 px up, just
+  // when the finger came down (reader drinks-e). Called by js/drinks.js when a drink of Annat is sent.
+  function line() {
+    var k = offer(W.DRINKS.uses(), asked(), own()), text; if (!k || !PN.popq) return;
+    text = L("Ska den stora knappen säga " + word(k), "Should the big button say " + word(k)).replace(/!$/, "") + "?";
+    PN.popq.offer({ key: "mk-offer", prio: "social", wait: 10 * 60000, ms: 9000, what: text, show: function () {
+      if (own() !== "ol") return false;
+      U.ls.set(ASK, String(asked() + 1));
+      return PN.toast(text, { id: "mk-offer", ms: 9000, action: { label: L("Ja, byt", "Yes, change"), fn: function () { yes(k); } } });
+    } });
   }
   // the tile "Öl" in Annat: a normal beer. My alcohol-free beer steps back first (else the next press would be 0,0 again).
   function beer() { if (freeBeer()) { try { W.MYBEER.clear(); } catch (e) {} } if (PN.logBeer) PN.logBeer(); }
 
   W.MAINKIND = {
-    own: own, active: active, face: face, word: word, choose: choose, open: sheet, card: card, offerFree: offerFree, beer: beer, paint: paint,
+    own: own, active: active, face: face, word: word, choose: choose, open: sheet, line: line, offerFree: offerFree, beer: beer, paint: paint, look: look,
     owns: function () { return own() !== "ol"; },   // js/mybeer.js: my beer's name stays off the button
     is: function (k) { return !driving() && own() === k; },   // js/lask.js: the word LÄSK! is mine, do not put ÖL! back
     clock: function () { var f = face(); return !!(f && !SOFT[f.kind]); },   // the big button shows the clock of Annat

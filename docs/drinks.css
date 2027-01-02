@@ -1,13 +1,13 @@
 /* PintsNow — DRINKS (lane drinks, 1 Jan 2027): the sheet "Annan dryck" and its "Ångra" (js/drinks.js), my word and colour on the big
    button (js/mainkind.js), and the pause with water (js/waterglass.js). Loads after season.css and mybeer.css.
-   Each drink has five colours: 1 the light spot, 2 the body, 3 the edge, ink, rim. Ink on body >= 7:1 (tests/unit/drinks.test.mjs). */
+   Each drink has its colours: 1 the light spot, 2 the body, 3 the edge, d the deep one behind the time, ink, rim. Ink on body >= 7:1 (tests/unit/drinks.test.mjs). */
 :root{
-  --mk-cider-1:#F6F9CF;--mk-cider-2:#DCE07A;--mk-cider-3:#98A234;--mk-cider-ink:#1E2604;--mk-cider-rim:#FBFDE6;--mk-cider-glow:rgba(220,224,122,.42);
-  --mk-vin-1:#B03A60;--mk-vin-2:#7A1F3D;--mk-vin-3:#3D0A1C;--mk-vin-ink:#FFF3E8;--mk-vin-rim:#F2CDD6;--mk-vin-glow:rgba(176,58,96,.45);
-  --mk-drink-1:#FFD0B8;--mk-drink-2:#F08A6B;--mk-drink-3:#B2452C;--mk-drink-ink:#2A0A02;--mk-drink-rim:#FFEADF;--mk-drink-glow:rgba(240,138,107,.42);
+  --mk-cider-1:#F6F9CF;--mk-cider-2:#DCE07A;--mk-cider-3:#98A234;--mk-cider-d:#5C6614;--mk-cider-ink:#1E2604;--mk-cider-rim:#FBFDE6;--mk-cider-glow:rgba(220,224,122,.42);
+  --mk-vin-1:#B03A60;--mk-vin-2:#7A1F3D;--mk-vin-3:#3D0A1C;--mk-vin-d:#3D0A1C;--mk-vin-ink:#FFF3E8;--mk-vin-rim:#F2CDD6;--mk-vin-glow:rgba(176,58,96,.45);
+  --mk-drink-1:#FFD0B8;--mk-drink-2:#F08A6B;--mk-drink-3:#B2452C;--mk-drink-d:#993620;--mk-drink-ink:#2A0A02;--mk-drink-rim:#FFEADF;--mk-drink-glow:rgba(240,138,107,.42);
   --mk-ol0-1:#EFF7FF;--mk-ol0-2:#BFE0FF;--mk-ol0-3:#6BA6DB;--mk-ol0-ink:#05223E;--mk-ol0-rim:#FFFFFF;--mk-ol0-glow:rgba(140,198,255,.42);
   --mk-lask-1:#D9F7A4;--mk-lask-2:#7FE0AE;--mk-lask-3:#2FB9A8;--mk-lask-ink:#04211C;--mk-lask-rim:#EEF0EC;--mk-lask-glow:rgba(63,216,198,.38);
-  --mk-ol-1:#FFC24D;--mk-ol-2:#F5A623;--mk-ol-3:#B86E00;--mk-ol-ink:#1A0F02;--mk-ol-rim:#FFFAF0;--mk-ol-glow:rgba(245,166,35,.4);
+  --mk-ol-1:#FFC24D;--mk-ol-2:#F5A623;--mk-ol-3:#B86E00;--mk-ol-d:#944B05;--mk-ol-ink:#1A0F02;--mk-ol-rim:#FFFAF0;--mk-ol-glow:rgba(245,166,35,.4);
   --mk-bub:rgba(255,255,255,.6);--mk-bub2:rgba(255,255,255,.4);--mk-shade:rgba(0,0,0,.16);--mk-ring:rgba(10,15,28,.9);
   --wg-deep:#1766B8;--wg-water:#3E9BF2;--wg-line:#D4ECFF;--wg-drop:#FFFAF0;--wg-edge:#1A0F02;
   --wg-drop-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5c3.8 4.6 6.3 7.5 6.3 10.9a6.3 6.3 0 0 1-12.6 0C5.7 10 8.2 7.1 12 2.5z'/%3E%3C/svg%3E")
@@ -38,6 +38,19 @@ body.mk-on #btn-beer#btn-beer[data-mk].cooldown:not(.undo){background:
     linear-gradient(to top,var(--k3) 0,var(--k2) calc(var(--fill,0%) - 5px),var(--k1) calc(var(--fill,0%) - 2px),var(--kr) calc(var(--fill,0%) + 1px),transparent calc(var(--fill,0%) + 1.5px)),
     radial-gradient(circle at 35% 30%,var(--mb-glass),var(--mb-glass2) 75%) !important;background-origin:border-box !important;background-repeat:no-repeat !important}
 
+/* ---------- the pause: figures that one can read at every level (owner I-192: the glass fills up, so its light edge passes behind the time) ----------
+   While that edge passes, the drink has its own deep colour behind the figures (--kd, cream on it >= 4.5:1, tests/unit/drinks2.test.mjs) and the white line ends
+   before them. Only where there is drink: the empty glass stays as it is. --deep = how much (js/app-beer.js). The figures and their dark edge: docs/beerui.css. */
+#btn-beer{--kd:var(--mk-ol-d)}
+body.ss-glogg #btn-beer{--kd:var(--ss-glogg-deep)}
+body.pn-mybeer #btn-beer.mb-on{--kd:color-mix(in srgb,var(--mb-lo) 55%,var(--bu-ink))}
+body.mk-on #btn-beer#btn-beer[data-mk="cider"]{--kd:var(--mk-cider-d)}
+body.mk-on #btn-beer#btn-beer[data-mk="vin"]{--kd:var(--mk-vin-d)}
+body.mk-on #btn-beer#btn-beer[data-mk="drink"]{--kd:var(--mk-drink-d)}
+#btn-beer.cooldown:not(.undo)::before{content:"";position:absolute;inset:-4px;z-index:1;pointer-events:none;opacity:var(--deep,0);
+  background:linear-gradient(to top,var(--kd) calc(var(--fill,0%) - 2px),transparent calc(var(--fill,0%) + 1.5px));
+  -webkit-mask:radial-gradient(64px 36px at 50% 50%,black 50%,transparent 100%);mask:radial-gradient(64px 36px at 50% 50%,black 50%,transparent 100%)}
+
 /* ---------- the pause: water pours in under my drink ---------- */
 .beer-wrap:not(.cd) .cd-ring{opacity:0}   /* the pause is over: no amber dot on the rim while the ring runs empty (it was hidden behind the foam) */
 #btn-beer.cooldown>.pn-cdbub{display:none}
@@ -57,6 +70,9 @@ body.mk-on #btn-beer#btn-beer[data-mk].cooldown:not(.undo){background:
 #btn-beer.wg-on>.wg::after{content:attr(data-n);position:absolute;left:50%;bottom:8px;margin-left:3px;color:var(--wg-drop);font:700 var(--fs-14)/18px var(--ds-sans)}
 #btn-beer.wg-off>.wg{display:none}
 @media (max-width:380px){.wg>u{bottom:7px}#btn-beer>.wg::before{bottom:5px}#btn-beer.wg-on>.wg::after{bottom:6px}}
+
+/* one box at a time over the clock: the question of the check-in waits behind the answer to my tap (reader hands-g) */
+#toasts:has(>[data-id="wait"])>[data-id="ac-sug"]{display:none}
 
 /* ---------- the line after a drink without alcohol: a blue icon, and a drop for water ---------- */
 html body #toasts>.toast.water>.pn-toast-i,body>.toast.pn-toast-out.water>.pn-toast-i{color:var(--ds-blue-t)}
@@ -85,6 +101,7 @@ html body #toasts>.toast.dk-w>.pn-toast-i,body>.toast.pn-toast-out.dk-w>.pn-toas
 .dk-last b{flex:1 1 auto;min-width:0;font:700 var(--fs-18)/24px var(--ds-sans)}
 .dk-last small{font:600 var(--fs-14)/20px var(--ds-sans);opacity:.8}
 #sheet-body .dk .btn.dk-more{min-height:44px;margin:0;width:100%}
+#sheet-body .dk .btn.dk-undo{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:48px;margin:0;width:100%}
 
 /* ---------- the choice: six small copies of the real button ---------- */
 .mk-face{display:grid;place-items:center;flex:0 0 auto;width:80px;height:80px;border:3px solid var(--kr);border-radius:50%;box-sizing:border-box;
@@ -96,14 +113,12 @@ html body #toasts>.toast.dk-w>.pn-toast-i,body>.toast.pn-toast-out.dk-w>.pn-toas
 .mk-o[aria-checked="true"]{border-color:var(--ds-amber-t);background:var(--ds-amber-soft)}
 .mk-n{max-width:100%;text-align:center;font:600 var(--fs-14)/18px var(--ds-sans)}
 .mk-foot{text-wrap:balance}
-.mk-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3);margin-top:var(--sp-2);padding:var(--sp-3);border:1px solid var(--ds-border-2);border-radius:var(--r-lg);background:var(--ds-card)}
-.mk-card .mk-face{width:64px;height:64px}
-.mk-card .mk-face b{font-size:calc(var(--mk-fs) * .58)}
-.mk-ct{display:flex;flex-direction:column;gap:var(--sp-0)}
-.mk-ct b{font:700 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
-.mk-ct small{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
-.mk-cb{grid-column:1/-1;display:flex;gap:var(--sp-2)}
-.mk-cb .btn{flex:1 1 0;min-height:44px}
+.mk-outl{margin-top:var(--sp-4);overflow:hidden}
+.mk-outl:has(>.mk-out[hidden]){display:none}
+.mk-out{width:100%}
+.mk-out .switch{flex:0 0 auto;pointer-events:none}
+.mk-outp{margin:0 0 var(--sp-4);font:400 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
+.mk-outb{display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-3)}
 @media (max-width:340px){.mk-face{width:72px;height:72px}.mk-face b{font-size:calc(var(--mk-fs) * .66)}}
 
 @media (prefers-reduced-motion:reduce){.wg>i{transition:none}.other-wrap.ol-ud .ocd-ring{animation:none;stroke-dashoffset:0 !important}}

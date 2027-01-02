@@ -89,7 +89,8 @@
     }
     function vote() { K.s.phase = "who"; K.save(); K.count({ word: L("PEKA!", "POINT!"), sub: L("Alla pekar samtidigt på den som bluffar", "Everybody points at the bluffer, all at once"), on: draw }); }
     function sWho() {
-      K.screen({ cls: "op-whois", busy: true, main: [el("h1", { class: "op-q", text: L("Vem pekade flest på?", "Who got the most fingers?") }), K.people({ big: true, on: function (i) { K.s.out = i; K.s.phase = "out"; K.save(); sOut(false); } })],
+      K.screen({ cls: "op-whois", busy: true, main: [el("h1", { class: "op-q", text: L("Vem pekade flest på?", "Who got the most fingers?") }),
+          K.s.names ? null : p(F(L("{0} fick första kortet. Sen gick det åt vänster.", "{0} got the first card. Then it went to the left."), K.nm(0)), "op-small op-left"), K.people({ big: true, on: function (i) { K.s.out = i; K.s.phase = "out"; K.save(); sOut(false); } })],
         foot: [K.sec(L("Det blev lika. Peka igen", "It was a tie. Point again"), vote)] });
     }
     // the verdict comes slowly: a heart beat, then the truth

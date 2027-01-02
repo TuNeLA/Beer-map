@@ -54,7 +54,7 @@
 
   /* ---------- ⚖️ OLNU_PEN · the ONE penalty table for every game (store-premium-plan.md 2.2) ---------- */
   // k1 small · k2 big · d3 give out; each = [3rd person, imperative]. Hard limits: max 2 per penalty, max 2 to give out,
-  // never shots / "botten upp" / "drick tills". Klassiskt only in the web build (never in a store build).
+  // never shots / "botten upp" / "drick tills". The same packs in the web build and in a store build.
   var PACKS = {
     utm: { ic: "🎖️", mark: "🎯", name: "Utmaning", sub: "Inga drycker. Knäböj, honnörer och komplimanger.",
       k1: [["gör 5 knäböj", "gör 5 knäböj"], ["gör honnör och säger 'Förlåt, general!'", "gör honnör och säg 'Förlåt, general!'"], ["ger en komplimang till den till vänster", "ge en komplimang till den till vänster"]],
@@ -64,11 +64,9 @@
       rule: "🥂 Skålstraff: höj glaset, säg 'Skål, general!' och ta en skvätt av det du har. Vatten räknas. Läsk räknas. Ingen räknar.",
       k1: [["tar ett Skålstraff", "ta ett Skålstraff"]], k2: [["tar ett dubbelt Skålstraff", "ta ett dubbelt Skålstraff"]], d3: [["delar ut 2 Skålstraff", "dela ut 2 Skålstraff"]] },
     streck: { ic: "📏", mark: "📏", name: "Skamstreck", sub: "Bara poäng. Flest streck hamnar på skamlistan.",
-      k1: [["får ett skamstreck", "få ett skamstreck"]], k2: [["får två skamstreck", "få två skamstreck"]], d3: [["delar ut 2 skamstreck", "dela ut 2 skamstreck"]] },
-    klunk: { ic: "🍺", mark: "🍺", name: "Klassiskt", sub: "Ta en klunk. Drick lugnt, ta vatten.", web: 1,
-      k1: [["tar en klunk", "ta en klunk"]], k2: [["tar två klunkar", "ta två klunkar"]], d3: [["delar ut 2 klunkar", "dela ut 2 klunkar"]] }
+      k1: [["får ett skamstreck", "få ett skamstreck"]], k2: [["får två skamstreck", "få två skamstreck"]], d3: [["delar ut 2 skamstreck", "dela ut 2 skamstreck"]] }
   };
-  var PACK_ORDER = ["utm", "skal", "streck", "klunk"];
+  var PACK_ORDER = ["utm", "skal", "streck"];   // "Klassiskt · Ta en klunk" went away on 2 Jan 2027 (reader games-h). A phone or a room that still says "klunk" gets "utm" (packOk)
   function isStore() {
     try {
       if (window.OLNU_STORE != null) return !!window.OLNU_STORE;
@@ -77,7 +75,7 @@
       return localStorage.getItem("olnu.store") === "1";
     } catch (e) { return false; }
   }
-  function packIds() { var st = isStore(); return PACK_ORDER.filter(function (id) { return !(st && PACKS[id].web); }); }
+  function packIds() { return PACK_ORDER.slice(); }
   function packOk(id) { return packIds().indexOf(id) >= 0 ? id : "utm"; }
   function packPref() { try { return packOk(JSON.parse(localStorage.getItem("olnu.pack") || "null") || "utm"); } catch (e) { return "utm"; } }
   function setPackPref(id) { try { localStorage.setItem("olnu.pack", JSON.stringify(packOk(id))); } catch (e) {} }
@@ -144,13 +142,13 @@
 
   /* ---------- open ---------- */
   // what: null = the hub · "kort" … = straight into that game · {room:"uuid"} = back into a running room
-  function go(g, what) {
+  function go(g, what, o) {   // o.groups = all my groups: the hub asks which one plays (js/spelnu.js)
     if (!A) return;
-    if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { go(g, what); }); return; }
+    if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { go(g, what, o); }); return; }
     var t0 = setTimeout(function () { try { A.toast(T("load"), { id: "spel-load", ms: 2500 }); } catch (e) {} }, 400);
     ensure().then(function () {
       clearTimeout(t0); try { A.toastClear("spel-load"); } catch (e) {}
-      afterSheet(function () { window.SPEL_UI.open(A, g && g.id ? { id: g.id, name: g.name || "", evg: !!g.evg } : null, what || null, { off: off }); }, "spel");
+      afterSheet(function () { window.SPEL_UI.open(A, g && g.id ? { id: g.id, name: g.name || "", evg: !!g.evg } : null, what || null, { off: off, groups: o && o.groups }); }, "spel");
     }, function () {
       clearTimeout(t0);
       try { A.toast(T("fail"), { err: true, id: "spel-load" }); } catch (e) {}
@@ -343,7 +341,7 @@
   })();
 
   window.SPEL = {
-    open: function (g) { go(g, null); },
+    open: function (g, o) { go(g, null, o); },
     play: function (g, id) { go(g, id || null); },
     games: function () { return window.SPEL_UI ? window.SPEL_UI.games() : null; },
     lekButton: lekButton,

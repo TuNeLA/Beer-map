@@ -304,9 +304,7 @@
 
   /* ---------- One gentle prompt after the next level-up ---------- */
   var promptTimer = null;
-  // uifix: with medals.js the ask is a row in the "Befordrad!" card (MEDALS.levelUp reads wantAsk / markAsked): one item, not two
-  function wantAsk() { return !!(A && A.LIVE && !off && !mine && !U.ls.get(LS_TOWN, "") && U.ls.get(LS_ASKED, "") !== "1"); }
-  function markAsked() { try { U.ls.set(LS_ASKED, "1"); } catch (e) {} }
+  // With medals.js nothing is asked: a promotion is a party (reader pages-i, 2 Jan 2027). The profile has the row "Välj hemstad" (js/profile.js).
   function afterLevelUp() {
     if (!A || !A.LIVE || off || promptTimer) return;
     if (mine || U.ls.get(LS_ASKED, "") === "1") return;
@@ -327,7 +325,7 @@
   }
 
   window.HOMETOWN = {
-    label: label, towns: allTowns, mine: function () { return mine; }, open: open, afterLevelUp: afterLevelUp, wantAsk: wantAsk, markAsked: markAsked,
+    label: label, towns: allTowns, mine: function () { return mine; }, open: open, afterLevelUp: afterLevelUp,
     DEMONYM: DEMONYM,
     init: function (api) { A = api; },
     onAuthed: function () { load(); },

@@ -14,7 +14,7 @@
 (function () {
   "use strict";
   var U = window.U, I = window.I18N;
-  var A = null, cache = { at: 0, year: null, groups: null, friends: null }, offY = false, offF = false, lastLine = -1;
+  var A = null, cache = { at: 0, year: null, of: 0, none: 0, groups: null, friends: null }, offY = false, offF = false, lastLine = -1;
   function sv() { return !I || I.lang !== "en"; }
   function L(s, e) { return sv() ? s : e; }
   function esc(s) { return U.esc(s); }
@@ -49,13 +49,22 @@
       return { data: r ? r.data : null, error: e, off: !!e && (code === "PGRST202" || /Could not find the function|does not exist/i.test(msg)) };
     });
   }
+  // January: the year that is over. No night out in it (a new user) = this year ("0 kvällar 2026" stood there until 1 February, also for who was out yesterday).
+  // cache.of = the year in cache.year (0 = this year), cache.none = a last year without a night out (no door to it)
+  function loadYear(ly) {
+    return call("my_wrapped", { p_kind: "year", p_offset: ly ? 1 : 0 }).then(function (r) {
+      if (r.off) offY = true; if (r.error) return null;
+      var d = A.parseData(r.data); if (ly && !(d.nights | 0)) { cache.none = ly; return loadYear(0); }
+      cache.year = d; cache.of = ly;
+    });
+  }
   function load(force) {
     if (!A || !A.LIVE || !A.authed || !A.authed()) return Promise.resolve();
     if (!force && Date.now() - cache.at < 60000) return Promise.resolve();
     cache.at = Date.now();
     var name = A.getName ? A.getName() : "";
     return Promise.all([
-      offY ? null : call("my_wrapped", { p_kind: "year", p_offset: lastYear() ? 1 : 0 }).then(function (r) { if (r.off) offY = true; if (!r.error) cache.year = A.parseData(r.data); }),
+      offY ? null : loadYear(lastYear()),
       call("my_groups").then(function (r) { if (!r.error && Array.isArray(r.data)) cache.groups = r.data; }),
       offF ? null : call("my_friends", { p_name: name }).then(function (r) { if (r.off) offF = true; if (!r.error) cache.friends = A.parseData(r.data); })
     ]).catch(function () {});
@@ -93,9 +102,9 @@
     var y = lastYear(), af = W("AFTER"); if (!A || !af || !af.openWrapped) return;
     A.openSheet(L("Tillbakablick", "Look back"), function (body) {
       var list = A.el("div", { class: "ds-list" });
-      [y ? [L("Ditt ", "Your ") + y, "year", 1] : null, [L("Förra månaden", "Last month"), "month", 1], [L("Den här månaden", "This month"), "month", 0], [L("Året hittills", "This year so far"), "year", 0]].forEach(function (x) {
+      [y ? [L("Ditt ", "Your ") + y, "year", 1, "sparkle"] : null, [L("Förra månaden", "Last month"), "month", 1, "history"], [L("Den här månaden", "This month"), "month", 0, "moon"], [L("Året hittills", "This year so far"), "year", 0, "calendar"]].forEach(function (x) {   // each row its own icon
         if (!x) return;
-        list.appendChild(A.el("button", { type: "button", class: "ds-row pn-row pf-back", html: '<span class="ds-row-i" aria-hidden="true">' + pni("calendar") + '</span><span class="ds-row-t"><span>' + esc(x[0]) + '</span></span><span class="ds-chev" aria-hidden="true"></span>',
+        list.appendChild(A.el("button", { type: "button", class: "ds-row pn-row pf-back", html: '<span class="ds-row-i" aria-hidden="true">' + pni(x[3]) + '</span><span class="ds-row-t"><span>' + esc(x[0]) + '</span></span><span class="ds-chev" aria-hidden="true"></span>',
           onclick: function () { af.openWrapped(x[1], x[2]); } }));
       });
       body.appendChild(list);
@@ -131,7 +140,7 @@
     var tiles = [];
     // fixJ T-22: the label follows the number (1 dryck / 1 kväll / 1 krog)
     if (st) tiles.push(tile("total", String(st.total | 0), (st.total | 0) === 1 ? L("dryck totalt", "drink total") : L("drycker totalt", "drinks total"), true));
-    var ly = lastYear();   // lane rewards (1 Jan 2027): in January the tile and the regular bar say last year, and the tile opens it ("0 kvällar i år" opened an empty 2027)
+    var ly = y && lastYear() ? cache.of : 0;   // lane rewards (1 Jan 2027): in January the tile and the regular bar say last year, and the tile opens it ("0 kvällar i år" opened an empty 2027)
     if (y) tiles.push(tile(ly ? "wrap" : "year", String(y.nights | 0), ((y.nights | 0) === 1 ? L("kväll ", "night ") : L("kvällar ", "nights ")) + (ly ? L("", "in ") + ly : L("i år", "this year")), true));
     if (ps) tiles.push(tile("pass", String((ps.bars || []).length), (ps.bars || []).length === 1 ? L("krog i passet", "bar in passport") : L("krogar i passet", "bars in passport"), true));
     if (streak != null) tiles.push(tile("streak", "🔥 " + streak, L("helger i rad", "weekends in a row"), true));
@@ -152,7 +161,7 @@
     var oldAv = box.querySelector(".pf-av") || lastAv, oldCta = box.querySelector(":scope > .avw-cta");
     box.innerHTML = h;
     keepNodes(box, oldAv, oldCta);
-    yearDoor(box, y, ly);
+    yearDoor(box);
     // social-a (misc F4): "Grundare" badge next to the name; MISC.founderBadge() stays hidden until the owner sets the cutoff
     try {
       var nm = box.querySelector(".pf-name");
@@ -160,9 +169,9 @@
     } catch (e) {}
   }
   // No night out last year = no door to an empty year. The phone remembers it, so the door never comes and goes.
-  function yearDoor(box, y, ly) {
-    var b = box.querySelector(".pf-wrap"), K = "olnu.pfYear"; if (!b) return;
-    if (y) U.ls.set(K, ly + ":" + (y.nights | 0));
+  function yearDoor(box) {
+    var b = box.querySelector(".pf-wrap"), K = "olnu.pfYear", ly = lastYear(); if (!b) return;
+    if (cache.none === ly) U.ls.set(K, ly + ":0"); else if (cache.year && cache.of === ly) U.ls.set(K, ly + ":" + (cache.year.nights | 0));
     if (offY || U.ls.get(K, "") === ly + ":0") b.remove();   // offY: an old server has no story
   }
   // sweepA (review13 AN-04): a 2nd paint (the data came) or a new open never re-draws the avatar or the "Skapa din karaktär"
