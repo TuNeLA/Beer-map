@@ -359,8 +359,8 @@ The main thing on the map is where my friends are. Code: `js/bordet.js` (who, or
 - Order: friends from my groups, then the newest, and I am the last one, behind them. The order changes only when somebody comes or goes.
 - I sit in the row ("Du", blue ring) when I am there with a friend. So there is one of me. Alone I stand beside the sign. My check-in decides
   where I am, until it ends (owner 15 Nov, I-115); then my live position, or my last drink while I am still there.
-- My own face on the map: 36 px. Would it lie on a name, a number or a friend, it steps 27 px aside and a small blue dot stays on the point. The blue dot on a
-  bar's number comes only when nothing else on the map shows me.
+- My own face on the map: 36 px. The names of my friends make room for it. Would it still lie on a name, a number or a friend, it steps 27 or 46 px aside and a small blue dot
+  stays on the point. The blue dot on a bar's number comes only when nothing else on the map shows me. A friend in the street steps aside for a number and a name too.
 - Two small glasses come up beside a bar for 2.6 s when somebody says skål now. Nothing stands on the map for an old skål. Never in the store build.
 - A restaurant whose icon has no room is a small dot (zoom 15 and up). No distance on a line of less than 60 m.
 - Friends and I group only within 44 px, and then as the same row of faces. A friend never melts into a number.

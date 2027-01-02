@@ -140,8 +140,8 @@
      look for the bar again". So the faces always touch their sign and have ONE place: under it, with the names under them. Only when something would be covered there,
      the cheapest of these: the name a little to one side, the row hangs by its first or its last face, the name beside the faces, the faces beside the sign, over it.
      PLACES = [the side of the faces, where the row hangs (mapart.js slots sh), the place of the name, its shift (image px), what it costs with nothing in the way].
-     o = { id, p (the sign, screen px), k (image px → screen px), draw(extra) → parts (mapart.js: cheap, it only lists the shapes), ex(side) → extra, name, at, tone,
-     things: what is there already, [{ 0-3: box in screen px, w: how bad it is to lie on it, id: its bar }] } → { ex, boxes (screen px), cost }.
+     o = { id, p (the sign, screen px), k (image px → screen px), draw(extra) → parts (mapart.js: cheap, it only lists the shapes), ex(side, few) → extra, num (it has a number), name, at, tone,
+     things: what is there already, [{ 0-3: box in screen px, w: how bad it is to lie on it, id: its bar }], others: the same for the other rows } → { ex, boxes (screen px), cost }.
      The line with the names of my friends and their counts are small print: they go away before they cover anything. */
   var PLACES = [["b", 0, "b", 0, 0], ["b", 0, "b", 15, 0.5], ["b", 0, "b", -15, 0.5], ["b", 0.5, "b", 0, 0.8], ["b", -0.5, "b", 0, 0.8], ["b", 0, "r", 0, 1], ["b", 0, "l", 0, 1], ["b", 1, "b", 0, 1.2], ["b", -1, "b", 0, 1.2],
     ["b", 0.5, "r", 0, 1.6], ["b", -0.5, "l", 0, 1.6], ["b", 1, "r", 0, 2], ["b", -1, "l", 0, 2], ["r", 0, "b", 0, 3], ["l", 0, "b", 0, 3], ["r", 0, "r", 0, 3.3], ["l", 0, "l", 0, 3.3], ["u", 0, "b", 0, 4.5], ["u", 0, "r", 0, 5], ["u", 0, "l", 0, 5]], sides = {};
@@ -155,17 +155,18 @@
       var ps = o.draw(e).map(function (y) { var b = y.bb, d = y.sel === ".pill" ? 2 : 0,   // (the tap box of the number is 2 px bigger than the number)
         r = { small: y.small | 0, nm: y.sel === ".cm-lbl", r: Math.abs(b[2] - b[0] - b[3] + b[1]) < 0.5, 0: o.p.x + (b[0] + d) * o.k, 1: o.p.y + (b[1] + d) * o.k, 2: o.p.x + (b[2] - d) * o.k, 3: o.p.y + (b[3] - d) * o.k };
         H = [Math.min(H[0], r[0]), Math.min(H[1], r[1]), Math.max(H[2], r[2]), Math.max(H[3], r[3])]; return r; });
-      x = mem[k] = { ex: e, ps: ps, hull: H }; x.st = under(x, o.things, o.id); return x;
+      return (mem[k] = { ex: e, ps: ps, hull: H });
     };
-    var load = function (h) { var a = h.st, d = o.others ? under(h, o.others, o.id) : null; return d ? a.map(function (v, n) { return v + d[n]; }) : a; };
+    // what a candidate covers; lim = more than that is worse than the best one already: then it stops counting
+    var load = function (h, lim) { if (!h.st || h.st.lim < lim) h.st = under(h, o.things, o.id, lim); var a = h.st, d = o.others && a.lim > lim ? under(h, o.others, o.id, lim - weight(a)) : null; return d ? a.map(function (v, n) { return v + d[n]; }) : a; };
     var look = function (i, few, bare, plus) {
       var q = PLACES[i], name = nm && !bare, cost = q[4] + plus - (i && i === was ? 0.35 : 0); if (!name && (q[2] !== "b" || q[3])) return;   // the place it has costs less: no jumping on a small zoom
       if (best && cost >= best.cost) return;
-      var h = shape(i, few, bare, 0), c = load(h), h2, c2;
+      var lim = (best ? best.cost : 1e6) - cost, h = shape(i, few, bare, 0), c = load(h, lim), h2, c2;
       if (c[0] > 0.3 && o.num && (q[0] === "b" || q[0] === "u")) {   // is it the number that stands in the way? Then it goes to the other corner of the sign
-        h2 = shape(i, few, bare, 1); c2 = load(h2); if (c2[0] + 0.3 < c[0]) { h = h2; c = c2; cost += 0.3; }
+        h2 = shape(i, few, bare, 1); c2 = load(h2, lim); if (c2[0] + 0.3 < c[0]) { h = h2; c = c2; cost += 0.3; }
       }
-      cost += c[0] + Math.min(3.5, c[1]) + (c[2] > 1.2 ? 1.2 : c[2]) + (c[3] > 1 ? 0.2 : c[3]);
+      cost += weight(c) + (c[2] > 1.2 ? 1.2 : c[2]) + (c[3] > 1 ? 0.2 : c[3]);
       if (best && cost >= best.cost) return;
       var e = Object.assign({}, h.ex); if (c[2] > 1.2) e.lines = []; if (c[3] > 1) e.counts = false;
       best = { cost: cost, i: i, ex: e, boxes: h.ps.filter(function (b) { return !(b.small === 1 && c[2] > 1.2) && !(b.small === 2 && c[3] > 1); }) };
@@ -184,7 +185,8 @@
   }
   // what lies under a picture (h = { ps: its parts, hull: the box round all of them }) → [hard things under the faces, the number and the name · soft things there · what lies under the
   // line with the names (small 1) · under the counts (small 2)]. Each thing counts once: its whole weight when its middle (or a quarter of it) is hidden, a small part when it is only touched
-  function under(h, things, id) {
+  function weight(c) { return c[0] + Math.min(3.5, c[1]); }
+  function under(h, things, id, lim) {
     var c = [0, 0, 0, 0], B = h.hull, ps = h.ps, most = [0, 0, 0];
     for (var n = 0; n < things.length; n++) {
       var t = things[n], x0 = t[0], y0 = t[1], x1 = t[2], y1 = t[3]; if (x0 > B[2] + 2 || x1 < B[0] - 2 || y0 > B[3] + 2 || y1 < B[1] - 2 || t.id === id) continue;
@@ -196,16 +198,16 @@
         var mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = Math.min(b[2], x1) - Math.max(b[0], x0), g = Math.min(b[3], y1) - Math.max(b[1], y0);
         if (t.hard || (mx > b[0] && mx < b[2] && my > b[1] && my < b[3]) || w * g > 0.25 * (x1 - x0) * (y1 - y0)) most[k] = 1; else if (most[k] < 0.25) most[k] = 0.25;
       }
-      c[t.soft ? 1 : 0] += t.w * most[0]; c[2] += t.w * most[1]; c[3] += t.w * most[2];
+      c[t.soft ? 1 : 0] += t.w * most[0]; c[2] += t.w * most[1]; c[3] += t.w * most[2]; if (weight(c) > lim) { c.lim = lim; return c; }
     }
-    return c;
+    c.lim = 1e9; return c;
   }
   /* All of them together (js/glmap.js sync). items = [{ id, p, k, draw, ex, name, at, tone }], the most important first; each gets .pl. Everybody starts at the normal place;
-     then each one makes room for the others, the most important bar first. Two rounds: the second one knows where the others stand now. */
+     then each one makes room for the others, the most important bar first. Two rounds: the second one knows where the others stand now; some more only while a number is still covered. */
   function placeAll(items, things, wide) {   // wide = the width of the screen: a name beside the faces that the edge cuts is no good place (only for a sign that is on the screen)
     items.forEach(function (it) {
       it.pl = place(Object.assign({ first: 1 }, it, { things: [] })); it.mem = {};
-      it.near = things.filter(function (t) { return t[2] > it.p.x - 295 && t[0] < it.p.x + 295 && t[3] > it.p.y - 65 && t[1] < it.p.y + 130; });   // as far as a row with its names can reach
+      it.near = things.filter(function (t) { return t[2] > it.p.x - 295 && t[0] < it.p.x + 295 && t[3] > it.p.y - 65 && t[1] < it.p.y + 130; }).sort(function (a, b) { return b.w - a.w; });   // as far as a row with its names can reach, the worst first
       if (wide && it.p.x > 20 && it.p.x < wide - 20) [[-1e4, 0], [wide, 1e4]].forEach(function (e) { it.near.push({ id: "edge", w: 2, hard: true, soft: false, r: false, 0: e[0], 1: -1e4, 2: e[1], 3: 1e4 }); });
     });
     var run = function () { items.forEach(function (it, i) { it.pl = place(Object.assign({}, it, { things: it.near, others: others(items, i) })); }); };
