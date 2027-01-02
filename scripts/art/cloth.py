@@ -67,3 +67,10 @@ def soft(P, n=2, k=0.5, keep=2):
     for _ in range(n):
         q = P.copy(); q[1:-1] = (P[2:] + P[:-2] + np.roll(P, 1, 1)[1:-1] + np.roll(P, -1, 1)[1:-1]) / 4; P[keep:] += (q[keep:] - P[keep:]) * k
     return P
+
+
+def inside_out(P):
+    # the part of each ring that looks inward (0 = a clean tube): at a hard fold the cloth can go through itself, then its fur grows on the wrong side
+    n = np.cross(np.roll(P, -1, 1) - np.roll(P, 1, 1), np.gradient(P, axis=0)); c = P.mean(1, keepdims=True); d = P - c; t = np.gradient(c[:, 0], axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9
+    d = d - t[:, None] * (d * t[:, None]).sum(2, keepdims=True); s = (n * d).sum(2); q = s < 0 if np.median(s[:len(P) // 3]) > 0 else s > 0
+    return q.mean(1)

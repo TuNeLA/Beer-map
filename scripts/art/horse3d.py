@@ -61,10 +61,15 @@ def coin(r=52, y=24, z=52):   # a brass coin with a rim of pearls
 def P1(S): body(np.load(S + "/horseB.npz"), 203, painted(gilt(), S + "/paint-gold3.png", 0.5, 0.7, 0.06))
 def P2(S): body(np.load(S + "/horseA.npz"), 199, painted(gilt(), S + "/paint-gold3.png", 0.5, 0.7, 0.06))
 def P3(S): coin(); o = body(np.load(S + "/horseB.npz"), 199, painted(mat("red", "#c81e1c", 0.38, coat=0.22), S + "/paint-red3.png", 0.5, 0.7, 0.06), 0.92)
-def red(S): body(np.load(S + "/horseB.npz"), 200, painted(mat("red", "#c81e1c", 0.38, coat=0.22), S + "/paint-red3.png", 0.5, 0.7, 0.06))   # the red one that runs over the map from right to left: it looks the way it runs (the old drawing ran backwards)
+# the judge of 2 January took P2 (the real form) and asked for: a body as light as the neck, no patches, one clean band of light on the back and on each leg
+GV = {"G1": (0.62, "#ffc548", 0.80, 3.0, 5), "G2": (0.72, "#ffc548", 1.05, 3.0, 5), "G3": (0.62, "#ffc84e", 0.95, 4.0, 8), "G4": (0.45, "#ffc238", 0.90, 3.5, 6), "gold": (0.70, "#ffc64a", 1.0, 4.2, 7)}   # metal, colour, wall, strip, its half width
+def gilt2(n): m, c, *_ = GV[n]; return mat("gilt", c, 0.27, metal=m, coat=0.25)
+def _G(n): return lambda S: body(np.load(S + "/horse0.npz"), 199, painted(gilt2(n), S + "/paint-gold3.png", 0.5, 0.7, 0.06))
+G1, G2, G3, G4 = (_G(n) for n in ("G1", "G2", "G3", "G4")); globals()["gold_"] = _G("gold")
+def red(S): body(np.load(S + "/horse0.npz"), 199, painted(mat("red", "#c81e1c", 0.38, coat=0.22), S + "/paint-red3.png", 0.5, 0.7, 0.06))   # the red one that runs over the map from right to left: it looks the way it runs (the old drawing ran backwards)
 
-ELEV = {"red": 9, "P1": 9, "P2": 9, "P3": 8, "h1": 8, "h2": 15, "h3": 8, "h4": 15, "h5": 12, "h6": 0, "h7": 10, "h9": 8, "h10": 15}
+ELEV = {"gold": 9, "G1": 9, "G2": 9, "G3": 9, "G4": 9, "red": 9, "P1": 9, "P2": 9, "P3": 8, "h1": 8, "h2": 15, "h3": 8, "h4": 15, "h5": 12, "h6": 0, "h7": 10, "h9": 8, "h10": 15}
 if __name__ == "__main__":
     src, out, px, smp = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4]); os.makedirs(out, exist_ok=True)
     for n in sys.argv[5:]:
-        t = time.time(); reset(smp); light(); camera(BOX, px * 3 / BOX[2], ELEV.get(n, 12)); room(ELEV.get(n, 12), front=0.55, card={"P1": (46, 20, 1.5), "P2": (38, 20, 1.5), "P3": (38, 20, 0.7), "red": (40, 20, 0.7)}.get(n)); globals()[n](src); render(out + "/" + n + ".png"); print("done", n, round(time.time() - t, 1), flush=True)
+        t = time.time(); reset(smp); light(); camera(BOX, px * 3 / BOX[2], ELEV.get(n, 12)); (room(9, front=0.45, wall=(38, 14, 26, 34, GV[n][2]), strips=[(-24, GV[n][4], -40, 55, GV[n][3])]) if n in GV else room(ELEV.get(n, 12), front=0.55, card={"P1": (46, 20, 1.5), "P2": (38, 20, 1.5), "P3": (38, 20, 0.7), "red": (40, 20, 0.7)}.get(n))); (globals()["gold_"] if n == "gold" else globals()[n])(src); render(out + "/" + n + ".png"); print("done", n, round(time.time() - t, 1), flush=True)

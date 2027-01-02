@@ -24,7 +24,7 @@ def reset(samples=24, threads=2, res=(512, 512)):
     s.cycles.max_bounces = 6; s.cycles.diffuse_bounces = 3; s.cycles.glossy_bounces = 3; s.cycles.transparent_max_bounces = 6
     s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = 0.03
     s.render.film_transparent = True
-    s.render.threads_mode = "FIXED"; s.render.threads = threads
+    s.render.threads_mode = "FIXED"; s.render.threads = int(os.environ.get("PN_THREADS", threads))
     s.view_settings.view_transform = "Standard"; s.view_settings.look = "None"
     s.render.resolution_x, s.render.resolution_y = res; s.render.resolution_percentage = 100
     s.render.image_settings.file_format = "PNG"; s.render.image_settings.color_mode = "RGBA"
@@ -53,7 +53,7 @@ def light(key=3.3, fill=0.55, rim=2.2):
     sun("rim", 140, 38, rim, (0.86, 0.92, 1.0), 16)
 
 
-def room(elev=8.0, power=1.0, front=0.55, card=None):
+def room(elev=8.0, power=1.0, front=0.55, card=None, wall=None, strips=()):
     # what shiny things see (only for mirror rays): dark floor, violet air, a big soft lamp upper left, a thin cool strip right. Without it
     # gold is brown mud. Idea and numbers: the art director's pn_studio.py (the same room for all things of PintsNow)
     from mathutils import Euler
@@ -64,6 +64,11 @@ def room(elev=8.0, power=1.0, front=0.55, card=None):
     def lamp(az, e, half, edge, col, pw): ang = np.degrees(np.arccos(np.clip(D @ cam(az, e), -1, 1))); return np.clip((half + edge - ang) / edge, 0, 1)[..., None] ** 1.5 * np.array(col) * pw
     img = img + lamp(-35, 42, 20, 14, (1.0, 0.95, 0.86), 4.5) + lamp(115, 18, 9, 9, (0.8, 0.88, 1.0), 2.2) + lamp(-100, 10, 10, 14, (0.95, 0.75, 0.9), 0.8) + lamp(-10, 16, 14, 30, (1.0, 0.86, 0.62), front)
     if card: img = img + lamp(card[0], card[1], 16, 34, (1.0, 0.90, 0.70), card[2])   # a reflector card, as a photographer does: a flat side that is turned by x degrees mirrors what stands at 2x
+    # in the eyes of the camera: degrees to the right and up. wall = (az, el, half, edge, power): a large soft light. strips = [(az, half width, el from, el to, power)]:
+    # a tall thin lamp gives ONE clean band of light on each round leg
+    e0 = math.radians(elev); to_ = np.array([0, -math.cos(e0), math.sin(e0)]); up_ = np.array([0, math.sin(e0), math.cos(e0)]); AZ = np.degrees(np.arctan2(D[..., 0], D @ to_)); EL = np.degrees(np.arcsin(np.clip(D @ up_, -1, 1)))
+    if wall: img = img + lamp(wall[0], wall[1], wall[2], wall[3], (1.0, 0.90, 0.68), wall[4])
+    for a0, hw, lo, hi, pw in strips: k_ = np.clip((hw + 3 - np.abs(AZ - a0)) / 3, 0, 1) * np.clip((EL - lo) / 10, 0, 1) * np.clip((hi - EL) / 10, 0, 1); img = img + k_[..., None] * np.array([1.0, 0.95, 0.84]) * pw
     px = np.ones((H_, W_, 4), np.float32); px[..., :3] = img * power; im = bpy.data.images.new("room", W_, H_, float_buffer=True); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(px.reshape(-1)); im.pack()
     nt = bpy.context.scene.world.node_tree; air = [n for n in nt.nodes if n.type == "BACKGROUND"][0]; out = [n for n in nt.nodes if n.type == "OUTPUT_WORLD"]; out = out[0] if out else nt.nodes.new("ShaderNodeOutputWorld")
     e_ = nt.nodes.new("ShaderNodeTexEnvironment"); e_.image = im; b = nt.nodes.new("ShaderNodeBackground"); lp = nt.nodes.new("ShaderNodeLightPath"); mx = nt.nodes.new("ShaderNodeMixShader")

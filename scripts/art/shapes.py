@@ -8,12 +8,20 @@ def R(axis, deg):
     a = np.radians(deg); c, s = np.cos(a), np.sin(a)
     return {"X": np.array([[1, 0, 0], [0, c, -s], [0, s, c]]), "Y": np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]), "Z": np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])}[axis]
 
-def hat(z0=40.0, r0=None, h=105, r1=3.5, belly=0.15, power=1.0, nu=64, nv=60, tilt=0.0, nod=0.0, lean=0.55, lp=2.0, way=0.0, sm=2, grav=(0.05, -0.06, -0.25), **kw):
+def bend(C, z0, h, A, u0, u1, way):
+    # the cone bent over like a horn: the rings TURN with the line (only pushed sideways, the falling cloth turns inside out)
+    nv = C.shape[0]; u = np.linspace(0, 1, nv); q = np.clip((u - u0) / (u1 - u0), 0, 1); ph = np.radians(A) * q * q * (3 - 2 * q); ds = h / (nv - 1); x = np.r_[0, np.cumsum(np.sin((ph[1:] + ph[:-1]) / 2) * ds)]; z = z0 + np.r_[0, np.cumsum(np.cos((ph[1:] + ph[:-1]) / 2) * ds)]; S = np.zeros_like(C)
+    for j in range(nv): c, s = np.cos(ph[j]), np.sin(ph[j]); S[j, :, 0] = x[j] + C[j, :, 0] * c; S[j, :, 1] = C[j, :, 1]; S[j, :, 2] = z[j] - C[j, :, 0] * s
+    w = np.radians(-way); X, Y = S[:, :, 0].copy(), S[:, :, 1].copy(); k = np.clip(u / max(u0, 0.05), 0, 1)[:, None] * 0 + 1; S[:, :, 0] = X * np.cos(w * k) - Y * np.sin(w * k); S[:, :, 1] = X * np.sin(w * k) + Y * np.cos(w * k); return S
+
+
+def hat(z0=40.0, r0=None, h=105, r1=3.5, belly=0.15, power=1.0, nu=64, nv=60, tilt=0.0, nod=0.0, lean=0.55, lp=2.0, way=0.0, sm=2, grav=(0.05, -0.06, -0.25), over=None, **kw):
     # lp = how late the tip goes over (2 = a fin, 4 = a round dome with a tip that falls)
     # tilt = to the right, nod = to the eye, way = where the tip falls (degrees: 0 = right, 90 = to the eye)
     r0 = r0 or (51.5 ** 2 - z0 ** 2) ** 0.5; C = cloth.hat_cut(h, r0, z0, r1, nu, nv, belly, power); M = R("Y", tilt) @ R("X", -nod)
     u = np.linspace(0, 1, nv)[:, None]; S = C.copy(); w = np.radians(way)
     S[:, :, 0] += np.cos(w) * lean * h * u ** lp; S[:, :, 1] -= np.sin(w) * lean * h * u ** lp; S[:, :, 2] -= 0.25 * abs(lean) * h * u ** (lp + 1)
+    if over: S = bend(C, z0, h, over[0], over[1], over[2], way)   # (degrees, from, to): the better start
     g = np.linalg.inv(M) @ np.array(grav); P = cloth.soft(cloth.drop(C, S, grav=tuple(g), **kw), sm)
     return P @ M.T, dict(z0=z0, r0=r0, tilt=tilt, nod=nod)
 
@@ -36,6 +44,8 @@ HATS = {
     "A2": dict(h=104, stand=.55, stand_k=.5, bend=.25, arch=.85, reach=10, belly=.2, power=1.25, lean=1.1, lp=2.1, tilt=8, z0=39.5, puff=.08, sm=7, grav=(.12, -.05, -.16), way=8),
     "B2": dict(h=86, z0=43.5, r0=27.4, stand=.5, stand_k=.5, bend=.25, arch=.9, reach=11, belly=.25, power=1.2, lean=1.15, lp=2.0, tilt=16, nv=54, nu=60, puff=.08, sm=7, grav=(.13, -.05, -.15), way=10),
     "C2": dict(h=102, stand=.55, stand_k=.5, bend=.3, arch=.9, reach=10, belly=.3, power=1.2, lean=1.1, lp=2.1, tilt=8, z0=39, puff=.10, sm=8, grav=(.13, -.05, -.16), way=10),
+    # FINAL (the judge of 2 January 2027: "one cloth, no line"): the cone is bent first, so the tip lies in front of the dome with a soft dimple
+    "santa": dict(h=98, over=(145, .38, .85), stand=.46, stand_k=.5, bend=.3, arch=.9, reach=14, belly=.3, power=1.2, tilt=8, z0=39.5, puff=.14, sm=6, grav=(.14, -.03, -.10), way=8),
 }
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
