@@ -19,5 +19,5 @@ test("every hat that the calendar names has a picture or a drawing, and no pictu
   const g = read("js/golden.js"); ["pin", "card"].forEach((k) => { const p = webp(ART + "horse-" + k + ".webp"); assert.ok(p.kb <= 30 && g.includes('horse("' + k + '")'), k); }); assert.ok(webp(ART + "horse-pin.webp").w >= 145 && webp(ART + "horse-card.webp").w >= 460);
 });
 test("the golden horse on the map has the shape of its picture and stands over the middle of its bar sign, not on it", () => {
-  const g = read("js/golden.js"), pin = (0, eval)(/PIN = (\[\d+, \d+\])/.exec(g)[1]), p = webp(ART + "horse-pin.webp"); assert.ok(Math.abs(p.w / p.h / (pin[0] / pin[1]) - 1) < 0.03, "stretched"); const up = +/iconAnchor: \[PIN\[0\] \/ 2, PIN\[1\] \+ (\d+)\]/.exec(g)[1]; assert.ok(up >= 11 && up <= 17, "feet " + up + " px over the point of the bar: the sign is 16 px round");
+  const g = read("js/golden.js"), pin = (0, eval)(/PIN = (\[\d+, \d+\])/.exec(g)[1]), p = webp(ART + "horse-pin.webp"); assert.ok(Math.abs(p.w / p.h / (pin[0] / pin[1]) - 1) < 0.03, "stretched"); const up = +/iconAnchor: \[PIN\[0\] \/ 2, PIN\[1\] \+ (\d+)\]/.exec(g)[1]; assert.ok(up >= 21 && up <= 24, "feet " + up + " px over the point of the bar: the sign is 16 px round, and the top of the number of people is 21 px over the point");
 });

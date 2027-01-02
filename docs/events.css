@@ -46,6 +46,7 @@
    Soft glow, 0.5 Hz (well below 2 Hz), and a light that runs over the gold. Both stop after some seconds (ART-STYLE: nothing moves for ever).
    Reduced motion: both still */
 .gh-pin{background:none;border:0}
+.gh-pin.gh-far>span{translate:0 -14px}
 .gh-pin .gh-svg{position:absolute;inset:0;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
 .gh-pin .gh-svg img,.gh-win-horse img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
 .gh-pin .gh-glint{position:absolute;inset:0;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;pointer-events:none}

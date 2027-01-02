@@ -126,7 +126,7 @@
     var b = null; try { b = window.BARS.byId(st.bar_id); } catch (e) {}
     if (A.openBar) A.openBar(b || { id: st.bar_id, name: st.bar_name, lat: st.lat, lng: st.lng, type: "bar" });
   }
-  function zoomVis() { if (!marker) return; var el = marker.getElement(); if (el) el.style.display = A.map.getZoom() >= 11 ? "" : "none"; }
+  function zoomVis() { if (!marker) return; var el = marker.getElement(), z = A.map.getZoom(); if (el) { el.style.display = z >= 11 ? "" : "none"; el.classList.toggle("gh-far", z < 14.6); } }   // far out the bars are one circle with a number in the middle: the horse goes up
   function draw() {
     if (!A || !A.map || !window.L) return;
     var want = !off && st && st.state === "live" && isFinite(st.lat);
@@ -134,7 +134,7 @@
     if (!A.map.getPane("goldhorse")) { A.map.createPane("goldhorse"); A.map.getPane("goldhorse").style.zIndex = 655; }
     var ll = [st.lat, st.lng];
     if (marker) { marker.setLatLng(ll); return; }
-    var icon = window.L.divIcon({ className: "gh-pin" + (reduced() ? " gh-still" : ""), html: '<span class="gh-glow"></span><span class="gh-svg">' + horse("pin") + '</span><span class="gh-glint" style="-webkit-mask-image:url(./season/art/horse-pin.webp);mask-image:url(./season/art/horse-pin.webp)"></span>', iconSize: PIN, iconAnchor: [PIN[0] / 2, PIN[1] + 13] });   // it stands on the top edge of the sign of its bar
+    var icon = window.L.divIcon({ className: "gh-pin" + (reduced() ? " gh-still" : ""), html: '<span class="gh-glow"></span><span class="gh-svg">' + horse("pin") + '</span><span class="gh-glint" style="-webkit-mask-image:url(./season/art/horse-pin.webp);mask-image:url(./season/art/horse-pin.webp)"></span>', iconSize: PIN, iconAnchor: [PIN[0] / 2, PIN[1] + 21] });   // over the sign of its bar: its feet stay free of the number of people (top edge 21 px over the point)
     marker = window.L.marker(ll, { icon: icon, pane: "goldhorse", keyboard: false, zIndexOffset: 1200, title: two("head") });
     marker.on("click", openHorse);
     marker.addTo(A.map);
