@@ -140,7 +140,7 @@
   // k "bar" = the warm house of a bar, roof and all
   function wallTop(p) { return Math.max(0, p.e > 0 ? p.e : p.r === 1 || p.r === 2 ? p.h - 3.6 : p.r === 4 ? p.h - 1 : p.k === "bar" ? p.h - 4 : p.h || 0); }
   function collect(m, P, o, e) {
-    var H = [], cell = {}, B = [180, 90, -180, -90], D = 30, own;
+    var H = [], cell = {}, B = [180, 90, -180, -90], D = 30, own, full;
     o.lines.forEach(function (l) {
       var q = l.map(P), R = ruler(q), s, a, b, p; l.forEach(function (c) { B = [Math.min(B[0], c[0]), Math.min(B[1], c[1]), Math.max(B[2], c[0]), Math.max(B[3], c[1])]; });
       for (s = 0; s <= R.len; s += D / 2) { p = at(R, s); for (a = -1; a < 2; a++) for (b = -1; b < 2; b++) cell[(Math.floor(p[0] / D) + a) + "_" + (Math.floor(p[1] / D) + b)] = 1; }
@@ -152,12 +152,14 @@
       });
     }
     function around(L, r) { var b = box(r), c = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; return L.filter(function (q) { return inside([q], c); })[0]; }
-    try { m.getSource("olnu-houses")._data.features.forEach(function (f) { take(f.geometry, wallTop(f.properties)); }); } catch (x) {}
-    try { m.getSource("olnu-bars3d")._data.features.forEach(function (f) { var k = f.properties.k; if (k === "house" || k === "bar") take(f.geometry, wallTop(f.properties), k === "bar"); }); } catch (x) {}   // a house that is all bar stands only here
-    own = H; if (own.length > 3 && own.length * 3 > Object.keys(cell).length) { own.own = true; return own; }   // one house for 30 m of street: we have them all
-    H = []; if (o.tiles) o.tiles("building").forEach(function (f) { var p = f.properties || {}; if (p.underground !== "true" && !(+p.min_height > 3)) take(f.geometry, +p.height || 0); });
-    H.forEach(function (h) { e.seen[h.r[0].join()] = h; }); H = Object.keys(e.seen).map(function (i) { return e.seen[i]; }); if (H.length > 1500) e.seen = {};   // what we saw before stays known: the tiles of the far end go away
-    H = own.concat(own.length ? H.filter(function (h) { return !around(own, h.r); }) : H); H.own = false; return H;   // ours fill only the gaps: both sets count
+    function from(id, k) { try { m.getSource(id)._data.features.forEach(function (f) { if (f.properties.k === k) take(f.geometry, wallTop(f.properties), k === "bar"); }); } catch (x) {} }
+    from("olnu-houses"); from("olnu-bars3d", "house"); own = H; full = own.length > 3 && own.length * 3 > Object.keys(cell).length;   // one house for 30 m of street: we have them all
+    if (!full) {   // none of ours, or ours fill only the gaps between Mapbox's: both sets count
+      H = []; if (o.tiles) o.tiles("building").forEach(function (f) { var p = f.properties || {}; if (p.underground !== "true" && !(+p.min_height > 3)) take(f.geometry, +p.height || 0); });
+      H.forEach(function (h) { e.seen[h.r[0].join()] = h; }); H = Object.keys(e.seen).map(function (i) { return e.seen[i]; }); if (H.length > 1500) e.seen = {};   // what we saw before stays known: the tiles of the far end go away
+      H = own.concat(own.length ? H.filter(function (h) { return !around(own, h.r); }) : H);
+    }
+    from("olnu-bars3d", "bar"); H.own = full; return H;
   }
 
   /* ---------- the layer (WebGL 2, instanced): 1. wires and poles as thin ribbons, 2. the bulbs or the lanterns ---------- */
