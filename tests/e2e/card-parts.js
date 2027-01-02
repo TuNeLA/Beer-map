@@ -73,19 +73,21 @@ exports.map = async (b) => {
   let q = await free(page, 102); ok("the friend stands in the middle of the free map, over the card (<= 40 px off)", inFree(q), q);
   const mk = await page.evaluate(() => { const e = document.querySelector(".fc-pin"), r = e && e.getBoundingClientRect(); return r ? { n: document.querySelectorAll(".fc-pin").length, x: r.left + r.width / 2, b: r.bottom, w: r.width } : null; });
   ok("one big marked face stands over the exact spot", mk && mk.n === 1 && near(mk.x, q.x, 3) && mk.b <= q.y + 2 && mk.w >= 56, { mk, q });
-  ok("'1 av 5' and the next friend's small face at the side", c.n === "1 av 5" && await page.evaluate(() => !!document.querySelector(".fc-next") && !document.querySelector(".fc-prev")), c);
+  ok("'1 av 6' (Kalle who drives counts too, card-f) and the next friend's small face at the side", c.n === "1 av 6" && await page.evaluate(() => !!document.querySelector(".fc-next") && !document.querySelector(".fc-prev")), c);
   const skT = c.skal.t;
   await tap(page, ".fc-next"); await wait(page, 1100); c = await card(page);
-  const second = c.name; ok("the small face at the side = the next friend: first the same bar", ["Lisa", "Ida"].includes(c.name) && c.n === "2 av 5", c);
+  const second = c.name; ok("the small face at the side = the next friend: first the same bar", ["Lisa", "Ida"].includes(c.name) && c.n === "2 av 6", c);
   ok("the answers did not move", near(c.skal.t, skT, 1), [c.skal, skT]);
   // a swipe to the left = the next one; a short swipe does nothing; a swipe to the right = back
   const swipe = async (dx) => { const y = c.top + 130, x = 195 - dx / 2; await page.mouse.move(x, y); await page.mouse.down(); for (let i = 1; i <= 6; i++) { await page.mouse.move(x + (dx * i) / 6, y); await wait(page, 30); } await wait(page, 120); await page.mouse.up(); await wait(page, 1000); return card(page); };
   let s1 = await swipe(-30); ok("a swipe of 30 px: the same friend", s1.name === second, s1);
-  s1 = await swipe(-120); ok("a swipe to the left: the next friend (3 av 5)", s1.n === "3 av 5" && s1.name !== second, s1);
-  s1 = await swipe(120); ok("a swipe to the right: back", s1.name === second && s1.n === "2 av 5", s1);
+  s1 = await swipe(-120); ok("a swipe to the left: the next friend (3 av 6)", s1.n === "3 av 6" && s1.name !== second, s1);
+  s1 = await swipe(120); ok("a swipe to the right: back", s1.name === second && s1.n === "2 av 6", s1);
   await page.keyboard.press("ArrowRight"); await wait(page, 300); await page.keyboard.press("ArrowRight"); await wait(page, 1100); c = await card(page);
-  const id4 = await page.evaluate((n) => PN.s.beers.find((x) => x.friend_name === n).id, c.name); q = await free(page, id4);
-  ok("arrow keys: the 4th friend (" + c.name + "), and the map followed", c.n === "4 av 5" && inFree(q), { c, q });
+  const pinned = (n) => page.evaluate((n) => { const b = PN.s.beers.find((x) => x.friend_name === n); return b ? b.id : null; }, n); let id4 = await pinned(c.name), nr = "4 av 6";
+  if (id4 == null) { ok("the friend who drives (no beer pin) is one of them", c.name === "Kalle" && c.kind === "ci" && c.n === nr, c); await page.keyboard.press("ArrowRight"); await wait(page, 1100); c = await card(page); id4 = await pinned(c.name); nr = "5 av 6"; }
+  q = await free(page, id4);
+  ok("arrow keys: the next friend (" + c.name + "), and the map followed", c.n === nr && inFree(q), { c, q });
   const lv = await page.evaluate(() => SHEETNAV._levels().length); ok("five friends later the back stack has one step (back = close)", lv === 1, lv);
   // one click router
   await openFriend(page, 101); await wait(page, 600);
@@ -151,8 +153,8 @@ exports.list = async (b) => {
   const { ctx, page, errs, S } = await open(b);
   const L = () => page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, first: (document.querySelector("#sheet-body > *") || {}).className || "", all: (document.querySelector(".fl-all") || {}).textContent, allHid: (document.querySelector(".fl-all") || {}).hidden, rows: [...document.querySelectorAll("#sheet-body .fl-row")].map((r) => ({ n: r.querySelector("b").textContent, s: r.querySelector("small").textContent, b: r.querySelector(".fl-go").textContent, dis: r.querySelector(".fl-go").disabled, me: !!r.querySelector(".fl-me"), h: Math.round(r.getBoundingClientRect().height), bh: Math.round(r.querySelector(".fl-go").getBoundingClientRect().height) })) }));
   await page.evaluate(() => ZONES.openOut()); await wait(page, 1300); let l = await L();
-  ok("'Ute nu' starts with the friends; each row: name, place + time, Skål (44 px)", /\bfl\b/.test(l.first) && l.rows.length === 6 && l.rows.every((r) => (r.n === "Kalle" ? /^Skriv$/ : /Skål/).test(r.b) && r.bh >= 44 && r.h >= 60 && /\d\d:\d\d/.test(r.s)), l);
-  ok("Kalle drives (checked in, no pin): he is in the list, with 'Skriv' (the server takes no skål for him)", /Lobbybaren · sedan/.test((l.rows.find((r) => r.n === "Kalle") || {}).s || ""), l.rows);
+  ok("'Ute nu' starts with the friends; each row: name, place + time, Skål (44 px)", /\bfl\b/.test(l.first) && l.rows.length === 6 && l.rows.every((r) => (r.n === "Kalle" ? /^Hej$/ : /Skål/).test(r.b) && r.bh >= 44 && r.h >= 60 && /\d\d:\d\d/.test(r.s)), l);
+  ok("Kalle drives (checked in, no pin): he is in the list, with 'Hej' (the server takes no skål for him)", /Lobbybaren · där sedan/.test((l.rows.find((r) => r.n === "Kalle") || {}).s || ""), l.rows);
   ok("no number of beers in the rows", l.rows.every((r) => !/öl|drink/i.test(r.s)), l.rows.map((r) => r.s));
   await page.evaluate(() => [...document.querySelectorAll(".fl-row")].find((r) => /Lisa/.test(r.textContent)).querySelector(".fl-go").click()); let now = await L(); await wait(page, 700); l = await L();
   ok("Skål in the row: one tap, 'Skålat' at once, my small face beside Lisa's", now.rows.find((r) => r.n === "Lisa").b === "Skålat" && l.rows.find((r) => r.n === "Lisa").me && skals(S).length === 1, { now: now.rows, l: l.rows });
@@ -163,7 +165,7 @@ exports.list = async (b) => {
   ok("one call failed: only Robban's row comes back, with a text", l.rows.filter((r) => r.b === "Skålat").length === 4 && /Skål$/.test(l.rows.find((r) => r.n === "Robban").b) && /Försök igen/.test(l.rows.find((r) => r.n === "Robban").s), l.rows);
   await shot(page, "list-fail"); S.skal = null; await page.evaluate(() => { const a = document.querySelector(".fl-all"); if (a && !a.hidden && !a.disabled) a.click(); else [...document.querySelectorAll(".fl-row")].find((r) => /Robban/.test(r.textContent)).querySelector(".fl-go").click(); }); await wait(page, 900);
   const n = skals(S).length; await page.evaluate(() => { const a = document.querySelector(".fl-all"); if (a) a.click(); }); await wait(page, 500); l = await L();
-  ok("all done: 'Skålat med alla', and a tap more sends nothing", n === 6 && skals(S).length === 6 && /Skålat med alla/.test(l.all), { n, s: skals(S).length, l });
+  ok("all done: 'Skålat med 5' (never 'alla': Kalle got no skål), and a tap more sends nothing", n === 6 && skals(S).length === 6 && /Skålat med 5/.test(l.all), { n, s: skals(S).length, l });
   await shot(page, "list-all");
   await page.evaluate(() => [...document.querySelectorAll(".fl-row")].find((r) => /Ida/.test(r.textContent)).querySelector(".fl-main").click()); await wait(page, 1200); const c = await card(page);
   ok("a tap on the row = the friend card, with a way back to the list", c.name === "Ida" && c.kind === "out" && c.map && await page.evaluate(() => !document.getElementById("pn-back").hidden), c);
@@ -190,7 +192,7 @@ exports.push = async (b) => {
   await tap(page, ".fc-skal"); await wait(page, 250); const c1 = await card(page);
   ok("a tap on Skål before the poll answers at once", /Skålat|Skickar/.test(c1.skal.txt) && c1.skal.dis, c1);
   await upTo(page, () => PN.s.firstLoadDone, 20000); await wait(page, 1600); c = await card(page);
-  ok("after the poll: the true place, 'Skålat', the other friends at the side, the map at the friend", /La Parma/.test(c.line) && /sedan 18:/.test(c.line) && /Skålat/.test(c.skal.txt) && c.n === "1 av 5" && c.map && await page.evaluate(() => !!document.querySelector(".fc-pin")), c);
+  ok("after the poll: the true place, 'Skålat', the other friends at the side, the map at the friend", /La Parma/.test(c.line) && /sedan 18:/.test(c.line) && /Skålat/.test(c.skal.txt) && c.n === "1 av 6" && c.map && await page.evaluate(() => !!document.querySelector(".fc-pin")), c);
   const ini = () => page.evaluate(() => [...document.querySelectorAll(".fc-top .fc-ini, .fc-mk .fc-ini")].map((e) => e.getAttribute("data-n")));
   await upTo(page, () => !document.querySelector(".fc-top .fc-ini, .fc-mk .fc-ini"), 12000); const left = await ini();
   ok("the characters come later than the card: every letter becomes the character (the card, the friend at the side, the map)", !left.length && await page.evaluate(() => !!document.querySelector(".fc-mk svg") && !!document.querySelector(".fc-her svg") && !!document.querySelector(".fc-next svg")), left);
@@ -269,7 +271,7 @@ exports.more = async (b) => {
   await page.route(/rest\/v1\/rpc\/claim_medevac/, (r) => { S.calls.push(["claim", JSON.parse(r.request().postData() || "{}").p_beer_id]); T.J(r, { ok: true, id: 9 }); });
   await page.route(/rest\/v1\/rpc\/medevac_checks/, (r) => T.J(r, S.calls.some((c) => c[0] === "claim") ? [{ id: 9, beer_id: 104, checker_name: "Anton", checker_is_me: true }] : []));
   await page.evaluate(() => { const fr = [{ name: "Kalle", ci: PN.s.checkins.find((x) => x.name === "Kalle") }]; PN.mapFaces(fr, 0, { name: "Lobbybaren" }); }); await wait(page, 1500); let c = await card(page);
-  ok("a friend who only checked in: place + time, no Skål, no 'Jag kommer' (the server takes none), 'Skriv till Kalle'", c.kind === "ci" && /Lobbybaren/.test(c.line) && /sedan/.test(c.line) && /Skriv till Kalle/.test((c.skal || {}).txt || "") && !c.come && c.map, c); await shot(page, "07-checkin"); await close(page);
+  ok("a friend who only checked in (he drives): place + time, a hello with no glass, 'Jag kommer' and 'Skriv' (card-f)", c.kind === "ci" && /Lobbybaren/.test(c.line) && /där sedan/.test(c.line) && /^Säg hej till Kalle$/.test((c.skal || {}).txt || "") && c.come && c.write && c.map, c); await shot(page, "07-checkin"); await close(page);
   S.beers.find((x) => x.id === 104).beer_count = 11; await page.evaluate(() => PN.refresh(true)); await wait(page, 1500); await openFriend(page, 104); await wait(page, 800); c = await card(page);
   const care = () => page.evaluate(() => { const e = document.querySelector(".fc-care"); return e ? { t: e.textContent, d: e.disabled } : null; });
   const cut = []; for (const w of [360, 390]) { await page.setViewportSize({ width: w, height: 844 }); await wait(page, 400); cut.push(...await page.evaluate((w) => [...document.querySelectorAll(".fc-b-t")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => w + ": " + e.textContent), w)); }
@@ -280,5 +282,5 @@ exports.more = async (b) => {
   ok("one tap: claim_medevac for this friend, then the care page: 'Gruppen vet att du kollar till Robban' and 'Går Robban att väcka'", S.calls.filter((x) => x[0] === "claim").length === 1 && S.calls.some((x) => x[0] === "claim" && x[1] === 104) && /Gruppen vet att du kollar till Robban/.test(say) && /Går Robban att väcka/.test(say), { s: S.calls.filter((x) => x[0] === "claim"), say: say.slice(0, 200) });
   ok("no page error", !errs.length, errs); await ctx.close();
   const e = await open(b, { lang: "en" }); await openFriend(e.page, 101); const q = await card(e.page);   // the English words
-  ok("English: 'Cheers to Lisa', 'I'm coming', 'Message', 'since'", q.skal && /^Cheers to Lisa$/.test(q.skal.txt) && /^I'm coming$/.test(q.come.txt) && /^Message$/.test(q.write.txt) && /since \d/.test(q.line) && /1 of 5/.test(q.n), q); await e.ctx.close();
+  ok("English: 'Cheers to Lisa', 'I'm coming', 'Message', 'since'", q.skal && /^Cheers to Lisa$/.test(q.skal.txt) && /^I'm coming$/.test(q.come.txt) && /^Message$/.test(q.write.txt) && /since \d/.test(q.line) && /1 of 6/.test(q.n), q); await e.ctx.close();
 };
