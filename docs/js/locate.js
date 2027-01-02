@@ -319,7 +319,8 @@
     if (e.type === "deviceorientationabsolute") ori.abs = true; else if (ori.abs && !ios) return;   // one stream only: some phones send two with other frames
     try { var sc = W.screen.orientation; so = sc && typeof sc.angle === "number" ? sc.angle : +W.orientation || 0; } catch (x) {}   // (0 = upright is an answer too)
     var s = C.heading(e, so); if (!s) return;
-    ori.has = true; ori.at = now(); ori.acc = s.acc; ori.h = ori.f.push(s);
+    if (!ori.has) { ori.has = true; paint(); }   // the first answer of the compass: now the button says "Tryck för riktning"
+    ori.at = now(); ori.acc = s.acc; ori.h = ori.f.push(s);
     if (st.s !== "dir" || ori.t) return;
     ori.t = setTimeout(function () { ori.t = 0; aim(); }, still() ? 250 : 66);   // at most 15 steps a second
   }

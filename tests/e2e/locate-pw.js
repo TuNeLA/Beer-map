@@ -95,7 +95,8 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     await page.evaluate((p) => { __geo.mode = "ok"; __geo.to(p[0], p[1]); }, ME); await until(page, "follow"); await page.waitForTimeout(900); await still(page); s = await S(page);
     ok(s.z === 18 && m(s.c, ME) < 3, "a tap at zoom 18 stays at zoom 18 (old: 14), I am in the middle", s);
     ok(s.s === "follow" && s.pressed === "true" && s.bg === "rgb(74, 163, 255)" && s.watches === 1 && !!s.me, "follow: blue, aria-pressed, one watch", s);
-    ok(s.label === "Kartan följer dig. Tryck för riktning.", "follow: the label says what the next tap does", s.label);
+    await page.waitForFunction(() => /för riktning/.test(document.getElementById("btn-locate").title), null, { timeout: 4000 }).catch(() => {}); const lb = await page.evaluate(() => document.getElementById("btn-locate").title);   // polish2: the direction is offered when the compass has answered one time
+    ok(lb === "Kartan följer dig. Tryck för riktning.", "follow: the label says what the next tap does", lb);
     await shot(page, "state-3-follow", await btnClip(page));
     // a walk: 3 m a step. The map stands still until I am 30 % of the screen width from the middle, then it comes along
     let p = ME, jumps = 0, maxOff = 0, c0 = s.c;
