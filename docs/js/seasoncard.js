@@ -17,20 +17,21 @@
   function phone() { var s = S(); return s && s.phone ? s.phone() : { cc: "se", langs: ["sv"] }; }
   function hant() { return /^(tw|hk|mo)$/.test(phone().cc); }   // traditional signs there, simplified signs in China, Singapore and Malaysia
 
-  /* ---------- the texts. hi = greetings [language, its name, the text, the same in traditional signs] ---------- */
-  var JUL7 = [["ru", L("ryska", "Russian"), "С Рождеством!"], ["sr", L("serbiska", "Serbian"), "Срећан Божић!"], ["mk", L("makedonska", "Macedonian"), "Среќен Божиќ!"], ["ka", L("georgiska", "Georgian"), "გილოცავთ შობას!"],
-    ["be", L("belarusiska", "Belarusian"), "З Калядамі!"], ["am", L("amhariska", "Amharic"), "መልካም ገና!"], ["ar", L("arabiska", "Arabic"), "عيد ميلاد مجيد"]];
-  var MOON = [["zh", L("kinesiska", "Chinese"), "新年快乐！", "新年快樂！"], ["vi-vn", L("vietnamesiska", "Vietnamese"), "Chúc mừng năm mới!"], ["ko", L("koreanska", "Korean"), "새해 복 많이 받으세요!"], ["mn", L("mongoliska", "Mongolian"), "Сар шинэдээ сайхан шинэлээрэй!"]];
+  /* ---------- the texts. hi = greetings [language, its name, the text, the same in traditional signs, how it sounds]. The sound is written for the eye of a
+     Swede (or an English reader): letters that one cannot read are no help ("Säg det så här" showed Chinese and Arabic: review 2 Jan 2027, season-c) ---------- */
+  var JUL7 = [["ru", L("ryska", "Russian"), "С Рождеством!", "", L("s razjdestvóm", "s razh-dest-VOM")], ["sr", L("serbiska", "Serbian"), "Срећан Божић!", "", L("srétjan bózjitj", "SRE-chan BO-zhich")], ["mk", L("makedonska", "Macedonian"), "Среќен Божиќ!", "", L("srékjen bózjikj", "SRE-kyen BO-zhik")],
+    ["ka", L("georgiska", "Georgian"), "გილოცავთ შობას!", "", L("gilótsavt sjóbas", "gi-LO-tsavt SHO-bas")], ["be", L("belarusiska", "Belarusian"), "З Калядамі!", "", L("s kaljádami", "s ka-LYA-da-mi")], ["am", L("amhariska", "Amharic"), "መልካም ገና!", "", L("melkam génna", "mel-kam GEN-na")], ["ar", L("arabiska", "Arabic"), "عيد ميلاد مجيد", "", L("id milád madjíd", "eed mee-LAD ma-JEED")]];
+  var MOON = [["zh", L("kinesiska", "Chinese"), "新年快乐！", "新年快樂！", L("tjin njän kwaj lö", "shin nyen kwai luh")], ["vi-vn", L("vietnamesiska", "Vietnamese"), "Chúc mừng năm mới!", "", L("tjok mung nam möj", "chook moong nam moy")], ["ko", L("koreanska", "Korean"), "새해 복 많이 받으세요!", "", L("sähä bok mani badösejo", "seh-heh bok mah-nee ba-deu-seh-yo")], ["mn", L("mongoliska", "Mongolian"), "Сар шинэдээ сайхан шинэлээрэй!", "", L("sar sjinedé sajchan sjinelérej", "sar shin-e-dé sai-khan shin-e-LE-rei")]];
   function OWN(text) { return [L("sv", "en"), L("på svenska", "in English"), text]; }   // a day of our own: one greeting, in the language of the app
   var X = {
-    star: { mark: "paperstar", pic: ["zirka"], sign: "star", head: L("Trettondagsafton", "Twelfth Night"), text: L("God trettondagsafton! Imorgon är det röd dag.", "Happy Twelfth Night! Tomorrow is a public holiday in Sweden."),
-      li: [L("Stjärnan är stjärngossarnas. De gick från hus till hus och sjöng, från annandag jul till trettondagen.", "The star singers went from house to house and sang, from 26 December to Epiphany."),
-        L("Den är av papper på en träram, med ett ljus inuti, och snurrar hela tiden.", "The star is paper on a wooden frame. It has a light inside and it turns all the time."),
+    star: { mark: "paperstar", pic: ["zirka"], sign: "star", head: L("Trettondagsafton", "Twelfth Night"), text: L("God trettondagsafton! Röd dag i morgon.", "Happy Twelfth Night! Tomorrow is a public holiday in Sweden."),
+      li: [L("Stjärnan hör till stjärngossarna. Förr gick de från hus till hus och sjöng, från annandag jul till trettondagen.", "The star singers went from house to house and sang, from 26 December to Epiphany."),
+        L("Den var gjord av papper på en träram, med ett ljus inuti, och snurrade hela tiden.", "The star was paper on a wooden frame. It had a light inside and it turned all the time."),
         L("Samma tradition finns i Finland, Tyskland, Österrike, Kroatien, Ukraina och fler länder.", "The same star walks in Finland, Germany, Austria, Croatia, Ukraine and more countries.")],
-      hi: [OWN(L("God trettondag!", "Happy Epiphany!"))] },
+      hi: [OWN(L("Trevlig trettondagshelg!", "Have a nice Epiphany!"))] },
     trettondag: { mark: "paperstar", pic: ["zirka"], sign: "star", head: L("Trettondag jul", "Epiphany"), text: L("Röd dag, så kolla öppettiderna. Ikväll börjar den ortodoxa julen.", "A public holiday: check opening hours. Tonight Orthodox Christmas begins."),
       li: [L("Trettondag jul är den 6 januari. Många affärer har kortare tider och Systembolaget har stängt.", "Epiphany is on 6 January. Many shops close early and Systembolaget is closed."),
-        L("Ikväll är det julafton för många ortodoxa. De följer den gamla kalendern, som ligger 13 dagar efter.", "Tonight is Christmas Eve for many Orthodox people. They follow the old calendar, which is 13 days behind.")], hi: [OWN(L("God trettondag!", "Happy Epiphany!"))] },
+        L("Ikväll är det julafton för många ortodoxa. De följer den gamla kalendern, som ligger 13 dagar efter.", "Tonight is Christmas Eve for many Orthodox people. They follow the old calendar, which is 13 days behind.")], hi: [OWN(L("Trevlig trettondag!", "Have a nice Epiphany!"))] },
     orthoeve: { mark: "paperstar", pic: ["zirka", "candles"], sign: "orthojul", head: L("Ortodox julafton", "Orthodox Christmas Eve"), text: L("Första stjärnan är tänd. Nu börjar den ortodoxa julen.", "The first star is out. Orthodox Christmas begins."),
       li: [L("Många ortodoxa kyrkor följer den gamla kalendern. Den ligger 13 dagar efter. Därför är det jul den 7 januari.", "Many Orthodox churches use the old calendar. It is 13 days behind. So Christmas is on 7 January."),
         L("På julafton fastar många tills den första stjärnan syns. Sedan äter de kutja: kokt vete med honung.", "On the eve many people fast until the first star is seen. Then they eat kutia: boiled wheat with honey."),
@@ -47,34 +48,37 @@
     oldny: { mark: "paperstar", pic: ["zirka"], sign: "oldny", head: L("Gamla nyåret", "Old New Year"), text: L("Gott nytt år igen! Nu firas det gamla nyåret.", "Happy New Year, again! Now it is the Old New Year."),
       li: [L("I den gamla kalendern börjar året den 14 januari.", "In the old calendar the year begins on 14 January."),
         L("Därför säger man gott nytt år en gång till.", "That is why people say happy new year once more."),
-        L("I Ryssland firar ungefär var tredje det varje år.", "In Russia about one in three say that they celebrate it every year.")],
-      hi: [["ru", L("ryska", "Russian"), "Со старым Новым годом!"], ["sr", L("serbiska", "Serbian"), "Срећна Српска Нова година!"]] },
+        L("Ungefär var tredje ryss säger att de firar det varje år.", "In Russia about one in three say that they celebrate it every year.")],
+      hi: [["ru", L("ryska", "Russian"), "Со старым Новым годом!", "", L("sa stárym nóvym gódam", "sa STA-rym NO-vym GO-dam")], ["sr", L("serbiska", "Serbian"), "Срећна Српска Нова година!", "", L("srétjna srpska nóva gódina", "SRECH-na srpska NO-va GO-di-na")]] },
     lunar: { mark: "redlantern", env: 1, sign: "lunar", head: L("Kinesiskt nyår", "Lunar New Year"), text: L("Gott nytt år! Nu börjar getens år.", "Happy New Year! The Year of the Goat begins."),
       li: [L("Nyåret börjar vid nymåne: i år lördag 6 februari. Det firas i Kina, Vietnam, Singapore och många fler länder. Korea och Mongoliet firar söndag 7 februari.", "It begins at the new moon: this year on Saturday 6 February. People celebrate it in China, Vietnam, Singapore and many more countries. Korea and Mongolia celebrate on Sunday 7 February."),
         L("2027 är getens år. Det kinesiska ordet yáng betyder både get, får och bagge.", "2027 is the year of the goat. The Chinese word yáng means goat, sheep and ram."),
         L("Man ger det röda kuvertet med två händer.", "You give the red envelope with two hands.")], hi: MOON },
-    lanternfest: { mark: "redlantern", env: 1, sign: "lanterns", head: L("Lyktfesten", "Lantern Festival"), text: L("Ikväll är det lyktfest: den femtonde och sista dagen på månnyåret.", "Tonight is the Lantern Festival: day fifteen, the last of the Lunar New Year."),
+    lanternfest: { mark: "redlantern", env: 1, sign: "lanterns", head: L("Lyktfesten", "Lantern Festival"), text: L("Ikväll är det lyktfest: den femtonde och sista dagen av nyårsfirandet.", "Tonight is the Lantern Festival: day fifteen, the last of the Lunar New Year."),
       li: [L("Lyktorna hänger över gatan en sista kväll.", "The lanterns hang over the street for one last night."), L("Det är en gammal sed att gissa gåtor som står på lyktorna.", "It is an old custom to guess riddles that are written on the lanterns.")], hi: MOON },
-    lanterns: { mark: "redlantern", env: 1, sign: "lanterns", head: L("Röda lyktor", "Red lanterns"), text: L("Lyktorna lyser över gatan till lyktfesten den 20 februari.", "The lanterns shine over the street until the Lantern Festival on 20 February."),
-      li: [L("Månnyåret varar i femton dagar och slutar med lyktfesten.", "The Lunar New Year lasts fifteen days and ends with the Lantern Festival."), L("2027 är getens år.", "2027 is the year of the goat.")], hi: MOON },
+    lanterns: { mark: "redlantern", env: 1, sign: "lanterns", head: L("Röda lyktor", "Red lanterns"), text: L("Lyktorna hänger över gatan i tre kvällar. På lyktfesten den 20 februari kommer de tillbaka.", "The lanterns hang over the street for three nights. They come back for the Lantern Festival on 20 February."),
+      li: [L("Nyårsfirandet varar i femton dagar och slutar med lyktfesten.", "The Lunar New Year lasts fifteen days and ends with the Lantern Festival."), L("2027 är getens år.", "2027 is the year of the goat.")], hi: MOON },
     renri: { mark: "star", pic: ["goat"], head: L("Allas födelsedag", "Everyone's birthday"), text: L("I dag fyller alla år. Grattis!", "Today is everyone's birthday. Congratulations!"),
-      li: [L("Den sjunde dagen på månnyåret heter renri: människornas dag.", "Day seven of the Lunar New Year is called renri: the day of people."), L("Då fyller alla år på samma gång.", "Then everybody has a birthday at the same time.")], hi: [OWN(L("Grattis på allas födelsedag!", "Happy birthday to all of us!"))] },
+      li: [L("Den sjunde dagen av nyåret heter renri: människornas dag.", "Day seven of the Lunar New Year is called renri: the day of people."), L("Då fyller alla år på samma gång.", "Then everybody has a birthday at the same time.")], hi: [OWN(L("Grattis på allas födelsedag!", "Happy birthday to all of us!"))] },
     sami: { mark: "", head: L("Samernas nationaldag", "Sámi National Day"), text: L("Lihkku sámi álbmotbeivviin! Grattis på samernas nationaldag.", "Lihkku sámi álbmotbeivviin! Happy Sámi National Day."),
-      li: [L("Samerna är ett urfolk. De bor i Sverige, Norge, Finland och Ryssland.", "The Sámi are an indigenous people. They live in Sweden, Norway, Finland and Russia."), L("Den 6 februari är deras gemensamma nationaldag.", "6 February is the national day that they share.")], hi: [["se", L("nordsamiska", "Northern Sámi"), "Lihkku sámi álbmotbeivviin!"]] },
-    semla: { mark: "semla", pic: ["semla"], sign: "semla", head: L("Fettisdagen", "Fat Tuesday"), text: L("Glad fettisdag! Semla först.", "Happy Fat Tuesday! Bun first."),
+      li: [L("Samerna är ett urfolk. De bor i Sverige, Norge, Finland och Ryssland.", "The Sámi are an indigenous people. They live in Sweden, Norway, Finland and Russia."), L("Den 6 februari är deras gemensamma nationaldag.", "6 February is the national day that they share.")], hi: [["se", L("nordsamiska", "Northern Sámi"), "Lihkku sámi álbmotbeivviin!", "", L("líhkko sámi álbmåt-bejvin", "LIH-koo SA-mi ALB-mot-bay-veen")]] },
+    semla: { mark: "semla", pic: ["semla"], sign: "semla", head: L("Fettisdagen", "Fat Tuesday"), text: L("Glad fettisdag! Har du ätit semla än?", "Happy Fat Tuesday! Have you had your bun yet?"),
       li: [L("Fettisdagen är 47 dagar före påsk: den sista dagen före fastan.", "Fat Tuesday is 47 days before Easter: the last day before Lent."), L("Mandelmassa eller vaniljkräm? Ta det med kompisarna.", "The semla is a cream bun. Almond paste or custard? Ask your friends.")], hi: [OWN(L("Glad fettisdag! Ska vi ta en semla?", "Happy Fat Tuesday! Shall we have a semla?"))] },
     heart: { mark: "heart", pic: ["heart"], sign: "heart", head: L("Alla hjärtans dag", "Valentine's Day"), text: L("Glad alla hjärtans dag! Säg hej till en vän.", "Happy Valentine's Day! Say hi to a friend."),
-      li: [L("I Finland heter dagen ystävänpäivä: vännernas dag.", "In Finland the day is called ystävänpäivä: the day of friends."), L("Ett kort hej räcker långt.", "A short hello goes a long way.")], hi: [OWN(L("Glad alla hjärtans dag! Kul att du finns.", "Happy Valentine's Day! Glad you exist."))] }
+      li: [L("I Finland heter dagen ystävänpäivä: vännernas dag.", "In Finland the day is called ystävänpäivä: the day of friends."), L("Ett kort hej räcker långt.", "A short hello goes a long way.")], hi: [OWN(L("Glad alla hjärtans dag! Fint att du finns.", "Happy Valentine's Day! Glad you exist."))] }
   };
   // Korea and Mongolia: the same day of the moon, never with the name of an other country
   X.seollal = Object.assign({}, X.lunar, { head: L("Månnyår", "Lunar New Year"), text: L("Gott nytt år! Getens år är här.", "Happy New Year! The Year of the Goat is here.") });
+  // the star stands on the lake until 16:00 on 6 January: then "tomorrow is a red day" is not true any more. This is the line for a phone in a country where the day is no holiday
+  X.epiphany = Object.assign({}, X.trettondag, { text: L("I dag är det trettondag jul. Ikväll börjar den ortodoxa julen.", "Today is Epiphany. Tonight Orthodox Christmas begins."),
+    li: [L("Trettondag jul är den 6 januari. I Sverige och Finland är det röd dag.", "Epiphany is on 6 January. It is a public holiday in Sweden and Finland."), X.trettondag.li[1]] });
   // the small pieces of js/seasonmap.js: one line, no sheet
-  var PIECE = { tree: [L("Stadens gran", "The town tree"), L("Granen står på gatan till tjugondag Knut, den 13 januari.", "The tree stands on the street until 13 January.")], advent: ["Advent", L("Ett ljus tänds varje söndag fram till jul.", "One candle is lit every Sunday until Christmas.")],
+  var PIECE = { tree: [L("Stadens gran", "The town tree"), L("Granen står på gatan till tjugondag Knut, den 13 januari.", "The tree stands on the street until 13 January."), L("Granen står på gatan till och med den 6 januari.", "The tree stands on the street until the end of 6 January.")], advent: ["Advent", L("Ett ljus tänds varje söndag fram till jul.", "One candle is lit every Sunday until Christmas.")],
     lucia: ["Lucia", L("Ljuset är på väg tillbaka.", "The light is on its way back.")], pole: [L("Midsommarstången", "The Midsummer pole"), L("Ta någon i handen och dansa ett varv.", "Take somebody's hand and dance one round.")],
     fire: [L("Valborgsbrasan", "The Valborg fire"), L("Elden brinner. Håll avstånd!", "The fire burns. Keep your distance!")], treedown: [L("Ut med granen!", "Out with the tree!"), L("Julen är slut. Tack för den här gången.", "Christmas is over. Thanks for everything.")] };
   // the wish in the red envelope: one for each day, the same for everybody that day: [simplified, traditional, how to say it, what it means]
-  var WISH = [["新年快乐", "新年快樂", "xīnnián kuàilè", L("Gott nytt år", "Happy new year")], ["万事如意", "萬事如意", "wànshì rúyì", L("Må allt gå din väg", "May everything go your way")], ["心想事成", "心想事成", "xīnxiǎng shìchéng", L("Må dina önskningar slå in", "May your wishes come true")],
-    ["身体健康", "身體健康", "shēntǐ jiànkāng", L("God hälsa", "Good health")], ["大吉大利", "大吉大利", "dàjí dàlì", L("Stor lycka", "Great luck")], ["三羊开泰", "三羊開泰", "sānyáng kāitài", L("Tre getter öppnar för bättre tider", "Three goats open for better times")],
+  var WISH = [["新年快乐", "新年快樂", "xīnnián kuàilè", L("Gott nytt år", "Happy new year")], ["万事如意", "萬事如意", "wànshì rúyì", L("Må allt gå som du vill", "May everything go your way")], ["心想事成", "心想事成", "xīnxiǎng shìchéng", L("Må dina önskningar slå in", "May your wishes come true")],
+    ["身体健康", "身體健康", "shēntǐ jiànkāng", L("God hälsa", "Good health")], ["大吉大利", "大吉大利", "dàjí dàlì", L("Stor lycka", "Great luck")], ["三羊开泰", "三羊開泰", "sānyáng kāitài", L("Tre getter kommer med goda tider", "Three goats bring good times")],
     ["年年有余", "年年有餘", "niánnián yǒuyú", L("Mer än nog varje år", "More than enough every year")], ["恭喜发财", "恭喜發財", "gōngxǐ fācái", L("Lycka och välstånd", "Luck and prosperity")]];
   function wish() { var C = W.PNCal, p = S().now().p, n = C.num(p.y, p.mo, p.d) - C.day("L-1", p.y); return WISH[((n % WISH.length) + WISH.length) % WISH.length || 0]; }
   function hiText(g) { return g[3] && hant() ? g[3] : g[2]; }
@@ -91,8 +95,12 @@
   }
   function show(id, mine) { var x = X[id]; return x ? card((mine && own(id)) || x.head, x.text, x.mark, function () { sheet(id); }) : null; }
   // a tap on a decoration: the sign of today, or a small piece. One text
-  function tap(id) { var t = { orthojul: /^(orthoeve|trettondag)$/.test(todayId()) ? "orthoeve" : "orthojul" }[id] || id; return show(t, false); }
-  function piece(k, at) { var q = PIECE[k]; if (!q) return false; if (k === "treedown") throwOut(at); card(q[0], q[1], { tree: "twinkle", treedown: "horns", fire: "", pole: "" }[k]); return true; }
+  function tap(id) {
+    var d = todayId(), p = S().now().p, t = { star: d === "trettondag" ? d : p.mo === 1 && p.d === 6 && p.h >= 5 ? "epiphany" : "star", orthojul: /^(orthoeve|trettondag)$/.test(d) ? "orthoeve" : "orthojul" }[id] || id; return show(t, false);
+  }
+  // the tree: 13 January is a Nordic date (js/seasoncal.js, rows "tree lights"). In the other countries it goes away with the lights after 6 January
+  function knut() { try { return W.PNCal.here("se.fi.no", S().now().env || phone(), W.PNMapObj && W.PNMapObj._view()); } catch (e) { return true; } }
+  function piece(k, at) { var q = PIECE[k]; if (!q) return false; if (k === "treedown") throwOut(at); card(q[0], k === "tree" && !knut() ? q[2] : q[1], { tree: "twinkle", treedown: "horns", fire: "", pole: "" }[k]); return true; }
   function todayId() { var c = S().now().cards; return c && c.length ? c[0].id : ""; }
   function dayKey() { var p = S()._parts(S().clock() - 5 * 36e5); return p.y + "-" + p.mo + "-" + p.d; }
   function seen() { try { return W.localStorage.getItem(KEY) === dayKey(); } catch (e) { return true; } }
@@ -132,9 +140,9 @@
     A.openSheet(x.head, function (body) {
       var box = add(body, "div", "hol"); if (x.env) envelope(box); else if (x.pic) picture(box, x.pic);
       x.li.forEach(function (t) { add(box, "p", "hol-li", t); });
-      add(box, "p", "hol-h", x.hi.length > 1 ? L("Säg det så här. Tryck för att skicka.", "Say it like this. Tap to send.") : L("Tryck för att skicka till en vän.", "Tap to send to a friend."));
+      add(box, "p", "hol-h", x.hi.length > 1 ? L("Säg hej till en vän. Tryck på en hälsning.", "Say hi to a friend. Tap a greeting.") : L("Säg hej till en vän. Tryck för att skicka.", "Say hi to a friend. Tap to send."));
       var ul = add(box, "ul", "ds-list hol-hi"), L0 = order(x.hi);
-      L0.forEach(function (g) { var b = add(add(ul, "li"), "button", "ds-row"), m = add(b, "span", "hol-hi-t"), t = add(m, "b", "", hiText(g)); b.type = "button"; t.lang = g[0] === "zh" ? (hant() ? "zh-Hant" : "zh-Hans") : g[0]; if (g[0] === "ar") t.dir = "rtl"; add(m, "span", "", g[1]); if (W.PNI) { var i = add(b, "span", "hol-hi-i"); i.innerHTML = W.PNI.svg("share"); } b.addEventListener("click", function () { send(hiText(g)); }); });
+      L0.forEach(function (g) { var b = add(add(ul, "li"), "button", "ds-row"), m = add(b, "span", "hol-hi-t"), t = add(m, "b", "", hiText(g)); b.type = "button"; t.lang = g[0] === "zh" ? (hant() ? "zh-Hant" : "zh-Hans") : g[0]; if (g[0] === "ar") t.dir = "rtl"; add(m, "span", "", g[1].charAt(0).toUpperCase() + g[1].slice(1) + (g[4] ? L(". Låter så här: ", ". Sounds like: ") + g[4] : "")); if (W.PNI) { var i = add(b, "span", "hol-hi-i"); i.innerHTML = W.PNI.svg("share"); } b.addEventListener("click", function () { send(hiText(g)); }); });
       var at = x.sign && W.PNMapObj && W.PNMapObj.where(x.sign); if (at && A.btn) box.appendChild(A.btn(L("Visa på kartan", "Show on the map"), "btn-amber hol-go", function () { A.closeSheet(); A.map.setView([at[1], at[0]], x.sign === "lanterns" ? 17 : 15.4); }));
     });
   }

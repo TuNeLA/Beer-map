@@ -269,7 +269,7 @@
   var PAGES = [
     ["konto", "user", I18N.L("Konto", "Account"), I18N.L("Spara konto, Swish, flytta, logga ut", "Save account, Swish, move, log out")],
     ["synl", "shield", I18N.L("Integritet & synlighet", "Privacy & visibility"), I18N.L("Vem ser dig, loggning, spökläge, blockerade", "Who sees you, logging, ghost mode, blocked"), I18N.L("Integritet", "Privacy")],   // relrisk + polishA: copy says "Inställningar → Integritet & synlighet"
-    ["notis", "bell", I18N.L("Notiser & ljud", "Notifications & sound"), I18N.L("Push, ljud, vad du vill höra", "Push, sound, what you want to hear")],
+    ["notis", "bell", I18N.L("Notiser & ljud", "Notifications & sound"), I18N.L("Push, ljud, blinkande ljus", "Push, sound, flashing lights")],
     ["plats", "pin", I18N.L("Plats & hem", "Place & home"), I18N.L("Hem, pinnen följer, checka in", "Home, pin follows, check in")],
     ["karta", "globe", I18N.L("Dialekt & språk", "Dialect & language"), I18N.L("Hur appen pratar", "How the app talks")],   // sweepE T-30: the map layers live in Lager (rail)
     ["bjud", "user-plus", I18N.L("Bjud in vänner", "Invite friends"), I18N.L("Länk och QR-kod", "Link and QR code")],   // sweepE IC-05: user-plus = invite (heart = like)
@@ -343,6 +343,7 @@
       if (!on) { window.FX.unlock(); window.FX.sound.ok(); }
     });
     stage.appendChild(el("div", { class: "toggle-row" }, [el("span", { text: t("soundLabel") }), snd]));
+    if (window.PNSkyFx && window.PNSkyFx.settingRow) window.PNSkyFx.settingRow(stage);   // "Dämpa blinkande ljus" (js/seasonfw.js, lane show)
   }
   // P-18 (fixE): the Konto sub line names only what the Konto page has ("Spara konto" only when e-mail accounts are on)
   function kontoSub() {

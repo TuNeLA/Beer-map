@@ -93,15 +93,16 @@ test("fireworks follow the country of the phone: Valborg in Sweden and Finland, 
   assert.ok(as("kr", ["ko"], "2027-02-06T20:00")); assert.equal(as("kr", ["ko"], "2027-02-07T00:00").show, "big"); assert.ok(as("mn", ["mn"], "2027-02-07T18:00")); assert.equal(as("se", ["sv"], "2027-02-07T18:00"), null);
 });
 
-test("the switch for flashing lights stands in Lager only when a night with a show is at most 7 days away", () => {
-  for (const d of ["2026-12-25T12:00", "2027-01-01T12:00", "2027-01-03T20:00", "2027-01-30T12:00", "2027-02-05T17:00", "2027-04-24T12:00", "2027-04-30T10:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), true, d);
-  for (const d of ["2026-11-12T20:00", "2026-12-20T12:00", "2027-01-04T12:00", "2027-01-20T12:00", "2027-02-08T12:00", "2027-03-20T20:00", "2027-05-01T12:00", "2027-07-10T12:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), false, d);
-  // the row itself, and the one line that puts it in the sheet (the settings page hides every row of the map since December)
+test("the switch for flashing lights stands in Lager and in Inställningar the whole year (before: only in Lager, only near a night with a show; review 2 Jan 2027, party-g)", () => {
   const rows = [], add = { appendChild: (x) => rows.push(x) }, now = w.PNSeason.clock, mem = {}; w.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
   const go = (d) => { w.PNSeason.clock = () => ms(d); rows.length = 0; w.PNSkyFx.lagerRow(add, (icon, t, sub, on, cls, flip) => ({ t, on, cls, flip })); return rows[0]; };
-  const r = go("2027-01-01T20:00"); assert.equal(r.t, "Dämpa blinkande ljus"); assert.equal(r.on, false); assert.equal(r.flip(), true); assert.equal(mem.pn_dimflash, "1");
-  assert.equal(go("2027-03-20T20:00").on, true, "it stays while it is on"); assert.equal(rows[0].flip(), false); assert.equal(go("2027-03-20T20:00"), undefined); w.PNSeason.clock = now;
+  for (const d of ["2026-11-12T20:00", "2026-12-25T12:00", "2027-01-01T20:00", "2027-03-20T20:00", "2027-07-10T12:00"]) assert.equal(go(d).t, "Dämpa blinkande ljus", d);
+  const r = go("2027-03-20T20:00"); assert.equal(r.on, false); assert.equal(r.flip(), true); assert.equal(mem.pn_dimflash, "1"); assert.equal(w.PNSkyFx.dim(), true); assert.equal(go("2027-03-20T20:00").on, true);
+  // the same setting on the page Notiser & ljud
+  const el = () => { const e = { kids: [], attr: {}, setAttribute: (k, v) => { e.attr[k] = v; }, appendChild: (x) => e.kids.push(x), addEventListener: (t, f) => { e["on" + t] = f; } }; return e; }, stage = Object.assign(el(), { querySelector: () => null }), mk = w.document.createElement; w.document.createElement = el;
+  w.PNSkyFx.settingRow(stage); w.document.createElement = mk; const [label, sw] = stage.kids[0].kids; assert.equal(label.textContent, "Dämpa blinkande ljus"); assert.equal(sw.attr.role, "switch"); assert.equal(sw.attr["aria-checked"], "true"); sw.onclick(); assert.equal(sw.attr["aria-checked"], "false"); assert.equal(mem.pn_dimflash, undefined); w.PNSeason.clock = now;
   const ui = fs.readFileSync(path.join(DOCS, "js/pnui.js"), "utf8"), a = ui.indexOf("function lagerRows("), b = ui.indexOf("function openMore("); assert.match(ui.slice(a, b), /F\.lagerRow\(list, swRow\)/);
+  const st = fs.readFileSync(path.join(DOCS, "js/app-settings.js"), "utf8"), c = st.indexOf("function soundRow("); assert.match(st.slice(c, st.indexOf("\n  function ", c + 10)), /PNSkyFx\.settingRow\(stage\)/); assert.match(st, /Push, ljud, blinkande ljus/);
 });
 
 test("fireworks: a night that only the season calendar knows gets a show too", () => {

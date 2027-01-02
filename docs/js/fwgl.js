@@ -1,8 +1,9 @@
 /* PintsNow — FWGL (lane party, 1 Jan 2027). PN.fwgl draws a firework plan (js/fwplan.js) on ONE own canvas over the map.
    The graphics chip calculates the place of each star from its age (the same formula as PN.fw.at), so the phone's own work is small:
    per frame it sends only the time. Two calls for all stars (tails, heads) + some soft discs (flash, smoke, light on the ground).
-   Order: dark veil → a pool of light at each pin → light on the ground → smoke → tails → heads → flashes → each pin is cut free.
+   Order: tails → heads → flashes → each pin is cut free (a soft edge) → smoke → light on the ground.
    The canvas lies in the pane "season" (z 370): under every face, pin and button. It takes no tap.
+   THE DARK is not here: dark() puts it in the map's own drawing (see there). js/seasonsky.js draws this canvas in the same frame as the map.
    No WebGL or a lost context: flat() draws the same stars with plain lines on the season canvas. */
 (function () {
   "use strict";
@@ -75,7 +76,7 @@
   function hide() { if (cv) cv.style.display = "none"; }   // a sheet lies over the map: nothing is drawn, the clock goes on
   // the show is over: an empty canvas at once; 5 s later the memory of the chip is free again
   function end() {
-    if (!cv) return; hide(); W.clearTimeout(freeT);
+    undark(); if (!cv) return; hide(); W.clearTimeout(freeT);
     freeT = W.setTimeout(function () { var x = g && g.getExtension("WEBGL_lose_context"), c = cv; drop(); if (x && c) { try { x.loseContext(); } catch (e) {} } }, 5000);
   }
 
@@ -88,20 +89,14 @@
   }
   function inst(from, n) { g.bindBuffer(g.ARRAY_BUFFER, buf.stars); for (var i = 0; i < 4; i++) { g.enableVertexAttribArray(i + 1); g.vertexAttribPointer(i + 1, 4, g.FLOAT, false, F * 4, from * F * 4 + i * 16); div(i + 1, n); } }
   function uni(p, plan, t, a, v) { g.useProgram(p.p); g.uniform1f(p.u.T, t); g.uniform1f(p.u.R, R); g.uniform1f(p.u.Q, a); g.uniform4f(p.u.V, v.x, v.y, v.k, 900); g.uniform2f(p.u.S, w, h); g.uniform3fv(p.u.P, plan.flat); }
-  function pins(holes, edge, pad, v) { for (var i = 0; i < holes.length; i++) { var q = holes[i], hw = (q[2] - q[0]) / 2 + pad + edge, hh = (q[3] - q[1]) / 2 + pad + edge; soft((q[0] + q[2]) / 2 + (v.dx || 0), (q[1] + q[3]) / 2 + (v.dy || 0), hw, hh, [0, 0, 0, 1], 4, edge, 10); } }
-  // v = { x, y (the ground point, px), k (px for one unit), w, h, R, tilt, lit }, holes = [[left, top, right, bottom]], a = 0..1 fade
+  function pins(holes, edge) { for (var i = 0; i < holes.length; i++) { var q = holes[i]; soft((q[0] + q[2]) / 2, (q[1] + q[3]) / 2, (q[2] - q[0]) / 2 + edge, (q[3] - q[1]) / 2 + edge, [0, 0, 0, 1], 4, edge, 10); } }
+  // v = { x, y (the ground point, px), k (px for one unit), w, h, R, tilt }, holes = [[left, top, right, bottom]] now, a = 0..1 fade
   function draw(pane, plan, t, a, v, holes) {
     if (!start(pane)) return false;
     var t0 = W.performance.now(), i, u;
     W.clearTimeout(freeT); cv.style.display = ""; size(v.w, v.h, v.R); stats.calls = 0;
     if (cur !== plan) { cur = plan; plan.flat = new Float32Array([].concat.apply([], plan.cols)); g.bindBuffer(g.ARRAY_BUFFER, buf.stars); g.bufferData(g.ARRAY_BUFFER, plan.S, g.STATIC_DRAW); }
-    g.viewport(0, 0, cv.width, cv.height); g.clear(g.COLOR_BUFFER_BIT); useSoft();
-    g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
-    if (plan.veil) {
-      var ve = 0.46 * a * plan.veil; soft(w / 2, h / 2, w / 2, h / 2, [0.016 * ve, 0.02 * ve, 0.07 * ve, ve], 0);
-      g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); if (stats.lod < 2) { pins(holes, 24, 0, v); pins(v.lit || [], 30, -4, v); }   // v.lit = signs that shine (the golden year on the lake)
-    }
-    if (stats.lod < 1) glow(plan, t, a, v);
+    g.viewport(0, 0, cv.width, cv.height); g.clear(g.COLOR_BUFFER_BIT);
     var sp = PN.fw.span(plan, t), n = sp[1] - sp[0]; stats.stars = n; g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     if (n > 0) {
       uni(pr.tail, plan, t, a, v); g.bindBuffer(g.ARRAY_BUFFER, buf.strip); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); div(0, 0); inst(sp[0], 1);
@@ -110,7 +105,8 @@
     }
     useSoft();
     plan.hearts.forEach(function (q) { u = (t - q.t) / 0.3; if (u < 0 || u > 1) return; var c = plan.cols[q.c], f = (1 - u) * (1 - u) * a, r = q.r * (0.75 + 0.5 * u) * v.k * 1.5; soft(v.x + q.x * v.k, v.y - q.y * v.k, r, r, [(0.55 + 0.45 * c[0]) * f, (0.55 + 0.45 * c[1]) * f, (0.55 + 0.45 * c[2]) * f, 0.7 * f], 2); });
-    if (holes.length) { g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); pins(holes, stats.lod < 2 ? 6 : 18, 1, v); }   // lod 2 has no soft cut in the dark above: a wider edge here, else each bar stands in a hard pale box
+    if (holes.length) { g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); pins(holes, 14); }   // a star goes behind a pin. Only the stars: a hole in the smoke or in the light on the ground was a dark box round each pub
+    if (stats.lod < 1) glow(plan, t, a, v);
     i = W.performance.now() - t0; stats.frames++; stats.ms += i; stats.max = Math.max(stats.max, i);
     return true;
   }
@@ -126,8 +122,53 @@
     });
   }
 
+  /* ---------- the dark: a part of the map ----------
+     Before: a dark sheet on our own canvas, with a hole for each pin. It was late while a finger moved the map, and round each pub stood a bright box
+     (owner 2 Jan 2027, I-205 "everything darkens except around like things", I-206 "this darkening thing, it doesn't follow along that well").
+     Now: ONE layer in the map's own drawing, over the ground, the houses and the street names and under everything that is ours: the golden year, lamps,
+     bars, names, faces. So it is never late and needs no hole. It spreads out from the place where the show starts.
+     Not a grey sheet: it takes a quarter of the light, and a little more where the map is dark already: light = light * (1 - DIM[3]) - DIM * (1 - light).
+     The ground loses 40 %, a street 29 %, white 25 %: a night with more contrast, and every name can still be read. A map that stands still is drawn again
+     only while the dark comes and goes. */
+  var DIM = [0.05, 0.05, 0.03, 0.25], DL = "pn-dark", LOW = /^(pn-o-|pn-ss-(glow|wire|bulb|deco|beam)|pn-light-halo|olnu-clouds|olnu-heat|olnu-place|olnu-bar-)/, dk = null;   // LOW = our layers over the base map (js/mapobj.js under())
+  var DVS = "#version 300 es\nin vec2 q;void main(){gl_Position=vec4(q,0.,1.);}";
+  // u_c: the middle (px), the front of the dark, its soft width · u_k: strength, tilt, px of the chip for one px, height
+  var DFS = "#version 300 es\nprecision highp float;uniform vec4 u_c,u_k,u_d;out vec4 o;void main(){vec2 p=vec2(gl_FragCoord.x,u_k.w-gl_FragCoord.y)/u_k.z;" +
+    "float a=u_k.x*(1.-smoothstep(u_c.z-u_c.w,u_c.z,length((p-u_c.xy)*vec2(1.,u_k.y))));o=u_d*a+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.006*step(.001,a);}";
+  function darkDraw(c) {   // the map calls this in its own picture: the camera is the camera of this picture
+    if (!dk || !(dk.k > 0.002)) return; var m = dk.m, x = dk.x, u, e = m.getCanvas(), w = parseFloat(e.style.width) || e.clientWidth, h = parseFloat(e.style.height) || e.clientHeight, q = m.project(dk.o.ll), ty = 1 / Math.max(0.45, Math.cos(m.getPitch() * Math.PI / 180)), far = 0, t0 = W.performance.now();
+    if (!x || x.c !== c) { try { x = dk.x = darkMake(c); } catch (err) { dk.k = 0; stats.derr = String(err && err.message || err); return; } }
+    q = { x: Math.max(-w, Math.min(2 * w, q.x)), y: Math.max(-h, Math.min(2 * h, q.y)) };
+    [[0, 0], [w, 0], [0, h], [w, h]].forEach(function (p) { far = Math.max(far, Math.hypot(p[0] - q.x, (p[1] - q.y) * ty)); });
+    dk.at = [q.x, q.y]; var soft = 0.55 * far + 60; u = x.u;
+    c.useProgram(x.p); c.bindVertexArray(x.v); c.disable(c.DEPTH_TEST); c.disable(c.CULL_FACE); c.enable(c.BLEND);
+    c.blendEquationSeparate(c.FUNC_REVERSE_SUBTRACT, c.FUNC_ADD); c.blendFuncSeparate(c.ONE_MINUS_DST_COLOR, c.ONE_MINUS_SRC_ALPHA, c.ZERO, c.ONE);   // = the line above DIM; the map stays opaque
+    c.uniform4f(u.u_c, q.x, q.y, dk.g * (far + soft), soft); c.uniform4f(u.u_k, dk.k, ty, e.width / w, e.height); c.uniform4fv(u.u_d, DIM);
+    c.drawArrays(c.TRIANGLES, 0, 3); c.bindVertexArray(null); c.blendEquation(c.FUNC_ADD); c.blendFunc(c.ONE, c.ONE_MINUS_SRC_ALPHA); stats.dark = (stats.dark || 0) + 1; stats.darkMs = W.performance.now() - t0;
+  }
+  function darkMake(c) {
+    var p = c.createProgram(), u = {}, v = c.createVertexArray(), b = c.createBuffer(); [[c.VERTEX_SHADER, DVS], [c.FRAGMENT_SHADER, DFS]].forEach(function (x) { var s = c.createShader(x[0]); c.shaderSource(s, x[1]); c.compileShader(s); c.attachShader(p, s); c.deleteShader(s); });
+    c.bindAttribLocation(p, 0, "q"); c.linkProgram(p); if (!c.getProgramParameter(p, c.LINK_STATUS)) throw new Error("fwgl dark " + (c.getProgramInfoLog(p) || ""));
+    ["u_c", "u_k", "u_d"].forEach(function (n) { u[n] = c.getUniformLocation(p, n); });
+    c.bindVertexArray(v); c.bindBuffer(c.ARRAY_BUFFER, b); c.bufferData(c.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), c.STATIC_DRAW); c.enableVertexAttribArray(0); c.vertexAttribPointer(0, 2, c.FLOAT, false, 0, 0); c.bindVertexArray(null);
+    return { c: c, p: p, u: u, v: v, b: b };
+  }
+  // k = 0..1 how dark, o = { ll: [lng, lat] where it starts, g: 0..1 how far it has come }. → true: the map draws it. k = 0: gone
+  function dark(m, k, o) {
+    if (!m || !m.addLayer) return false;
+    if (!(k > 0)) { undark(); return true; }
+    if (!dk || dk.m !== m) { undark(); dk = { m: m, k: 0, g: 0, x: null, o: o }; }
+    try {
+      if (!m.getLayer(DL)) { var at = (m.getStyle().layers || []).filter(function (l) { return LOW.test(l.id) && !l.slot; })[0];
+        m.addLayer({ id: DL, type: "custom", renderingMode: "2d", render: darkDraw, onRemove: function (mm, c) { var x = dk && dk.x; if (!x || x.c !== c) return; dk.x = null; if (!c.isContextLost()) { c.deleteProgram(x.p); c.deleteVertexArray(x.v); c.deleteBuffer(x.b); } } }, at && at.id); }
+    } catch (e) { dk = null; return false; }   // the style is not ready: again at the next picture
+    var g = o.g == null ? 1 : o.g; if (Math.abs(k - dk.k) > 0.003 || Math.abs(g - dk.g) > 0.003) { dk.k = k; dk.g = g; dk.o = o; m.triggerRepaint(); }
+    return true;
+  }
+  function undark() { var d = dk; if (!d) return; try { if (d.m.getLayer(DL)) d.m.removeLayer(DL); } catch (e) {} dk = null; }
+
   /* ---------- no WebGL: the same stars as plain lines ---------- */
-  function flat(c, plan, t, a, v) {
+  function flat(c, plan, t, a, v, veil) {   // veil = 0..1: no map layer can make the dark (a map of plain pictures): a dark sheet here, js/seasonsky.js cuts the pins free
     var s = PN.fw.span(plan, t), S = plan.S, by = {}, i;
     for (i = s[0]; i < s[1]; i++) {
       var o = i * F, u = t - S[o]; if (u < 0 || u > S[o + 1]) continue;
@@ -136,11 +177,11 @@
       var p = PN.fw.at(S, o, u), q = PN.fw.at(S, o, Math.max(0, u - Math.max(0.05, S[o + 7] * 0.7)));
       (by[key] = by[key] || []).push([v.x + q[0] * v.k, v.y - q[1] * v.k, v.x + p[0] * v.k, v.y - p[1] * v.k]);
     }
-    if (plan.veil) { c.fillStyle = "rgba(4,6,18," + (0.4 * a * plan.veil).toFixed(3) + ")"; c.fillRect(0, 0, v.w, v.h); }
+    if (plan.veil && veil) { c.fillStyle = "rgba(4,6,18," + (0.38 * veil * plan.veil).toFixed(3) + ")"; c.fillRect(0, 0, v.w, v.h); }
     c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineWidth = 2.2 * v.k;
     Object.keys(by).forEach(function (key) { var x = key.split("|"), m = plan.cols[+x[0]]; c.strokeStyle = "rgba(" + m.map(function (z) { return Math.round(z * 255); }).join(",") + "," + (a * x[1] / 3).toFixed(2) + ")"; c.beginPath(); by[key].forEach(function (l) { c.moveTo(l[0], l[1]); c.lineTo(l[2], l[3]); }); c.stroke(); });
     c.restore(); return true;
   }
 
-  PN.fwgl = { draw: draw, flat: flat, hide: hide, end: end, stats: stats, on: function () { return !!cv && cv.style.display !== "none"; }, ok: function () { return !dead; }, _kill: function (b) { dead = b !== false; if (dead) drop(); } };
+  PN.fwgl = { draw: draw, flat: flat, dark: dark, hide: hide, end: end, stats: stats, _dk: function () { return dk; }, _dim: DIM, on: function () { return !!cv && cv.style.display !== "none"; }, ok: function () { return !dead; }, _kill: function (b) { dead = b !== false; if (dead) drop(); } };
 })();

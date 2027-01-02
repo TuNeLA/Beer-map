@@ -46,7 +46,7 @@ async function towns(b) {
   const { ctx, page, errs, view, shot } = await open(b, "2027-02-05T21:00", "mb-dusk");
   for (const [n, ll] of [["stockholm", [59.3275, 18.0686]], ["uppsala", [59.8586, 17.6389]], ["goteborg", [57.7045, 11.967]], ["falun", [60.6065, 15.631]], ["borlange", [60.4845, 15.434]]].slice(0, PICS ? 5 : 2)) {
     await view(ll, 14.4, 0, 0, 4500); await page.waitForFunction(([a, o]) => { const w = window.PNMapObj && PNMapObj.where("lunar"); return !window.PNMapObj || (w && Math.abs(w[1] - a) < 0.05 && Math.abs(w[0] - o) < 0.1); }, ll, { timeout: 15000 }).catch(() => {});
-    const s = await sign(page, "lunar"); ok(!s || (s.on && s.bar >= 85 && Math.abs(s.p[1] - ll[0]) < 0.05), n + ": the sign stands on free water or in a park", s); if (s && s.p) await view([s.p[1], s.p[0]], 14.6, 0, 0, 3500); await shot("town-" + n + "-dusk");
+    const s = await sign(page, "lunar"); const see = s && s.p && (await page.evaluate((w) => { const q = BASEMAP.mapbox().getMapboxMap().project(w), c = __map.getContainer(); return { x: Math.round(q.x), y: Math.round(q.y), in: q.x > 8 && q.y > 60 && q.x < c.clientWidth - 30 && q.y < c.clientHeight - 200 }; }, s.p)); ok(!s || (s.on && s.bar >= 50 && see && see.in && Math.abs(s.p[1] - ll[0]) < 0.05), n + ": the sign stands on free water or in a park, 50 m or more from each bar, and one sees it at once", [s, see]);   // 2 Jan 2027 (owner: "what about other cities?"): in the middle of a large town each park lies beside a pub, so 50 m and not 85 if (s && s.p) await view([s.p[1], s.p[0]], 14.6, 0, 0, 3500); await shot("town-" + n + "-dusk");
   }
   ok(errs.length === 0, "towns: no page errors", errs); await ctx.close();
 }
@@ -60,7 +60,8 @@ async function year(b) {
   if (s && s.p) {
     await view([s.p[1], s.p[0]], 16, 58, -18); await shot("0101-near-dusk"); const q = await sign(page, "year"); ok(q.drawn > 0, "it is drawn there", q);
     const p = await page.evaluate((w) => { const q = BASEMAP.mapbox().getMapboxMap().project(w); return { x: q.x, y: q.y }; }, s.p);
-    await page.mouse.click(p.x, p.y); await page.waitForFunction(() => document.querySelector("#toasts .toast"), null, { timeout: 8000, polling: 100 }).catch(() => {}); await T(600); await shot("0101-tap1-dusk"); const toast = await page.evaluate(() => document.getElementById("toasts").textContent); ok(/Välkommen till 2027/.test(toast), "a tap = one text", { toast });
+    let toast = ""; await page.mouse.click(p.x, p.y); await page.waitForFunction(() => document.getElementById("toasts").textContent || false, null, { timeout: 15000, polling: 100 }).then((h) => h.jsonValue()).then((t) => { toast = t; }).catch(() => {});   // read it when it comes: a picture takes longer than the 4 s of the text on a busy machine
+    await T(600); await shot("0101-tap1-dusk"); ok(/Välkommen till 2027/.test(toast), "a tap = one text", { toast });
     await T(900); await shot("0101-tap2-dusk");
   }
   return { ctx, page, errs, view, shot, T };
@@ -70,14 +71,15 @@ const DAYS = [["0104", "2027-01-04T20:00", "", "", 16.2], ["0105", "2027-01-05T2
 const px = (page, w) => page.evaluate((w) => { const q = BASEMAP.mapbox().getMapboxMap().project(w), r = __map.getContainer().getBoundingClientRect(); return { x: q.x + r.left, y: q.y + r.top }; }, w);
 // Knut: the tree lies on the street; a tap throws it out (on a build without js/mapobj.js: the picture of the lit tree)
 async function tree(X, st, now) {
-  const { page, view, shot, T } = X, t = await page.evaluate(() => { const x = PNSeasonMap.feats().filter((f) => /^tree/.test(f.k))[0]; return x && x.p; }); ok(!!t, st + " 0113: the town tree is on the street", t); if (!t) return;
-  await view([t[1], t[0]], 17.1, 0, 0, 3200); await shot("0113-tree-" + st);   // where the tree IS: its place depends on the pins at the start (140 m from the old fixed point = not on the screen, 1 Jan 2027)
+  const { page, view, shot, T } = X, at = () => page.evaluate(() => { const x = PNSeasonMap.feats().filter((f) => /^tree/.test(f.k))[0]; return x && x.p; }); let t = await at(); ok(!!t, st + " 0113: the town tree is on the street", t); if (!t) return;
+  for (let i = 0; i < 3; i++) { await view([t[1], t[0]], 17.1, 0, 0, 3200); const u = await at(); if (!u || Math.hypot(u[0] - t[0], u[1] - t[1]) < 1e-5) break; t = u; }   // the pins of the near view can move it to an other street: go after it
+  await shot("0113-tree-" + st);   // where the tree IS: its place depends on the pins at the start (140 m from the old fixed point = not on the screen, 1 Jan 2027)
   if (st !== "dusk" || !now) return; const p = await px(page, t);
   // for the film the flight stands still at six moments (a slow machine without a graphics card shows only one picture of it)
   if (PICS) await page.evaluate(() => { const add = PNSky.add; window.__T = 0.02; PNSky.add = (sc) => { const d = sc.draw; return add(sc.id === "treeout" ? Object.assign({}, sc, { dur: 60, draw: () => d(window.__T, 1) }) : sc); }; });
   await page.mouse.click(p.x, p.y - 16);
   if (PICS) { for (const [i, t] of [0.08, 0.3, 0.5, 0.7, 0.9, 1.3].entries()) { await page.evaluate((t) => { window.__T = t; }, t); await T(450); await shot("0113-throw-" + (i + 1)); } await page.evaluate(() => PNSky.stop("treeout")); }
-  await page.waitForFunction(() => !PNSeasonMap.feats().some((f) => /^tree/.test(f.k)), null, { timeout: 12000, polling: 200 }).catch(() => {});   // the flight of the tree takes as long as the machine needs
+  await page.waitForFunction(() => !PNSeasonMap.feats().some((f) => /^tree/.test(f.k)), null, { timeout: 30000, polling: 200 }).catch(() => {});   // the flight of the tree takes as long as the machine needs
   ok(await page.evaluate(() => !PNSeasonMap.feats().some((f) => /^tree/.test(f.k))), "a tap throws the tree out"); await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) document.getElementById("sheet-close").click(); });
 }
 // the card of the day over the map, and its sheet (pictures)

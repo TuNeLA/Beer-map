@@ -1,6 +1,7 @@
 // party-pw.js — lane party (1 Jan 2027): fireworks and celebrations of people. Stub Mapbox style, real mapbox-gl, mocked Supabase.
 //   fw      two phones show the same rockets in the same second (old code: each phone had its own); a pin keeps its pixels; the show
 //           follows the map; the clock starts it; a sheet, "Levande karta: av" and the end = nothing drawn; the flash rule on the pixels
+//   sync    the map moves: rockets and free places stay on it (less than 2 px); the dark is a layer of the map, no bright box round a pin
 //   rm      reduced motion = one still picture; "Dämpa blinkande ljus" = a row in Lager near a night with a show, no dark veil
 //   people  the gang is together = faces + one confetti; a new friend = two faces + a drawn effect; the ÖL! tap = nothing of this
 //   cer     the ceremony opens one medal at a time, mine last, with confetti; Hoppa över; the next time the list
@@ -49,12 +50,14 @@ const hold = (page, t, iso) => page.evaluate(async ([t, iso]) => {
   else { const s = PNSkyFx._slot((PNSeason._sthlmMs || PNSeason._wallMs)(iso)); await PNSkyFx._fix(t, { id: s.id, show: s.show, pal: s.f.pal, fig: s.f.fig, txt: s.f.txt }); PN.fwgl.stats.lod = 0; }   // lod 0 = all of it, also on a slow test machine
   await new Promise((r) => setTimeout(r, 500)); return !old;
 }, [t, iso || "2027-01-01T20:00"]);
+// where the show stands and what the map looks at (only for the message of a red test)
+const where = async (p, q) => { const L = (x) => x.evaluate(() => { const m = BASEMAP.mapbox().getMapboxMap(), c = m.getCenter(), t = PNSkyFx.stats, f = PN.fwgl ? PN.fwgl.stats : {}; return { at: t.at, x: Math.round(t.x), y: Math.round(t.y), c: [c.lng.toFixed(5), c.lat.toFixed(5)], z: m.getZoom().toFixed(2), lod: f.lod, n: f.stars, pins: GLBARS.rects().length }; }).catch((e) => String(e)); return [await L(p), await L(q)]; };
 // share of pixels that differ by more than 24 of 255 in two pictures of the same place
 async function diff(page, a, b) {
   return page.evaluate(async ([a, b]) => { const px = async (s) => { const i = new Image(); i.src = "data:image/png;base64," + s; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
     const x = await px(a), y = await px(b); let n = 0; for (let i = 0; i < x.length; i += 4) if (Math.abs(x[i] - y[i]) > 24 || Math.abs(x[i + 1] - y[i + 1]) > 24 || Math.abs(x[i + 2] - y[i + 2]) > 24) n++; return +(400 * n / x.length).toFixed(2); }, [a.toString("base64"), b.toString("base64")]);
 }
-const AREA = { x: 0, y: 165, width: 325, height: 330 };
+const AREA = { x: 0, y: 200, width: 325, height: 295 };   // under the chips "Ute" and "Kolla till ..." (they come with a poll, not at the same second on two phones: 7.74 % of the old area)
 
 // WCAG 2.3.1 on the real pixels: how many flashes in one second does a quarter of a field of 341 x 256 px see? (at most 3)
 const flashes = (page, iso, from, to) => page.evaluate(async ([iso, from, to]) => {
@@ -81,12 +84,13 @@ async function fw(b) {
   const A = await open(b, { q: "&date=2027-01-01T20:00" }), B = await open(b, { q: "&date=2027-01-01T20:07" });
   const isNew = await hold(A.page, 7); await hold(B.page, 7);
   // both shows are held at the second 7, so the rockets stand still; the map under them can still be loading: look again until both maps are ready
-  let d = 100; for (let i = 0; i < 8 && d >= 0.5; i++) { if (i) await T(A.page, 1500); d = await diff(A.page, await A.page.screenshot({ clip: AREA }), await B.page.screenshot({ clip: AREA })); }
-  ok(d < 0.5, "two phones show the same rockets in the same second (pixels that differ: " + d + " %)"); await shot(A.page, "phone-a"); await shot(B.page, "phone-b"); await B.ctx.close();
+  // (a show stands on the map where the middle of the screen was at its first picture. On a fast machine the app still moves the map after that: hold it again)
+  let d = 100; for (let i = 0; i < 8 && d >= 0.5; i++) { if (i) { await T(A.page, 1500); await hold(A.page, 7); await hold(B.page, 7); } d = await diff(A.page, await A.page.screenshot({ clip: AREA }), await B.page.screenshot({ clip: AREA })); }
+  ok(d < 0.5, "two phones show the same rockets in the same second (pixels that differ: " + d + " %)", d < 0.5 ? undefined : await where(A.page, B.page)); await shot(A.page, "phone-a"); await shot(B.page, "phone-b"); await B.ctx.close();
   const { page, errs, ctx } = A;
   if (isNew) {
     // a pin keeps its own pixels while a shell is open over it
-    const pin = await page.evaluate(() => { const r = GLBARS.rects().filter((q) => !q.lbl && q.t > 200 && q.b < 560 && q.l > 10 && q.r < 320)[0]; return r && { x: Math.round((r.l + r.r) / 2 - 8), y: Math.round((r.t + r.b) / 2 - 8), width: 16, height: 16 }; });
+    const pin = await page.evaluate(() => { const r = GLBARS.rects().filter((q) => !q.lbl && q.t > 200 && q.b < 560 && q.l > 10 && q.r < 320).map((q) => ((GLBARS._parts(q.id) || {}).parts || []).filter((p) => p.sel === ".bar-ico")[0]).filter(Boolean)[0]; return r && { x: Math.round((r.l + r.r) / 2 - 7), y: Math.round((r.t + r.b) / 2 - 7), width: 14, height: 14 }; });   // the disc itself: the middle of the whole picture (with number and friends) can be empty, and since 2 Jan the dark ground shows through there
     if (pin) { const p1 = await page.screenshot({ clip: pin }); await page.evaluate(() => PNSky.stop()); await T(page, 500); const p0 = await page.screenshot({ clip: pin }); const q = await diff(page, p0, p1); ok(q < 2, "a pin keeps its pixels during the show", { pin, q }); } else ok(false, "a pin to look at");
     // it stands on the map: after a pan of 60 px the picture moved with it
     await hold(page, 7); const v0 = await page.evaluate(() => document.querySelector(".pn-fw") && PNSkyFx.stats.show); const s0 = await page.screenshot({ clip: { x: 60, y: 200, width: 200, height: 230 } });
@@ -112,6 +116,29 @@ async function fw(b) {
   ok(errs.length === 0, "no errors", errs); await ctx.close();
 }
 
+// owner 2 Jan 2027 (I-206): "when I move the map around, this darkening thing, it doesn't follow along that well". One step of the camera for each frame, 60 frames:
+// after the frame, is what we drew where the map has it now? Old code: up to 90 px wrong in a zoom, 30 in a tilt. And the dark itself is a layer of the map, under the bars
+async function sync(b) {
+  const { ctx, page, errs } = await open(b, { q: "&date=2027-01-01T20:00" }); await hold(page, 7);
+  const r = await page.evaluate(async () => {
+    const m = BASEMAP.mapbox().getMapboxMap(), old = PN.fwgl.draw, out = {}; let last = null, n = 0;
+    PN.fwgl.draw = function (pane, plan, t, a, v, holes) { n++; last = { x: v.x, y: v.y, h: holes.map((q) => [(q[0] + q[2]) / 2 + (v.dx || 0), (q[1] + q[3]) / 2 + (v.dy || 0)]) }; return old.apply(this, arguments); };
+    const frame = (f) => new Promise((ok) => { m.once("render", () => setTimeout(ok, 0)); if (f) m.jumpTo(f); m.triggerRepaint(); }); for (let i = 0; i < 40 && !last; i++) await frame(); const g = m.unproject([last.x, last.y]), ll = [g.lng, g.lat], c = m.getCenter(), z = m.getZoom();
+    const move = async (k, cam) => { let rock = 0, hole = 0; const n0 = n; for (let i = 1; i <= 20; i++) { await frame(cam(i)); const q = m.project(ll); rock = Math.max(rock, Math.hypot(q.x - last.x, q.y - last.y));
+      GLBARS.rects().filter((x) => !x.lbl).forEach((x) => { const p = [(x.l + x.r) / 2, (x.t + x.b) / 2]; hole = Math.max(hole, last.h.reduce((a, h) => Math.min(a, Math.hypot(h[0] - p[0], h[1] - p[1])), 1e4)); }); } out[k] = { rock: +rock.toFixed(1), hole: +hole.toFixed(1), draws: n - n0 }; };
+    await move("pan", (i) => ({ center: [c.lng + 0.00025 * i, c.lat + 0.00006 * i] })); await move("zoom", (i) => ({ zoom: z + 0.04 * i })); await move("tilt", (i) => ({ pitch: 2.5 * i })); await frame({ center: c, zoom: z, pitch: 0 });
+    out.dark = PN.fwgl._dk && PN.fwgl._dk() ? { k: PN.fwgl._dk().k, layer: !!m.getLayer("pn-dark"), slot: m.getLayer("pn-dark") && m.getLayer("pn-dark").slot || "", drawn: PN.fwgl.stats.dark } : null; PN.fwgl.draw = old; return out;
+  });
+  for (const k of ["pan", "zoom", "tilt"]) ok(r[k].rock < 2 && r[k].hole < 2, "the map moves (" + k + "): rockets and free places less than 2 px wrong in each of 20 frames", r[k]);
+  // the pixels: the ground is darker, the bar sign and its name are not (no box round them needed)
+  const look = async () => page.evaluate(() => new Promise((ok) => { const m = BASEMAP.mapbox().getMapboxMap(), c = m.getCanvas(), k = c.width / c.clientWidth, b = window.__b = window.__b || GLBARS.rects().filter((q) => !q.lbl && q.t > 200 && q.b < 560 && q.l > 10 && q.r < 320).map((q) => ((GLBARS._parts(q.id) || {}).parts || []).filter((p) => p.sel === ".bar-ico")[0]).filter(Boolean)[0]; m.once("render", () => { const g = c.getContext("webgl2"), px = (x, y) => { const o = new Uint8Array(4); g.readPixels(Math.round(x * k), c.height - Math.round(y * k), 1, 1, g.RGBA, g.UNSIGNED_BYTE, o); return [...o]; }; ok({ pin: b && px((b.l + b.r) / 2, (b.t + b.b) / 2), by: b && px(b.l - 12, (b.t + b.b) / 2), far: px(30, 420) }); }); m.triggerRepaint(); }));
+  await T(page, 1800); const on = await look(); await shot(page, "sync-dark");   // 1.8 s: the signs fade in after a jump of the camera
+  await page.evaluate(() => PNSky.stop()); await page.waitForFunction(() => !BASEMAP.mapbox().getMapboxMap().getLayer("pn-dark"), null, { timeout: 8000 }).catch(() => {}); await T(page, 300); const off = await look(), lum = (p) => p[0] + p[1] + p[2];
+  ok(r.dark && r.dark.layer && !r.dark.slot && r.dark.k === 1, "the dark is a layer of the map, over the base map and under our own layers", r.dark);
+  ok(on.pin && lum(on.far) < 0.75 * lum(off.far) && lum(on.far) > 0.5 * lum(off.far) && Math.abs(lum(on.pin) - lum(off.pin)) < 12 && lum(on.by) < 0.85 * lum(off.by), "the town loses 25 to 50 % of its light, also 12 px beside a bar sign (no bright box; the warm light of a bar with people stays), and the sign keeps all of it", { on, off });
+  ok(await page.evaluate(() => !BASEMAP.mapbox().getMapboxMap().getLayer("pn-dark")), "after the show the layer is gone"); ok(errs.length === 0, "no errors", errs); await ctx.close();
+}
+
 async function rm(b) {
   const { ctx, page, errs } = await open(b, { q: "&date=2027-01-01T20:00", reduced: true });
   await page.waitForFunction(() => PNSky.active().includes("fireworks") && document.querySelector(".pn-fw") && PN.fwgl.stats.frames > 0, null, { timeout: 60000, polling: 100 }).catch(() => {}); await shot(page, "still");
@@ -120,8 +147,8 @@ async function rm(b) {
   await page.evaluate(() => { PNSky.stop(); document.getElementById("btn-more").click(); }); await page.waitForSelector("#sheet-body .pn-lg-dimfl", { timeout: 20000 }).catch(() => {}); await T(page, 600); await shot(page, "setting");
   const lg = await page.evaluate(() => { const r = document.querySelector("#sheet-body .pn-lg-dimfl"), a = document.querySelector("#sheet-body .pn-lg-alive"); if (!r || !a) return null; const q = r.getBoundingClientRect(), o = { h: Math.round(q.height), w: Math.round(q.width), under: a.nextElementSibling === r, t: r.textContent, was: r.getAttribute("aria-checked") }; r.click(); o.on = r.getAttribute("aria-checked"); o.ls = localStorage.getItem("pn_dimflash"); r.click(); o.off = localStorage.getItem("pn_dimflash"); return o; });
   ok(lg && lg.h >= 44 && lg.w > 200 && lg.under && /Dämpa blinkande ljus/.test(lg.t) && lg.was === "false" && lg.on === "true" && lg.ls === "1" && lg.off === null, "the setting stands in Lager under Levande karta, 44 px or higher, and works", lg);
-  const far = await page.evaluate(() => { PNSeason._force({ date: "2027-03-20T20:00" }); const has = () => { const d = document.createElement("div"); PNSkyFx.lagerRow(d, () => document.createElement("b")); return d.children.length; }; const off = has(); localStorage.setItem("pn_dimflash", "1"); const on = has(); localStorage.removeItem("pn_dimflash"); return { off, on }; });
-  ok(far.off === 0 && far.on === 1, "no night with a show within 7 days: no row, but it stays when it is on", far);
+  const far = await page.evaluate(() => { PNSeason._force({ date: "2027-03-20T20:00" }); const d = document.createElement("div"); PNSkyFx.lagerRow(d, () => document.createElement("b")); return d.children.length; });
+  ok(far === 1, "the switch stands there the whole year, not only near a night with a show", far);
   ok(errs.length === 0, "no errors", errs); await ctx.close();
 }
 
@@ -195,6 +222,6 @@ async function gl(b) {
 
 (async () => {
   const WK = process.argv[4] === "wk", b = WK ? await require("playwright").webkit.launch() : await chromium.launch(launchOpts());
-  for (const [n, f] of [["gl", gl], ["fw", fw], ["rm", rm], ["people", people], ["cer", cer], ["home", home]]) if (ONLY.test(n)) { console.log("--- " + n); try { await f(b); } catch (e) { ok(false, n + " crashed: " + String(e && e.message).slice(0, 300)); } }
+  for (const [n, f] of [["gl", gl], ["fw", fw], ["sync", sync], ["rm", rm], ["people", people], ["cer", cer], ["home", home]]) if (ONLY.test(n)) { console.log("--- " + n); try { await f(b); } catch (e) { ok(false, n + " crashed: " + String(e && e.message).slice(0, 300)); } }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });

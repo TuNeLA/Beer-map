@@ -6,7 +6,9 @@
      comes late joins in the middle. At 00:00:00 the big show (36 s), else an evening show (27 s, then dark).
    - A phone plays one show when the map opens (it waits for the next piece when this one is nearly over), and one at each full
      quarter of an hour while the map is open (1 January; the other nights at each full hour). Nights: feast() below.
-   - It stands on the map: pan and zoom move it. Pins, faces and buttons stay free. Nothing takes a tap.
+   - It stands on the map: pan, zoom and tilt move it in the same picture (js/seasonsky.js). Pins, faces and buttons stay free. Nothing takes a tap.
+   - The town goes a little dark (at most 40 %), from the golden year (or from the rockets) outwards, and the light comes back slowly. That dark is a
+     layer of the map itself (PN.fwgl.dark): bars, names, lamps and faces are above it.
    - Nothing is drawn under a sheet or a game, with the app hidden, with "Levande karta: av", or while a safety function runs
      (Följ mig hem, an alarm). The clock goes on.
    - "Dämpa blinkande ljus" (pn_dimflash): no dark veil, no flash, no light on the ground, nothing that blinks.
@@ -81,21 +83,8 @@
     return { x: p.x, y: p.y, k: k * Math.max(0.6, Math.min(1.7, Math.pow(2, zoomNow() - an.z))), w: c.w, h: c.h, R: c.R, tilt: pitch() > 30 };
   }
   function anchor(c, from) { var x = from ? from.x : c.w * 0.5, y = from ? from.y : c.h * 0.62; return { ll: toLL(x, y) || [0, 0], z: zoomNow(), from: !!from }; }
-  // The golden year on the lake keeps its light when the map goes dark: its corners are read once from the map's own data
-  // (pn-ny = js/yearsign.js, pn-o-year = js/mapobj.js) → boxes on the screen [[left, top, right, bottom]]
-  var box = {};
-  function shine() {
-    var m = glm(), out = []; if (!m) return out;
-    ["pn-ny", "pn-o-year"].forEach(function (id) {
-      try {
-        var s = m.getSource(id), d = s && (s._data && s._data.geojson || s._data), b = box[id]; if (!d || !d.features || !d.features.length) return;
-        if (!b || b.d !== d) { b = box[id] = { d: d, q: [180, 90, -180, -90] }; d.features.forEach(function (f) { if (f.geometry.type === "Polygon") f.geometry.coordinates[0].forEach(function (c) { b.q = [Math.min(b.q[0], c[0]), Math.min(b.q[1], c[1]), Math.max(b.q[2], c[0]), Math.max(b.q[3], c[1])]; }); }); }
-        var p = [[0, 1], [2, 1], [2, 3], [0, 3]].map(function (k) { return m.project([b.q[k[0]], b.q[k[1]]]); }), x = p.map(function (q) { return q.x; }), y = p.map(function (q) { return q.y; });
-        out.push([Math.min.apply(null, x), Math.min.apply(null, y), Math.max.apply(null, x), Math.max.apply(null, y)]);
-      } catch (e) {}
-    });
-    return out;
-  }
+  // the golden year (or the sign of an other feast) on the screen: the dark starts there. Under the top bar and the dock does not count
+  function sign(c) { var p = null; try { W.PNMapObj.signs().some(function (ll) { var q = toPx(ll); if (q && q.x > 0 && q.x < c.w && q.y > 110 && q.y < c.h - 200) p = ll; return !!p; }); } catch (e) {} return p; }
   // something lies over the map (a sheet, a game, the camera), or a safety function runs
   function covered() {
     var s = D.getElementById("sheet"), m = null; if (s && !s.hidden) return true;
@@ -106,7 +95,7 @@
   }
 
   /* ---------- a scene for js/seasonsky.js ---------- */
-  var DUR = { night: 27, big: 36, calm: 5.6, hurra: 9.4, salute: 6.6, still: 6, one: 6 }, stats = { plays: 0, id: "", show: "", t: 0, over: 0 }, watchT = 0, gaps = [], lastF = 0;
+  var DUR = { night: 27, big: 36, calm: 5.6, hurra: 9.4, salute: 7.2, still: 6, one: 6 }, stats = { plays: 0, id: "", show: "", t: 0, over: 0 }, watchT = 0, gaps = [], lastF = 0;
   function playing() { return !!sky() && sky().active().some(function (x) { return x === "fireworks" || x === "salute"; }); }
   function watch() { W.clearInterval(watchT); watchT = W.setInterval(function () { if (!playing()) { W.clearInterval(watchT); watchT = 0; if (PN.fwgl) PN.fwgl.end(); note(); } }, 200); }
   // one line in the beta log for each show: how smooth it was on this phone (pictures a second, share of slow pictures, steps down)
@@ -116,13 +105,13 @@
   // low power mode gives 30 pictures a second (33 ms) to every page: that is not slow. The first 2.5 s of a show do not count (the app
   // can still be starting), and the next show gets one step back (scene(), below): one busy moment does not take the smoke for the whole evening.
   function pace(now, sc) {
-    var d = now - lastF, st = PN.fwgl.stats; lastF = now; if (d > 250) return; run.n++; run.ms += d; if (d > 40) run.slow++; if (S().light()) return;
+    var d = now - lastF, st = PN.fwgl.stats, m = glm(); lastF = now; if (d > 250 || m && m.isMoving && m.isMoving()) return; run.n++; run.ms += d; if (d > 40) run.slow++; if (S().light()) return;
     gaps.push(d); if (gaps.length < 40) return;
     gaps.sort(function (a, b) { return a - b; }); if (gaps[20] > 38 && st.lod < 2) { st.lod++; if (st.lod === 2) sc.make(true); } gaps = [];
   }
   // o = the options of PN.fw.make + t0 (the start on the clock, ms; else it starts now) + from { x, y } (px)
   function scene(o) {
-    var plan = null, an = null, t1 = 0, holes = [], lit = [], ax = 0, ay = 0, chk = 0, born = 0, over = false, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
+    var plan = null, an = null, t1 = 0, chk = -1e9, born = 0, over = false, dk = { k: 0, t: 0, ll: null }, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
     if (rm) o = Object.assign({}, o, { show: "still" });
     var sc = { id: o.from ? "salute" : "fireworks", dur: DUR[o.show] - (rm ? 0 : late), fin: 0.1, fout: 1.5, still: 1.15, gl: true,
       make: function (fewer) { plan = PN.fw.make(Object.assign({ light: S().light() || fewer, dim: dim() }, o)); },
@@ -130,16 +119,22 @@
         if (!plan || !sky()) return;
         var c = sky().ctx(), now = W.performance.now(); if (!c) return;
         var T = sc.fix != null ? sc.fix : rm ? sc.still : o.t0 ? (S().clock() - o.t0) / 1000 : t - t1; stats.t = T; if (sc.fix != null) a = 1;
-        if (now - chk > 250) { chk = now; over = covered(); holes = sky().holes(); lit = shine(); stats.over = over ? 1 : 0; }
+        if (now - chk > 250) { chk = now; over = covered(); stats.over = over ? 1 : 0; }
+        if (!an) an = anchor(c, o.from); if (!born) born = now;
+        var v = view(an, c), all = a; night(over ? 0 : a, now, c);
         if (over) { PN.fwgl.hide(); return; }
-        if (!an) an = anchor(c, o.from);
-        var v = view(an, c); if (chk === now) { ax = v.x; ay = v.y; } v.dx = v.x - ax; v.dy = v.y - ay;   // between two looks (250 ms) the pools of light move with the map
         if (!an.from && (v.x < -0.35 * c.w || v.x > 1.35 * c.w || v.y < 0.2 * c.h || v.y > 1.3 * c.h)) { an = anchor(c); v = view(an, c); sc.mv = t; }
         if (sc.mv) a *= Math.min(1, (t - sc.mv) / 0.5);
-        if (!born) born = now; if (!rm && sc.fix == null && now - born > 2500) pace(now, sc);
-        var pane = D.querySelector(".ss-sky"); pane = pane && pane.parentNode;
-        v.lit = lit; sc.gl = PN.fwgl.draw(pane, plan, T, a, v, holes); if (!sc.gl) PN.fwgl.flat(c.g, plan, T, a, v);
+        if (!rm && sc.fix == null && now - born > 2500) pace(now, sc);
+        var pane = D.querySelector(".ss-sky"); pane = pane && pane.parentNode; stats.at = an.ll; stats.x = v.x; stats.y = v.y;
+        sc.gl = PN.fwgl.draw(pane, plan, T, a, v, sky().holes()); if (!sc.gl) PN.fwgl.flat(c.g, plan, T, a, v, dk.on ? 0 : all);
       } };
+    // the dark of the town: it starts at the golden year when that is on the screen, else under the rockets; away in a third of a second when a sheet opens
+    function night(a, now, c) {
+      var to = plan.veil * a * a * (3 - 2 * a), calm = rm || sc.fix != null, d = calm ? 1 : Math.min(1, (now - dk.t) / 350), g = calm ? 1 : Math.min(1, (now - born) / 1300);
+      if (!dk.ll) { var y = sign(c); dk.ll = y || an.ll; if (y && !o.from && !calm) W.PNMapObj.cheer(); } dk.t = now; dk.k = Math.abs(to - dk.k) < d ? to : dk.k + (to > dk.k ? d : -d);
+      dk.on = PN.fwgl.dark(glm(), dk.k, { ll: dk.ll, g: 1 - (1 - g) * (1 - g) });
+    }
     load().then(function () {
       var st = PN.fwgl.stats; if (st.lod) st.lod--; gaps = [];
       sc.make(); var q = sky().active().indexOf(sc.id) >= 0 && sc.t0; if (!rm && !o.t0) { t1 = q ? (W.performance.now() - sc.t0) / 1000 : 0; sc.dur = t1 + plan.dur; }
@@ -218,17 +213,21 @@
     if (ok && !auroraOn) { auroraOn = true; sky().add(aurora()); } else if (!ok && auroraOn) { auroraOn = false; sky().stop("aurora"); }
   }
   function maybe() { if (!sky() || !S() || S().off() || !S().alive()) return; fw(); lights(); }
-  /* ---------- the setting "Dämpa blinkande ljus" (the sheet Lager, under "Levande karta") ----------
-     A web page cannot read the same setting of the iPhone, so the app has its own. js/pnui.js lagerRows calls it with its own builder
-     of a switch row. It stands there only when it matters: it is on, or a night with a show is at most 7 days away. */
-  function soon(ms) { var t = ms || S().clock(); for (var i = 0; i < 68; i++) if (nightOf(t + i * 9e6)) return true; return false; }   // a look at each 2.5 hours
-  function lagerRow(list, row) {
-    if (!S() || !(dim() || soon())) return; var en = W.I18N && W.I18N.lang === "en";
-    list.appendChild(row("sun", en ? "Dim flashing lights" : "Dämpa blinkande ljus", en ? "Fireworks without flashes" : "Fyrverkerier utan blixtar", dim(), "pn-lg-dimfl", function () {
-      try { if (dim()) W.localStorage.removeItem("pn_dimflash"); else W.localStorage.setItem("pn_dimflash", "1"); } catch (e) {} return dim();
-    }));
+  /* ---------- the setting "Dämpa blinkande ljus" ----------
+     A web page cannot read the same setting of the iPhone, so the app has its own. It stands in two places, the whole year: in Inställningar › Notiser & ljud,
+     where a person with migraine or epilepsy looks for it, and in the sheet Lager under "Levande karta" (js/pnui.js lagerRows). Before: only in Lager and only
+     near a night with a show, so one learned it after the first flash (review 2 Jan 2027, party-g). On = no dark town, no flash, no light on the ground,
+     no star and no lamp that blinks. */
+  function dimText() { var en = W.I18N && W.I18N.lang === "en"; return en ? ["Dim flashing lights", "Fireworks without flashes, lamps that do not blink"] : ["Dämpa blinkande ljus", "Fyrverkerier utan blixtar, lampor som inte blinkar"]; }
+  function dimFlip() { try { if (dim()) W.localStorage.removeItem("pn_dimflash"); else W.localStorage.setItem("pn_dimflash", "1"); } catch (e) {} return dim(); }
+  function lagerRow(list, row) { var t = dimText(); if (S() && !S().off()) list.appendChild(row("sun", t[0], t[1], dim(), "pn-lg-dimfl", dimFlip)); }
+  // one row under "Vibration" on the page Notiser & ljud (js/app-settings.js soundRow)
+  function settingRow(stage) {
+    if (!S() || S().off() || !stage || stage.querySelector(".pn-dimfl-row")) return; var t = dimText()[0], r = D.createElement("div"), s = D.createElement("span"), b = D.createElement("button");
+    r.className = "toggle-row pn-dimfl-row"; s.textContent = t; b.type = "button"; b.className = "switch"; b.setAttribute("role", "switch"); b.setAttribute("aria-label", t); b.setAttribute("aria-checked", String(dim()));
+    b.addEventListener("click", function () { b.setAttribute("aria-checked", String(dimFlip())); }); r.appendChild(s); r.appendChild(b); stage.appendChild(r);
   }
-  W.PNSkyFx = { lagerRow: lagerRow, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix, _soon: soon };
+  W.PNSkyFx = { lagerRow: lagerRow, settingRow: settingRow, dim: dim, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix };
   function boot() {
     if (!S() || !sky()) return;
     S().on(maybe);
