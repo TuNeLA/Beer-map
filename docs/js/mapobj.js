@@ -143,6 +143,7 @@
     var L = spots[o.id] = spots[o.id] || [], near = L.filter(function (q) { return !away(q, m); })[0], c = m.getCenter(), k = o.id + Math.round(c.lat * 20) + "," + Math.round(c.lng * 10), t, q; if (near) return near;
     if ((tries[k] || 0) > 5 || !(t = town(m))) return null; tries[k] = (tries[k] || 0) + 1; q = place(o, t); if (q) L.push(q); return q;
   }
+  function minPx() { try { return A.map.getContainer().clientWidth > 900 ? 84 : MINPX; } catch (e) { return MINPX; } }   // the smallest width of a sign on the screen; a computer is looked at from further away
   function nobody() { try { var b = A.map.getBounds(), q = W.PN.s, at = function (p) { return p && isFinite(p.lat) && isFinite(p.lng) && b.contains([+p.lat, +p.lng]); }; return !(q.beers || []).concat(q.checkins || []).some(at); } catch (e) { return false; } }   // then the card of js/mapempty.js comes
   // what one sees now, metres from the point c: the free part of the screen (no top bar, no button, no dock), the place of the card at the bottom, and the
   // smallest width of a sign. In the tilted view the narrow near edge counts
@@ -151,7 +152,7 @@
       var map = A.map.getContainer(), pad = W.PN.glhit.uiPad(map) || {}, o = map.getBoundingClientRect(), X = kx(c[1]), chip = D.getElementById("pn-ikv2"), q = chip && chip.getBoundingClientRect(), mid = o.width / 2;
       var t = Math.max(pad.top || 0, q && q.height ? q.bottom - o.top : 0) + 8, b = o.height - (pad.bottom || 0) - 8, l = (pad.left || 0) + 8, r = o.width - (pad.right || 0) - 8, cw = Math.min(210, mid), low = o.height - (parseFloat(D.documentElement.style.getPropertyValue("--pn-ban-b")) || (pad.bottom || 0) + 68);   // low = the foot of the card (js/pnds.js sets it)
       var box = function (x0, y0, x1, y1) { var P = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(function (k) { var g = m.unproject(k); return [(g.lng - c[0]) * X, (g.lat - c[1]) * KY]; }); return [Math.max(P[0][0], P[2][0]), Math.max(P[2][1], P[3][1]), Math.min(P[1][0], P[3][0]), Math.min(P[0][1], P[1][1])]; };
-      return b - t < 60 ? null : { box: box(l, t, r, b), card: nobody() ? box(mid - cw, low - 146, mid + cw, low + 4) : null, edge: box(0, 0, o.width, o.height), min: MINPX * res(m, c[1]) };
+      return b - t < 60 ? null : { box: box(l, t, r, b), card: nobody() ? box(mid - cw, low - 146, mid + cw, low + 4) : null, edge: box(0, 0, o.width, o.height), min: minPx() * res(m, c[1]) };
     } catch (e) { return null; }
   }
   var STREET = ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "street", "street_limited", "major_rail", "minor_rail"];
@@ -169,9 +170,9 @@
   function run(o, ms, f, done) { W.cancelAnimationFrame(o.raf); var t0 = W.performance.now(); o.raf = W.requestAnimationFrame(function step(t) { var m = glm(), u = Math.min(1, Math.max(0, (t - t0) / ms)); stats.frames++; if (!m || !on[o.id]) return; f(u, m); if (u < 1) o.raf = W.requestAnimationFrame(step); else if (done) done(m); }); }
   function back(t) { var c = 1.25; t -= 1; return Math.max(0.25, 1 + (c + 1) * t * t * t + c * t * t); }
   function places(o) { if (o.many) return o.many; var p = o.spot ? o.spot.p : o.at; return [{ p: [p[0], p[1] + (o.north || 0) / KY], a: o.turn || 0 }]; }
-  // keepPx: a car (one place). A sign is never smaller than MINPX on the screen: a small park in the middle of Malmö gave a "2027" of 23 px at the first zoom.
+  // keepPx: a car (one place). A sign is never smaller than minPx() on the screen: a small park in the middle of Malmö gave a "2027" of 23 px at the first zoom.
   // So it is a pin in the town view, and it gets its real size when one comes near
-  function size(o, m) { var s = o.spot ? o.spot.s : o.scale || 1; if (o.spot) s = Math.max(s, MINPX * res(m, o.spot.p[1]) / o.box[0]); if (o.keepPx) s = Math.max(s, o.keepPx * res(m, o.at[1]) / (o.len || o.box[0])); return s; }
+  function size(o, m) { var s = o.spot ? o.spot.s : o.scale || 1; if (o.spot) s = Math.max(s, minPx() * res(m, o.spot.p[1]) / o.box[0]); if (o.keepPx) s = Math.max(s, o.keepPx * res(m, o.at[1]) / (o.len || o.box[0])); return s; }
   // right under our own lowest layer that lies over the base map. The dark of a firework night comes under the signs (js/fwgl.js dark)
   var LOW = ["olnu-clouds", "olnu-heat", "pn-light-halo-a", "pn-light-halo-b", "pn-ss-glow", "pn-ss-wire", "pn-ss-bulb-bloom", "olnu-place", "olnu-bar-dote", "olnu-bar-dot", "olnu-bar-lbl", "olnu-bar-full"];
   // (the library draws and places the names of the base map after the LAST 3D shape of all: so the empty pictures of hush() stand after every shape of ours)
