@@ -202,6 +202,7 @@
       A.toast(sv() ? fill(pick("inin", T.inviteIn), { namn: x.creator_name || "Någon", titel: x.title, nar: whenText(x.starts_at) })
         : "📨 " + (x.creator_name || "Someone") + " invited you: " + x.title, {
         action: { label: L("Svara", "Answer"), fn: function () { openInvite(x.id); } }, ms: 10000 });
+      msgOn[x.id] = Date.now() + 10500; setTimeout(function () { try { A.updateCounts(); } catch (e) {} }, 10700);   // then the chip takes over
     });
     if (changed) U.ls.setJSON(SEEN, seen.slice(-80));
   }
@@ -279,10 +280,17 @@
     return INV.filter(function (x) { var d = Date.parse(x.starts_at) - now; return x.live && x.status === "open" && !x.mine && x.my_answer === "none" && d > -3600e3 && d < 18 * 3600e3; })
       .sort(function (a, b) { return Date.parse(a.starts_at) - Date.parse(b.starts_at); })[0] || null;
   }
-  function chipKey() { var q = asked(), x = nextInvite(); return (q ? "q" + q.id : "") + (x ? x.id + ":" + chipText(x) + ":" + (Date.parse(x.starts_at) - Date.now() < 3600e3) : ""); }
+  // polish2: "Oskar: Pubquiz?" (it was "Svara Oskar · 22:30", cut to "22:3" on a phone of 360 px). While the message about the same question is on the screen
+  // the chip waits: one thing is told one time
+  var msgOn = {};
+  function askText(q) {
+    var n = String(q.creator_name || "").trim().split(" ")[0] || L("Din kompis", "Your friend"), s = shortTitle(q); if (s.length > 14) s = s.slice(0, 13).replace(/[\s…]+$/, "") + "…";
+    return n.slice(0, 11) + ": " + s + (/[?…]$/.test(s) ? "" : "?");
+  }
+  function chipKey() { var q = asked(), x = nextInvite(); return (q && !(msgOn[q.id] > Date.now()) ? "q" + q.id : "") + (x ? x.id + ":" + chipText(x) + ":" + (Date.parse(x.starts_at) - Date.now() < 3600e3) : ""); }
   function chipHTML() {
-    var q = asked(), x = nextInvite();
-    if (q) return '<button type="button" class="hx-chip inv-chip inv-q hx-urgent" data-hx="inv" data-inv="' + esc(String(q.id)) + '">' + saIc("calendar", "pi-lead") + esc(L("Svara ", "Answer ") + (String(q.creator_name || "").split(" ")[0] || L("din kompis", "your friend")) + " · " + hhmm(q.starts_at)) + "</button>";
+    var q = asked(), x = nextInvite(); if (q && msgOn[q.id] > Date.now()) return "";
+    if (q) return '<button type="button" class="hx-chip inv-chip inv-q hx-urgent" data-hx="inv" data-inv="' + esc(String(q.id)) + '">' + saIc("calendar", "pi-lead") + "<span>" + esc(askText(q)) + "</span></button>";
     if (!x) return "";
     var urgent = Date.parse(x.starts_at) - Date.now() <= 3600e3;
     return '<button type="button" class="hx-chip inv-chip' + (urgent ? " hx-urgent" : "") + '" data-hx="inv" data-inv="' + esc(String(x.id)) + '">' + esc(chipText(x)) + "</button>";

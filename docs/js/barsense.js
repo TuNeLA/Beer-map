@@ -1,6 +1,8 @@
 /* PintsNow — BARSENSE (lane bars, 1 Jan 2027; research R10 6.2 "Sök som förstår"): the search under Sök › Krogar understands a need, a town
    and a typing error. Before: "pizza" in Ludvika showed Fagersta, 37 km, and "quiz", "taxi", "smedjebacken", "picthers" gave nothing.
    js/barsearch.js owns the panel and the field; it gives this file its tools (kit) and this file draws the answers, in this order:
+   F. FRIENDS (polish2, 2 Jan 2027: "lisa" gave Bar Elisabeth in Stockholm): my friends whose name starts with the typed letters, first of all: where they
+             are tonight; a tap opens the friend card. Only names that are on this phone already, and such a word is never sent to the place service.
    0. Nothing typed: a few words to tap (Öppet nu, Mat, and Quiz / Match / Livemusik when there is one this week), so one sees what it can do.
    1. NEED   "Pizza nära dig · 7": open places first, then distance, 15 km. Food (also by kind), open now, quiz / karaoke / live / match (the
              events of 7 days, then the bars of that kind), uteservering, games, wine, cocktails, beer, Systembolaget, the way home.
@@ -28,7 +30,8 @@
     burger: "burgare hamburgare burger burgers hamburger", sushi: "sushi", thai: "thai thaimat", asian: "kinamat asiatiskt", indian: "indiskt", mexican: "tacos mexikanskt", fika: "fika kaffe cafe kafe coffee",   // i18n: keys
     quiz: "quiz pubquiz quizkvall fragesport", karaoke: "karaoke karaokebar", live: "live livemusik musik music trubadur konsert konserter spelning", dj: "dj nattklubb nattklubbar klubb dansa dansgolv disco disko nightclub club", standup: "standup",   // i18n: keys
     sport: "match matcher sport sportbar sportbarer hockey fotboll tv storbild football", outdoor: "uteservering uteserveringar ute sol terrass outdoor", games: "biljard dart shuffle shuffleboard bowling spel flipper games",   // i18n: keys
-    wine: "vin vinbar vinbarer wine", cocktail: "cocktail cocktails cocktailbar drink drinkar drinks", beer: "ol ipa stout beer olbar olbarer bryggeri brewery", sb: "systemet systembolaget bolaget", home: "taxi hem hemfard buss nattbuss skjuts bus home"   // i18n: keys
+    wine: "vin vinbar vinbarer wine", cocktail: "cocktail cocktails cocktailbar drink drinkar drinks", beer: "ol ipa stout beer olbar olbarer bryggeri brewery", sb: "systemet systembolaget bolaget", home: "taxi hem hemfard buss nattbuss skjuts bus home uber bolt cab nattag",   // i18n: keys
+    night: "nattmat nattoppen korv korvkiosk gatukok grill latenight", wc: "toalett toaletten toaletter toa wc toilet toilets restroom"   // i18n: keys
   };
   var SKIP = /^(nu|nara|mig|dig|i|har|ikvall|idag|pa|till|en|ett|bra|basta|var|finns|det|ta|ga|aka|hitta|ha|near|me|now|tonight|in|at|the|a|best|find|where|go)$/, INDEX = {};
   var PLAIN = /^(pub|pubar|bar|barer|krog|krogar|stalle|stallen|plats|med|som|har|visar|och|for|oppna|with|and|that|bars|pubs|place|places)$/;   // "pub quiz", "krog med uteservering": these words say nothing beside a need
@@ -146,6 +149,8 @@
     open: { l: ["Öppet nu", "Open now"], no: ["Vi hittar ingen öppen krog", "We find no open bar"] },
     food: { l: ["Mat", "Food"], no: ["Inget matställe", "No place to eat"], food: 1 },
     pizza: { l: ["Pizza", "Pizza"], no: ["Ingen pizza", "No pizza"], cu: ["pizza"], rx: /pizz/ }, kebab: { l: ["Kebab", "Kebab"], no: ["Ingen kebab", "No kebab"], cu: ["kebab", "falafel"], rx: /kebab|falafel|kolgrill/, alt: "pizza", say: ["Pizzerior har ofta kebab", "Pizzerias often have kebab"] },
+    night: { l: ["Mat som har öppet nu", "Food that is open now"], no: ["Vi hittar inget matställe som har öppet nu", "We find no food place that is open now"], food: 1, now: 1 },
+    wc: { l: ["Öppet nu, fråga efter toalett", "Open now, ask for the toilet"], no: ["Vi hittar inget ställe som har öppet nu", "We find no place that is open now"], food: 1, now: 1, bars: 1, near: 1 },
     burger: { l: ["Hamburgare", "Burgers"], no: ["Ingen hamburgare", "No burgers"], cu: ["burger"], rx: /burg|^max$|mcdonald|sibylla/ }, sushi: { l: ["Sushi", "Sushi"], no: ["Ingen sushi", "No sushi"], cu: ["sushi"], rx: /sushi/ },
     thai: { l: ["Thaimat", "Thai food"], no: ["Ingen thaimat", "No thai food"], cu: ["thai"], rx: /thai/ }, asian: { l: ["Asiatiskt", "Asian food"], no: ["Ingen asiatisk mat", "No asian food"], cu: ["asian", "chinese", "vietnamese", "japanese", "korean"], rx: /kina|china|asia|wok/ },
     indian: { l: ["Indiskt", "Indian food"], no: ["Ingen indisk mat", "No indian food"], cu: ["indian"], rx: /indi|taj|curry/ }, mexican: { l: ["Mexikanskt", "Mexican food"], no: ["Ingen mexikansk mat", "No mexican food"], cu: ["mexican", "tex-mex"], rx: /taco|mex/ },
@@ -234,7 +239,7 @@
     var x = li.querySelector(".bs-tx"), s = mk("small", "bs-s"), bits = [], w = o.me && W.WALKTIME ? W.WALKTIME.short(b) : "";
     if (st) s.appendChild(mk("span", st.c, st.t)); else if (o.ask) bits.push(L("Öppettider saknas", "No opening hours"));
     if (n > 0) { var p = mk("span", "bs-now"); p.appendChild(mk("i", "bs-dot")); p.appendChild(D.createTextNode(n + L(" här nu", " here now"))); s.appendChild(p); }
-    if (o.town && K.town(b)) bits.push(K.town(b));
+    if ((o.town || h.d > 20000) && K.town(b)) bits.push(K.town(b));   // over 20 km the town says more than "37 km": it stands first
     if (!o.far) { bits.push(K.km(h.d)); if (w) bits.push(w); }
     if (o.kind || (o.far && !st)) bits.push(kindText(h));
     if (bits.length) s.appendChild(mk("span", null, bits.filter(Boolean).join(" · ")));
@@ -256,7 +261,7 @@
   var EVI = { quiz: "bulb", karaoke: "mic", live: "music", dj: "music", standup: "mic" };
   function evRow(K, h) {
     var e = h.ev, pl = (safe(function () { return W.BARS.byId(e.bar_id); }, null) || {}).name || e.place || (e.tv ? L("på TV", "on TV") : "");
-    return act(String(e.title || "").replace(/^[^\p{L}\p{N}"“”'(]+/u, ""), [when(e), short(pl), h.d != null ? K.km(h.d) : ""].filter(Boolean).join(" · "), e.tv ? "tv" : isSport(e) ? "trophy" : EVI[e.kind] || "calendar", function () { K.close(function () { W.EVSHEET.openDetail(e.id); }); });
+    return act(String(e.title || "").replace(/^[^\p{L}\p{N}"“”'(]+/u, ""), [when(e), short(pl), h.d != null ? (h.d > 20000 && e.town ? e.town + " · " : "") + K.km(h.d) : ""].filter(Boolean).join(" · "), e.tv ? "tv" : isSport(e) ? "trophy" : EVI[e.kind] || "calendar", function () { K.close(function () { W.EVSHEET.openDetail(e.id); }); });
   }
 
   /* ---------- the groups ---------- */
@@ -294,6 +299,14 @@
     var key = p.need + "@" + (+a.c.lat).toFixed(2) + "," + (+a.c.lng).toFixed(2), evs = n.ev ? evHits(n, a.c, K) : null, hits = n.food || n.cu ? load(key, function () { return foodHits(n, a.c, K.norm); }, K.again) : barHits(p.need, n, a.c, K);
     if (!hits) { ul.appendChild(K.head(title())); ul.appendChild(line(L("Letar …", "Looking …"))); r.n = 9; return; }
     if (n.food) a.o.kind = 1;
+    if (n.now) {
+      if (n.bars) hits = hits.concat(bars15(a.c).filter(function (h) { return !foodType(h.bar); }));
+      var all = hits; hits = all.filter(function (h) { return h.st && h.st.open; }); if (n.near) hits.sort(function (x, y) { return x.d - y.d; });
+      if (!hits.length && all.length) {
+        var ask = all.filter(function (h) { return !h.st || !h.st.known; }).sort(function (x, y) { return x.d - y.d; }); ul.appendChild(line(L(n.no[0], n.no[1]) + "."));
+        if (ask.length) { ul.appendChild(K.head(L("Öppettider saknas", "No opening hours") + a.t)); rows(K, ask, r, a.o, "need", 4); } return;
+      }
+    }
     if (n.ev) { paintEvents(K, n, p, a, title, evs, n.pubs ? pubHits(a.c, hits) : hits, r); return; }
     if (hits.length) {
       ul.appendChild(K.head(title(hits.length))); var red = p.need === "open" ? safe(function () { return W.PN.barhere.redText(Date.now()); }, "") : ""; if (red) ul.appendChild(line(red));   // a red day: the same sentence as on the card
@@ -318,7 +331,7 @@
       if (l.length) { ul.appendChild(K.head(L("Krogar", "Bars") + a.t)); rows(K, l, r, { me: a.o.me, far: a.o.far, ask: 1 }, "need", 4); } return;
     }
     var alt = n.alt && load(n.alt + "@" + (+a.c.lat).toFixed(2) + "," + (+a.c.lng).toFixed(2), function () { return foodHits(N[n.alt], a.c, K.norm); }, K.again);
-    if (alt && alt.length) { ul.appendChild(line(txt + " " + L(n.say[0], n.say[1]) + ".")); ul.appendChild(K.head(L("Pizzerior", "Pizzerias") + a.t + " · " + alt.length)); rows(K, alt, r, a.o, "need", TOP); return; }
+    if (alt && alt.length) { ul.appendChild(line(L(n.say[0], n.say[1]) + ".")); ul.appendChild(K.head(L("Pizzerior", "Pizzerias") + a.t + " · " + alt.length)); rows(K, alt, r, a.o, "need", TOP); return; }
     x = p.town ? null : nearestOf(n, a.c, K);
     ul.appendChild(line(txt + (x ? L(" Närmast:", " Nearest:") : ""))); if (x) { ul.appendChild(hitRow(K, x, K.crowd(), { town: 1 })); r.ids[x.bar.id] = 1; }
   }
@@ -365,10 +378,27 @@
     var cr = K.crowd(), o = K.origin(), ul = K.ui.list, here = {};
     var h1 = K.st.own.filter(function (x) { if (x.here) here[x.bar.id] = 1; return x.here; }), g = shape(hits.filter(function (h) { return !here[h.bar.id]; }), !!opened[nowQ + "|names"]), put = function (h) { K.st.top = K.st.top || h.bar; ul.appendChild(named(K, h, cr, o)); };
     if (h1.length) {   // lane locate: the map shows another town: the spots there first, in its own order
-      ul.appendChild(K.head(L("Där kartan är", "Where the map is"))); h1.slice(0, TOP).forEach(put); if (g.near.length) ul.appendChild(K.head(L("Andra ställen", "Other places"))); }
+      var ht = K.town(h1[0].bar); ul.appendChild(K.head(ht ? L("I ", "In ") + ht : L("Här på kartan", "Here on the map"))); h1.slice(0, TOP).forEach(put); if (g.near.length) ul.appendChild(K.head(L("Andra ställen", "Other places"))); }
     g.near.forEach(put);
     if (g.far.length) { ul.appendChild(K.head(L("Längre bort", "Farther away"))); g.far.forEach(put); }
     if (g.hidden) ul.appendChild(more(g.hidden, function () { opened[nowQ + "|names"] = 1; K.again(); }));
+  }
+  // my friends by name: out tonight (place, since when) or only on my list. A name of two letters or more; at most 4 rows
+  function friendHits(nq, norm) {
+    if (nq.length < 2) return [];
+    var out = {}, l = [], ok = function (n) { var x = norm(n); return x.indexOf(nq) === 0 || x.split(" ").some(function (w) { return w.indexOf(nq) === 0; }); };
+    (safe(function () { return W.PN.friendList.out(); }, []) || []).forEach(function (x) { if (x.name && ok(x.name) && !out[x.name]) { out[x.name] = 1; l.push(x); } });
+    var c = (safe(function () { return W.AVATAR._caches(); }, []) || [])[0], by = (c && c.byName) || {};
+    Object.keys(by).forEach(function (n) { if (!by[n] || by[n].is_me || out[n] || !ok(n)) return; out[n] = 1; l.push({ name: n, key: by[n].k }); });
+    return l.slice(0, 4);
+  }
+  function friendRow(K, x) {
+    var F = W.PN.friendCard, w = x.b || x.ci ? safe(function () { return F.lineOf(x.b || null, x.ci); }, null) : null;
+    var li = act(x.name, w ? [w.place, w.since].filter(Boolean).join(" · ") : L("Din vän", "Your friend"), "user", function () {
+      K.close(function () { if (!(x.b && F && F.open(x.b, { from: "search" })) && W.PROFCARD) W.PROFCARD.open(x.ci ? { name: x.name, ci: 1, is_me: false, live: true } : { name: x.name, key: x.key, is_me: false }); });
+    }, "bs-friend"), t = li.querySelector(".bs-ic");
+    if (t && F && F.faceHTML) { t.innerHTML = '<span class="fc-face">' + F.faceHTML(x.name) + "</span>"; t.className += " bs-face" + (w ? " on" : ""); }
+    return li;
   }
   // nothing found: which bar did the person mean? By the letters, then the nearest. A street name ("storgatan") is no typing error
   function guesses(q, K) {
@@ -382,11 +412,12 @@
   // draws all answers for st.q. Always true: this file has drawn them
   function paint(K) {
     var q = K.st.q, st = K.st, nq = K.norm(q), p = parse(q, K.norm), names = nameHits(K, q), r = { n: 0, ids: {} }, g = [], m = null, cr = null; nowQ = q; st.top = null;   // top = the bar of the first row: Enter opens it
+    var fr = friendHits(nq, K.norm); if (fr.length) { K.ui.list.appendChild(K.head(L("Vänner", "Friends"))); fr.forEach(function (x) { K.ui.list.appendChild(friendRow(K, x)); }); if (names.length && !p) K.ui.list.appendChild(K.head(L("Krogar", "Bars"))); }
     var spot = !p && !!st.places && st.placeQ === q && st.places.some(function (x) { return K.norm(x.title).indexOf(nq) === 0; });   // a street with this name: it was no typing error
-    if (!p && !names.length && !spot) { g = guesses(q, K); m = meant(nq, K.norm); if (m && (!g.length || m.g <= g[0].g + (nq.indexOf(" ") > 0 ? 1 : 0))) { p = parse(m.q, K.norm); g = []; if (p) K.say(L("Visar träffar för ", "Showing results for ") + "“" + nice(p) + "”."); } }
+    if (!p && !names.length && !spot && !fr.length) { g = guesses(q, K); m = meant(nq, K.norm); if (m && (!g.length || m.g <= g[0].g + (nq.indexOf(" ") > 0 ? 1 : 0))) { p = parse(m.q, K.norm); g = []; if (p) K.say(L("Visar träffar för ", "Showing results for ") + "“" + nice(p) + "”."); } }
     if (p) { if (p.need) paintNeed(K, p, r); else paintTown(K, p.town, r); cr = K.crowd(); var l = beside(names, q, r); if (l.length) { K.ui.list.appendChild(K.head(L("Fler träffar", "More matches"))); l.forEach(function (h) { K.ui.list.appendChild(named(K, h, cr, K.origin())); }); } return true; }
     if (names.length) paintNames(K, names);
-    if (names.length < 3) K.places();
+    if (names.length < 3 && !fr.length) K.places();
     if (g.length) {
       if (!offline()) K.say("");
       var ul = K.ui.list, top = ul.firstChild, put = function (e) { if (top) ul.insertBefore(e, top); else ul.appendChild(e); }; cr = K.crowd();
@@ -395,7 +426,7 @@
     return true;
   }
   // this text is a need or a town: no street search for it, and Enter keeps the list. loose = also with a typing error
-  function knows(q, norm, loose) { return !!parse(q, norm) || !!(loose && meant(norm(q), norm)); }
+  function knows(q, norm, loose) { return !!parse(q, norm) || friendHits(norm(q), norm).length > 0 || !!(loose && meant(norm(q), norm)); }
 
   // a fault in here must never leave an empty search: js/barsearch.js draws its plain list of names, and the error is still reported
   function guard(f, K) { try { return f(K); } catch (e) { setTimeout(function () { throw e; }, 0); safe(function () { K.ui.list.innerHTML = ""; }); return false; } }

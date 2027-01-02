@@ -39,6 +39,7 @@ async function app(o = {}) {
   try { win.OPPET.init(api); } catch (e) { /* the HUD is not here */ }
   win.BARS.init({ map: null, onChange() {} });
   for (let i = 0; i < 60 && !((win.BARS.nearby(me.lat, me.lng, 500) || []).length && win.OPPET.sbList()); i++) await new Promise((r) => setTimeout(r, 20));
+  if (o.friends) { win.PN.friendList = { out: () => o.friends }; win.PN.friendCard = { lineOf: (b, c) => ({ place: (c && c.bar_name) || "La Parma", since: "där sedan 21:10" }), open: (b) => { opened.push("friend " + b.friend_name); return true; } }; win.PROFCARD = { open: (x) => opened.push("page " + x.name) }; }
   win.BARSEARCH.init(api); win.BARSEARCH.open("bars");
   const panel = body.children.find((c) => c.className.includes("bs-panel")), one = (c) => panel.all((x) => x.className.split(" ").includes(c))[0], inp = one("bs-input"), list = one("bs-list"), msg = one("bs-msg");
   const look = () => ({ msg: msg.hidden ? "" : msg.textContent, heads: list.children.filter((l) => l.className === "bs-h").map((l) => l.textContent), says: list.children.filter((l) => l.className === "bs-load").map((l) => l.textContent),
@@ -130,4 +131,21 @@ test("the rules: two swapped letters are one error; short words must be right; a
   assert.equal(S.parse("krog köpsmans", n), null); assert.equal(S.parse("The", n), null); assert.equal(S.parse("öppet nu nära mig", n).need, "open"); assert.equal(S.parse("vin borlänge", n).town.name, "Borlänge");
   assert.deepEqual(["pub quiz", "krog med uteservering", "match på tv", "var finns öppna krogar", "sport bar"].map((q) => (S.parse(q, n) || {}).need), ["quiz", "outdoor", "sport", "open", "sport"]); assert.equal(S.parse("karaoke baren visby", n), null); assert.equal(S.parse("pizza quiz", n), null);
   assert.equal(S.meant("olk", n), null); assert.equal(S.meant("kebba", n).q, "kebab"); assert.equal(S.nameGap(["lobyb"], "lobbybaren grand hotel elektra", ""), 1.5); assert.equal(S.nameGap(["stortorget"], "stortorgskallaren", ""), Infinity);
+});
+
+// ---------- polish2 (2 Jan 2027): what the independent reader typed ----------
+test("'uber' and 'bolt' = the way home, not the bar Suber in Göteborg", async () => {
+  const a = await app(); for (const q of ["uber", "bolt"]) { const r = await a.ask(q); assert.equal(r.rows[0].t, "Ta dig hem", q); assert.ok(!r.rows.some((x) => /Suber/.test(x.t)), q); }
+});
+test("'kebab' shows what there is: no 'Ingen kebab' when pizzerias are near", async () => {
+  const a = await app(), r = await a.ask("kebab"); assert.ok(r.rows.length >= 3); assert.ok(!/Ingen kebab/.test(r.says.join() + r.msg), r.says.join());
+});
+test("'toalett' and 'nattmat' answer with places that are open now, or say that the hours are missing; never an empty list", async () => {
+  const a = await app(); for (const q of ["toalett", "nattmat", "toa"]) { const r = await a.ask(q); assert.ok(r.rows.length >= 1, q); assert.match(r.heads[0], /öppet nu|Öppet nu|Öppettider saknas/, q); assert.ok(!/Hittade inget|Ingen krog i appen/.test(r.msg), q); }
+});
+test("a friend by name comes first, with the place; the tap opens her card; her name is not sent to the place service", async () => {
+  const a = await app({ friends: [{ name: "Lisa", ci: { bar_name: "Lobbybaren" } }, { name: "Oskar", b: { friend_name: "Oskar" } }], places: [{ title: "Lisa gata", lat: 60, lng: 15 }] }), r = await a.ask("lisa");
+  assert.equal(r.heads[0], "Vänner"); assert.equal(r.rows[0].t, "Lisa"); assert.match(r.rows[0].s, /Lobbybaren · där sedan 21:10/); assert.ok(!r.rows.some((x) => x.t === "Lisa gata"));
+  r.rows[0].tap(); assert.deepEqual(a.opened, ["page Lisa"]);
+  const b = await app({ friends: [{ name: "Oskar", b: { friend_name: "Oskar" } }] }), o = await b.ask("osk"); o.rows[0].tap(); assert.deepEqual(b.opened, ["friend Oskar"]);
 });

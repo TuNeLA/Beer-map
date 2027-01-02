@@ -73,7 +73,7 @@
     if (box && box.getAttribute("data-k") === key) return;
     if (!box) { box = h("section", { class: "gpg-plan", "aria-label": L("Gruppens plan", "The group's plan") }); wrap.appendChild(box); }
     var tok = box.__tok && box.__id === x.id ? box.__tok : ""; box.setAttribute("data-k", key); box.__id = x.id; box.textContent = "";
-    var bar = x.bar_id && W.BARS && W.BARS.byId ? W.BARS.byId(x.bar_id) : null, place = (bar && bar.name) || x.place || "", t = title(x);
+    var bar = x.bar_id && W.BARS && W.BARS.byId ? W.BARS.byId(x.bar_id) : null, place = (bar && bar.name) || x.place || "", t = title(x), K = W.PN.barkit; if (K) place = K.short(place);   // polish2: "La Parma", never "La Parm…"
     // I have not answered: "Jag kommer" is the one big button and sending is the round button in the corner. Then the other way round.
     // (gpl-yes, not btn-amber: pnds.js keeps only the first amber button in the DOM, and that is the send button of the small chat further down.)
     var asks = !x.mine && !/^(yes|maybe|no)$/.test(x.my_answer), words = L("Skicka i Messenger, Snap …", "Send in Messenger, Snap …");

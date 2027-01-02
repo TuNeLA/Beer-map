@@ -57,3 +57,26 @@ test("friend card: a friend who only checked in is in the row of friends ('1 av 
   const l = F.ciList(beers, [ci("Lisa"), ci("Lisa"), ci("Oskar"), ci("Anton", { is_mine: true }), ci("Nils", { is_friend: false }), ci("Ida", { lat: null })]);
   assert.deepEqual(Array.from(l, (x) => [x.id, x.friend_name, x.precise]), [["ci:lisa", "Lisa", true]]);
 });
+
+/* ---------- 5 the group page and a friend's question ---------- */
+test("a friend's question on the map is short: 'Oskar: Pubquiz?', no time, a long name or title is cut by us, not by the edge", () => {
+  const { askText } = loadFunctions(["askText"], { L: (s) => s, shortTitle: (x) => x.title });
+  assert.equal(askText({ creator_name: "Oskar Berg", title: "Pubquiz" }), "Oskar: Pubquiz?");
+  assert.equal(askText({ creator_name: "", title: "Pubquiz" }), "Din kompis: Pubquiz?");
+  const long = askText({ creator_name: "Alexanderina", title: "Afterwork med bingo" }); assert.ok(long.length <= 27, long); assert.match(long, /…$/);
+});
+test("group page: new lines = the chat is the first card; the plan has the short name of the bar", () => {
+  assert.match(read("js/gpage.js"), /chatnew\.n\(String\(g\.id\)\) > 0\) wrap\.classList\.add\("gpg-new"\)/); assert.match(read("chat.css"), /\.gpg-new\[data-gv="home"\]>\.gpg-chat\{order:-9 !important\}/);
+  assert.match(read("js/gplan.js"), /place = K\.short\(place\)/);
+});
+/* ---------- 6 words: the call-out and Skåltimmen ---------- */
+test("the call-out has plain words: one careless tap sends 'Vi är här. Kom!', no soldiers and no trench on a button or in an answer", () => {
+  const w = loadScript("js/i18n.js", { DIALEKT: new Proxy({ v: (k, i, o, d) => d, list: (a, b) => b }, { get: (t, k) => t[k] || (() => "") }) }), t = w.I18N.t;
+  assert.equal(t("rallyPh"), "Vi är här. Kom!"); assert.match(t("rallyBtn"), /Samla gänget$/); assert.match(t("rallyTitle"), /Samla gänget$/);
+  for (const k of ["rallyBtn", "rallyTitle", "rallyPh", "rallySend", "rallyDefault", "rallySent", "rallySentRough", "rallySlow", "rallyGone", "rallyYesToast", "rallyMaybeToast", "rallyClose", "rallyClosed", "rallyNobody", "rallyHide", "rallyMine"]) assert.doesNotMatch(String(t(k)), /soldat|skyttegrav|general|inkallelse|förstärkning/i, k);
+});
+test("Skåltimmen: one rule in the whole app, about where you are, never about what you drink", () => {
+  const src = read("js/skal.js").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(src, /var ALERT = "Skåltimmen! 3 min – visa var ni är"/); assert.match(src, /var RULE = \["Alla får 3 minuter att visa var de är\./);
+  assert.doesNotMatch(src, /[Vv]isa (?:din|sin) dricka|[Vv]isa drickan|show your drink|[Gg]laset i kameran|vad dricker du/);
+});

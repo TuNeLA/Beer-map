@@ -202,7 +202,7 @@
   function ownRow(x, cr, o) {
     var b = x.bar, bits = [], n = peopleNow(cr.per, cr.cis, b), tn = town(b);
     if (tn) bits.push(tn);
-    if (o) bits.push(km(x.d));
+    if (o && !x.here) bits.push(km(x.d));   // a place where the map is: "184 km" on each row was only noise
     var wt = o && o.me && W.WALKTIME ? W.WALKTIME.short(b) : "";   // lane walktime (E6): "ca 8 min", only with a good position
     if (wt) bits.push(wt);
     var li = row({ bar: b, title: b.name, lat: b.lat, lng: b.lng }, bits.join(" · "), iconOf(b));
@@ -223,7 +223,7 @@
     return spotRows(B.around(w.lat, w.lng, FAR_M).bars.filter(function (x) { return x.bar && x.bar.name && !x.bar.place && !x.bar.arena; })
       .sort(function (a, b) { return a.d - b.d; }).slice(0, max).map(function (x) { return { bar: x.bar, lab: town(x.bar) }; }), HERE());
   }
-  function HERE() { return tl("Här på kartan", "Where the map is"); }
+  function HERE() { return tl("Här på kartan", "Here on the map"); }
   function nearRows(max) {
     if (hereRows(max || 5)) max = 3;
     var nb = [], o = origin(), B = W.BARS, h0 = tl("Inom 10 min promenad", "Within a 10 min walk");

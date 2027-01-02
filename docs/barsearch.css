@@ -91,3 +91,9 @@ body.mn-rail-lbl #pn-search::after{content:"";position:absolute;left:0;right:0;t
 @keyframes bsDrop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @keyframes bsRing{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.8)}}
 @media (prefers-reduced-motion:reduce){.bs-scrim,.bs-panel,.bs-mark::before{animation:none}}
+
+/* polish2: a friend in the search: the face, a green ring = out now */
+.bs-ic.bs-face{background:none}
+.bs-ic.bs-face>.fc-face{width:36px;height:36px;box-shadow:0 0 0 2px var(--ds-border-2)}
+.bs-ic.bs-face.on>.fc-face{box-shadow:0 0 0 2px var(--ds-green)}
+.bs-ic.bs-face .fc-ini{font-size:var(--fs-18)}

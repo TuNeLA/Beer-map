@@ -289,7 +289,7 @@
     var box = wrap.querySelector(".gpg-now-b"); if (!box) return;
     box.innerHTML = "";
     var out = (d && d.out) || [];
-    var places = []; out.forEach(function (p) { var b = barName(p); if (b && places.indexOf(b) < 0) places.push(b); });
+    var places = []; out.forEach(function (p) { var b = barName(p), K = window.PN && window.PN.barkit; if (b && K) b = K.short(b); if (b && places.indexOf(b) < 0) places.push(b); });
     var title = out.length ? T("out1").replace("{n}", out.length) : T("out0");
     var where = out.length ? places.slice(0, 2).join(", ") + (places.length > 2 ? " +" + (places.length - 2) : "") : T("none");
     box.appendChild(h("span", { class: "gpg-now-t" }, [h("span", { class: "gpg-dot" + (out.length ? " on" : ""), "aria-hidden": "true" }), h("b", { text: title })]));
@@ -641,6 +641,7 @@
   function build(g, wrap, main) {
     if (!A || !wrap || wrap.__gpg) return;
     wrap.__gpg = true; wrap.__g = g;
+    try { if (window.PN.chatnew.n(String(g.id)) > 0) wrap.classList.add("gpg-new"); } catch (e) {}   // polish2: somebody wrote = the chat stands first (chat.css). I tapped a group with "3 nya" and saw no chat. Set one time: nothing moves while the page is open
     wrap.classList.add("gpg");
     var gc = gpColor(); if (gc !== "off") wrap.classList.add("sa-gpc-" + gc, "sa-gpcol-" + colorOf(g));   // social-a G4
     wrap.setAttribute("data-gv", "home");
