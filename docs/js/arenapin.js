@@ -60,7 +60,7 @@
     more: ["+{n} matcher till", "+{n} more matches"],
     evHead: ["📅 Ikväll här", "📅 Tonight here"],
     inHead: ["Barer här inne", "Bars in here"], inMore: ["Visa {n} till", "Show {n} more"], inOut: ["Checka ut", "Check out"], inCi: ["Checka in", "Check in"], inHere: ["{n} här", "{n} here"],
-    inOpen: ["Öppnar {n} före match", "Opens {n} before the match"], inHour: [["1 timme", "{n} timmar"], ["1 hour", "{n} hours"]], inSome: ["Öppet vissa matcher", "Open for some matches"],
+    inOpen: ["Öppnar {n} före match", "Opens {n} before the match"], inHour: ["1 timme", "1 hour"], inHours: ["{n} timmar", "{n} hours"], inSome: ["Öppet vissa matcher", "Open for some matches"],
     noTicket: ["Ingen biljettlänk – betala i dörrn, som förr.", "No ticket link – pay at the door."]
   };
 
@@ -377,7 +377,7 @@
     var p = null; try { p = A.me && A.me(); if (!(p && isFinite(p.lat) && isFinite(p.lng))) p = A.lastLoc && A.lastLoc(); } catch (e) {}
     return p && isFinite(p.lat) && isFinite(p.lng) ? U.haversine(+p.lat, +p.lng, a.lat, a.lng) : null;
   }
-  function hoursText(o) { var w = T.inHour[sv() ? 0 : 1]; return fill(two(T.inOpen), { n: o === 1 ? w[0] : fill(w[1], { n: String(o).replace(".", sv() ? "," : ".") }) }); }
+  function hoursText(o) { return fill(two(T.inOpen), { n: o === 1 ? two(T.inHour) : fill(two(T.inHours), { n: String(o).replace(".", sv() ? "," : ".") }) }); }
   function exceptText(b, o) {   // only what differs from the line over the list
     var l = [b.some ? two(T.inSome) : "", b.o && b.o !== o ? hoursText(b.o) : "", b.x ? two(b.x) : ""].filter(Boolean);
     return l.map(function (x, i) { var c = x.charAt(0); return (i ? c.toLowerCase() : c.toUpperCase()) + x.slice(1); }).join(", ");
