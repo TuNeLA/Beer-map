@@ -173,7 +173,7 @@
   // u_t.z = lanterns (0-1): the 3 middle bulbs are red paper lanterns, 2.9 m wide, a little under the wire
   var VSB = VIN + "out vec2 v_q;out vec4 v_r;void main(){vec4 A=u_m*vec4(i_a.xyz,1.),B=u_m*vec4(i_b.xyz,1.);float L=length((B.xy/B.w-A.xy/A.w)*u_v.xy)*.5/u_v.z,k=log2(max(L,.1)/4.4);" +
     "float y=a_v.y,ln=y<1.5?u_t.z:0.,on=lit()*mix(smoothstep(y+.4,y+.95,k),smoothstep(y*1.3+1.5,y*1.3+2.1,k),step(.01,ln));vec3 p=P(a_v.x);p.z-=ln>.01?2.:.15;vec4 c=nearer(p,1.);" +
-    "float m=u_v.w/c.w,r=max(1.1*u_v.z,.1*m),R=max(5.8*u_v.z,.75*m),s=max(1.3*m,3.4*u_v.z);if(ln>.01){v_q=a_v.zw*2.2;R=2.2*s;v_r=vec4(s,0.,on*ln,2.);}else{v_q=a_v.zw*R;v_r=vec4(r,R,on,i_c.y);}" +
+    "float m=u_v.w/c.w,r=max(1.1*u_v.z,.1*m),R=max(5.8*u_v.z,.75*m),s=max(1.3*m,3.4*u_v.z);if(ln>.01){v_q=a_v.zw*2.2;R=2.2*s;v_r=vec4(s,0.,on*ln,2.);}else{R*=.5+.5*on;v_q=a_v.zw*R;v_r=vec4(r*(.45+.55*on),R,smoothstep(0.,.4,on),i_c.y);}" +   // a bulb that comes grows; it is never grey
     "c.xy+=a_v.zw*R*2./u_v.xy*c.w;gl_Position=min(A.w,min(B.w,c.w))<1e-4||i_c.x>.5||v_r.z*u_t.x<.01?vec4(2.,2.,2.,1.):c;}";
   // a lantern: where does the line of sight meet a ball that is 2.2 wide and 1.9 high (x 1.3 m)? So it is round from each side, with 10 ribs, gold caps, a tassel
   var FSB = HEAD + "in vec2 v_q;in vec4 v_r;uniform vec4 u_t;uniform vec3 u_warm,u_core,u_cam,u_r,u_u;out vec4 o;void main(){float d=length(v_q);if(v_r.w<1.5){float c=1.-smoothstep(v_r.x-.6,v_r.x+.7,d),h=max(0.,1.-d/v_r.y);h*=h;" +
@@ -188,8 +188,11 @@
     for (j = 0; j < 4; j++) for (n = 1 << j, i = 0; i < n; i++) [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { v.push((2 * i + 1) / (2 * n), j, q[0], q[1]); });
     return new Float32Array(v);
   }
-  function pack(wires, poles) {   // 10 numbers for each wire [wire, its place along the street 0-1], then for each pole
-    var v = []; wires.forEach(function (x, i) { var w = x[0]; v.push(w.a[0], w.a[1], w.a[2], w.sag, w.b[0], w.b[1], w.b[2], x[1], 0, (i * 0.618) % 1); }); poles.forEach(function (q) { v.push(q.p[0], q.p[1], 0, 0, q.p[0], q.p[1], q.p[2] + 0.1, q.u, 1, 0); }); return new Float32Array(v);
+  // 10 numbers for each wire [wire, its place along the street 0-1], then for each pole. B = where the camera looks: then the far wires come first, so that
+  // a lantern hides the small lights behind it
+  function pack(wires, poles, B) {
+    var v = [], far = function (x) { return (x[0].a[0] + x[0].b[0]) * Math.sin(B) + (x[0].a[1] + x[0].b[1]) * Math.cos(B); }; if (B != null) wires = wires.slice().sort(function (p, q) { return far(q) - far(p); });
+    wires.forEach(function (x, i) { var w = x[0]; v.push(w.a[0], w.a[1], w.a[2], w.sag, w.b[0], w.b[1], w.b[2], x[1], 0, (i * 0.618) % 1); }); poles.forEach(function (q) { v.push(q.p[0], q.p[1], 0, 0, q.p[0], q.p[1], q.p[2] + 0.1, q.u, 1, 0); }); return new Float32Array(v);
   }
   function setup(gl) {
     var g = { gl: gl, wire: K().program(gl, VSW, FSW), bulb: K().program(gl, VSB, FSB), still: gl.createBuffer(), inst: gl.createBuffer(), vao: gl.createVertexArray(), data: null };
@@ -202,6 +205,7 @@
   function render(gl, M) {
     var k = K(), m = k && k.map(), z = m ? m.getZoom() : 0, t = 1; if (!now || !now.n || z <= Z0) return;
     if (!G || G.gl !== gl) { try { G = setup(gl); } catch (e) { stats.err = e.message; now = null; return; } }
+    if (now.lan && now.turn !== Math.round(m.getBearing() / 20)) { now.turn = Math.round(m.getBearing() / 20); now.data = pack(now.pairs, now.posts, m.getBearing() * RAD); }
     if (G.data !== now.data) { gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); gl.bufferData(gl.ARRAY_BUFFER, now.data, gl.STATIC_DRAW); G.data = now.data; }
     if (!now.lit) {   // the first time that one is near enough to see it
       if (still()) t = 1; else if (z < ZL) t = 0; else { if (!now.t0) now.t0 = W.performance.now(); t = Math.min(1, (W.performance.now() - now.t0) / 1600); if (t < 1) m.triggerRepaint(); }
@@ -259,7 +263,7 @@
   function gather() {
     var L = Object.keys(base.streets).map(function (i) { return base.streets[i]; }).filter(function (e) { return e.plan && e.plan.wires.length; }), sum = L.map(function (e) { return e.key + e.sum + e.lan; }).join(); if (now && now.sum === sum) { now.style = style(); return; }
     var w = [], p = []; L.forEach(function (e) { e.plan.wires.forEach(function (x) { w.push([x, lit[e.key] ? -9 : x.u]); }); e.plan.poles.forEach(function (x) { p.push(x); }); });   // -9: this street is lit already, only a new one lights up
-    now = L.length ? { sum: sum, O: base.O, C: base.C, list: L, wires: w.map(function (x) { return x[0]; }), n: w.length, poles: p.length, data: pack(w, p), lan: L[0].lan, lit: L.every(function (e) { return lit[e.key]; }), t0: 0, style: style() } : null;
+    now = L.length ? { sum: sum, O: base.O, C: base.C, list: L, wires: w.map(function (x) { return x[0]; }), pairs: w, posts: p, n: w.length, poles: p.length, data: pack(w, p), lan: L[0].lan, lit: L.every(function (e) { return lit[e.key]; }), t0: 0, style: style() } : null;
   }
   // the layer is the last one in slot "middle": after the houses and the trees, under every bar, name and face
   function order(m) {

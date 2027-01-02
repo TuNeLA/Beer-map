@@ -121,6 +121,7 @@ test("the layer stays the last one in its slot: houses or trees that come later 
 test("Lunar New Year: lanterns on the same wires; a tap on one opens the card once, and not from above", async () => {
   const { m, S3, street, frame, clicks, cards } = start({ reduced: true }); S3.show([street({ lanterns: true })]); await wait(60); assert.ok(S3._state().lanterns); frame(); const w = S3._now().wires[10], W = 512 * 2 ** m.zoom / (CIRC * Math.cos(60.1502 * D)), p = [(w.a[0] + w.b[0]) / 2 * W + 195, 422 - (w.a[1] + w.b[1]) / 2 * W], e = () => ({ originalEvent: {}, containerPoint: { x: p[0], y: p[1] } });
   clicks[0](e()); assert.equal(cards.length, 0, "flat map: no lanterns, no card"); m.pitch = 40; frame(); const used = e(); used.originalEvent._olnuGl = 1; clicks[0](used); assert.equal(cards.length, 0, "a bar took this tap"); const q = e(); clicks[0](q); assert.deepEqual(cards, ["lanterns"]); assert.equal(q.originalEvent._olnuGl, 1); clicks[0](e()); assert.equal(cards.length, 1, "one text");
+  const far = () => { const d = S3._now().data, n = S3._state().wires, k = []; for (let i = 0; i < n; i++) k.push(d[i * 10 + 1] + d[i * 10 + 5]); return k.every((v, i) => !i || v <= k[i - 1] + 1e-3); }; frame(); assert.ok(far(), "the far wires are drawn first: a lantern hides the lights behind it");
   const at = S3.where(); assert.ok(Math.abs(at[0] - 15.1865) < 0.004 && Math.abs(at[1] - 60.1505) < 0.003, "Visa på kartan: " + at); S3.show([street()]); await wait(60); assert.ok(!S3._state().lanterns && S3._state().on, "the next season: bulbs again");
 });
 
