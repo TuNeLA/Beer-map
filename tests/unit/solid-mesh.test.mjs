@@ -36,6 +36,13 @@ test("people come to a bar: only its warm house is made again, not the town", ()
   const v = world(), L = town(600, 600), ring = L[20].f.geometry.coordinates[0], body = (s) => [{ id: "pub", ring, h: 7, r: 1, s, whole: null, e: 0, f: L[20].f, solid: L[20].f }]; L[20].bar = true; v.feed(L, body(2)); v.run(4000); const a = v.G._state().made;
   v.feed(L, body(3)); v.run(4000); assert.equal(v.G._state().made - a, 1); assert.equal(v.H.barsSeen(v.m), true); v.feed(L, body(3)); v.run(2000); assert.equal(v.G._state().made - a, 1, "the same state: nothing");
 });
+test("a second bar comes into view: the warm house of the first one and the town stay as they are", () => {
+  const v = world(), L = town(900, 900), body = (id, i) => ({ id, ring: L[i].f.geometry.coordinates[0], h: 7, r: 1, s: 2, whole: null, e: 0.12, solid: L[i].f }); v.feed(L, [body("a", 2)]); v.run(4000); const a = v.G._state().made; v.feed(L, [body("a", 2), body("b", L.length - 3)]); v.run(4000); assert.equal(v.G._state().made - a, 1, "only the new one");
+});
+test("the phone keeps what it has made, but not without limit", () => {
+  const v = world(), c = v.w.HOUSEMESH.build; v.w.HOUSEMESH.build = (l, s, o) => { const r = c(l, s, o); return { n: 40000, buf: new ArrayBuffer(40000 * 24), houses: r.houses }; }; const L = town(6000, 600, 90);
+  for (let x = 300; x < 6000; x += 1100) { v.go(x, 300); v.feed(L); v.run(6000); } const s = v.G._state(); assert.ok(s.shown > 4); assert.ok(s.bytes <= 16e6 || s.kept === s.shown, JSON.stringify(s));
+});
 test("one step never makes more than 24 houses: a full cell of a big town does not stop the map", () => {
   const v = world(), n = []; const old = v.w.HOUSEMESH.build; v.w.HOUSEMESH.build = (list, s, o) => { n.push(list.length); return old(list, s, o); }; v.feed(town(280, 280, 15)); v.run(6000); assert.ok(n.length > 8 && Math.max(...n) <= 24, n.join()); assert.equal(v.H.verify(v.m), true);
 });

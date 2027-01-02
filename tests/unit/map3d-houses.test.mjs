@@ -43,12 +43,11 @@ test("where Mapbox's houses are faded away every house of ours is drawn, also un
   assert.equal(houses({ ltiles }).out.length, 2, "this was 0 on 31 December");
   assert.equal(houses({ ltiles, mbHid: false }).out.length, 0, "elsewhere Mapbox's house wins (no double houses)");
 });
-test("a house that is all bar is left out of the normal houses (the warm house is the house) and only throws its shadow; its neighbour stays", () => {
-  const f = feat(sq(0, 0), { h: 9, c: "b", r: 1 }), g = feat(sq(3, 0), { h: 9, c: "b", r: 1 }), r = houses({ ltiles: { a: { state: "done", fc: { features: [f, g] } } }, bodies: [{ id: "x", f }] });
-  assert.deepEqual(Array.from(r.out, (x) => x === g), [true]); assert.deepEqual(Array.from(r.scope.lmList, (x) => !!x.bar), [true, false]); assert.equal(f.properties.h, 9, "the data itself is not changed");
-});
-test("a part of a big house is warm: the big house itself is still drawn", () => {
-  const f = feat(sq(0, 0), { h: 9, c: "v", r: 4 }), r = houses({ ltiles: { a: { state: "done", fc: { features: [f] } } }, bodies: [{ id: "x", f: null }] }); assert.equal(r.out.length, 1);
+// 2 Jan 2027: the warm house is a closed coat over the normal one. So a bar that comes into view never sends the whole town (6 000 houses) to the map again
+test("the houses of the bars stay in the town's data, whole and in parts; the data itself is not changed by a bar", () => {
+  const f = feat(sq(0, 0), { h: 9, c: "b", r: 1 }), g = feat(sq(3, 0), { h: 9, c: "v", r: 4 }), r = houses({ ltiles: { a: { state: "done", fc: { features: [f, g] } } }, bodies: [{ id: "x", solid: f }, { id: "y", solid: g }] });
+  assert.equal(r.out.length, 2); assert.deepEqual(Array.from(r.scope.lmList, (x) => x.f === f || x.f === g), [true, true]); assert.equal(f.properties.h, 9);
+  const src = readFileSync(DOCS + "/js/map3d.js", "utf8"); assert.doesNotMatch(src.match(/var bf = buildBars\(\), sig = .*/)[0], /bodies/, "what decides about a new set of houses");
 });
 
 // Found 1 Jan 2027 by the full test run: after a jump of 1.6 km the plain blocks stayed off while the new roofs were made,

@@ -222,14 +222,14 @@
         var ring = hr.slice().sort(function (p, q) { return mDist(pt, [p]) - mDist(pt, [q]); })[0], r = lm ? lm.properties.r || 3 : mbH[id] || m2 > 260 ? 3 : 1, slope = r === 1 || r === 2;
         var o = man ? { ring: H.within(ring, man), whole: false, through: false } : H.own(ring, pt, slope, !!(lm && lm.x) && H.layer(glMap()) !== H.ROOFS), mid = centre(o.ring);
         if (!bodies.some(function (q) { return inRing(mid, q.ring) || inRing(centre(q.ring), o.ring); }))
-          b = { id: id, s: x.s, st: x.st, h: top, r: o.whole || !slope ? r : o.through ? 1 : 3, ring: o.ring, whole: o.whole ? null : ring, e: mbH[id] && !lm ? 0.35 : o.whole ? 0 : H.COAT, f: lm && o.whole ? lm : null, solid: lm || null };
+          b = { id: id, s: x.s, st: x.st, h: top, r: o.whole || !slope ? r : o.through ? 1 : 3, ring: o.ring, whole: o.whole ? null : ring, e: lm ? H.COAT : mbH[id] ? 0.35 : o.whole ? 0 : H.COAT, solid: lm || null };   // e: metres outside the normal house, which stays below it (so the town's data never changes because of a bar)
         else b = false;   // in a part that is warm already
       }
       if (!lm && !mbH[id]) {   // the normal house of a bar that no other set draws: left out when all of it is warm
         barHouses.push({ id: id, rings: hr, bb: bbox(hr), h: h }); if (!b || b.whole) feats.push({ type: "Feature", properties: { k: "house", id: id, st: x.st, h: h }, geometry: x.house });
       }
       cands.push({ id: id, lat: pt[1], lng: pt[0], c: b ? centre(b.ring) : pt });   // c: a point on the bar's house
-      if (b) { bodies.push(b); feats.push({ type: "Feature", properties: { k: "bar", id: id, st: x.st, s: x.s, h: top + H.coatH(b.e) }, geometry: { type: "Polygon", coordinates: [b.e ? H.outset(b.ring, b.e) : b.ring] } }); }
+      if (b) { bodies.push(b); feats.push({ type: "Feature", properties: { k: "bar", id: id, st: x.st, s: x.s, h: top + (b.e ? Math.max(0.5, H.coatH(b.e)) : 0) }, geometry: { type: "Polygon", coordinates: [b.e ? H.outset(b.ring, Math.max(0.35, b.e)) : b.ring] } }); }   // as a plain block far away: clearly outside the normal block
       else if (b === null) feats.push({ type: "Feature", properties: { k: "glow", id: id, st: x.st }, geometry: { type: "Point", coordinates: pt } });
     });
     // ds44 (owner: "I don't like the circle"): no ground glow next to a lit building part (another entry of the same place)
@@ -276,7 +276,6 @@
           }
         }
         if (hide) return;
-        if (lm && bodies.some(function (b) { return b.f === f; })) { lmf.push({ f: f, bar: true }); return; }   // all of it is the bar: the warm house is the house
         if (lm && window.HOUSES3D && window.HOUSES3D.look) window.HOUSES3D.look(f);   // its colours: the same near and far
         if (lm) { if (!f.properties.r) { f.properties.r = 3; f.properties.no = 1; } lmf.push({ f: f }); }   // old files: no roof code = an outline that Mapbox's roof maker cannot do (js/houses3d.js can)
         feats.push(f);
@@ -407,7 +406,7 @@
     try {
       if (!dirtyB && !dirtyH) return;
       mbHouses(m);   // first decide who draws the houses here
-      var bf = buildBars(), sig = barHouses.map(function (x) { return x.id + ":" + x.bb.join(","); }).join("|") + "#" + bodies.map(function (x) { return x.f ? x.id : ""; }).join("|");
+      var bf = buildBars(), sig = barHouses.map(function (x) { return x.id + ":" + x.bb.join(","); }).join("|");
       if (dirtyH || sig !== houseSig) {
         var hs = buildHouses(); m.getSource("olnu-houses").setData(hs.fc); houseSig = sig;
         if (hs.changed) bf = buildBars();
@@ -614,7 +613,7 @@
     },
     _cand: function (id) { return cands.filter(function (x) { return x.id === id; })[0] || null; },
     _sync: sync, _flush: flush,
-    // is the house with this first corner drawn as a true house now: in a cell of js/houses-gl.js, or as a warm house?
-    _has: function (p) { return bodies.some(function (b) { return b.f && b.f.geometry.coordinates[0][0][0] === p[0] && b.f.geometry.coordinates[0][0][1] === p[1]; }) || !!(window.HOUSESGL && window.HOUSESGL.has(p)); }, _bodyAt: function (x, y) { var b = bodyAt(glMap(), { x: x, y: y }); return b && b.id; }
+    // is the house with this first corner drawn as a true house now (js/houses-gl.js)?
+    _has: function (p) { return !!(window.HOUSESGL && window.HOUSESGL.has(p)); }, _bodyAt: function (x, y) { var b = bodyAt(glMap(), { x: x, y: y }); return b && b.id; }
   };
 })();

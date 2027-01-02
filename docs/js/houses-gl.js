@@ -15,7 +15,7 @@
 (function () {
   "use strict";
   var W = window, RAD = Math.PI / 180, CIRC = 40075016.69, KY = 110540, ID = "olnu-houses-gl";
-  var CELL = [0.0025, 0.005], SLICE = 5, STEP = 24, NEAR = 380, KEEP = 110, MAX_TRI = 150000;
+  var CELL = [0.0025, 0.005], SLICE = 5, STEP = 24, NEAR = 380, KEEP = 110, KEEP_B = 16e6, MAX_TRI = 150000;
   var gm = null, G = null, bad = "", cells = {}, show = {}, next = null, keys = [], queue = [], timer = 0, look = null, tick = 0, fid = 0;
   var stats = { cells: 0, made: 0, ms: 0, max: 0, tri: 0, calls: 0, wait: 0, err: "" };
 
@@ -157,7 +157,9 @@
   }
   // the plain blocks outside the new cells are drawn now: the old cells can go
   function commit() {
-    if (!next) return; show = next; next = null; draws(); var k = Object.keys(cells).filter(function (q) { return !show[q]; }).sort(function (a, b) { return cells[a].at - cells[b].at; }); while (k.length > 0 && Object.keys(cells).length > KEEP) { var d = k.shift(); free(cells[d]); delete cells[d]; } if (gm) gm.triggerRepaint();
+    if (!next) return; show = next; next = null; draws(); // what is out of the picture stays for the way back: KEEP cells and KEEP_B bytes at most (the same again on the graphics card), the oldest goes first
+    var all = Object.keys(cells), n = all.length, sum = all.reduce(function (s, q) { return s + cells[q].data.length; }, 0), k = all.filter(function (q) { return !show[q]; }).sort(function (a, b) { return cells[a].at - cells[b].at; });
+    while (k.length && (n > KEEP || sum > KEEP_B)) { var d = k.shift(); sum -= cells[d].data.length; n--; free(cells[d]); delete cells[d]; } stats.bytes = sum; if (gm) gm.triggerRepaint();
   }
 
   /* ---------- the layer ---------- */

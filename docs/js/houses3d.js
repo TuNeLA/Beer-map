@@ -120,7 +120,7 @@
   }
 
   /* ---------- solids -> features of the building layer ---------- */
-  // list: [{ f: feature, bar: true = this house is all bar (bars() draws it), only its shadow comes from here }], c = middle of the view, R = radius for houses, RW = for windows
+  // list: [{ f: feature }], c = middle of the view, R = radius for houses, RW = for windows. The house of a bar is in it too: its warm coat (bars()) lies over it
   function build(list, c, R, RW) {
     var out = [], dark = [], rest = [], at = [], kx = 111320 * Math.cos(c[1] * RAD), id = 0, nW = 0;
     var far = function (p) { return Math.max(Math.abs((p[0] - c[0]) * kx), Math.abs((p[1] - c[1]) * KY)); };
@@ -132,7 +132,7 @@
       }
     };
     list.forEach(function (x) {
-      var p = x.f.properties, ring = x.f.geometry.coordinates[0], d = far(ring[0]); if (x.bar) { if (d < RW * 1.25) dark.push(shade(ring, p.h, kx)); return; }
+      var p = x.f.properties, ring = x.f.geometry.coordinates[0], d = far(ring[0]);
       if (d > R || p.no) { rest.push(x.f); return; } at.push(ring[0]);   // no = only the true mesh can draw this roof (many corners, a courtyard): here a plain block, the roof maker would lose the house without a word
       var r = p.r, L = look(x.f), shed = p.c === "k" || p.c === "e", win = d < RW && !shed;
       if (d < RW * 1.25) dark.push(shade(ring, p.h, kx));
@@ -407,12 +407,14 @@
     return out;
   }
   var barSig = "", barN = 0;
+  function idOf(t) { var h = 7, i; for (i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 1000000007; return h; }
   function bars(m, list) {
     var g = mesh(m); if (!live(m) || (!g && !m.getSource(BRS))) return false;
     var sig = list.map(function (x) { return [x.id, x.s, x.h, x.r, x.e, x.ring.length, x.ring[0]].join(); }).join("|"); if (sig === barSig) return false;
     barSig = sig; barN = list.length; stats.bars = barN;
     // for the mesh: the whole house with its true roof, and the piece of it that is the bar; a house of another data set gets a plain shape of the same height
-    if (g) { warm = list.map(function (x) { var f = x.solid || { properties: { h: x.h + (x.e > 0.2 ? 1 : 0), r: x.r, c: "v" }, geometry: { type: "Polygon", coordinates: [x.e > 0.2 ? outset(x.whole || x.ring, x.e - COAT) : x.whole || x.ring] } }, w = { type: "Feature", properties: f.properties, geometry: f.geometry, _s: x.s }; if (f.x) w.x = f.x; return { f: w, bar: x.s, part: x.whole ? outset(x.ring, 0.25) : undefined }; }); later(); return true; }
+    if (g) { warm = list.map(function (x) { var f = x.solid || { properties: { h: x.h + (x.e > 0.2 ? 1 : 0), r: x.r, c: "v" }, geometry: { type: "Polygon", coordinates: [x.e > 0.2 ? outset(x.whole || x.ring, x.e - COAT) : x.whole || x.ring] } }, w = { type: "Feature", properties: f.properties, geometry: f.geometry, _s: x.s, _gid: idOf([x.id, x.h, x.ring.length, x.ring[0], f.geometry.coordinates[0].length].join()) }; if (f.x) w.x = f.x;   // the same number for the same house, so only a bar that changed is made again
+       return { f: w, bar: x.s, part: x.whole ? outset(x.ring, 0.25) : undefined }; }); later(); return true; }
     m.getSource(BRS).setData({ type: "FeatureCollection", features: barSet(list) }); return true;
   }
   // are the warm houses drawn? true = yes, null = none in the picture (or wait), false = a pause
@@ -447,9 +449,9 @@
     return far ? "far" : true;
   }
   function meshFeed(g, list, c, R, weak) {
-    var kx = 111320 * Math.cos(c[1] * RAD), near = function (p, r) { return Math.max(Math.abs((p[0] - c[0]) * kx), Math.abs((p[1] - c[1]) * KY)) < r; }, rest = [], dark = []; want = g.plan(list.filter(function (x) { return !x.bar; }), c, R[0], weak);
+    var kx = 111320 * Math.cos(c[1] * RAD), near = function (p, r) { return Math.max(Math.abs((p[0] - c[0]) * kx), Math.abs((p[1] - c[1]) * KY)) < r; }, rest = [], dark = []; want = g.plan(list, c, R[0], weak);
     // the plain blocks behind them: to 2.5 km from the middle (a big town has 4 000 houses in one file), without the sheds
-    list.forEach(function (x) { var ring = x.f.geometry.coordinates[0]; if (!x.bar && !want[g.key(ring[0])] && near(ring[0], 2500) && (x.f.properties.c !== "k" || near(ring[0], R[0] * 1.3))) rest.push(x.f); if (near(ring[0], R[1] * 1.25)) dark.push(shadeOf(x.f, kx)); });
+    list.forEach(function (x) { var ring = x.f.geometry.coordinates[0]; if (!want[g.key(ring[0])] && near(ring[0], 2500) && (x.f.properties.c !== "k" || near(ring[0], R[0] * 1.3))) rest.push(x.f); if (near(ring[0], R[1] * 1.25)) dark.push(shadeOf(x.f, kx)); });
     pend = { rest: { type: "FeatureCollection", features: rest }, shade: { type: "FeatureCollection", features: dark } }; stats.houses = list.length; stats.rest = rest.length; later();
   }
   // How many of the houses that got a roof stand in the picture now? Counts to 4 (that is enough). A house far from the middle is a plain

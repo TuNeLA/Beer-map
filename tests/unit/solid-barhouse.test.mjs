@@ -79,7 +79,7 @@ function world(o) {
 }
 const bar = (id, x, y, type, extra) => Object.assign({ id, lat: at(x, y)[1], lng: at(x, y)[0], type }, extra);
 test("a bar that no building file knows yet (new in the list) still gets its warm house; an arena is no bar; there is no slab any more", () => {
-  const w = world({ bars: [bar("a", 5, 5, "pub"), bar("arena", 100, 20, "arena", { arena: true })] }); assert.deepEqual(w.bodies.map((b) => b.id), ["a"]); assert.equal(w.bodies[0].f, w.houses[0], "all of the small house");
+  const w = world({ bars: [bar("a", 5, 5, "pub"), bar("arena", 100, 20, "arena", { arena: true })] }); assert.deepEqual(w.bodies.map((b) => b.id), ["a"]); assert.equal(w.bodies[0].solid, w.houses[0]); assert.equal(w.bodies[0].whole, null, "all of the small house"); assert.equal(w.bodies[0].e, H.COAT, "a coat over the normal house");
   assert.deepEqual(w.kinds, ["bar"]); assert.equal(w.bodies[0].r, 1, "it keeps its real roof"); assert.equal(w.bodies[0].h, 9);
 });
 test("how strong: restaurant 0, with people 1, bar 2, with people 3, five or more 4; a friend there = people there, never another colour", () => {
