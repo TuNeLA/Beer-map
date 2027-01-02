@@ -314,8 +314,9 @@
       // d-beer (I-114, proposal 04, owner 15 Nov): a list, not a wall of buttons. The nearest bar = the ONE amber button.
       // Other bars and places = rows (name left, distance right) in grouped lists. "Hemma eller annan plats" is always
       // in view: pinned to the bottom of the sheet, a rounded row like the lists (the owner saw square corners). Styles: beerui.css.
-      openSheet(t("whereTitle"), function (body) {
-        body.appendChild(el("p", { class: "muted wh-info", text: t("whereInfo") }));
+      var ww = PN.whereWords || [];   // js/mainkind.js "Visa att du är ute?": no drink is told, so the sheet asks "Var är du?"
+      openSheet(ww[0] || t("whereTitle"), function (body) {
+        body.appendChild(el("p", { class: "muted wh-info", text: ww[1] || t("whereInfo") }));
         var box = el("div", { class: "wh" });
         var bars = list.filter(function (x) { return !x.place; }), places = list.filter(function (x) { return x.place; });
         var ic = function (n) { var P = window.PNI; return P && P.svg && (!P.has || P.has(n)) ? P.svg(n, "wh-ic") : ""; };

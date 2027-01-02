@@ -87,6 +87,7 @@ test("Förfest with animals: the first card says who is who; the button in the f
   const seats = vm.runInNewContext("(" + functionSource(src, "seats") + ")", { T: (k, a, b) => word(k).replace("{0}", a).replace("{1}", b) });
   assert.equal(seats(["Räven", "Ugglan", "Björnen", "Grodan"]), "Räven håller telefonen. Till vänster sitter Ugglan, sen Björnen och Grodan."); assert.equal(seats(["Räven", "Ugglan", "Björnen"]), "Räven håller telefonen. Till vänster sitter Ugglan, sen Björnen."); assert.equal(seats(["Räven", "Ugglan"]), "Räven håller telefonen. Till vänster sitter Ugglan.");
   assert.match(functionSource(src, "goSec"), /active\(\)\.length < 2 && window\.PN && window\.PN\.spelnu\) \{[^}]*renderHowMany\(\)/s); assert.match(functionSource(src, "seatNow"), /seats\(names\)/);
+  assert.match(functionSource(src, "formAgain"), /querySelector\("\.ff-modes"\)\) renderStart\(\)/, "a file that comes late never puts the form over the question"); assert.doesNotMatch(functionSource(src, "ensureContent"), /renderStart/);
 });
 test("no game has the pack 'Klassiskt · Ta en klunk'; who had it gets the tasks without drinks", () => {
   for (const f of ["js/spel.js", "js/forfest-content.js", "js/dialekt-packs/sv-neutral.js"]) assert.doesNotMatch(rd(f), /Klassiskt"|"tar en klunk"|"Ta en klunk|forfest\.drink\./, f);

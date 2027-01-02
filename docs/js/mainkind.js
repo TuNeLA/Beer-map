@@ -82,16 +82,18 @@
     if (v === "1") { here(false); return; }
     if ((h >= 5 && h < 15) || atHome()) return;   // a 0,0 at lunch or on my sofa is not an evening out: ask another time
     var ask = { key: "mk-out", prio: "mine", wait: 60000, ms: 4000, what: "0,0 out?", show: function () { var s = $("sheet"); if (s && !s.hidden) return false; question(); } };
-    if (PN.popq) PN.popq.offer(ask); else setTimeout(ask.show, 5200);   // one box at a time: the line "Alkoholfri öl loggad · Ångra" goes first
+    setTimeout(function () { if (PN.popq) PN.popq.offer(ask); else ask.show(); }, PN.popq ? 800 : 5200);   // one box at a time: the line "Alkoholfri öl loggad · Ångra" goes first (800 ms: it is drawn, so the gate sees it)
   }
   // the place is read only now. told = I have just said yes, so the answer says what friends see
   function here(told) {
     var F = W.FASTPOS, gp = function () { return PN.getPosition(); }, now = Date.now();
+    PN.whereWords = [L("Var är du?", "Where are you?"), L("Välj krogen. Dina vänner ser att du är där.", "Pick the bar. Your friends see that you are there.")];
     (F && F.forTap ? F.forTap(gp) : gp()).then(function (pos) { return PN.askWhere(pos, +U.ls.get(NOBAR, "0") > now); }).then(function (s) {
+      PN.whereWords = null;
       if (s && s._ciBar) { PN.moveCheckin(s._ciBar, false, true); if (told) PN.toast(L("Nu ser dina vänner att du är på ", "Now your friends see that you are at ") + s._ciBar.name + ".", { ms: 5000, ok: true }); return; }
       U.ls.set(NOBAR, String(now + 3 * 3600e3));
       if (told) PN.toast(L("Klart. Nästa gång du är på en krog ser dina vänner det.", "Done. Next time you are at a bar your friends will see it."), { ms: 5000, ok: true });
-    }, function () { if (told) PN.toast(L("Klart. Det syns när telefonen hittar dig.", "Done. It shows when the phone finds you."), { ms: 5000 }); });
+    }, function () { PN.whereWords = null; if (told) PN.toast(L("Klart. Det syns när telefonen hittar dig.", "Done. It shows when the phone finds you."), { ms: 5000 }); });
   }
   function question() {
     PN.openSheet(L("Visa att du är ute?", "Show that you are out?"), function (body) {

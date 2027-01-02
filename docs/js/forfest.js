@@ -176,8 +176,8 @@
   function ensureContent() {
     // the Kungen engine (js/spel-kung.js) and the game shell (haptics, sound, timer) are optional: the cards are not
     var opt = function (p) { return p.then(null, function () {}); };
-    opt(lazy(/spel-kung\.js/, "./js/spel-kung.js", function () { return !!KG(); })).then(function () { if (st && !st.playing) renderStart(); });
-    opt(lazy(/gameshell\.js/, "./js/gameshell.js", function () { return !!GS(); })).then(function () { if (GS()) GS().css(); if (st && !st.playing) renderStart(); });
+    opt(lazy(/spel-kung\.js/, "./js/spel-kung.js", function () { return !!KG(); })).then(formAgain);
+    opt(lazy(/gameshell\.js/, "./js/gameshell.js", function () { return !!GS(); })).then(function () { if (GS()) GS().css(); formAgain(); });
     if (window.FORFEST_CONTENT) { C = window.FORFEST_CONTENT; return Promise.resolve(C); }
     if (loading) return loading;
     loading = lazy(/forfest-content\.js/, "./js/forfest-content.js", function () { C = window.FORFEST_CONTENT || null; return !!C; })
@@ -243,7 +243,7 @@
       st.members = names;
       var before = st.players.map(function (p) { return p.name; }).join("|");
       buildPlayers();
-      if (!st.playing && before !== st.players.map(function (p) { return p.name; }).join("|")) renderStart();
+      if (before !== st.players.map(function (p) { return p.name; }).join("|")) formAgain();
     });
   }
   function active() { return st.players.filter(function (p) { return p.on; }); }
@@ -507,6 +507,7 @@
   }
 
   /* ---------- start screen ---------- */
+  function formAgain() { if (st && !st.playing && root && root.querySelector(".ff-modes")) renderStart(); }   // a file or the names came late: only the form is drawn again, never over "Hur många är ni?"
   function renderStart() {
     if (!st || !root) return;
     st.playing = false; lockOff();
