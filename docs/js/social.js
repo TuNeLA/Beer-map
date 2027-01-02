@@ -608,8 +608,7 @@
           reactRow(m)
         ]), anchor || byTime(m.created_at));
       }
-      // A voice clip comes with its own call and can be first. A text line that is older goes above it (it stood at the top of the chat: review 1 Jan 2027).
-      function byTime(at) { var t = Date.parse(at || "") || 0, n = null, x = list.lastElementChild; while (t && x && x.classList.contains("af-voice") && Date.parse(x.getAttribute("data-at") || "") > t) { n = x; x = x.previousElementSibling; } return n; }
+      function byTime(at) { var t = Date.parse(at || "") || 0, n = null, x = list.lastElementChild; while (t && x && x.classList.contains("af-voice") && Date.parse(x.getAttribute("data-at") || "") > t) { n = x; x = x.previousElementSibling; } return n; }   // a voice clip comes with its own call and can be first: an older text line goes above it (review 1 Jan 2027)
       // Reactions (0020): long-press or double-tap a message → 🍻 😂 🔥 ❤️. Only used emojis are shown.
       var REACTS = ["🍻", "😂", "🔥", "❤️"], reactRows = {}, chatMsgs = {}, reactsOff = false, reactBusy = {}, picker = null, pickerAt = 0;
       function reactRow(m) { chatMsgs[m.id] = m; return (reactRows[m.id] = el("div", { class: "cm-reacts" })); }   // v19: GANG quote option needs the message
@@ -788,8 +787,7 @@
       }
       // polishB P2-5: stay on the newest line for 2 s while late parts (day line, avatars, photos) still grow the list; a finger or the wheel stops it
       var stickTo = 0, stick = function () { if (Date.now() < stickTo) list.scrollTop = list.scrollHeight; };
-      function toBottom() { stickTo = Date.now() + 2000; stick(); }
-      new MutationObserver(stick).observe(list, { childList: true, subtree: true }); try { new ResizeObserver(stick).observe(list); } catch (e) {}
+      function toBottom() { stickTo = Date.now() + 2000; stick(); } new MutationObserver(stick).observe(list, { childList: true, subtree: true }); try { new ResizeObserver(stick).observe(list); } catch (e) {}
       ["pointerdown", "wheel"].forEach(function (ev) { list.addEventListener(ev, function () { stickTo = 0; }, { passive: true }); });
       function go() {
         if (sending) return;
@@ -828,8 +826,7 @@
             A.toast(c === "not_member" ? t("chatNotMember") : c === "invalid_msg" ? t("chatInvalid") : c === "slow_down" ? t("chatSlow") : t("chatFail"), { err: true });
             return;
           }
-          var left = String(inp.value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim();   // empty: js/live.js has put the words in its bubble. Both = sent, so forget them (they came back in the field after each message: review 1 Jan 2027)
-          if (!left || left === (CL() ? CL().dec(text).text : text)) { inp.value = ""; if (window.PN.draft) window.PN.draft(null, "chat." + g.id); }
+          var left = String(inp.value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim(); if (!left || left === (CL() ? CL().dec(text).text : text)) { inp.value = ""; if (window.PN.draft) window.PN.draft(null, "chat." + g.id); }   // empty: js/live.js has put the words in its bubble. Both = sent, so forget them (they came back after each message: review 1 Jan 2027)
           A.invoke("notify-group", { event: "msg", group_id: g.id });   // fire-and-forget
           if (window.EXTRAS && window.EXTRAS.award) window.EXTRAS.award("chat");
           fast(); load(); loadStats();
