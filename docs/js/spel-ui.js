@@ -673,7 +673,7 @@
   function hostName(d) { var k = d.v554 ? d.host_k : (hostP(d) || {}).k, p = (d.players || []).filter(function (x) { return x.k === k; })[0]; return p ? p.name : "?"; }
   // may I do the host's steps? the host, or a seated player when the host was quiet 45 s (0554 host_away, like party rooms)
   function lead(d) { return isHost(d) || !!(d.v554 && d.host_away && d.me && d.me.seat === "play"); }
-  function drinkPack() { var p = PK(); return p === "skal" || p === "klunk"; }   // B10: no ranking with a drink pack
+  function drinkPack() { return PK() === "skal"; }   // B10: no ranking with a drink pack
   function store() { return !!(window.OLNU_PEN && window.OLNU_PEN.store && window.OLNU_PEN.store()); }   // a1priv: a store build
   function aborted(d) {   // gmspel GR-11: ended before the goal = no winner (0554 pub.aborted; old server: from the scores)
     var pub = d.pub || {}; if (pub.aborted != null) return !!pub.aborted;
@@ -841,7 +841,7 @@
   // a1priv C1 step 2: drink-tagged cards (SPEL_CARDS.drink) only with a drink pack in a web build; "Jag har aldrig" drink lines
   // never (T03-01: a confession of drinking never costs a sip); hot lines (SPEL_CARDS.hot) only when the host opts in (not in a
   // store build). kind = {dry, hot}; null = the full deck (a room started by an old client or on an old server).
-  function deckKind(id, pack) { return { dry: store() || !(pack === "skal" || pack === "klunk"), hot: (id === "aldrig" || id === "vem") && !store() && !!lsGet(LS_HOT, false) }; }
+  function deckKind(id, pack) { return { dry: store() || pack !== "skal", hot: (id === "aldrig" || id === "vem") && !store() && !!lsGet(LS_HOT, false) }; }
   var deckMemo = {};
   function deckList(id, kind) {
     var c = C(), all = c[id] || [], key = id + ":" + (kind ? (kind.dry ? 1 : 0) + "" + (kind.hot ? 1 : 0) : "full") + ":" + all.length;

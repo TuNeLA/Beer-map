@@ -31,7 +31,9 @@
       tile: "🎉 Förfest", lek: "🎉 Förfest", kicker: "En telefon · hela gänget",
       title: "Förfest", tag: "Läs kortet högt, gör vad det säger och skicka luren vidare. Inget nät behövs.",
       who: "Vilka ä med?", whoN: "{0} med", guest: "Gästens namn", add: "+ Lägg till", guestTag: "gäst",
-      noPlayers: "Bocka i minst 2 som är med (eller lägg till gäster).",
+      noPlayers: "Bocka i minst 2 som är med, eller kör med djurnamn.",
+      howMany: "Hur många är ni?", howManyP: "Ingen skriver namn. Ni är djur, i ordning runt bordet.", typeNames: "Skriv namn i stället", goAnimals: "Kör med djurnamn",
+      seats: "{0} håller telefonen. Till vänster sitter {1}.", seatsThen: ", sen ", and: " och ",
       pick: "1. Läge", spice: "2. Nivå", pen: "3. Straff", newLeft: "{0} nya kort", kungCount: "52 kort · 4 kungar",
       hetNote: "Het = flört, dejter och pinsamma frågor. Alla vid bordet ska vara med på det. Säg pass när du vill.",
       go: "Kör! · {0} nya kort kvar", goKung: "Kör! · Kungen", allSeen: "Ni har sett alla kort på den här nivån.", reset: "Blanda om allt",
@@ -57,7 +59,9 @@
       tile: "🎉 Pre-party", lek: "🎉 Pre-party", kicker: "One phone · the whole gang",
       title: "Pre-party", tag: "Read the card out loud, do what it says and pass the phone on. No network needed.",
       who: "Who is here?", whoN: "{0} in", guest: "Guest name", add: "+ Add", guestTag: "guest",
-      noPlayers: "Tick at least 2 players (or add guests).",
+      noPlayers: "Tick at least 2 players, or play with animal names.",
+      howMany: "How many are you?", howManyP: "Nobody types a name. You are animals, in order round the table.", typeNames: "Type names instead", goAnimals: "Play with animal names",
+      seats: "{0} holds the phone. To the left sits {1}.", seatsThen: ", then ", and: " and ",
       pick: "1. Mode", spice: "2. Level", pen: "3. Penalty", newLeft: "{0} new cards", kungCount: "52 cards · 4 kings",
       hetNote: "Hot = flirting, dates and awkward questions. Everyone at the table must be fine with it. Say pass any time.",
       go: "Play! · {0} new cards left", goKung: "Play! · The King", allSeen: "You have seen every card on this level.", reset: "Shuffle everything",
@@ -266,7 +270,7 @@
   function resetSeen() { var all = lsGet(SEEN_KEY, {}); delete all[gkey()]; lsSet(SEEN_KEY, all); }
   function banMap() { var b = (lsGet(BAN_KEY, {})[gkey()] || []), o = {}; b.forEach(function (id) { o[id] = 1; }); return o; }
   function addBan(id) { var all = lsGet(BAN_KEY, {}), l = all[gkey()] || []; if (l.indexOf(id) < 0) l.push(id); all[gkey()] = l.slice(-300); lsSet(BAN_KEY, all); }
-  function dry() { return store() || !(st.pack === "skal" || st.pack === "klunk"); }   // the same rule as spel-ui.js deckKind
+  function dry() { return store() || st.pack !== "skal"; }   // the same rule as spel-ui.js deckKind
   function drinkSet() { var o = {}; ((C && C.drinkIds) || []).forEach(function (id) { o[id] = 1; }); return o; }
   function poolFor(mode, spice, withSeen) {
     if (!C) return [];
@@ -279,10 +283,10 @@
   }
 
   /* ---------- penalties ---------- */
-  function packOf() { var P = window.OLNU_PEN, pk = P ? P.ok(st.pack || "utm") : (st.nodrink === false ? "klunk" : "utm"); return pk === "streck" ? "utm" : pk; }
+  function packOf() { var P = window.OLNU_PEN, pk = P ? P.ok(st.pack || "utm") : "utm"; return pk === "streck" ? "utm" : pk; }
   function pen(key, seed) {
     // ⚖️ the central penalty table (spel.js OLNU_PEN); Utmaning uses the varied no-drink tasks of forfest-content.js (+ penMore)
-    // review13 T-02 (PR-11): the fallback is never "klunk". The last fallback is a no-drink task too.
+    // review13 T-02 (PR-11): the last fallback is a no-drink task too. There is no pack "take a sip" any more (2 Jan 2027)
     var P = window.OLNU_PEN, pk = packOf();
     st.penRecent = st.penRecent || [];
     if (pk === "utm" && C && C.nodrink && C.nodrink[key]) {
@@ -290,7 +294,7 @@
       return pickPen(list, st.penRecent);
     }
     if (P) return P.pick(pk, key, seed != null ? seed : Math.floor(Math.random() * 1000));
-    var set = pk === "klunk" && C ? C.drink : C && C.nodrink;
+    var set = C && C.nodrink;
     return rnd((set && set[key]) || [["tar straffet", "ta straffet"]]);   // the same neutral word as spel-ui.js PEN()
   }
   // Text with tokens -> parts [{t}|{name}|{pen}] (built as DOM later, never as HTML).
@@ -447,7 +451,7 @@
     if (st && st.playing) { var a = root.querySelector(".ff-ask"); if (a) a.remove(); else ffAsk(toStart); return true; }
     nav = null; close();
   }
-  // o = { mode: "kung" } (the Spel hub's Kungaleken mode)
+  // o = { mode: "kung" } (the Spel hub's Kungaleken mode) · { now: [names], animals: true } = a card at once · { ask: true } = "Hur många är ni?" and then a card
   function open(g, o) {
     if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { open(g, o); }); return; }
     try { if (window.OLNU_AFTER_SHEET && A && A.sheetOpen && A.sheetOpen()) { window.OLNU_AFTER_SHEET(function () { open(g, o); }, "forfest"); return; } } catch (e) {}
@@ -458,15 +462,15 @@
     st = { gid: gid, gname: gname, members: namesFor(gid), players: [], pack: pk === "streck" ? "utm" : pk, playing: false,
       mode: (o && MODES.indexOf(o.mode) >= 0) ? o.mode : (MODES.indexOf(pref.mode) >= 0 ? pref.mode : "mix"), spice: pref.spice === 1 ? 1 : 2,
       g: null, hist: [], pos: -1, penRecent: [] };
-    st.nodrink = st.pack !== "klunk";
+    st.nodrink = true;
     buildPlayers();
     try { if (A && A.sheetOpen && A.sheetOpen()) A.closeSheet("forfest"); } catch (e) {}
     ensureRoot().hidden = false;
     document.documentElement.classList.add("ff-on");
     if (!nav && window.SHEETNAV && window.SHEETNAV.layer) nav = window.SHEETNAV.layer(onBack, "forfest");
-    renderStart();
+    if (o && o.ask) renderHowMany(); else if (o && o.now && !C) { root.className = "ff ff-g"; root.innerHTML = ""; } else if (!(o && o.now)) renderStart();   // from "Spela nu": a card or one question, never the form first
     loadMembers(gid);
-    ensureContent().then(function () { if (st && !st.playing && !(o && o.now && seatNow(o.now))) renderStart(); }, function () { if (st && !st.playing) renderStart(); });
+    ensureContent().then(function () { if (st && !st.playing && !(o && o.ask) && !(o && o.now && seatNow(o.now, o.animals))) renderStart(); }, function () { if (st && !st.playing) renderStart(); });
   }
   function close() {
     if (nav) { nav.done(); nav = null; }
@@ -490,8 +494,9 @@
     if (sv.mode === "kung" ? !kungEngine() : !C) return null;
     return sv;
   }
+  function P0(pk) { return window.OLNU_PEN ? window.OLNU_PEN.ok(pk) : "utm"; }   // a game of an old version may have the pack "klunk"
   function resume(sv) {
-    st.mode = sv.mode; st.spice = sv.spice; st.pack = sv.pack || st.pack; st.nodrink = st.pack !== "klunk";
+    st.mode = sv.mode; st.spice = sv.spice; st.pack = P0(sv.pack || st.pack);
     st.players.forEach(function (p) { p.on = sv.names.indexOf(p.name) >= 0; });
     sv.names.forEach(function (n) { if (!st.players.some(function (p) { return p.name === n; })) st.players.push({ name: n, guest: true, on: true }); });
     st.g = sv.g; st.hist = sv.hist || []; st.pos = Math.min(sv.pos | 0, st.hist.length - 1);
@@ -526,6 +531,28 @@
     var ps = penSec(); if (ps) wrap.appendChild(ps);
     goSec().forEach(function (n) { wrap.appendChild(n); });   // the start button is the last child: sticky at the bottom (forfest.css)
     root.appendChild(wrap);
+  }
+  // nobody is checked in with me and nobody typed a name tonight: one tap on a number, then the first card (reader games-h: here stood the old form, only me and a grey button)
+  function renderHowMany() {
+    if (!st || !root) return;
+    st.playing = false; root.className = "ff ff-s ff-hm"; root.innerHTML = "";
+    var nums = el("div", { class: "ff-nums", role: "group", "aria-label": T("howMany") });
+    [2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(function (n) {
+      nums.appendChild(el("button", { type: "button", class: "ff-num", text: String(n), onclick: function () {
+        var SN = window.PN && window.PN.spelnu; if (!SN) { renderStart(); return; }
+        SN.setTable(n); ensureContent().then(function () { if (st && !st.playing && !seatNow(SN.animals(n), true)) renderStart(); }, function () { if (st && !st.playing) renderStart(); });
+      } }));
+    });
+    root.appendChild(el("div", { class: "ff-start" }, [
+      el("div", { class: "ff-bar" }, [el("span", { class: "ff-kick", text: T("kicker") }), el("button", { type: "button", class: "ff-x", "aria-label": T("close"), text: "✕", onclick: function () { close(); } })]),
+      el("div", { class: "ff-hero" }, [el("h1", { class: "ff-h1", text: T("title") }), el("p", { class: "ff-tag", text: T("tag") })]),
+      el("h2", { class: "ff-hmq", text: T("howMany") }), nums, el("p", { class: "ff-tag", text: T("howManyP") }),
+      el("button", { type: "button", class: "ff-link", text: T("typeNames"), onclick: function () { renderStart(); } })]));
+  }
+  // who is who: "Räven håller telefonen. Till vänster sitter Ugglan, sen Björnen och Grodan."
+  function seats(names) {
+    var r = names.slice(2), tail = r.length ? T("seatsThen") + (r.length > 1 ? r.slice(0, -1).join(", ") + T("and") : "") + r[r.length - 1] : "";
+    return T("seats", names[0], names[1] + tail);
   }
   function playersSec() {
     var ps = st.players, onN = active().length;
@@ -590,7 +617,7 @@
     P.packs().filter(function (p) { return p.id !== "streck"; }).forEach(function (p) {   // no tally in Förfest (T12-04)
       var on = p.id === st.pack;
       pr.appendChild(el("button", { type: "button", role: "radio", class: "ff-pack" + (on ? " on" : ""), "aria-checked": String(on),
-        onclick: function () { st.pack = p.id; st.nodrink = p.id !== "klunk"; P.setPref(p.id); savePrefs(); renderStart(); } }, [el("b", { text: p.ic + " " + p.name }), el("small", { text: p.id === "skal" ? p.rule : p.sub })]));
+        onclick: function () { st.pack = p.id; P.setPref(p.id); savePrefs(); renderStart(); } }, [el("b", { text: p.ic + " " + p.name }), el("small", { text: p.id === "skal" ? p.rule : p.sub })]));
     });
     return el("section", { class: "ff-sec" }, [el("h2", { text: T("pen") }), pr]);
   }
@@ -600,6 +627,8 @@
     if (C && st.mode !== "kung" && n === 0) {
       info.appendChild(el("p", { class: "ff-warn", role: "status", text: T("allSeen") }));
       btn = el("button", { type: "button", class: "ff-nb ff-reset", disabled: !ok ? true : null, onclick: function () { resetSeen(); start(st.mode); } }, [T("reset")]);
+    } else if (C && active().length < 2 && window.PN && window.PN.spelnu) {   // not enough people ticked: the button plays without names, it is never grey
+      btn = el("button", { type: "button", class: "ff-nb ff-gob", text: T("goAnimals"), onclick: function () { renderHowMany(); } });
     } else {
       btn = el("button", { type: "button", class: "ff-nb ff-gob", disabled: !ok || !n ? true : null, onclick: function () { start(st.mode); } },
         [st.mode === "kung" ? T("goKung") : T("go", n)]);
@@ -815,14 +844,16 @@
 
   // lane games "Spela nu" (js/spelnu.js): the phone knows who sits at the table, so the last mode starts at once on a real card (no form, no greeting).
   // Always the pack without drinks, no group (nothing goes to a server), no setting changes. The same people again = the same game goes on.
-  function seatNow(names) {
+  function seatNow(names, anim) {
     st.quick = true; st.gid = null; st.gname = ""; st.pack = "utm"; st.nodrink = true;
     var sv = saved(), same = function (l) { return l.slice().sort().join("|"); };
     if (sv && sv.pack === "utm" && same(sv.names) === same(names)) { resume(sv); return true; }
     st.players.forEach(function (p) { p.on = names.indexOf(p.name) >= 0; });
     names.forEach(function (n) { if (!st.players.some(function (p) { return p.name === n; })) st.players.push({ name: cleanName(n), guest: true, on: true }); });
-    start(st.mode); if (st.playing && st.mode !== "kung") next();
-    return st.playing;
+    start(st.mode); if (!st.playing) return false;
+    if (anim) { st.hist[0].parts.unshift({ t: seats(names) + " " }); if (st.mode !== "kung") st.hist[0].parts.length = 1; showCard(0); save(); }   // the first card says who is who
+    else if (st.mode !== "kung") next();
+    return true;
   }
 
   /* ---------- entry points ---------- */

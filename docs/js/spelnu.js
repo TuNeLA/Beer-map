@@ -23,6 +23,11 @@
     return n;
   }
 
+  /* ---------- the people without names ---------- */
+  // nobody types at a table: the animals sit in this order, to the left. The same for every game on one phone (js/onephone.js, js/forfest.js)
+  var ANIMALS = [["Räven", "The fox"], ["Ugglan", "The owl"], ["Björnen", "The bear"], ["Grodan", "The frog"], ["Haren", "The hare"], ["Igelkotten", "The hedgehog"], ["Svanen", "The swan"], ["Grisen", "The pig"], ["Ekorren", "The squirrel"], ["Musen", "The mouse"]];
+  function animals(n) { return ANIMALS.slice(0, n).map(function (a) { return L(a[0], a[1]); }); }
+
   /* ---------- the games ---------- */
   // min / max = people, m = minutes (0 = all evening), f = the files of the game (after onephone.js). Förfest has its own screen.
   var GAMES = [
@@ -64,6 +69,8 @@
   /* ---------- what this phone knows: the evening, the bar, friends here ---------- */
   function night(t) { return new Date((t || Date.now()) - 6 * 3600e3).toDateString(); }   // one evening ends at 06:00
   function mem() { var m = lsGet(KEY, {}) || {}, ok = m.night === night(); return { table: ok ? m.table || null : null, games: ok ? m.games || {} : {}, last: m.last || {} }; }
+  // how many we are tonight: every game on one phone uses the same number (the key of js/onephone.js)
+  function setTable(n) { var m = lsGet(KEY, {}) || {}; if (m.night !== night()) m = { night: night(), last: m.last, rec: m.rec, cards: m.cards }; m.table = { n: n, names: null }; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }
   function canon(id) { try { return W.BARS && W.BARS.canonId ? String(W.BARS.canonId(String(id))) : String(id); } catch (e) { return String(id); } }
   // {bar: id or null, names: [friends with a check-in at the same bar, under 4 h old]}
   function here() {
@@ -122,7 +129,10 @@
   function play(id, o) {
     o = o || {};
     var settle = o.settle || function (cb) { if (W.OLNU_AFTER_SHEET) W.OLNU_AFTER_SHEET(cb, "spel"); else cb(); };
-    if (id === "forfest") { var nm = known(); settle(function () { if (W.FORFEST) W.FORFEST.open(o.g || null, nm.length >= 2 ? { now: nm } : null); }); return Promise.resolve(); }
+    if (id === "forfest") {   // the names of the evening = a card at once. Else the number (asked one time in an evening) and the animals, as in the other games. Never the old form with a grey button
+      var nm = known(), t = mem().table, fo = nm.length >= 2 ? { now: nm } : t && t.n >= 2 ? { now: animals(t.n), animals: true } : { ask: true };
+      settle(function () { if (W.FORFEST) W.FORFEST.open(o.g || null, fo); }); return Promise.resolve();
+    }
     return load(id).then(function () { PN.onephone.open(id, { api: A, g: o.g || null, resume: !!o.resume, settle: settle }); },
       function () { say(L("Spelet kunde inte laddas. Öppna appen med nät en gång, sen fungerar det utan.", "Could not load the game. Open the app online once, then it works offline.")); });
   }
@@ -210,7 +220,7 @@
     return b;
   }
 
-  var api = { GAMES: GAMES, game: game, pick: pick, title: title, list: list, oldest: oldest, night: night, here: here, known: known, pic: pic, tile: tile, hub: hub, play: play, load: load, need: need, init: function (a) { A = a; } };
+  var api = { GAMES: GAMES, ANIMALS: ANIMALS, animals: animals, setTable: setTable, game: game, pick: pick, title: title, list: list, oldest: oldest, night: night, here: here, known: known, pic: pic, tile: tile, hub: hub, play: play, load: load, need: need, init: function (a) { A = a; } };
   W.SPELNU = api; PN.spelnu = api;
   if (PN.mod) PN.mod("SPELNU");
 })();

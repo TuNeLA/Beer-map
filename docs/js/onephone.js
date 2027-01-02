@@ -25,7 +25,7 @@
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   /* ---------- pure parts ---------- */
-  var ANIMALS = [["Räven", "The fox"], ["Ugglan", "The owl"], ["Björnen", "The bear"], ["Grodan", "The frog"], ["Haren", "The hare"], ["Igelkotten", "The hedgehog"], ["Svanen", "The swan"], ["Grisen", "The pig"], ["Ekorren", "The squirrel"], ["Musen", "The mouse"]];
+  var ANIMALS = PN.spelnu.ANIMALS;
   // whose: Lisas, Räven → Rävens, Nils → Nils (Swedish: no extra s after s, x, z)
   function gen(name) { var n = String(name || ""); return en() ? n + "'s" : /[sxz]$/i.test(n) ? n : n + "s"; }
   // one card that this phone has not seen; when all are seen: one of the third that was seen longest ago. seen = {id: ms}

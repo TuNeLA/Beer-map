@@ -63,3 +63,33 @@ test("'Ditt 2026': my real friends stand beside me, two on each page; no friends
 test("the share sheet says where the picture goes; a chat that does not answer never gives the picture with my friends to an other app", () => {
   const s = rd("js/after2.js"), send = functionSource(s, "sendShare"); assert.match(s, /data-a2="to" data-k=/); assert.match(functionSource(s, "closeShare"), /opt\.to = ""/); assert.equal((send.match(/deliver\(/g) || []).length, 2, "only the two buttons of 'Andra appar'");
 });
+
+/* ---------- the games (reader games-a, games-b, games-h) ---------- */
+function nu(store = {}, here = []) {   // the real js/spelnu.js with a phone that knows little
+  const got = [], w = { localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, navigator: { onLine: true }, document: { createElement: () => ({ setAttribute() {}, addEventListener() {}, appendChild() {} }), createTextNode: (t) => t }, console, Date, JSON, Math, Promise, setTimeout, clearTimeout };
+  w.window = w; w.PN = { mod() {} }; w.FORFEST = { open: (g, o) => got.push(o) }; vm.runInContext(rd("js/spelnu.js"), vm.createContext(w), { filename: "spelnu.js" });
+  w.SPELNU.init({ getName: () => "Anton", checkins: () => (here.length ? [{ is_mine: true, bar_id: "p", created_at: new Date().toISOString() }, ...here.map((n) => ({ is_friend: true, bar_id: "p", name: n, created_at: new Date().toISOString() }))] : []) });
+  return { S: w.SPELNU, store, got, play: () => { w.SPELNU.play("forfest", { settle: (cb) => cb() }); return JSON.parse(JSON.stringify(got.at(-1))); } };
+}
+test("Förfest from 'Spela nu' never opens the old form with a grey button: names = a card, a known number = animals, nothing known = one question", () => {
+  assert.deepEqual(nu({}, ["Lisa"]).play(), { now: ["Anton", "Lisa"] });
+  const x = nu(); assert.deepEqual(x.play(), { ask: true }); x.S.setTable(4); assert.deepEqual(x.play(), { now: ["Räven", "Ugglan", "Björnen", "Grodan"], animals: true });
+  assert.deepEqual(JSON.parse(x.store["olnu.op"]).table, { n: 4, names: null }, "the other games on one phone know the number too"); assert.match(rd("js/onephone.js"), /var ANIMALS = PN\.spelnu\.ANIMALS;/, "one list of animals");
+});
+test("Förfest with animals: the first card says who is who; the button in the form is never grey because of people", () => {
+  const src = rd("js/forfest.js"), sv = src.slice(src.indexOf("sv: {"), src.indexOf("en: {")), word = (k) => sv.match(new RegExp("\\b" + k + ': "([^"]*)"'))[1];
+  const seats = vm.runInNewContext("(" + functionSource(src, "seats") + ")", { T: (k, a, b) => word(k).replace("{0}", a).replace("{1}", b) });
+  assert.equal(seats(["Räven", "Ugglan", "Björnen", "Grodan"]), "Räven håller telefonen. Till vänster sitter Ugglan, sen Björnen och Grodan."); assert.equal(seats(["Räven", "Ugglan", "Björnen"]), "Räven håller telefonen. Till vänster sitter Ugglan, sen Björnen."); assert.equal(seats(["Räven", "Ugglan"]), "Räven håller telefonen. Till vänster sitter Ugglan.");
+  assert.match(functionSource(src, "goSec"), /active\(\)\.length < 2 && window\.PN && window\.PN\.spelnu\) \{[^}]*renderHowMany\(\)/s); assert.match(functionSource(src, "seatNow"), /seats\(names\)/);
+});
+test("no game has the pack 'Klassiskt · Ta en klunk'; who had it gets the tasks without drinks", () => {
+  for (const f of ["js/spel.js", "js/forfest-content.js", "js/dialekt-packs/sv-neutral.js"]) assert.doesNotMatch(rd(f), /Klassiskt"|"tar en klunk"|"Ta en klunk|forfest\.drink\./, f);
+  const s = rd("js/spel.js"), P = vm.runInNewContext("(function () { var PACKS = " + s.match(/var PACKS = (\{[\s\S]*?\n {2}\});/)[1] + "; " + s.match(/var PACK_ORDER = .*/)[0] + "\n" + ["packIds", "packOk"].map((n) => functionSource(s, n)).join("\n") + " return { ids: packIds(), ok: packOk, all: PACKS }; })()");
+  assert.deepEqual(Array.from(P.ids), ["utm", "skal", "streck"]); assert.equal(P.ok("klunk"), "utm"); assert.equal(Object.keys(P.all).length, 3);
+});
+test("Min kväll: my evening stands right under my answer and over the games; one game + 'Fler spel' (all games), not six loud buttons and a row that opens my groups", () => {
+  const f = functionSource(rd("js/pnikv.js"), "fill"), at = (s) => { const i = f.indexOf(s); assert.ok(i > 0, s); return i; };
+  assert.ok(at('"pn-vis-note pn-ikm-note"') < at("if (eve) box.appendChild(eve)") && at("if (eve) box.appendChild(eve)") < at('"Ta dig hem"') && at('"Ta dig hem"') < at('"Hämta mig"') && at('"Hämta mig"') < at('"Jag kör ikväll"') && at('"Jag kör ikväll"') < at("GI.ikvRow"), "the order of the page");
+  const s = rd("js/spelnu.js"), b = functionSource(s, "box"); assert.match(b, /if \(o && o\.hub\) kids\.push\(el\("div", \{ class: "sn-chips"/); assert.match(b, /sn-more[^}]*"Fler spel"[^}]*playRoom\(\)/); assert.match(functionSource(s, "tile"), /else r\.remove\(\)/);
+  const u = rd("js/spel-ui.js"); assert.match(functionSource(u, "renderHub"), /gm\.id === "imposter"\) return/); assert.match(functionSource(u, "twoWays"), /"En telefon"[\s\S]*"Allas telefoner"/); assert.match(functionSource(u, "whichGroup"), /"Vilken grupp spelar\?"/); assert.match(rd("js/spel.js"), /open: function \(g, o\) \{ go\(g, null, o\); \}/, "the groups reach the page (before: thrown away)");
+});

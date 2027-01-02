@@ -2322,18 +2322,6 @@
   "film.daylbl_x_l": "🎞️ {dayLbl} · {x}{L} (rest expired)",
   "film.daylbl_x_l.x": "🎞️ {dayLbl} · {x}{L} (resten utgångna)",
   "film.bilderna_fran_igar": "Bilderna från igår är framkallade 📸 – vill du spara dem?",
-  "forfest.drink.k1": [
-  "tar en klunk",
-  "ta en klunk"
-],
-  "forfest.drink.k2": [
-  "tar två klunkar",
-  "ta två klunkar"
-],
-  "forfest.drink.d3": [
-  "delar ut 3 klunkar",
-  "dela ut 3 klunkar"
-],
   "forfest.nodrink.k1": [
   "gör 5 knäböj",
   "gör 5 armhävningar (knäna i golvet är okej)",
