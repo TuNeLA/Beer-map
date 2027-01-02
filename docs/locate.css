@@ -52,6 +52,6 @@
   background:var(--pn-float);color:var(--ds-text)}
 
 /* ---------- a finger moves the map: the buttons step back, ÖL! stays (js/maphand.js) ---------- */
-html.map-hand :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg){opacity:.4;transition:opacity var(--m-4) var(--e-std) var(--m-2)}
+html.map-hand :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg){opacity:.15;transition:opacity var(--m-4) var(--e-std) var(--m-2)}   /* locate-h (2 Jan 2027): at .4 a pale button on a pin was two things in one place */
 html.map-back :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg){transition:opacity var(--m-4) var(--e-std)}
 @media (prefers-reduced-motion:reduce){html.map-hand :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg),html.map-back :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg){transition:none}}

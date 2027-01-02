@@ -149,12 +149,15 @@ function guide(o) {
     setTimeout: (f, ms) => { later.push([f, ms]); return later.length; }, clearTimeout() {} });
   w.PN = { mod() {}, fromLink: () => false, popq: { offer: (x) => { offers.push(x); return true; } } }; w.JOIN = { handled: () => !!o.handled, cardOn: () => !!o.card };
   const c = vm.createContext(w); ["js/util.js", "js/getapp.js", "js/install1.js"].forEach((f) => vm.runInContext(rd(f), c, { filename: f }));
-  return { w, offers, store, fire: (n, d) => (w.document._l[n] || []).forEach((f) => f({ type: n, detail: d })), start: () => later.filter((x) => x[1] === 3000).forEach((x) => x[0]()), up: () => w.document.getElementById("ux-inst") };
+  return { w, offers, store, fire: (n, d) => (w.document._l[n] || []).forEach((f) => f({ type: n, detail: d })), start: () => later.filter((x) => x[1] === 3000).forEach((x) => x[0]()), up: () => w.document.getElementById("ux-inst"), card: () => w.document.getElementById("i1-ask"), press: (c) => w.document.getElementById("i1-ask").querySelector(c).click() };
 }
 test("invited people get the guide too: owed from the join, and the first skål brings it once, with the group as the reason", () => {
   const p = guide({ handled: true, store: { "olnu.jn.done": "ABC234" } });
   p.fire("pn:group-joined", { name: "Ludvika Lager" }); assert.equal(p.offers.length, 0, "not at the join itself"); p.fire("pn:skal", { id: "1", on: false }); assert.equal(p.offers.length, 0, "a skål that was taken back"); p.fire("pn:skal", { id: "1", on: true });
-  assert.equal(p.offers.length, 1); assert.equal(p.offers[0].prio, "social"); assert.ok(p.offers[0].show()); const g = p.up(); assert.equal(g.querySelector("h2").textContent, "Lägg PintsNow på hemskärmen");
+  assert.equal(p.offers.length, 1); assert.equal(p.offers[0].prio, "social"); assert.ok(p.offers[0].show());
+  // start-f (2 Jan 2027): first a small card over the map, no steps and no full page; "Visa hur" opens the page with the steps
+  assert.equal(p.up(), null, "no full page"); assert.match(p.card().textContent, /^Få en notis när Ludvika Lager drar ut\s*På iPhone går det bara från hemskärmen\.\s*Inte nu\s*Visa hur$/); p.press(".i1-yes"); assert.equal(p.card(), null);
+  const g = p.up(); assert.equal(g.querySelector("h2").textContent, "Lägg PintsNow på hemskärmen");
   assert.match(g.textContent, /Då får du en notis när Ludvika Lager drar ut\. På iPhone går det bara från hemskärmen\./); assert.match(g.textContent, /till vänster om adressen/); assert.doesNotMatch(g.textContent, /10 sekunder|nere i mitten/);
   p.fire("pn:skal", { id: "2", on: true }); assert.equal(p.offers.length, 1, "once");
   assert.match(rd("js/drinks.js"), /INSTALL1\.onBeerAccepted\(\)/, "after Annat too: who drinks cider or nothing gets the same question");
@@ -171,12 +174,18 @@ test("never: installed, a desktop, or while the invite page is open; not in the 
 });
 test("'Fortsätt utan att installera': nothing more this night, once more on a later night, then never by itself", () => {
   const p = guide(); p.fire("pn:group-joined", { name: "Ludvika Lager" }); p.fire("pn:skal", { on: true }); p.offers[0].show(); p.w.INSTALL1._close(); p.fire("pn:skal", { on: true }); assert.equal(p.offers.length, 1);
-  const q = guide({ store: p.store, t: Date.parse("2027-01-09T20:00:00Z") }); q.fire("pn:skal", { on: true }); assert.equal(q.offers.length, 1); q.offers[0].show(); assert.match(q.up().textContent, /Andra kvällen/); q.w.INSTALL1._close();
+  const q = guide({ store: p.store, t: Date.parse("2027-01-09T20:00:00Z") }); q.fire("pn:skal", { on: true }); assert.equal(q.offers.length, 1); q.offers[0].show(); q.press(".i1-yes"); assert.match(q.up().textContent, /Andra kvällen/); q.w.INSTALL1._close();
   const r = guide({ store: q.store, t: Date.parse("2027-01-10T20:00:00Z") }); r.fire("pn:skal", { on: true }); r.start(); assert.equal(r.offers.length, 0);
+});
+test("the small card: 'Inte nu' counts as seen this night, and it comes once more on a later night (start-f)", () => {
+  const p = guide(); p.fire("pn:group-joined", { name: "Ludvika Lager" }); p.fire("pn:skal", { on: true }); p.offers[0].show(); p.press(".i1-no"); assert.equal(p.card(), null); assert.equal(p.up(), null);
+  const s = JSON.parse(p.store["olnu.inst1"]); assert.equal(s.n, 1); assert.equal(s.how, "skip"); p.fire("pn:skal", { on: true }); assert.equal(p.offers.length, 1, "nothing more this night");
+  const q = guide({ store: p.store, t: Date.parse("2027-01-09T20:00:00Z") }); q.fire("pn:skal", { on: true }); assert.equal(q.offers.length, 1); q.offers[0].show(); q.press(".i1-no"); assert.equal(JSON.parse(q.store["olnu.inst1"]).n, 2);
+  const a = guide({ ua: "Mozilla/5.0 (Linux; Android 15; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36" }); a.fire("pn:group-joined", { name: "Ludvika Lager" }); a.fire("pn:skal", { on: true }); a.offers[0].show(); assert.match(a.card().textContent, /^Lägg PintsNow på hemskärmen\s*Då öppnar du kartan med ett tryck\./, "Android gets notices without the icon too: we do not say that it must");
 });
 test("came back on an other night and has done nothing yet: one tip; the same night: nothing", () => {
   const p = guide(); p.fire("pn:group-joined", { name: "Ludvika Lager" }); const same = guide({ store: p.store }); same.start(); assert.equal(same.offers.length, 0);
-  const q = guide({ store: p.store, t: Date.parse("2027-01-09T18:00:00Z") }); q.start(); assert.equal(q.offers.length, 1); assert.equal(q.offers[0].prio, "tip"); q.offers[0].show(); assert.equal(q.up().querySelector("h2").textContent, "Lägg PintsNow på hemskärmen");
+  const q = guide({ store: p.store, t: Date.parse("2027-01-09T18:00:00Z") }); q.start(); assert.equal(q.offers.length, 1); assert.equal(q.offers[0].prio, "tip"); q.offers[0].show(); assert.match(q.card().textContent, /Få en notis när vännerna drar ut/); q.press(".i1-yes"); assert.equal(q.up().querySelector("h2").textContent, "Lägg PintsNow på hemskärmen");
   const r = guide({ store: q.store, t: Date.parse("2027-01-09T19:00:00Z") }); r.start(); assert.equal(r.offers.length, 0);
 });
 test("joined by a link and the app was closed before the event: the guide is owed at the next start, and the next skål brings it", () => {

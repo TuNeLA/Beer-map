@@ -72,7 +72,7 @@
   function save(o) { lsSet(KEY, JSON.stringify(o)); }
   function appLink() { return location.origin + location.pathname; }
   window.addEventListener("beforeinstallprompt", function (e) { try { e.preventDefault(); } catch (x) {} prompt = e; if (root) render(); });
-  window.addEventListener("appinstalled", function () { installed = true; prompt = null; mark("done"); if (root) render(); });
+  window.addEventListener("appinstalled", function () { installed = true; prompt = null; mark("done"); unask(); if (root) render(); });
 
   function h(tag, attrs, kids) {
     var n = document.createElement(tag);
@@ -162,14 +162,32 @@
     if (root) { var r0 = root; root = null; act = null; r0.classList.add("mn-inst-out"); setTimeout(function () { r0.remove(); }, 160); }
     var r = resolveGate; resolveGate = null; if (r) r();
   }
-  function show(o) {
-    if (root) return;
-    var afterBeer = !!(o && o.beer);
-    var k = kind(), s = state(), n = (s && s.n ? s.n | 0 : 0) + 1;
+  // the flow owns the install prompts now: pnui (after the 1st beer / a join), the top banner, the daily sheet wait. Gives the number of this time
+  function own() {
+    var s = state(), n = (s && s.n ? s.n | 0 : 0) + 1;
     cur = { n: n, k: nightKey(), how: "open", at: Date.now() }; save(cur);
-    // the flow owns the install prompts now: pnui (after the 1st beer / a join), the top banner, the daily sheet wait
     lsSet("olnu.pnInst", String(Date.now())); lsSet("olnu.installSeen", String(Date.now())); lsSet("olnu.guideSeen", String(Date.now()));
     try { if (window.PNPROMPT && window.PNPROMPT.mark) window.PNPROMPT.mark("install"); } catch (e) {}
+    return n;
+  }
+  /* start-f (2 Jan 2027, reader: "a full page with 75 words at the moment when she wants the map"): after the first ÖL! or skål there is first a SMALL
+     card over the map: why, "Inte nu", "Visa hur". The page with the steps opens only from "Visa hur". "Inte nu" = once more on a later night. */
+  var ask = null;
+  function unask() { if (ask) { ask.remove(); ask = null; } }
+  function askCard() {
+    var n = own(), ios = kind() === "ios", g = who1();
+    ask = h("div", { id: "i1-ask", class: "i1-ask", role: "dialog", "aria-label": title1() }, [h("span", { class: "i1-i", "aria-hidden": "true", html: ic(ios ? "bell" : "download") }),
+      h("span", { class: "i1-t" }, [h("b", { text: ios ? L("Få en notis när " + (g || "vännerna") + " drar ut", "Get a notification when " + (g || "your friends") + (g ? " goes out" : " go out")) : title1() }),
+        h("small", { text: ios ? L("På iPhone går det bara från hemskärmen.", "On iPhone it only works from the home screen.") : L("Då öppnar du kartan med ett tryck.", "Then one tap opens the map.") })]),
+      h("span", { class: "i1-b" }, [h("button", { type: "button", class: "ds-btn ds-btn-secondary i1-no", text: L("Inte nu", "Not now"), onclick: function () { unask(); mark("skip"); } }),
+        h("button", { type: "button", class: "ds-btn ds-btn-primary i1-yes", text: L("Visa hur", "Show how"), onclick: function () { unask(); show({ beer: true, n: n }); } })])]);
+    document.body.appendChild(ask); return ask;
+  }
+  function show(o) {
+    if (root) return;
+    unask();
+    var afterBeer = !!(o && o.beer);
+    var k = kind(), n = (o && o.n) || own();
     root = h("div", { id: "ux-inst", class: "mn-inst mn-inst-" + k, role: "dialog", "aria-modal": "true", "aria-labelledby": "mn-inst-h" });
     document.body.appendChild(root);
     try { var ib = document.getElementById("install-banner"); if (ib) ib.hidden = true; } catch (e) {}
@@ -204,9 +222,12 @@
   // The title says what to do. The reason stands under it: "Då får du en notis när Ludvika Lager drar ut." (review 1 Jan 2027: "Vet när Ludvika Lager
   // går ut" read like the best-before date of a beer, and it did not say "install"). A long name: 18 signs, then "…"
   function title1() { return L("Lägg PintsNow på hemskärmen", "Add PintsNow to your home screen"); }
-  function why1() {
+  function who1() {
     var c = null; try { c = !grp && window.WARM && window.WARM.get ? window.WARM.get("my_groups", {}) : null; } catch (e) {}
-    var g = String(grp || (c && Array.isArray(c.data) && c.data[0] && c.data[0].name) || "").trim(); if (g.length > 18) g = g.slice(0, 18).trim() + "\u2026";
+    var g = String(grp || (c && Array.isArray(c.data) && c.data[0] && c.data[0].name) || "").trim(); return g.length > 18 ? g.slice(0, 18).trim() + "\u2026" : g;
+  }
+  function why1() {
+    var g = who1();
     return L("Då får du en notis när " + (g || "vännerna") + " drar ut.", "Then you get a notification when " + (g || "your friends") + (g ? " goes out." : " go out."));
   }
   function lead1(k) {
@@ -263,14 +284,14 @@
     window.PN.popq.offer({ key: "install1", prio: "tip", wait: 15 * 60000, ms: 600000, what: "install guide, came back", show: open1 });
   }
   function pushAsked() { try { return sessionStorage.getItem("pn.prompted") === "push"; } catch (e) { return false; } }
-  function open1() { if (!due() || pushAsked()) return false; lsSet(KW, ""); show({ beer: true }); return root || false; }
+  function open1() { if (!due() || pushAsked()) return false; lsSet(KW, ""); return askCard(); }
   function secondNight() {
     var s = state();
     return !!s && (s.n | 0) === 1 && s.how === "skip" && !!s.k && s.k !== nightKey() && !(s.at && Date.now() - s.at < 12 * 3600e3);
   }
   function due() {
     var s = state(), J = window.JOIN;
-    if (standalone() || kind() === "desktop" || root || installed || (s && s.how === "done") || (J && J.cardOn && J.cardOn())) return false;
+    if (standalone() || kind() === "desktop" || root || ask || installed || (s && s.how === "done") || (J && J.cardOn && J.cardOn())) return false;
     return lsGet(KW) === "1" || secondNight();
   }
   function onBeerAccepted() {
@@ -281,6 +302,6 @@
   }
   function owns() { return (!!state() || lsGet(KW) === "1") && !standalone(); }
   setTimeout(cameBack, 3000);   // after all files; popq shows nothing in the first 10 s
-  window.INSTALL1 = { gate: gate, kind: kind, show: show, owns: owns, state: state, want: want, due: due, onBeerAccepted: onBeerAccepted, pitched: function () { return pitchedNow; }, _close: close, _night: nightKey };
+  window.INSTALL1 = { gate: gate, kind: kind, show: show, owns: owns, state: state, want: want, due: due, onBeerAccepted: onBeerAccepted, pitched: function () { return pitchedNow; }, _close: function () { unask(); close(); }, _night: nightKey };
   if (window.PN) PN.mod("INSTALL1");
 })();

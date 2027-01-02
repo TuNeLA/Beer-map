@@ -1,5 +1,5 @@
 /* PintsNow — MAPHAND (lane locate, 1 Jan 2027; research T9-maps, number 18): while a FINGER moves the map, the round map buttons, Grupper
-   and the place switch step back to 40 %, so you see what you move. ÖL! never fades, nor the top, the LIVE line, safety chips and the map
+   and the place switch step back to 15 %, so you see what you move. ÖL! never fades, nor the top, the LIVE line, safety chips and the map
    credits. html.map-hand = a finger moves the map now (a flight that the app makes is not a finger: nothing blinks while the map follows me);
    html.map-back = they come back. Every button still takes a tap. CSS: locate.css. */
 (function () {

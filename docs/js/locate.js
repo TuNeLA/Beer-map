@@ -76,8 +76,12 @@
   function dist(a, b) { return W.U.haversine(a.lat, a.lng, b.lat, b.lng); }
   function lsGet(k) { try { return JSON.parse(W.localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { W.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  // a direction is possible: not refused, and no proof that the phone has no compass
-  function canDir() { return !!W.DeviceOrientationEvent && ori.has !== false && lsGet("olnu.compass") !== "no"; }
+  // a direction is possible: an iPhone has a compass and must be asked (not refused before); an other phone must have SHOWN that it has one (probe()).
+  // Not known = no: then the second tap ends the follow, and nobody reads "Riktningen är av. Kartan följer dig ändå." (locate-a, 2 Jan 2027)
+  function canDir() {
+    var E = W.DeviceOrientationEvent; if (!E || lsGet("olnu.compass") === "no") return false;
+    return typeof E.requestPermission === "function" ? ori.has !== false : ori.has === true;
+  }
 
   function go(ev) {
     var s0 = st.s, s1 = next(s0, ev, canDir()); if (s1 === s0) return s1;
@@ -290,10 +294,9 @@
     var p; try { p = ask.call(E); } catch (e) { p = Promise.reject(e); }   // iPhone: must start inside the tap
     Promise.resolve(p).then(function (r) {
       if (r === "granted") { ori.ok = true; if (st.s === "follow") go("tap"); return; }
-      lsSet("olnu.compass", "no"); paint(); noDir();
-    }, function () { noDir(); });
+      lsSet("olnu.compass", "no"); paint();   // a no: the map still follows, there is nothing to tell
+    }, function () {});
   }
-  function noDir() { say(L("Riktningen är av. Kartan följer dig ändå.", "Direction is off. The map still follows you.")); }
   function listen(on) {
     if (on === ori.on) return; ori.on = on;
     ["deviceorientationabsolute", "deviceorientation"].forEach(function (t) { W[on ? "addEventListener" : "removeEventListener"](t, onOri, true); });
@@ -308,7 +311,7 @@
   }
   function dirOn() {
     listen(true); var t0 = now();
-    setTimeout(function () { if (st.s === "dir" && !(ori.at > t0)) { ori.has = false; go("nocomp"); say(L("Telefonen har ingen kompass. Kartan följer dig ändå.", "This phone has no compass. The map still follows you.")); } }, 2500);
+    setTimeout(function () { if (st.s === "dir" && !(ori.at > t0)) { ori.has = false; go("nocomp"); } }, 2500);
   }
   function dirOff() { listen(false); if (cone) { try { cone.remove(); } catch (e) {} cone = null; } }
   function onOri(e) {

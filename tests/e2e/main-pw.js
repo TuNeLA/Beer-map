@@ -39,7 +39,7 @@ const inst = (page) => page.evaluate(() => {
 // sweepB2 (T-04): the guide no longer opens at start (intro first); it comes after the first ÖL!. guide() = the open guide (with the pitch,
 // like a settings entry); nightGuide() = the first ÖL! of a later night (INSTALL1.onBeerAccepted, through PN.popq).
 const guide = (page) => page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); const i = document.getElementById("intro"); if (i) i.hidden = true; window.INSTALL1.show(); }).then(() => wait(page, 600));
-const nightGuide = (page) => page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); window.INSTALL1.onBeerAccepted(); }).then(() => wait(page, 1800));
+const nightGuide = (page) => page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); window.INSTALL1.onBeerAccepted(); }).then(() => wait(page, 1800)).then(() => page.evaluate(() => { const b = document.querySelector("#i1-ask .i1-yes"); if (b) b.click(); })).then(() => wait(page, 400));   // start-f: first the small card, then "Visa hur"
 const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySelectorAll("#ux-inst button")].find((x) => /Fortsätt utan att installera/.test(x.textContent)); if (b) b.click(); return !!b; });
 
 (async () => {

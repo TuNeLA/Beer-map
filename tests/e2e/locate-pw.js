@@ -187,7 +187,7 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
       if (ans === "granted") ok(s.toast.filter((t) => /Tryck igen för riktning/.test(t)).length === 1, "the first time it says what a second tap does", s.toast);
       await tap(page); for (let i = 0; i < 20; i++) { await page.waitForTimeout(200); s = await S(page); if (i > 2 && (ans !== "granted" || s.cone === 1)) break; } const n = await page.evaluate(() => __comp.asks);
       if (ans === "granted") { ok(n === 1 && s.s === "dir" && s.cone === 1, "iPhone says yes: the cone", { n, s: s.s, cone: s.cone }); await tap(page); await tap(page); await until(page, "follow"); await tap(page); await page.waitForTimeout(400); ok(await page.evaluate(() => __comp.asks) === 1, "one question, not one per round"); }
-      else { ok(n === 1 && s.s === "follow" && s.toast.some((t) => /Riktningen är av\. Kartan följer dig ändå\./.test(t)), "iPhone says no: the map still follows me", s);
+      else { ok(n === 1 && s.s === "follow" && !s.toast.some((t) => /Riktning|kompass/i.test(t)), "iPhone says no: the map still follows me, and no text about a direction (locate-a)", s);
         await tap(page); await page.waitForTimeout(300); s = await S(page); ok(s.s === "free", "then the next tap ends the follow", s.s); await tap(page); await until(page, "follow"); await tap(page); await page.waitForTimeout(300); ok(await page.evaluate(() => __comp.asks) === 1 && (await S(page)).s === "free", "it never asks again"); }
       await ctx.close();
     }

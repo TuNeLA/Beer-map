@@ -81,8 +81,10 @@ async function open(B, o = {}) {
       ok("T-04 the guide is owed (flag) and the old install banner stays quiet", a.owed === "1" && a.owns, a);
       await page.evaluate(() => { for (const [k, v] of [["olnu.intro", "1"], ["olnu.age18", "1"], ["olnu.locOk", "1"]]) localStorage.setItem(k, v); document.getElementById("intro").hidden = true; PN.popq._reset(); PN.popq._idle(60000); INSTALL1.onBeerAccepted(); });
       await wait(page, 1800);
+      const c0 = await page.evaluate(() => ({ guide: !!document.getElementById("ux-inst"), t: (document.getElementById("i1-ask") || { innerText: "" }).innerText.replace(/\s+/g, " "), h: [...document.querySelectorAll("#i1-ask button")].map((x) => Math.round(x.getBoundingClientRect().height)) }));
+      ok("start-f after the first ÖL!: a small card over the map, no full page; 2 buttons of 44 px", !c0.guide && /Inte nu Visa hur$/.test(c0.t) && c0.h.length === 2 && c0.h.every((x) => x >= 44), c0); await page.evaluate(() => { const x = document.querySelector("#i1-ask .i1-yes"); if (x) x.click(); }); await wait(page, 500);
       const b = await page.evaluate(() => ({ guide: !!document.getElementById("ux-inst"), pitch: !!document.querySelector("#ux-inst .mn-inst-pitch"), h: ((document.querySelector("#ux-inst h2") || {}).textContent || ""), owed: localStorage.getItem("olnu.i1wait"), skip: !!document.querySelector("#ux-inst .mn-inst-skip") }));
-      ok("T-04 after the first ÖL!: the install guide shows (steps, no pitch, 'Fortsätt utan' link)", b.guide && !b.pitch && /hemskärmen/.test(b.h) && b.skip && b.owed === "", b);
+      ok("T-04 'Visa hur': the install guide shows (steps, no pitch, 'Fortsätt utan' link)", b.guide && !b.pitch && /hemskärmen/.test(b.h) && b.skip && b.owed === "", b);
       await page.evaluate(() => document.querySelector("#ux-inst .mn-inst-skip").click()); await wait(page, 500);
       await page.evaluate(() => { PN.popq._reset(); INSTALL1.onBeerAccepted(); }); await wait(page, 1500);
       ok("T-04 the guide does not come again on the next beer", !(await page.$("#ux-inst")));
