@@ -78,7 +78,7 @@ function town(z, who, o = {}) {
   const fr = (names) => names.map((n, i) => (n === "Du" ? { key: "me", me: true, name: "Du", row: {} } : { key: n, name: n, fi: i, n: 2, row: {} }));
   if (o.places) { const f = pt; pt = (b) => { const q = o.places.find((x) => x.at && x.lat === b.lat && x.lng === b.lng); return q ? q.at : f(b); }; }
   if (o.tilt) { const f = pt; pt = (b) => ({ x: f(b).x, y: 420 + (f(b).y - 420) * 0.5 }); }   // a tilted map: the same streets are half as high
-  const list = Object.keys(BAR).map((id) => { const w = who[id] || [0, []]; return { c: { bar: { id, lat: BAR[id][0], lng: BAR[id][1] } }, s: { k: "pub", name: BAR[id][2], p: w[0] ? { n: String(w[0]), q: w[0] < 3 } : null }, row: fr(w[1]), full: true, pin: w[0] > 0, prio: w[0], n: w[0] }; });
+  const T = o.bars || BAR, list = Object.keys(T).map((id) => { const w = who[id] || [0, []]; return { c: { bar: { id, lat: T[id][0], lng: T[id][1] } }, s: { k: "pub", name: T[id][2], p: w[0] ? { n: String(w[0]), q: w[0] < 3 } : null }, row: fr(w[1]), full: true, pin: w[0] > 0, prio: w[0], n: w[0] }; });
   const groups = B.crowds ? B.crowds(list, z, { all: o.tilt ? 15.7 : 14.9, at: pt, step: (n) => (n >= 15 ? 3 : n >= 8 ? 2 : n >= 3 ? 1 : 0) }) : [];
   const out = B.layAll({ list, groups, z, k, mode: "f", hi: z >= 16, at: pt, far: () => false, wide: o.wide, me: o.me, best: (a, b) => b.prio - a.prio, ext: (x, sd, few) => B.extra(x.row, z, () => ({ k: "x" }), sd, few), faceOf: () => ({ k: "x" }), tone: () => "", badges: () => "" });
   const signs = list.filter((x) => !x.cg).map((x) => { const p = pt(x.c.bar); return { id: x.c.bar.id, b: [p.x - 16 * k, p.y - 16 * k, p.x + 16 * k, p.y + 16 * k] }; });
@@ -102,6 +102,11 @@ test("I-191: friends in all three bars round the square, from zoom 14.6 to 18, f
   }
   const t = town(15, FULL); assert.equal(Array.from(t.groups, (g) => Array.from(g.mem, (x) => x.c.bar.id).sort().join()).join("|"), "lobby,parma", "31 px apart and friends in both: one lantern, until there is room for two rows"); assert.equal(town(15.8, FULL).groups.length, 0);
   assert.equal(town(15, FRI).groups.length, 0, "friends in only one of them: two signs");
+});
+test("I-191: a row with its name beside it is long: it does not lie on a sign 210 px away either (found with 120 random towns)", () => {
+  const bars = { a: [60.1494931, 15.1870305, "Bishops Arms"], b: [60.1495426, 15.18955, "Pitchers"], c: [60.1489123, 15.1880908, "La Parma Pub & Restaurang"], d: [60.151975, 15.1840055, "Kvarnen"], e: [60.1514036, 15.1838239, "O'Learys"], f: [60.1505482, 15.1903584, "Lion Bar"], g: [60.1510778, 15.1896914, "Grekiska Grill & Bar"], h: [60.1505061, 15.1859475, "Harrys"] };
+  const t = town(16, { a: [9, []], b: [10, []], c: [14, ["Sara", "Ida"]], d: [16, []], e: [18, []], f: [5, ["Oskar"]], g: [7, ["Maja", "Elin", "Nisse"]], h: [6, []] }, { bars });
+  for (const o of t.out) for (const s of t.signs) if (s.id !== o.id && Math.hypot(mid(s.b)[0] - o.p.x, mid(s.b)[1] - o.p.y) > 60) for (const b of o.pl.boxes) assert.ok(b.small || deep(b, s.b) < 1.6, o.id + " lies on the sign of " + s.id);
 });
 test("no place goes away because of my friends: a restaurant right under the sign = the faces stand beside the sign; restaurants on all sides = they keep their one place", () => {
   const at = (dx, dy) => { const mpp = 156543.03 * Math.cos(60.15 * Math.PI / 180) / 2 ** 17; return { id: "r" + dx + dy, lat: BAR.grek[0] - dy * mpp / 111320, lng: BAR.grek[1] + dx * mpp / 111320 / Math.cos(60.15 * Math.PI / 180) }; }, G = { grek: [5, ["Lisa", "Oskar"]] };

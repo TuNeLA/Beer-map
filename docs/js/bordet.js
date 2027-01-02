@@ -269,7 +269,7 @@
      (I-191) · its name 1.5 (the map takes it away when something touches it) · a quiet bar and a restaurant 3.5 (soft; a restaurant with no room for its icon, but still a dot: a quarter) · what lies over the map (the LIVE line, an open card,
      the buttons: js/glhit.js uiBoxes) 5. */
   function things(list, items, z, k, pt) {
-    var P = W.PNPINS, out = [], close = function (p) { return items.some(function (q) { return Math.abs(q.p.x - p.x) < 170 && Math.abs(q.p.y - p.y) < 130; }); };
+    var P = W.PNPINS, out = [], close = function (p) { return items.some(function (q) { return Math.abs(q.p.x - p.x) < 295 && Math.abs(q.p.y - p.y) < 130; }); };   // (as far as a row with its name beside it can reach)
     var put = function (id, w, x0, y0, x1, y1, o) { out.push({ id: String(id), w: w, hard: !!o.hard, soft: !!o.soft, rest: !!o.rest, r: !!o.r, 0: x0, 1: y0, 2: x1, 3: y1 }); };
     if (!items.length) return out;
     var signs = list.filter(function (x) { return !x.cg && (x.pin || x.row.length ? z >= 12.5 : z >= 15); }).map(function (x) { var p = pt([+x.c.bar.lat, +x.c.bar.lng]); return { x: x, p: p, r: 16 * k * (x.sel && !x.row.length ? 1.25 : 1) }; }).filter(function (q) { return close(q.p); });
