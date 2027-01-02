@@ -1,0 +1,60 @@
+/* PintsNow — HANDS (lane hands, 1 Jan 2027): how the app sits in the hand. See docs/js/hands.js. Tokens only. */
+
+/* 1 · the real screen of an iPhone: the page ends 47 px too early (an iOS fault), and that band is the room for the home bar.
+   While a sheet is open the band takes the colour of the sheet, so the sheet goes down to the glass edge. */
+html.ios-short{--sab:0px}
+html.ios-short:has(#sheet:not([hidden])),html.ios-short:has(body.barsheet-open){background:var(--ds-sheet)}
+html.ios-short .dock::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:linear-gradient(transparent,var(--pn-top-bg));pointer-events:none}   /* the glow of ÖL! ends softly where the page ends */
+@media (display-mode:standalone) and (orientation:portrait){html.ios-full{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}   /* lane start: the page asks for the whole glass; min() = never more than the real height when Apple repairs it */
+
+/* 2 · the round map buttons: you see 44 px, you can press 52 px. The area is a square, it has no gap to the next button (a miss hit
+   the map and opened a bar) and it goes out to the edge of the glass. Nothing looks different. */
+.pn-rail::before,#btn-more.pn-more::before,#btn-locate::before{content:"";position:absolute;
+  inset:-5px calc(-1px - var(--pn-edge) - var(--sar,0px)) -5px -5px}
+body.mn-rail-lbl :is(#pn-ghost,#pn-evs,#pn-search,#btn-more.pn-more)::before{bottom:-23px}   /* the first 3 nights a word stands under the button */
+body #btn-locate{z-index:1001}   /* over the empty top strip of the dock (1000): it took the taps on the lowest 10 px of this button */
+
+/* 3 · left hand: the column, 3D and Hitta mig at the left edge; the chips, notices and the map credits make room */
+html.pn-lh body :is(.pn-rail,#btn-more.pn-more,#btn-locate){right:auto !important;left:calc(var(--sal) + var(--pn-edge)) !important}
+html.pn-lh body :is(.pn-rail,#btn-more.pn-more,#btn-locate)::before{inset:-5px -5px -5px calc(-1px - var(--pn-edge) - var(--sal,0px))}
+html.pn-lh body.mn-rail-lbl :is(#pn-ghost,#pn-evs,#pn-search,#btn-more.pn-more)::before{bottom:-23px}
+html.pn-lh body :is(.hud-left,.hud-left.open,#install-banner,.banner,.dl-cap,.mn-note){left:calc(var(--sal) + var(--pn-edge) + var(--pn-rail) + var(--pn-gap)) !important;
+  right:calc(var(--sar) + var(--pn-edge)) !important}
+html.pn-lh body .x8-stale{left:calc(var(--sal) + var(--pn-edge) + var(--pn-rail) + var(--pn-gap))}
+html.pn-lh body .bm-mblogo{left:auto !important;right:calc(var(--sar) + var(--pn-edge)) !important}
+html.pn-lh body #btn-attrib{left:auto !important;right:calc(var(--sar) + var(--pn-edge) + 67px) !important;width:44px !important;bottom:calc(var(--pn-logo-b, 172px) - 12px) !important}
+html.pn-lh body:not(:has(.bm-mblogo:not([hidden]))) #btn-attrib{left:auto !important;right:calc(var(--sar) + var(--pn-edge) - 8px) !important}   /* no logo (the map did not come): the (i) stands at the edge, not under Hitta mig */
+html.pn-lh body .attrib-pop{left:auto !important;right:calc(var(--sar) + var(--pn-edge)) !important}
+
+/* 4 · a button that can not work yet: the grey look of .btn:disabled (ds.css), but it takes the tap and says what is missing */
+html body .btn.hd-need[aria-disabled="true"]{background:rgba(255,255,255,.05) !important;border:1px solid var(--ds-border) !important;color:var(--ds-muted) !important;box-shadow:none !important}
+.hd-miss{outline:2px solid var(--ds-amber-t);outline-offset:2px;border-radius:var(--r-md)}
+.sf-age-msg.hd-say{color:var(--ds-amber-t)}
+.hd-over{margin:var(--sp-3) 0 var(--sp-2);font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-amber-t)}
+
+/* 5 · the voice button in the group chat (js/voicerec.js): a line over the field while it records */
+.vr-bar{position:absolute;left:0;top:var(--ds-2);bottom:0;z-index:4;display:flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-3);border-radius:var(--r-pill);overflow:hidden;
+  background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}
+.vr-dot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--ds-red);animation:vrDot 1s var(--e-io) infinite alternate}
+@keyframes vrDot{to{opacity:.35}}
+.vr-s{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.vr-t{flex:1 1 auto;min-width:0;color:var(--ds-muted)}
+.vr-bar::after{content:"";position:absolute;left:0;right:var(--vr-r,0px);bottom:0;height:3px;background:var(--ds-red);transform-origin:left;animation:vrLeft 5s var(--e-lin) forwards}   /* 5 s = VOICE_MAX_MS */
+@keyframes vrLeft{to{transform:scaleX(0)}}
+.vr-bar.vr-full .vr-dot,.vr-bar.vr-away .vr-dot{animation:none;background:var(--ds-muted)}
+.vr-bar.vr-away .vr-t{color:var(--ds-text)}
+.vr-bar.vr-lock{padding:0 0 0 var(--sp-3)}
+.chat-input .vr-bar .btn.btn{flex:0 0 auto;width:auto;min-height:44px;margin:0;padding:0 var(--sp-4);border-radius:var(--r-pill) !important;background:transparent;border-color:var(--ds-border-2);color:var(--ds-text)}
+.chat-input .vr-bar .btn.vr-yes{background:var(--ds-amber);border-color:transparent;color:var(--ds-on-amber);font-weight:700}   /* not .btn-amber: pnds.js keeps one amber button in a sheet, and that is the send button under this line */
+.chat-input .af-mic.vr-away{background:var(--ds-raised) !important;border-color:var(--ds-border-2) !important}
+.chat-input .af-mic.vr-away>:not(.vr-bin){visibility:hidden}
+.vr-bin{position:absolute;inset:0;display:grid;place-items:center;color:var(--ds-red-t)}
+@media (prefers-reduced-motion:reduce){.vr-dot,.vr-bar::after{animation:none}}
+
+/* 6 · small ones */
+.pn-arm .btn{pointer-events:none}   /* a button that has just come takes no tap in its first 350 ms: a new pop-up text (app-ui.js), the voice line (voicerec.js) */
+.hd-do{flex:0 0 auto;margin-left:auto;padding:var(--sp-2) var(--sp-3);border:1px solid var(--ds-border-2);border-radius:var(--r-pill);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}   /* "Göm": the row acts at once, a chevron would say "opens more" */
+html body .olnu-lp .lp-menu{gap:var(--sp-2)}
+html body .olnu-lp .lp-b{min-height:52px}   /* the menu after a hold on the map: you press it at night */
+.hz2 .hz2-rad .hz2-rl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* "150 m" and the circle say it; the word stays for a screen reader */
+.hz2 .hz2-rad .hd-step{flex:0 0 44px}
