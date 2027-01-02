@@ -39,6 +39,13 @@ test("people come to a bar: only its warm house is made again, not the town", ()
 test("a second bar comes into view: the warm house of the first one and the town stay as they are", () => {
   const v = world(), L = town(900, 900), body = (id, i) => ({ id, ring: L[i].f.geometry.coordinates[0], h: 7, r: 1, s: 2, whole: null, e: 0.12, solid: L[i].f }); v.feed(L, [body("a", 2)]); v.run(4000); const a = v.G._state().made; v.feed(L, [body("a", 2), body("b", L.length - 3)]); v.run(4000); assert.equal(v.G._state().made - a, 1, "only the new one");
 });
+test("the map moves on just before the swap: only a finished set is shown, every house stays there", () => {
+  const v = world({ slow: true }), L = town(2900, 1200), rest = () => v.src["olnu-roofs-rest"].data.features.length, full = () => { const s = v.G._state(); return s.houses + rest(); }; v.go(600, 600); v.feed(L); v.run(9000); assert.equal(full(), L.length);
+  // a second set is ready and waits for its plain blocks; in that moment a third one comes
+  const set = v.src["olnu-roofs-rest"].setData; let third = false; v.src["olnu-roofs-rest"].setData = function (d) { this.data = d; if (!third) { third = true; v.w.setTimeout(() => { v.go(2400, 600); v.feed(L); }, 860); } };   // no answer from the source: the swap comes after 900 ms
+  v.go(1500, 600); v.feed(L); for (let t = 0; t < 9000; t += 20) { v.run(20); const s = v.G._state(); for (const k of v.G._shown()) assert.ok(v.G._made(k), "a cell without houses is shown at " + t + " ms"); }
+  v.src["olnu-roofs-rest"].setData = set; v.run(9000); assert.equal(v.H.verify(v.m), true); assert.equal(full(), L.length, "each house once"); assert.ok(v.G.has(L.find((x) => Math.hypot((x.f.geometry.coordinates[0][0][0] - 15.19) * KX - 2400, (x.f.geometry.coordinates[0][0][1] - LAT) * KY - 600) < 60).f.geometry.coordinates[0][0]), "and the third place has its roofs");
+});
 test("the phone keeps what it has made, but not without limit", () => {
   const v = world(), c = v.w.HOUSEMESH.build; v.w.HOUSEMESH.build = (l, s, o) => { const r = c(l, s, o); return { n: 40000, buf: new ArrayBuffer(40000 * 24), houses: r.houses }; }; const L = town(6000, 600, 90);
   for (let x = 300; x < 6000; x += 1100) { v.go(x, 300); v.feed(L); v.run(6000); } const s = v.G._state(); assert.ok(s.shown > 4); assert.ok(s.bytes <= 16e6 || s.kept === s.shown, JSON.stringify(s));

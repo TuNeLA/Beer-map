@@ -16,7 +16,7 @@
   "use strict";
   var W = window, RAD = Math.PI / 180, CIRC = 40075016.69, KY = 110540, ID = "olnu-houses-gl";
   var CELL = [0.0025, 0.005], SLICE = 5, STEP = 12, NEAR = 380, KEEP = 110, KEEP_B = 16e6, MAX_TRI = 150000;
-  var gm = null, G = null, bad = "", cells = {}, show = {}, next = null, keys = [], queue = [], timer = 0, look = null, tick = 0, fid = 0;
+  var gm = null, G = null, bad = "", cells = {}, show = {}, next = null, ripe = null, tag = null, keys = [], queue = [], timer = 0, look = null, tick = 0, fid = 0;
   var stats = { cells: 0, made: 0, ms: 0, max: 0, tri: 0, calls: 0, wait: 0, err: "" };
 
   function mx(lng) { return lng / 360 + 0.5; }
@@ -147,18 +147,18 @@
     timer = 0; if (!look || bad) return; var t0 = now();
     try { while (queue.length && now() - t0 < SLICE) { if (make(queue[0][0], queue[0][1])) queue.shift(); } } catch (e) { bad = String(e && e.message || e).slice(0, 160); stats.err = bad; try { console.warn("olnu houses-gl", bad); } catch (q) {} if (look.fail) look.fail(); return; }
     stats.wait = queue.length; if (queue.length) { timer = W.setTimeout(work, 8); return; }
-    if (next && look.ready) look.ready();
+    if (next) { ripe = next; next = null; if (look.ready) look.ready(tag); }   // ripe: every cell of this set is made. A newer set can come before the swap: it waits for its own turn
   }
   function draws() { keys = Object.keys(show); }   // the new cells wait for the swap: before it the plain blocks still stand there, and two walls in one place flicker
-  // want = plan() of the houses, warm = the bar houses. ready() is called when all of them are made; nothing changes in the picture before that.
-  function feed(want, warm) {
+  // want = plan() of the houses, warm = the bar houses. ready(t) is called when all of them are made; nothing changes in the picture before that.
+  function feed(want, warm, t) {
     var all = {}, q = []; Object.keys(want).forEach(function (k) { all[k] = want[k]; }); var b = group(warm, "b"); Object.keys(b).forEach(function (k) { all[k] = { items: b[k], lod: 1, d: 0 }; });
     Object.keys(all).forEach(function (k) { var x = all[k], c = cells[k]; x.sig = sigOf(x.items, x.lod); if (c) c.at = ++tick; if (!c || (c.sig !== x.sig && !(c.lod > x.lod && c.sig === sigOf(x.items, c.lod)))) q.push([k, x]); });
-    q.sort(function (a, c) { return a[1].d - c[1].d; }); queue = q; next = all; stats.cells = Object.keys(all).length; stats.wait = q.length; draws(); W.clearTimeout(timer); timer = W.setTimeout(work, 0);
+    q.sort(function (a, c) { return a[1].d - c[1].d; }); queue = q; next = all; tag = t || null; stats.cells = Object.keys(all).length; stats.wait = q.length; draws(); W.clearTimeout(timer); timer = W.setTimeout(work, 0);
   }
   // the plain blocks outside the new cells are drawn now: the old cells can go
   function commit() {
-    if (!next) return; show = next; next = null; draws(); // what is out of the picture stays for the way back: KEEP cells and KEEP_B bytes at most (the same again on the graphics card), the oldest goes first
+    if (!ripe) return; show = ripe; ripe = null; draws(); // what is out of the picture stays for the way back: KEEP cells and KEEP_B bytes at most (the same again on the graphics card), the oldest goes first
     var all = Object.keys(cells), n = all.length, sum = all.reduce(function (s, q) { return s + cells[q].data.length; }, 0), k = all.filter(function (q) { return !show[q]; }).sort(function (a, b) { return cells[a].at - cells[b].at; });
     while (k.length && (n > KEEP || sum > KEEP_B)) { var d = k.shift(); sum -= cells[d].data.length; n--; free(cells[d]); delete cells[d]; } stats.bytes = sum; if (gm) gm.triggerRepaint();
   }
@@ -166,16 +166,16 @@
   /* ---------- the layer ---------- */
   // o: { slot, before, zMin, sig, skin (for js/houses3d.js skin()), fn, amb, dir, glow, sky, lamps, warm, dark, ready, fail }
   function ensure(m, o) {
-    if (!ok(m) || !(W.TREES3D && W.TREES3D.kit)) return false; if (gm !== m) { gm = m; show = {}; next = null; queue = []; keys = []; }
+    if (!ok(m) || !(W.TREES3D && W.TREES3D.kit)) return false; if (gm !== m) { gm = m; show = {}; next = ripe = null; queue = []; keys = []; }
     look = o; if (!m.getLayer(ID)) { var l = { id: ID, type: "custom", renderingMode: "3d", render: render, onRemove: function () {} }; var ord = m.style && m.style.order || [], up = ["olnu-landmarks", "olnu-trees", "olnu-strings"].filter(function (x) { return m.getLayer(x); }).sort(function (a, b) { return ord.indexOf(a) - ord.indexOf(b); })[0];   // twigs and lights are see-through: they must come after the houses
       if (o.slot) { l.slot = o.slot; m.addLayer(l, up); } else m.addLayer(l, up || o.before); if (!m._pnHgl) { m._pnHgl = true; m.on("webglcontextrestored", function () { G = null; }); } }
     return true;
   }
-  function drop(m) { try { if (m.getLayer(ID)) m.removeLayer(ID); } catch (e) {} show = {}; next = null; queue = []; keys = []; W.clearTimeout(timer); }
+  function drop(m) { try { if (m.getLayer(ID)) m.removeLayer(ID); } catch (e) {} show = {}; next = ripe = null; queue = []; keys = []; W.clearTimeout(timer); }
 
   W.HOUSESGL = {
-    LAYER: ID, ok: ok, ensure: ensure, plan: plan, feed: feed, commit: commit, drop: drop, drawn: function () { return Object.keys(show).length > 0; }, busy: function () { return !!next; }, key: keyOf, has: function (p) { var k = keyOf(p); return !!(show[k] && cells[k] && cells[k].n); },   // is the house with this first corner drawn here? (tests)
-    why: function () { return bad; }, sig: function () { return look ? look.sig : ""; }, _state: function () { return Object.assign({ shown: Object.keys(show).length, kept: Object.keys(cells).length, houses: Object.keys(show).reduce(function (n, k) { return n + show[k].items.length; }, 0) }, stats); }, _band: band, _calm: calm, _group: group, _reset: function () { bad = ""; }
+    LAYER: ID, ok: ok, ensure: ensure, plan: plan, feed: feed, commit: commit, drop: drop, drawn: function () { return Object.keys(show).length > 0; }, busy: function () { return !!(next || ripe); }, key: keyOf, has: function (p) { var k = keyOf(p); return !!(show[k] && cells[k] && cells[k].n); },   // is the house with this first corner drawn here? (tests)
+    why: function () { return bad; }, sig: function () { return look ? look.sig : ""; }, _state: function () { return Object.assign({ shown: Object.keys(show).length, kept: Object.keys(cells).length, houses: Object.keys(show).reduce(function (n, k) { return n + show[k].items.length; }, 0) }, stats); }, _band: band, _calm: calm, _shown: function () { return keys.slice(); }, _made: function (k) { return !!(cells[k] && cells[k].n); }, _group: group, _reset: function () { bad = ""; }
   };
   if (W.PN && W.PN.mod) W.PN.mod("HOUSESGL");
 })();

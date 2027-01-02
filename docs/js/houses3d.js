@@ -65,12 +65,13 @@
   function mesh(m) { var g = W.HOUSESGL; try { return allowed() && g && g.ok(m) ? g : null; } catch (e) { return null; } }
   function live(m) { return !wait() && (state === "ok" || !!mesh(m)); }
   var want = {}, warm = [], pend = null, dirty = false, hook = {};
-  function flush() { var g = mesh(hook.m); if (!dirty || !g || !hook.m) return; dirty = false; g.feed(want, warm); }
+  function flush() { var g = mesh(hook.m); if (!dirty || !g || !hook.m) return; dirty = false; g.feed(want, warm, pend); }
   function later() { dirty = true; if (W.setTimeout) W.setTimeout(flush, 0); else flush(); }
-  // all cells are made: now the plain blocks outside them, and when those are on the map the swap
-  function ready() {
-    var g = W.HOUSESGL, m = hook.m, p = pend, n = 0; pend = null; if (!m) return;
-    var go = function () { if (n++) return; try { m.off("sourcedata", on); } catch (e) {} g.commit(); if (fed) fed.seen = true; fails = 0; if (hook.done) hook.done(); }, on = function (e) { if (e && e.sourceId === RST && e.isSourceLoaded) go(); };
+  // all cells of a set are made: now the plain blocks outside them, and when those are on the map the swap. p = what meshFeed() made for just this set
+  // (the map can have moved on since then: then the next set is already on its way, with its own p)
+  function ready(p) {
+    var g = W.HOUSESGL, m = hook.m, n = 0; if (p === pend) pend = null; if (!m) return;
+    var go = function () { if (n++) return; try { m.off("sourcedata", on); } catch (e) {} g.commit(); if (p) p.fed.seen = true; fails = 0; if (hook.done) hook.done(); }, on = function (e) { if (e && e.sourceId === RST && e.isSourceLoaded) go(); };
     if (!p || !m.getSource(RST)) return go(); m.getSource(RST).setData(p.rest); if (m.getSource(SHD)) m.getSource(SHD).setData(p.shade); if (m.on) m.on("sourcedata", on); W.setTimeout(go, 900);
   }
   function broken() { fed = null; want = {}; warm = []; barSig = ""; stats.why = "mesh: " + W.HOUSESGL.why(); try { if (W.PNLOG) W.PNLOG.event("err.js", { m: "roofs " + stats.why.slice(0, 90), f: "houses-gl.js" }); } catch (e) {} if (hook.m) W.HOUSESGL.drop(hook.m); if (hook.fail) hook.fail(); }
@@ -443,7 +444,7 @@
     var g = mesh(m); if (!live(m) || !m.getSource(g ? RST : SRC) || !due(c, z, key, m)) return false;
     var far = !!fed && away(c) > fed.R;   // a long jump: the old set does not reach here, no house is drawn until the new one is ready
     var t0 = performance.now(), R = radius(z, m, c[1]), weak = false; try { weak = !!(W.PNSeason && W.PNSeason.light()); } catch (e) {}
-    if (g) { meshFeed(g, list, c, R, weak); fed = { c: c, R: R[0], key: key, at: [], seen: false }; fedAt = performance.now(); stats.ms = Math.round((performance.now() - t0) * 10) / 10; stats.feeds++; return far ? "far" : true; }
+    if (g) { fed = { c: c, R: R[0], key: key, at: [], seen: false }; meshFeed(g, list, c, R, weak); fedAt = performance.now(); stats.ms = Math.round((performance.now() - t0) * 10) / 10; stats.feeds++; return far ? "far" : true; }
     var fc = build(list, c, R[0], R[1]);
     m.getSource(SRC).setData(fc.houses); if (m.getSource(SHD)) m.getSource(SHD).setData(fc.shade); if (m.getSource(RST)) m.getSource(RST).setData(fc.rest); fed = { c: c, R: R[0], key: key, at: fc.at, seen: false }; fedAt = performance.now(); misses = 0; stats.ms = Math.round((performance.now() - t0) * 10) / 10; stats.feeds++; stats.feats = fc.houses.features.length; stats.rest = fc.rest.features.length;
     return far ? "far" : true;
@@ -452,7 +453,7 @@
     var kx = 111320 * Math.cos(c[1] * RAD), near = function (p, r) { return Math.max(Math.abs((p[0] - c[0]) * kx), Math.abs((p[1] - c[1]) * KY)) < r; }, rest = [], dark = []; want = g.plan(list, c, R[0], weak);
     // the plain blocks behind them: to 2.5 km from the middle (a big town has 4 000 houses in one file), without the sheds
     list.forEach(function (x) { var ring = x.f.geometry.coordinates[0]; if (!want[g.key(ring[0])] && near(ring[0], 2500) && (x.f.properties.c !== "k" || near(ring[0], R[0] * 1.3))) rest.push(x.f); if (near(ring[0], R[1] * 1.25)) dark.push(shadeOf(x.f, kx)); });
-    pend = { rest: { type: "FeatureCollection", features: rest }, shade: { type: "FeatureCollection", features: dark } }; stats.houses = list.length; stats.rest = rest.length; later();
+    pend = { rest: { type: "FeatureCollection", features: rest }, shade: { type: "FeatureCollection", features: dark }, fed: fed }; stats.houses = list.length; stats.rest = rest.length; later();
   }
   // How many of the houses that got a roof stand in the picture now? Counts to 4 (that is enough). A house far from the middle is a plain
   // block (rest), so it says nothing about the roofs: counting those was the fault of 2 Jan 2027.
