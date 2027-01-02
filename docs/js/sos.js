@@ -432,7 +432,7 @@
   // s = "lat,lng" of the push link. true = handled here, nothing exact to mark on the map (social.js showSosLink asks).
   function link(s, k) {
     var p = read(s); if (!p || !PN.alarm) return false;
-    safe(function () { var m = api().map; if (!m.getPane("sos")) m.createPane("sos").style.zIndex = 680; });   // her mark lies over every bar sign and face: most alarms come from a bar
+    safe(function () { var m = api().map; if (!m.getPane("sos")) m.createPane("sos").style.zIndex = 690; });   // her mark lies over every bar sign, face and name: most alarms come from a bar
     if (k) start(k); else kept().then(function (l) {   // two friends with an unknown place have the same link: take the one that nobody has seen
       l = l.filter(function (x) { return String(x.url || "").indexOf(String(s)) >= 0; }); var seen = seenList();
       start(l.filter(function (x) { return seen.indexOf(seenKey(fromPush(x).at, s)) < 0; }).pop() || l.pop() || null);
