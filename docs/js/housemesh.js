@@ -53,6 +53,8 @@
     } if (V.length === 3 && cross(r[V[0]], r[V[1]], r[V[2]]) > 0) T.push([r[V[0]], r[V[1]], r[V[2]]]); return T;
   }
 
+  function inside(p, r) { var c = false, i, j; for (i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; }
+
   /* ---------- the walls ---------- */
   function wall(a, b, z0, z1, m, s0, s1, u, v) { face([[a[0], a[1], z0, 0, 0, s0], [b[0], b[1], z0, u, 0, s0], [b[0], b[1], z1, u, v, s1], [a[0], a[1], z1, 0, v, s1]], m); }
   function walls(r, z0, z1, H, windows) {
@@ -66,11 +68,14 @@
     var at = along ? function (l, x) { return H.at(cu + l, cv + x); } : function (l, x) { return H.at(cu - x, cv + l); };   // l along the ridge, x across; both frames counter-clockwise
     var P = function (l, x, z, s) { var q = at(l, x); return [q[0], q[1], z, 0, 0, s]; }, R = H.roof, G = H.blind, sl = d / w, dz = oe * sl, low = e - dz, sE = 214, sR = 255, lo = along ? [5, 3, 4, 7].indexOf(k) >= 0 : [7, 3, 4, 5].indexOf(k) >= 0, hi = along ? [6, 3, 4, 8].indexOf(k) >= 0 : [8, 3, 4, 6].indexOf(k) >= 0;
     var hid = function (l, x) { var s = along ? [cu + l, cv + x] : [cu - x, cv + l], i; for (i = 0; i < H.list.length; i++) { var q = H.list[i]; if (q !== b && s[0] > q.u0 - 0.1 && s[0] < q.u1 + 0.1 && s[1] > q.v0 - 0.1 && s[1] < q.v1 + 0.1 && q.t > e + 0.3) return true; } return false; };   // does this end stand inside an other wing?
+    // no overhang where the house goes on (an other wing, a flat part): the roof would cut into it, and its white boards would lie on the other roof
+    var free = function (l, x) { var n = 0; [-0.5, 0, 0.5].forEach(function (k) { var q = x ? at(k * a, x) : at(l, k * w); if (inside(q, H.ring)) n++; }); return n < 2; }, fe = [free(0, -w - 0.3), free(0, w + 0.3)], fl = [free(-a - 0.3, 0), free(a + 0.3, 0)], OE = function (i) { return fe[i] ? oe : 0.02; }, OG = function (i) { return fl[i] ? og : 0.02; };
+    if (!(k < 3 || k === 9 || k === 10) && [fe[0], fe[1], fl[0], fl[1]].filter(Boolean).length < 3) { oe = og = 0.05; dz = oe * sl; low = e - dz; }
     if (e > H.e + 0.05) walls([H.at(b.u0, b.v0), H.at(b.u1, b.v0), H.at(b.u1, b.v1), H.at(b.u0, b.v1)], Math.min(H.e, e) - 0.3, e, H, e - H.e > 2.6 && H.wall.part === 0);
     if (!k) { face([P(-a, -w, e, 250), P(a, -w, e, 250), P(a, w, e, 250), P(-a, w, e, 250)], R); return; }
     if (k === 14) {   // one slope: across (va 0: high at +x, 1: high at -x), or the same along v
       var up = b.va === 0 || b.va === 3 ? 1 : -1, s2 = d / (2 * w), X = function (x) { return e + (up * x + w) * s2; };
-      face([P(-a - og, -w - oe, X(-w - oe), sR), P(a + og, -w - oe, X(-w - oe), sR), P(a + og, w + oe, X(w + oe), sR), P(-a - og, w + oe, X(w + oe), sR)], R); var hx = up * w; if (up > 0) face([P(a, hx, e, 200), P(-a, hx, e, 200), P(-a, hx, t, 246), P(a, hx, t, 246)], G); else face([P(-a, hx, e, 200), P(a, hx, e, 200), P(a, hx, t, 246), P(-a, hx, t, 246)], G);
+      var e0 = -w - OE(0), e1 = w + OE(1), g0 = -a - OG(0), g1 = a + OG(1); face([P(g0, e0, X(e0), sR), P(g1, e0, X(e0), sR), P(g1, e1, X(e1), sR), P(g0, e1, X(e1), sR)], R); var hx = up * w; if (up > 0) face([P(a, hx, e, 200), P(-a, hx, e, 200), P(-a, hx, t, 246), P(a, hx, t, 246)], G); else face([P(-a, hx, e, 200), P(a, hx, e, 200), P(a, hx, t, 246), P(-a, hx, t, 246)], G);
       face(up > 0 ? [P(a, -w, e, 200), P(a, w, e, 200), P(a, w, t, 246)] : [P(a, -w, e, 200), P(a, w, e, 200), P(a, -w, t, 246)], G); face(up > 0 ? [P(-a, w, e, 200), P(-a, -w, e, 200), P(-a, w, t, 246)] : [P(-a, w, e, 200), P(-a, -w, e, 200), P(-a, -w, t, 246)], G); return;
     }
     if (k > 10 && k < 13) {   // mansard: steep below the knee, flat above
@@ -83,15 +88,15 @@
     // gable, hip, half hip, pyramid: two long sides and two ends. h = length of the hip at an end (0 = gable), f = how far down it goes (1 = to the eaves)
     var half = k === 9 || k === 10, hl = k === 13 ? a : half ? Math.min(a, 0.5 * w) : lo ? Math.min(a, HIP[b.va] * w) : 0, hh = k === 13 ? a : half ? Math.min(a, 0.5 * w) : hi ? Math.min(a, HIP[b.va] * w) : 0, f = half ? 0.45 : 1, zf = t - f * d;
     [-1, 1].forEach(function (s) {   // s = 1: the side at +x. The ridge goes from -a + hl to a - hh
-      var l0 = -a - (hl && !half ? oe * hl / w : og), l1 = a + (hh && !half ? oe * hh / w : og), r0 = hl ? -a + hl : -a - og, r1 = hh ? a - hh : a + og, y = s * (w + oe), Q = s > 0 ? [P(l1, y, low, sE), P(l0, y, low, sE)] : [P(l0, y, low, sE), P(l1, y, low, sE)], tail = [];
+      var gab = !(hl || hh) || half, o1 = gab ? OE(s > 0 ? 1 : 0) : oe, low1 = e - o1 * sl, l0 = -a - (hl && !half ? oe * hl / w : OG(0)), l1 = a + (hh && !half ? oe * hh / w : OG(1)), r0 = hl ? -a + hl : -a - OG(0), r1 = hh ? a - hh : a + OG(1), y = s * (w + o1), Q = s > 0 ? [P(l1, y, low1, sE), P(l0, y, low1, sE)] : [P(l0, y, low1, sE), P(l1, y, low1, sE)], tail = [];
       if (s > 0) { if (half && hl) tail.push(P(l0, s * f * w, zf, 236)); tail.push(P(r0, 0, t, sR)); if (r1 - r0 > 0.02) tail.push(P(r1, 0, t, sR)); if (half && hh) tail.push(P(l1, s * f * w, zf, 236)); }
       else { if (half && hh) tail.push(P(l1, s * f * w, zf, 236)); tail.push(P(r1, 0, t, sR)); if (r1 - r0 > 0.02) tail.push(P(r0, 0, t, sR)); if (half && hl) tail.push(P(l0, s * f * w, zf, 236)); } face(Q.concat(tail), R);
-      if (near && H.trim) face(s > 0 ? [P(l1, y, low - 0.2, 190), P(l0, y, low - 0.2, 190), P(l0, y, low, 230), P(l1, y, low, 230)] : [P(l0, y, low - 0.2, 190), P(l1, y, low - 0.2, 190), P(l1, y, low, 230), P(l0, y, low, 230)], H.trim);
+      if (near && H.trim && o1 > 0.1) face(s > 0 ? [P(l1, y, low1 - 0.2, 190), P(l0, y, low1 - 0.2, 190), P(l0, y, low1, 230), P(l1, y, low1, 230)] : [P(l0, y, low1 - 0.2, 190), P(l1, y, low1 - 0.2, 190), P(l1, y, low1, 230), P(l0, y, low1, 230)], H.trim);
     });
     [[-1, hl], [1, hh]].forEach(function (E) {
-      var s = E[0], h = E[1], x = s * a, o = s * (a + (h && !half ? oe * h / w : og)); if (h && !half) { face([P(o, -s * (w + oe), low, sE), P(o, s * (w + oe), low, sE), P(s * (a - h), 0, t, sR)], R); if (near && H.trim) face([P(o, -s * (w + oe), low - 0.2, 190), P(o, s * (w + oe), low - 0.2, 190), P(o, s * (w + oe), low, 230), P(o, -s * (w + oe), low, 230)], H.trim); return; }
+      var s = E[0], h = E[1], x = s * a, og1 = OG(s > 0 ? 1 : 0), o = s * (a + (h && !half ? oe * h / w : og1)); if (h && !half) { face([P(o, -s * (w + oe), low, sE), P(o, s * (w + oe), low, sE), P(s * (a - h), 0, t, sR)], R); if (near && H.trim) face([P(o, -s * (w + oe), low - 0.2, 190), P(o, s * (w + oe), low - 0.2, 190), P(o, s * (w + oe), low, 230), P(o, -s * (w + oe), low, 230)], H.trim); return; }
       if (h) { face([P(x, -s * w, e, 196), P(x, s * w, e, 196), P(x, s * f * w, zf, 240), P(x, -s * f * w, zf, 240)], G); face([P(o, -s * f * w, zf, 236), P(o, s * f * w, zf, 236), P(s * (a - h), 0, t, sR)], R); } else face([P(x, -s * w, e, 196), P(x, s * w, e, 196), P(x, 0, t, 246)], G);
-      if (near && H.trim && !hid(s * (a + 0.3), 0)) [-1, 1].forEach(function (c) { var y0 = c * (w + oe), zt = h ? zf : t, yt = h ? c * f * w : 0, Q = [P(o, y0, low - 0.24, 225), P(o, yt, zt - 0.24, 235), P(o, yt, zt, 250), P(o, y0, low, 250)]; face(c * s > 0 ? Q.reverse() : Q, H.trim); });   // the white boards of a Swedish gable
+      if (near && H.trim && og1 > 0.1 && !hid(s * (a + 0.3), 0)) [-1, 1].forEach(function (c) { var o1 = OE(c > 0 ? 1 : 0), low1 = e - o1 * sl, y0 = c * (w + o1), zt = h ? zf : t, yt = h ? c * f * w : 0, Q = [P(o, y0, low1 - 0.24, 225), P(o, yt, zt - 0.24, 235), P(o, yt, zt, 250), P(o, y0, low1, 250)]; face(c * s > 0 ? Q.reverse() : Q, H.trim); });   // the white boards of a Swedish gable
     });
     if (near && H.chimney && !H.chim && d > 0.8 && a > 2.5) { H.chim = 1; var cl = (H.seed % 2 ? 0.3 : -0.25) * a, cz = t + 0.95, hw = 0.38, c4 = [P(cl - 0.5, -hw, 0, 0), P(cl + 0.5, -hw, 0, 0), P(cl + 0.5, hw, 0, 0), P(cl - 0.5, hw, 0, 0)], i; for (i = 0; i < 4; i++) wall(c4[i], c4[(i + 1) % 4], t - hw * sl - 0.25, cz, H.small, 200, 240, 0, 0); face(c4.map(function (q) { return [q[0], q[1], cz, 0, 0, 255]; }), H.small); }
   }
@@ -110,7 +115,7 @@
     var f = it.f, x = f.x, p = f.properties, near = dist < (o.near || 420), ll = function (q) { return [(M.x(q[0]) - M.X) * M.C, -(M.y(q[1]) - M.Y) * M.C]; }, rings = f.geometry.coordinates.map(function (r) { var q = r.slice(0, -1).map(ll); return q; }), r = rings[0], holes = rings.slice(1), S = skin(f, o.skin) || {}, H; if (r.length < 3) return; if (area(r) < 0) r.reverse(); holes.forEach(function (h) { if (area(h) > 0) h.reverse(); });
     if (x) { var g = function (u, v) { var X = x.o[0] + u * Math.cos(x.th) - v * Math.sin(x.th), Y = x.o[1] + u * Math.sin(x.th) + v * Math.cos(x.th); return ll([x.w + X / x.kx, x.s + Y / KY]); }, z = g(0, 0), a = g(50, 0), b = g(0, 50), ax = (a[0] - z[0]) / 50, ay = (a[1] - z[1]) / 50, bx = (b[0] - z[0]) / 50, by = (b[1] - z[1]) / 50; H = { e: p.e, rim: x.rim, list: x.list, at: function (u, v) { return [z[0] + u * ax + v * bx, z[1] + u * ay + v * by]; } }; } else H = plain(f, r);
     var seed = seedOf(f.geometry.coordinates[0][0]), shed = p.c === "k", mat = function (part, c) { return { part: part, c: c || [128, 128, 140], seed: seed, lit: Math.round((S.lit || 0) * 255), glow: Math.round((S.glow || 0) * 255), kind: (S.lamp || 0) + (it.bar ? 16 : 0) }; }, pit = H.list.some(function (b) { return b.k; });
-    H.wall = mat(shed ? 3 : 0, S.wall); H.blind = mat(3, S.wall); H.roof = mat(1, S.roof); H.small = mat(4, S.foot); H.foot = mat(2, S.foot); H.trim = S.trim ? mat(4, S.trim) : null; H.near = near; H.seed = seed; H.unit = p.c === "v" ? 5.5 : p.c === "s" ? 3.6 : 3.1; H.over = shed ? 0.22 : 0.42; H.chimney = p.c === "b" && pit && p.h < 11 && seed < 150 && !it.bar;
+    H.wall = mat(shed ? 3 : 0, S.wall); H.blind = mat(3, S.wall); H.roof = mat(1, S.roof); H.small = mat(4, S.foot); H.foot = mat(2, S.foot); H.trim = S.trim ? mat(4, S.trim) : null; H.near = near; H.ring = r; H.seed = seed; H.unit = p.c === "v" ? 5.5 : p.c === "s" ? 3.6 : 3.1; H.over = shed ? 0.22 : 0.42; H.chimney = p.c === "b" && pit && p.h < 11 && seed < 150 && !it.bar;
     clip = it.part ? ears(it.part.slice(0, -1).map(ll)) : null; if (clip && !clip.length) clip = ears(it.part.slice(0, -1).map(ll).reverse()); push = it.bar ? COAT : 0;
     walls(r, 0, H.e, H, !shed); holes.forEach(function (h) { walls(h, 0, H.e, H, !shed); });
     if (near && !shed && !it.bar && H.e > 2.2) { push = 0.05; r.forEach(function (a, i) { var b = r[(i + 1) % r.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.3) wall(a, b, 0, 0.45, H.foot, 150, 200, 0, 0); }); push = 0; }

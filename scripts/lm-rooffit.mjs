@@ -164,7 +164,7 @@ const linesOf = (R) => [0, 1].map((x) => [...new Set(R.map((p) => Math.round(p[x
 // something stands on the roof (a higher wing, a stair house, a machine room, a tower): each rectangle gets the roof that fits its points best
 function raised(h, Q, z, many, R) {
   const L = linesOf(R || []); let n = 0; for (const r0 of wrong(h, Q, z, 1, 1.3)) {
-    if (n >= 5) break; const up = (i) => z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1]) > 1, r = snap(r0, L, Q, z, up), A = (r.u1 - r.u0) / 2, H = (r.v1 - r.v0) / 2, m2 = 4 * A * H; if (Math.min(A, H) < 1 || m2 < 7) continue;
+    if (n >= 5) break; const up = (i) => z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1]) > 1, r = snap(r0, L, Q, z, up), A = (r.u1 - r.u0) / 2, H = (r.v1 - r.v0) / 2, m2 = 4 * A * H; if (Math.min(A, H) < 1 || m2 < 7) continue; const cu = r.u0 + A, cv = r.v0 + H; if ((m2 < 14 || Math.min(A, H) < 1.15) && h.list.some((b) => b.k && cu > b.u0 && cu < b.u1 && cv > b.v0 && cv < b.v1)) continue;   // a small box on a slope looks like a loose thing
     const U = [], V = [], Z = [], ids = []; for (let i = 0; i < z.length; i++) { const u = Q[i][0] - r.u0 - A, v = Q[i][1] - r.v0 - H; if (Math.abs(u) > A || Math.abs(v) > H) continue; ids.push(i); U.push(u); V.push(v); Z.push(z[i]); } if (ids.length < 7) continue;
     const st = ids.length / 600; if (st > 1) for (let i = 0; i < 600; i++) { const j = Math.floor(i * st); U[i] = U[j]; V[i] = V[j]; Z[i] = Z[j]; } const nz = Math.min(600, ids.length);   // every so many, not the first ones: the points come cell by cell
     const base = mid(ids.map((i) => houseZ(h.wall, h.list, Q[i][0], Q[i][1]))), tree = many ? many(r, base + 1.3) : 0, f = fitBlock(U, V, Z, nz, A, H); if (tree > 0.35) continue;
