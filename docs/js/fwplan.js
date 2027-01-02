@@ -161,7 +161,7 @@
     salute: function (B, o) {
       var lean = o.lean || 0, top = o.top || 999;
       ["peony", "ring", "chrys", "willow"].forEach(function (k, i) { B.add(0.75 + [0, 0.5, 1.05, 1.9][i], k, [-62, 64, -14, 20][i] + B.j(8) + lean, Math.max(64, Math.min(top, 150 + 60 * B.r())), [50, 52, 58, 66][i], { up: 0.72, x0: [-34, 34, -10, 12][i], y0: 0, seen: 0.05, n: 0.7, calm: 1 }); });
-      return { dur: 6.6, fin: 0.35, fout: 1.2, veil: 0.75 };
+      return { dur: 7.2, fin: 0.35, fout: 2, veil: 0.75 };
     },
     // less motion: one still picture (t = 1.15)
     still: function (B) { B.add(0, "chrys", 0, 268, 104, { c: ["gold", "red", "white"] }); B.add(0.12, "peony", -88, 196, 70); B.add(0.05, "ring", 88, 204, 72); return { dur: 6, fin: 0.1, fout: 0.1, veil: 0.7 }; },

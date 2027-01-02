@@ -95,7 +95,7 @@
   }
 
   /* ---------- a scene for js/seasonsky.js ---------- */
-  var DUR = { night: 27, big: 36, calm: 5.6, hurra: 9.4, salute: 6.6, still: 6, one: 6 }, stats = { plays: 0, id: "", show: "", t: 0, over: 0 }, watchT = 0, gaps = [], lastF = 0;
+  var DUR = { night: 27, big: 36, calm: 5.6, hurra: 9.4, salute: 7.2, still: 6, one: 6 }, stats = { plays: 0, id: "", show: "", t: 0, over: 0 }, watchT = 0, gaps = [], lastF = 0;
   function playing() { return !!sky() && sky().active().some(function (x) { return x === "fireworks" || x === "salute"; }); }
   function watch() { W.clearInterval(watchT); watchT = W.setInterval(function () { if (!playing()) { W.clearInterval(watchT); watchT = 0; if (PN.fwgl) PN.fwgl.end(); note(); } }, 200); }
   // one line in the beta log for each show: how smooth it was on this phone (pictures a second, share of slow pictures, steps down)
@@ -132,7 +132,7 @@
     // the dark of the town: it starts at the golden year when that is on the screen, else under the rockets; away in a third of a second when a sheet opens
     function night(a, now, c) {
       var to = plan.veil * a * a * (3 - 2 * a), calm = rm || sc.fix != null, d = calm ? 1 : Math.min(1, (now - dk.t) / 350), g = calm ? 1 : Math.min(1, (now - born) / 1300);
-      if (!dk.ll) dk.ll = sign(c) || an.ll; dk.t = now; dk.k = Math.abs(to - dk.k) < d ? to : dk.k + (to > dk.k ? d : -d);
+      if (!dk.ll) { var y = sign(c); dk.ll = y || an.ll; if (y && !o.from && !calm) W.PNMapObj.cheer(); } dk.t = now; dk.k = Math.abs(to - dk.k) < d ? to : dk.k + (to > dk.k ? d : -d);
       dk.on = PN.fwgl.dark(glm(), dk.k, { ll: dk.ll, g: 1 - (1 - g) * (1 - g) });
     }
     load().then(function () {

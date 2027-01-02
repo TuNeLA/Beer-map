@@ -125,11 +125,12 @@
     var L = spots[o.id] = spots[o.id] || [], near = L.filter(function (q) { return !away(q, m); })[0], c = m.getCenter(), k = o.id + Math.round(c.lat * 20) + "," + Math.round(c.lng * 10), t, q; if (near) return near;
     if ((tries[k] || 0) > 5 || !(t = town(m))) return null; tries[k] = (tries[k] || 0) + 1; q = place(o, t); if (q) L.push(q); return q;
   }
-  // the free part of the screen (no top bar, no buttons, no dock, no card at the bottom), metres from the point c. In the tilted view the narrow near edge counts
+  // the free part of the screen (no top bar, no button, no dock, no card), metres from the point c. In the tilted view the narrow near edge counts
   function free(m, c) {
     try {
-      var box = m.getContainer(), pad = W.PN.glhit.uiPad(A.map.getContainer()) || {}, w = box.clientWidth, h = box.clientHeight, e = D.querySelector(".pn-me-card:not([hidden])"), r = e && e.getBoundingClientRect(), X = kx(c[1]);
-      var t = (pad.top || 0) + 54, b = h - Math.max(pad.bottom || 0, r && r.height ? h - r.top + 8 : 0), l = (pad.left || 0) + 10, q = w - (pad.right || 0) - 10, P = [[l, t], [q, t], [l, b], [q, b]].map(function (k) { var g = m.unproject(k); return [(g.lng - c[0]) * X, (g.lat - c[1]) * KY]; });   // 54 = the row with "Ute" under the top bar
+      var map = A.map.getContainer(), pad = W.PN.glhit.uiPad(map) || {}, o = map.getBoundingClientRect(), X = kx(c[1]), edge = function (sel, k) { var e = D.querySelector(sel), r = e && e.getBoundingClientRect(); return r && r.height ? r[k] - o.top : null; };
+      var t = Math.max(pad.top || 0, edge("#pn-ikv2", "bottom") || 0) + 8, low = edge(".pn-me-card:not([hidden])", "top"), b = Math.min(o.height - (pad.bottom || 0), low || 1e9) - 8, l = (pad.left || 0) + 8, r = o.width - (pad.right || 0) - 8;
+      var P = [[l, t], [r, t], [l, b], [r, b]].map(function (k) { var g = m.unproject(k); return [(g.lng - c[0]) * X, (g.lat - c[1]) * KY]; });
       return b - t < 60 ? null : [Math.max(P[0][0], P[2][0]), Math.max(P[2][1], P[3][1]), Math.min(P[1][0], P[3][0]), Math.min(P[0][1], P[1][1])];
     } catch (e) { return null; }
   }
@@ -190,6 +191,8 @@
     o.turn = Math.atan2(dy, dx) * 180 / PI; W.clearInterval(o.mv); if (still() || d > 3000) { o.at = to.slice(); build(o); return; }
     o.mv = W.setInterval(function () { i++; var u = i / n, e = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); o.at = i >= n ? to.slice() : [a[0] + (to[0] - a[0]) * e, a[1] + (to[1] - a[1]) * e]; build(o); if (i >= n) W.clearInterval(o.mv); }, 100);
   }
+  function hop(o) { if (!still()) run(o, 420, function (u, m) { setScale(m, o.id, 1 - 0.16 * Math.sin(u * PI * 2) * (1 - u)); }, function () { idle(o); }); }   // one small jump, then its lamps blink again
+  function cheer() { Object.keys(on).forEach(function (id) { if (on[id].spot && on[id].data && !on[id].gone) hop(on[id]); }); }   // a firework show begins (js/seasonfw.js): the golden year starts it
   // THE tap router for decorations: after bars, people and places (glmap.js marks their taps with _olnuGl). One object, one text
   var DECO = "pn-ss-deco";   // the small drawn pieces of js/seasonmap.js (tree, candles, pole ...)
   function tap(e) {
@@ -198,7 +201,7 @@
     p = m.project([e.latlng.lng, e.latlng.lat]); h = m.queryRenderedFeatures([[p.x - 4, p.y - 4], [p.x + 4, p.y + 4]], { layers: L })[0]; if (!h) return;
     if (h.layer && h.layer.id === DECO) { c = m.project(h.geometry.coordinates); if (W.PNHoliday && W.PNHoliday.piece(h.properties.k, { x: c.x, y: c.y })) { lastTap = Date.now(); stats.taps++; if (q) q._olnuGl = 1; } return; }
     o = on[h.properties.o]; if (!o) return;
-    lastTap = Date.now(); stats.taps++; if (q) q._olnuGl = 1; if (!still()) run(o, 420, function (u, mm) { setScale(mm, o.id, 1 - 0.16 * Math.sin(u * PI * 2) * (1 - u)); }, function () { idle(o); });
+    lastTap = Date.now(); stats.taps++; if (q) q._olnuGl = 1; hop(o);
     if (o.burst && W.PNSky && W.PNSkyFx) { c = m.project(places(o)[0].p); W.PNSky.add(W.PNSkyFx.fireworks({ from: { x: c.x, y: c.y } })); }   // four small rockets (js/seasonfw.js)
     if (typeof o.tap === "function") o.tap(o); else if (o.tap && A && A.toast) A.toast(o.tap, { ms: 4000 });
   }
@@ -233,7 +236,7 @@
     m.on("zoomend", function () { W.clearTimeout(zt); zt = W.setTimeout(function () { Object.keys(on).forEach(function (id) { var o = on[id]; if (o.keepPx && o.data) { var s = size(o, m); if (s / o.s > 1.2 || o.s / s > 1.2) build(o); } }); }, 120); });
     return true;
   }
-  W.PNMapObj = { show: show, hide: hide, move: move, country: country, where: where, signs: signs, data: load, plan: plan, stats: stats, init: function (api) { if (!S() || !api || !api.map) return; A = api; api.map.on("click", tap); S().on(today); W.setInterval(live, 30000); var n = 0, t = W.setInterval(function () { if (hook() || ++n > 120) { W.clearInterval(t); today(); } }, 500); },
+  W.PNMapObj = { show: show, hide: hide, move: move, country: country, where: where, signs: signs, cheer: cheer, data: load, plan: plan, stats: stats, init: function (api) { if (!S() || !api || !api.map) return; A = api; api.map.on("click", tap); S().on(today); W.setInterval(live, 30000); var n = 0, t = W.setInterval(function () { if (hook() || ++n > 120) { W.clearInterval(t); today(); } }, 500); },
     _spec: spec, _view: function () { return view; }, _place: place, _geo: geo, _on: function () { return on; }, _today: today, _live: live, _tap: tap };
   if (W.PN && W.PN.mod) W.PN.mod("PNMapObj");
 })();

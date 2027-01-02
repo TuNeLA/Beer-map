@@ -1,6 +1,7 @@
 // party-pw.js — lane party (1 Jan 2027): fireworks and celebrations of people. Stub Mapbox style, real mapbox-gl, mocked Supabase.
 //   fw      two phones show the same rockets in the same second (old code: each phone had its own); a pin keeps its pixels; the show
 //           follows the map; the clock starts it; a sheet, "Levande karta: av" and the end = nothing drawn; the flash rule on the pixels
+//   sync    the map moves: rockets and free places stay on it (less than 2 px); the dark is a layer of the map, no bright box round a pin
 //   rm      reduced motion = one still picture; "Dämpa blinkande ljus" = a row in Lager near a night with a show, no dark veil
 //   people  the gang is together = faces + one confetti; a new friend = two faces + a drawn effect; the ÖL! tap = nothing of this
 //   cer     the ceremony opens one medal at a time, mine last, with confetti; Hoppa över; the next time the list
@@ -112,6 +113,28 @@ async function fw(b) {
   ok(errs.length === 0, "no errors", errs); await ctx.close();
 }
 
+// owner 2 Jan 2027 (I-206): "when I move the map around, this darkening thing, it doesn't follow along that well". One step of the camera for each frame, 60 frames:
+// after the frame, is what we drew where the map has it now? Old code: up to 90 px wrong in a zoom, 30 in a tilt. And the dark itself is a layer of the map, under the bars
+async function sync(b) {
+  const { ctx, page, errs } = await open(b, { q: "&date=2027-01-01T20:00" }); await hold(page, 7);
+  const r = await page.evaluate(async () => {
+    const m = BASEMAP.mapbox().getMapboxMap(), old = PN.fwgl.draw, out = {}; let last = null, n = 0;
+    PN.fwgl.draw = function (pane, plan, t, a, v, holes) { n++; last = { x: v.x, y: v.y, h: holes.map((q) => [(q[0] + q[2]) / 2 + (v.dx || 0), (q[1] + q[3]) / 2 + (v.dy || 0)]) }; return old.apply(this, arguments); };
+    const frame = (f) => new Promise((ok) => { m.once("render", () => setTimeout(ok, 0)); if (f) m.jumpTo(f); m.triggerRepaint(); }); for (let i = 0; i < 40 && !last; i++) await frame(); const g = m.unproject([last.x, last.y]), ll = [g.lng, g.lat], c = m.getCenter(), z = m.getZoom();
+    const move = async (k, cam) => { let rock = 0, hole = 0; const n0 = n; for (let i = 1; i <= 20; i++) { await frame(cam(i)); const q = m.project(ll); rock = Math.max(rock, Math.hypot(q.x - last.x, q.y - last.y));
+      GLBARS.rects().filter((x) => !x.lbl).forEach((x) => { const p = [(x.l + x.r) / 2, (x.t + x.b) / 2]; hole = Math.max(hole, last.h.reduce((a, h) => Math.min(a, Math.hypot(h[0] - p[0], h[1] - p[1])), 1e4)); }); } out[k] = { rock: +rock.toFixed(1), hole: +hole.toFixed(1), draws: n - n0 }; };
+    await move("pan", (i) => ({ center: [c.lng + 0.00025 * i, c.lat + 0.00006 * i] })); await move("zoom", (i) => ({ zoom: z + 0.04 * i })); await move("tilt", (i) => ({ pitch: 2.5 * i })); await frame({ center: c, zoom: z, pitch: 0 });
+    out.dark = PN.fwgl._dk && PN.fwgl._dk() ? { k: PN.fwgl._dk().k, layer: !!m.getLayer("pn-dark"), slot: m.getLayer("pn-dark") && m.getLayer("pn-dark").slot || "", drawn: PN.fwgl.stats.dark } : null; PN.fwgl.draw = old; return out;
+  });
+  for (const k of ["pan", "zoom", "tilt"]) ok(r[k].rock < 2 && r[k].hole < 2, "the map moves (" + k + "): rockets and free places less than 2 px wrong in each of 20 frames", r[k]);
+  // the pixels: the ground is darker, the bar sign and its name are not (no box round them needed)
+  const look = async () => page.evaluate(() => new Promise((ok) => { const m = BASEMAP.mapbox().getMapboxMap(), c = m.getCanvas(), k = c.width / c.clientWidth, b = GLBARS.rects().filter((q) => !q.lbl && q.t > 200 && q.b < 560 && q.l > 10 && q.r < 320)[0]; m.once("render", () => { const g = c.getContext("webgl2"), px = (x, y) => { const o = new Uint8Array(4); g.readPixels(Math.round(x * k), c.height - Math.round(y * k), 1, 1, g.RGBA, g.UNSIGNED_BYTE, o); return [...o]; }; ok({ pin: b && px((b.l + b.r) / 2, (b.t + b.b) / 2), by: b && px(b.l - 5, (b.t + b.b) / 2), far: px(30, 420) }); }); m.triggerRepaint(); }));
+  const on = await look(); await shot(page, "sync-dark"); await page.evaluate(() => PNSky.stop()); await page.waitForFunction(() => !BASEMAP.mapbox().getMapboxMap().getLayer("pn-dark"), null, { timeout: 8000 }).catch(() => {}); await T(page, 300); const off = await look(), lum = (p) => p[0] + p[1] + p[2];
+  ok(r.dark && r.dark.layer && !r.dark.slot && r.dark.k === 1, "the dark is a layer of the map, over the base map and under our own layers", r.dark);
+  ok(on.pin && lum(on.far) < 0.75 * lum(off.far) && lum(on.far) > 0.5 * lum(off.far) && Math.abs(lum(on.pin) - lum(off.pin)) < 12 && Math.abs(lum(on.by) / lum(off.by) - lum(on.far) / lum(off.far)) < 0.08, "the town loses 25 to 50 % of its light, right up to the bar sign (no bright box), and the sign keeps all of it", { on, off });
+  ok(await page.evaluate(() => !BASEMAP.mapbox().getMapboxMap().getLayer("pn-dark")), "after the show the layer is gone"); ok(errs.length === 0, "no errors", errs); await ctx.close();
+}
+
 async function rm(b) {
   const { ctx, page, errs } = await open(b, { q: "&date=2027-01-01T20:00", reduced: true });
   await page.waitForFunction(() => PNSky.active().includes("fireworks") && document.querySelector(".pn-fw") && PN.fwgl.stats.frames > 0, null, { timeout: 60000, polling: 100 }).catch(() => {}); await shot(page, "still");
@@ -195,6 +218,6 @@ async function gl(b) {
 
 (async () => {
   const WK = process.argv[4] === "wk", b = WK ? await require("playwright").webkit.launch() : await chromium.launch(launchOpts());
-  for (const [n, f] of [["gl", gl], ["fw", fw], ["rm", rm], ["people", people], ["cer", cer], ["home", home]]) if (ONLY.test(n)) { console.log("--- " + n); try { await f(b); } catch (e) { ok(false, n + " crashed: " + String(e && e.message).slice(0, 300)); } }
+  for (const [n, f] of [["gl", gl], ["fw", fw], ["sync", sync], ["rm", rm], ["people", people], ["cer", cer], ["home", home]]) if (ONLY.test(n)) { console.log("--- " + n); try { await f(b); } catch (e) { ok(false, n + " crashed: " + String(e && e.message).slice(0, 300)); } }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });

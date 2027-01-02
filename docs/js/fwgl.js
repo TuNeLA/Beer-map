@@ -183,5 +183,5 @@
     c.restore(); return true;
   }
 
-  PN.fwgl = { draw: draw, flat: flat, dark: dark, hide: hide, end: end, stats: stats, _dk: function () { return dk; }, on: function () { return !!cv && cv.style.display !== "none"; }, ok: function () { return !dead; }, _kill: function (b) { dead = b !== false; if (dead) drop(); } };
+  PN.fwgl = { draw: draw, flat: flat, dark: dark, hide: hide, end: end, stats: stats, _dk: function () { return dk; }, _dim: DIM, on: function () { return !!cv && cv.style.display !== "none"; }, ok: function () { return !dead; }, _kill: function (b) { dead = b !== false; if (dead) drop(); } };
 })();
