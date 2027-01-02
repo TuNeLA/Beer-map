@@ -91,6 +91,11 @@ html body #btn-beer.sending.busy:not(.cooldown):not(.soon):not(.undo) #beer-labe
 }
 
 /* ---------- 4 · Min kväll: "Ångra" on the newest beer while the server's 2 min are open ---------- */
+/* my evening in three numbers, right under my answer (js/pnikv.js, lane drinks2) */
+.pn-mk-eve{display:flex;flex-direction:column;gap:var(--sp-2);margin:0 0 var(--sp-3)}
+.pn-mk-eve[hidden]{display:none}
+.pn-mk-eve .nl-stat{padding:var(--sp-2) var(--sp-1)}
+.pn-mk-eve .nl-soft{margin:0;font:400 var(--fs-14)/20px var(--ds-sans)}
 .nl-n.nl-n-u{display:inline-flex;align-items:center;gap:var(--sp-2)}
 .nl-undo{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:44px;padding:0 var(--sp-3);border:1px solid var(--ds-amber);border-radius:var(--r-pill);
   background:transparent;color:var(--ds-amber-t);font:700 var(--fs-14)/1 var(--ds-sans);cursor:pointer}

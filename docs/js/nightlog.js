@@ -156,7 +156,14 @@
       draw(root, night || null);
     }, { now: true });
   }
+  // inside the sheet "Min kväll" (js/pnikv.js): top = the place right under my answer. Tonight's numbers go there, in sight without a scroll; the rest stays below the rows
+  function drawInto(box, top) {
+    if (!A || off) return false;
+    var root = el("div", { class: "nl" }, [el("p", { class: "muted", text: "…" })]); root._nlTop = top || null;
+    box.appendChild(root); draw(root, null);
+  }
   function draw(root, night) {
+    var top = root._nlTop || null;
     load(night).then(function (d) {
       if (!document.body.contains(root)) return;
       root.innerHTML = "";
@@ -185,19 +192,20 @@
       var n = s.drinks | 0;
       // review13 T-15 (UX-03): the undo for a mis-tap sits at the TOP while the server's window is open (2 min after the tap,
       // the same rule as the ÖL! button and the driver sheet). Before: a small "Ångra" on the newest timeline row, far down.
-      var lastI = undoRowAt(d, items);
-      if (lastI >= 0) root.appendChild(undoRow(root, night, items[lastI]));
-      root.appendChild(el("p", { class: "nl-lead", text: n ? tx("head", { n: n }) : tx("empty") }));
+      var lastI = undoRowAt(d, items), up = top && d.tonight ? top : root;
+      if (top && d.tonight) { top.innerHTML = ""; top.hidden = !(n || s.bars | 0 || lastI >= 0); }
+      if (lastI >= 0) up.appendChild(undoRow(root, night, items[lastI]));
+      if (up === root || !n) root.appendChild(el("p", { class: "nl-lead", text: n ? tx("head", { n: n }) : tx("empty") }));   // in "Min kväll" the three numbers say it
       // stats grid
-      var span = s.first_at ? hm(s.first_at) : "–", last = s.last_at && s.last_at !== s.first_at ? hm(s.last_at) : "";
+      var span = s.first_at ? hm(s.first_at) : "–", last = s.last_at && s.last_at !== s.first_at ? hm(s.last_at) : "", nb = s.bars | 0;
       var grid = el("div", { class: "nl-grid nl-g3" });
       // sweepI G30: no "per hour" tile (a pace figure reads as a goal); a count is information only
-      [[String(n), L("drycker", "drinks")],
-        [span, last ? L("till ", "until ") + last : L("första", "first")], [String(s.bars | 0), L("ställen", "places")]].forEach(function (x) {
+      [[String(n), n === 1 ? L("dryck", "drink") : L("drycker", "drinks")],
+        [span, last ? L("till ", "until ") + last : L("första", "first")], [String(nb), nb === 1 ? L("ställe", "place") : L("ställen", "places")]].forEach(function (x) {
         grid.appendChild(el("div", { class: "nl-stat" }, [el("b", { class: x[0].length > 6 ? "nl-sm" : "", text: x[0] }), el("span", { text: x[1] })]));
       });
-      root.appendChild(grid);
-      if (d.tonight) softLine(root, grid);
+      up.appendChild(grid);
+      if (d.tonight) softLine(up, grid, root.querySelector(".nl-lead"));
       var wt = d.tonight && window.DRINKS ? window.DRINKS.waiting() : 0;   // my number on the map has them, the server does not know them yet
       if (wt) root.appendChild(el("p", { class: "muted nl-wait", text: wt === 1 ? L("1 dryck till är sparad på telefonen. Den skickas sen.", "1 more drink is saved on this phone. It goes out later.") : L(wt + " drycker till är sparade på telefonen. De skickas sen.", wt + " more drinks are saved on this phone. They go out later.") }));
       if (d.tonight && window.LATEADD) root.appendChild(el("button", { type: "button", class: "btn btn-ghost nl-late", text: L("Glömt en dryck? Lägg till", "Forgot a drink? Add it"), onclick: window.LATEADD.open }));
@@ -252,7 +260,7 @@
   // a server without 0545 → the phone's own count of tonight (LASK.tonightN). An old server without 0538 → that count only.
   var softOff = false;
   function drvLocal() { try { return window.LASK && window.LASK.tonightN ? window.LASK.tonightN() | 0 : 0; } catch (e) { return 0; } }
-  function softLine(root, after) {
+  function softLine(root, after, lead) {
     if (!A || !A.LIVE) return;
     var q = softOff ? Promise.resolve({}) : A.rpc("my_soft_tonight", {}).then(function (r) {
       if (r.error) { if (missing(r.error)) softOff = true; return softOff ? {} : null; }
@@ -262,7 +270,7 @@
       s = s || {};   // no answer: what this phone knows
       var drv = s.lask_drv != null ? s.lask_drv | 0 : drvLocal(), parts = window.DRINKS ? window.DRINKS.softParts(s.vatten | 0, s.lask | 0, drv) : [];
       if (!parts.length || !document.body.contains(after)) return;
-      var lead = root.querySelector(".nl-lead"), b0 = after.querySelector("b");
+      var b0 = after.querySelector("b"); if (root.hidden) root.hidden = false;
       if (lead && b0 && b0.textContent === "0") lead.textContent = L("Ingen alkohol ikväll.", "Nothing with alcohol tonight.");   // a night with 0,0 is not an empty night
       var p = el("p", { class: "muted nl-soft", text: L("Utan alkohol ikväll: ", "No alcohol tonight: ") + parts.join(" · ") });
       after.parentNode.insertBefore(p, after.nextSibling);
@@ -356,7 +364,7 @@
     return true;
   }
   window.NIGHTLOG = {
-    open: open, homeCard: homeCard, onStopped: function (kind, o) { if (kind === "home" && !(o && o.one)) homeCard({ clearToast: true }); }, button: button, _load: load, _hours: hourCols,
+    open: open, drawInto: drawInto, homeCard: homeCard, onStopped: function (kind, o) { if (kind === "home" && !(o && o.one)) homeCard({ clearToast: true }); }, button: button, _load: load, _hours: hourCols,
     init: function (api) { A = api; },
     hudChipsHTML: function (ctx) {
       if (!A || off || !A.LIVE || !ctx || !(ctx.n > 0)) return "";

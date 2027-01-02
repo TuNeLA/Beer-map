@@ -144,13 +144,13 @@
 
   /* ---------- open ---------- */
   // what: null = the hub · "kort" … = straight into that game · {room:"uuid"} = back into a running room
-  function go(g, what) {
+  function go(g, what, o) {   // o.groups = all my groups: the hub asks which one plays (js/spelnu.js)
     if (!A) return;
-    if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { go(g, what); }); return; }
+    if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { go(g, what, o); }); return; }
     var t0 = setTimeout(function () { try { A.toast(T("load"), { id: "spel-load", ms: 2500 }); } catch (e) {} }, 400);
     ensure().then(function () {
       clearTimeout(t0); try { A.toastClear("spel-load"); } catch (e) {}
-      afterSheet(function () { window.SPEL_UI.open(A, g && g.id ? { id: g.id, name: g.name || "", evg: !!g.evg } : null, what || null, { off: off }); }, "spel");
+      afterSheet(function () { window.SPEL_UI.open(A, g && g.id ? { id: g.id, name: g.name || "", evg: !!g.evg } : null, what || null, { off: off, groups: o && o.groups }); }, "spel");
     }, function () {
       clearTimeout(t0);
       try { A.toast(T("fail"), { err: true, id: "spel-load" }); } catch (e) {}
@@ -343,7 +343,7 @@
   })();
 
   window.SPEL = {
-    open: function (g) { go(g, null); },
+    open: function (g, o) { go(g, null, o); },
     play: function (g, id) { go(g, id || null); },
     games: function () { return window.SPEL_UI ? window.SPEL_UI.games() : null; },
     lekButton: lekButton,

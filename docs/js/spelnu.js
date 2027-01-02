@@ -130,9 +130,9 @@
   // the people at this table, if the phone knows them: the names of this evening, else my friends at my bar + me
   function known() { var t = mem().table, h = here().names, me = myName(); return t && t.names ? t.names.slice() : h.length ? (me ? [me] : []).concat(h) : []; }
   // a room game needs the other phones, and it sends an invitation to the whole group. So one group = straight into the game; more
-  // groups = the hub with the name of the group on top, and the person chooses: never an invitation to the wrong group by one tap.
+  // groups = the hub, and the person chooses the group there: never an invitation to the wrong group by one tap. No id = the hub ("Fler spel").
   function playRoom(id) {
-    var go = function (l) { if (!W.SPEL) return; if (l.length === 1) W.SPEL.play({ id: l[0].id, name: l[0].name }, id); else W.SPEL.open(l[0] ? { id: l[0].id, name: l[0].name } : null, { groups: l }); };
+    var go = function (l) { if (!W.SPEL) return; if (id && l.length === 1) W.SPEL.play({ id: l[0].id, name: l[0].name }, id); else W.SPEL.open(l[0] ? { id: l[0].id, name: l[0].name } : null, { groups: l }); };
     var run = function () { Promise.resolve(A.rpc("my_groups", {})).then(function (r) {
       var l = r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null;
       go((Array.isArray(l) ? l : []).filter(function (g) { return g && g.id && !g.dm && !g.is_dm && !g.hidden; }).map(function (g) { return { id: g.id, name: g.name || "", out: g.active_count | 0 }; }).sort(function (x, y) { return y.out - x.out; }));
@@ -160,12 +160,14 @@
     b.addEventListener("click", function () {
       if (b.disabled) return; b.disabled = true;
       var go = b.querySelector(".sn-go"), was = go.textContent, t = setTimeout(function () { go.textContent = L("Laddar", "Loading"); }, 300), done = function () { clearTimeout(t); go.textContent = was; b.disabled = false; };   // a slow network: the button says so
-      if (room) { playRoom(p.id); setTimeout(done, 1500); } else play(p.id, { resume: res, g: o && o.g, settle: o && o.settle }).then(done, done);
+      var w = o && o.ways && !res && o.ways[p.id];
+      if (w) { done(); w(function () { play(p.id, { g: o.g, settle: o.settle }); }); } else if (room) { playRoom(p.id); setTimeout(done, 1500); } else play(p.id, { resume: res, g: o && o.g, settle: o && o.settle }).then(done, done);
     });
     return b;
   }
   function chip(g, o) {
-    return el("button", { type: "button", class: "sn-chip", "data-g": g.id, onclick: function () { play(g.id, { g: o && o.g, settle: o && o.settle }); } }, [pic(g.id), el("span", { text: g.name })]);
+    var one = function () { play(g.id, { g: o && o.g, settle: o && o.settle }); }, w = o && o.ways && o.ways[g.id];   // ways: this game has a second way to play (Imposter: everybody's phone), the hub asks which one
+    return el("button", { type: "button", class: "sn-chip", "data-g": g.id, onclick: function () { if (w) w(one); else one(); } }, [pic(g.id), el("span", { text: g.name })]);
   }
   // Smygjakten runs beside the evening: one line with the score, one tap back in
   function hunt(o) {
@@ -176,12 +178,14 @@
   }
   function box(p, o) {
     var kids = [o && o.hub ? heading(L("En telefon räcker", "One phone is enough")) : heading(title(here().names), p && p.k === "room" ? "" : L("En telefon räcker", "One phone is enough")), hunt(o), p ? tileBtn(p, o) : null];
-    kids.push(el("div", { class: "sn-chips", role: "group", "aria-label": L("Fler spel på en telefon", "More games on one phone") },
-      GAMES.filter(function (g) { return (!p || g.id !== p.id) && !(o && o.noff && g.id === "forfest"); }).map(function (g) { return chip(g, o); })));
+    // the hub shows them all. The sheet "Min kväll" is about my evening: one game and one quiet button (reader games-a: six loud games stood over my numbers)
+    if (o && o.hub) kids.push(el("div", { class: "sn-chips", role: "group", "aria-label": L("Fler spel på en telefon", "More games on one phone") },
+      GAMES.filter(function (g) { return (!p || g.id !== p.id) && !(o.noff && g.id === "forfest"); }).map(function (g) { return chip(g, o); })));
+    else kids.push(el("button", { type: "button", class: "btn sn-more", "data-gi-spel": "1", text: p ? L("Fler spel", "More games") : L("Alla spel", "All games"), onclick: function () { playRoom(); } }));
     return el("section", { class: "sn-box", "aria-label": L("Spela nu", "Play now") }, kids);
   }
-  // hook 1 (gameinvite.js ikvRow): r = the row "Spel" of the sheet, live = an open lobby of my group. The row comes back as it was;
-  // right after the sheet is built (a microtask, before the first paint) the box goes in before it. Safety rows stay on top.
+  // hook 1 (gameinvite.js ikvRow): r = the row "Spel" of the sheet, live = an open lobby of my group. Right after the sheet is built
+  // (a microtask, before the first paint) the box takes its place. Safety rows stay on top.
   function tile(r, live) {
     if (!r || !r.setAttribute) return r;
     Promise.resolve().then(function () {
@@ -189,8 +193,7 @@
       var p = pick(ctx(live)), b = box(p && p.k !== "join" ? p : null), rest = list.cloneNode(false), n = r, nx;
       while (n) { nx = n.nextSibling; rest.appendChild(n); n = nx; }
       list.parentNode.insertBefore(b, list.nextSibling); list.parentNode.insertBefore(rest, b.nextSibling);
-      if (live) list.parentNode.insertBefore(r, b);   // a friend waits in a lobby: that row stands first
-      if (live) r.classList.add("sn-live");
+      if (live) { list.parentNode.insertBefore(r, b); r.classList.add("sn-live"); } else r.remove();   // a friend waits in a lobby: that row stands first. Else "Fler spel" is the door (the old row opened the list of my groups, not games)
       if (!list.firstChild) list.remove();
       if (!rest.firstChild) rest.remove();
       var sec = b.closest(".ds-section"), h = sec && sec.querySelector(".ds-section-h"); if (h) { h.textContent = title(here().names); b.classList.add("sn-noh"); }
@@ -199,8 +202,8 @@
     return r;
   }
   // hook 2 (spel-ui.js renderHub): the same box on top of the game list of a group, before the games that need all phones
-  function hub(body, list, g, close) {
-    var o = { g: g, hub: true, noff: true, settle: function (cb) { if (close) close(); setTimeout(cb, 450); } }, p = pick(Object.assign(ctx(null), { here: 0, h: 20, names: 0 }));
+  function hub(body, list, g, close, ways) {
+    var o = { g: g, hub: true, noff: true, ways: ways || null, settle: function (cb) { if (close) close(); setTimeout(cb, 450); } }, p = pick(Object.assign(ctx(null), { here: 0, h: 20, names: 0 }));
     var b = box(p, o); b.classList.add("sn-hub");
     body.insertBefore(b, list);
     if (p && p.id) load(p.id)["catch"](function () {});
