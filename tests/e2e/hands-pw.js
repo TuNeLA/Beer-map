@@ -123,7 +123,7 @@ async function start(b) {
   await tap(page, "#intro-body .btn-amber"); await wait(page, 300);
   const s1 = await look(page, sel); ok("a tap with no year: 'Skriv året med fyra siffror.' right under the year (four digits: lane groupslib), no toast, the page stays", s1.line === "Skriv året med fyra siffror." && s1.under && !s1.toast && s1.year && s1.age === null, s1);
   await page.fill("#sf-age-year", "1990"); await wait(page, 200);
-  const s2 = await look(page, sel); ok("born 1990: the line goes, Kör! is amber, nothing is decided before the button", !s2.grey && s2.line === "" && s2.age === null, s2);
+  const s2 = await look(page, sel); ok("born 1990: the line says the age and asks, Kör! is amber, nothing is decided before the button", !s2.grey && /^Du fyller \d\d i år\. Stämmer det\?$/.test(s2.line) && s2.age === null, s2);   // the rule of commit dd31eae4; this check was red on 03934aa1
   await page.click("#intro-body .btn-amber"); await wait(page, 700);
   ok("… and Kör! goes on", await page.evaluate(() => !document.getElementById("sf-age-year"))); ok("no errors", errs.length === 0, errs); await ctx.close();
   // the invite page
