@@ -60,7 +60,7 @@
     more: ["+{n} matcher till", "+{n} more matches"],
     evHead: ["📅 Ikväll här", "📅 Tonight here"],
     inHead: ["Barer här inne", "Bars in here"], inMore: ["Visa {n} till", "Show {n} more"], inOut: ["Checka ut", "Check out"], inCi: ["Checka in", "Check in"], inHere: ["{n} här", "{n} here"],
-    inOpen: ["Öppnar {n} före match", "Opens {n} before the match"], inHour: [["1 timme", "{n} timmar"], ["1 hour", "{n} hours"]], inSome: ["vissa matcher", "some matches"],
+    inOpen: ["Öppnar {n} före match", "Opens {n} before the match"], inHour: [["1 timme", "{n} timmar"], ["1 hour", "{n} hours"]], inSome: ["Öppet vissa matcher", "Open for some matches"],
     noTicket: ["Ingen biljettlänk – betala i dörrn, som förr.", "No ticket link – pay at the door."]
   };
 
@@ -196,6 +196,7 @@
     ".ap-pin.ap-quiet .ap-i{font-size:12px}" +
     ".ap-pin.ap-up{transform:translate(-50%,calc(-100% - 5px))}" +
     ".ap-pin.ap-named{height:28px;padding:0 11px 0 7px;gap:6px;opacity:1;font-size:13px;transform:translate(-50%,calc(-100% - 9px))}.ap-pin.ap-named::before{display:block}.ap-pin.ap-named .ap-i .pni-disc{width:20px;height:20px}" +
+    ".ap-pin.ap-short .ap-nm{display:none}.ap-pin.ap-short{padding:0 4px;gap:4px}" +
     ".ap-nm{font-weight:700;color:var(--ds-text,#fff)}.ap-nm+.ap-w{color:var(--ap-c)}" +
     ".ap-pin.ap-ev{--ap-c:var(--ds-amber,#f5a623);height:24px}" +
     ".bi-ev{position:absolute;left:-9px;top:-10px;font-size:11px;line-height:1;filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 2px #000);pointer-events:none}" +
@@ -222,11 +223,11 @@
     ".pn-bs7 .ap-in.pn-bs-photos,.ap-in{margin:var(--ds-4,16px) 0 var(--ds-3,12px) !important;padding:0 !important;background:none !important;border:0 !important}" +
     ".ap-in .ap-h{display:flex;align-items:center;gap:8px;font:600 var(--ds-fs-16,16px)/1.4 var(--ds-sans);margin:0 0 8px}.ap-in .ap-h i{font:600 var(--ds-fs-14,14px)/20px var(--ds-sans);color:var(--ds-muted);min-width:20px}" +
     ".ap-in ul{list-style:none;margin:0;padding:0;border:1px solid var(--ds-border,rgba(255,255,255,.1));border-radius:var(--r-md,12px);background:var(--ds-card,#19233a);overflow:hidden}" +
-    ".ap-b{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px;border-top:1px solid var(--ds-border,rgba(255,255,255,.08));outline:0}.ap-b:first-child{border-top:0}.ap-in:not(.ap-all) .ap-b[data-more]{display:none}" +
-    ".ap-b-i{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(143,216,255,.12);color:var(--ap-c,#8fd8ff)}.ap-b-i svg{width:20px;height:20px}" +
+    ".ap-in .ap-k{font-size:var(--ds-fs-14,14px);line-height:1.4;color:var(--ds-muted,#a7b0ac);margin:-4px 0 8px}.ap-b{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 10px;border-top:1px solid var(--ds-border,rgba(255,255,255,.08));outline:0}.ap-b:first-child{border-top:0}.ap-in:not(.ap-all) .ap-b[data-more]{display:none}" +
+    ".ap-b-i{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(143,216,255,.12);color:var(--ap-c,#8fd8ff)}.ap-b-i svg{width:18px;height:18px}" +
     ".ap-b-t{flex:1 1 0;min-width:0}.ap-b-t b{display:block;font:600 var(--ds-fs-16,16px)/1.3 var(--ds-sans)}.ap-b-t small{display:block;font-size:var(--ds-fs-14,14px);line-height:1.35;color:var(--ds-text-2,#c9d0cd)}.ap-b-t small+small{color:var(--ds-muted,#a7b0ac)}" +
     ".ap-b-n{font:600 var(--ds-fs-14,14px)/1 var(--ds-sans);color:var(--ds-amber-t,#ffc24d);margin-left:4px}.ap-b-on{background:rgba(143,216,255,.08)}" +
-    ".ap-b-go{flex:none}.ap-b-go .ci-here{display:none}.pn-bs7 .ap-b-go .ci-btn,.pn-bs7 .ap-b-go .ci-out{width:auto !important;min-height:44px !important;height:auto !important;margin:0 !important;padding:0 14px !important;border-radius:var(--r-md,12px) !important;" +
+    ".ap-b-go{flex:none}.ap-b-go .ci-here,.ap-b-go button svg{display:none}.pn-bs7 .ap-b-go .ci-btn,.pn-bs7 .ap-b-go .ci-out{width:auto !important;min-height:44px !important;height:auto !important;margin:0 !important;padding:0 12px !important;border-radius:var(--r-md,12px) !important;" +
     "border:1px solid var(--ds-border-2) !important;background:var(--ds-raised) !important;color:var(--ds-text) !important;font:600 var(--ds-fs-14,14px)/1 var(--ds-sans) !important;letter-spacing:0 !important;text-transform:none !important;white-space:nowrap}" +
     ".ap-in-more{width:100%;min-height:44px;margin:4px 0 0;padding:0 12px;border:0;background:none;color:var(--ds-text-2);font:600 var(--ds-fs-14,14px)/1 var(--ds-sans);text-decoration:underline;text-underline-offset:4px;cursor:pointer}" +
     "@media (prefers-reduced-motion:reduce){.leaflet-arenaglow-pane path.ap-g-live,.leaflet-arenaglow-pane path.ap-h-live,.ap-pin.ap-live{animation:none !important}}";
@@ -285,6 +286,11 @@
       pinLayer.addLayer(pinMarker(x, sp, z));
     });
     evs.forEach(function (e) { pinLayer.addLayer(evMarker(e, now)); });
+    if (z >= NAME_Z && items.length > 1) untangle();
+  }
+  function untangle() {   // Hovet and Avicii Arena stand side by side: two names over each other say nothing. A match, then people, goes first
+    var l = [].slice.call(map.getPane("arenapins").querySelectorAll(".ap-named")).map(function (e) { return { e: e, r: e.getBoundingClientRect(), w: (/ap-(live|today|week)/.test(e.className) ? 2 : 0) + (/ap-quiet/.test(e.className) ? 0 : 1) }; }).sort(function (p, q) { return q.w - p.w || q.r.width - p.r.width; }), kept = [];
+    l.forEach(function (x) { if (kept.some(function (k) { return x.r.left < k.left + k.width + 4 && k.left < x.r.left + x.r.width + 4 && x.r.top < k.top + k.height && k.top < x.r.top + x.r.height; })) { x.e.classList.add("ap-short"); } else kept.push(x.r); });
   }
   function pplIco() { try { return window.PNI && window.PNI.has("users") ? window.PNI.svg("users", "ap-ppl") + " " : "👥 "; } catch (e) { return "👥 "; } }
   function turn() { try { var m = window.BASEMAP.mapbox().getMapboxMap(); return Math.round(m.getPitch() / 5) + "," + Math.round(m.getBearing() / 10); } catch (e) { return ""; } }   // the sign stands behind the hall: look again after a tilt or a turn
@@ -358,7 +364,7 @@
     });
     h += "</div>";
     if (m.matches.length > 6) h += '<p class="ap-k">' + esc(fill(two(T.more), { n: m.matches.length - 6 })) + "</p>";
-    var foot = [], pub = nearestPub(a), tv = tvPubs(a);
+    var foot = [], pub = a["in"] ? null : nearestPub(a), tv = tvPubs(a);   // bars inside: no "nearest pub" 700 m away
     if (pub) foot.push("beer", fill(two(T.pub), { name: window.PN && PN.barkit ? PN.barkit.short(pub.bar.name) : pub.bar.name, m: pub.d < 1000 ? Math.round(pub.d / 10) * 10 + " m" : (Math.round(pub.d / 100) / 10).toString().replace(".", ",") + " km" }));
     if (tv.length) foot.push("tv", fill(two(T.tv), { list: tv.join(", ") }));
     if (foot.length) h += '<div class="ap-foot">' + foot.map(function (x, i) { return i % 2 ? "<span>" + lab(x, foot[i - 1]) + "</span>" : ""; }).join("") + "</div>";
@@ -371,17 +377,21 @@
     var p = null; try { p = A.me && A.me(); if (!(p && isFinite(p.lat) && isFinite(p.lng))) p = A.lastLoc && A.lastLoc(); } catch (e) {}
     return p && isFinite(p.lat) && isFinite(p.lng) ? U.haversine(+p.lat, +p.lng, a.lat, a.lng) : null;
   }
-  function opensText(b) { if (!b.o) return ""; var w = T.inHour[sv() ? 0 : 1], n = b.o === 1 ? w[0] : fill(w[1], { n: String(b.o).replace(".", sv() ? "," : ".") }); return fill(two(T.inOpen), { n: n }) + (b.some ? " · " + two(T.inSome) : "") + (b.x ? " · " + two(b.x) : ""); }
+  function hoursText(o) { var w = T.inHour[sv() ? 0 : 1]; return fill(two(T.inOpen), { n: o === 1 ? w[0] : fill(w[1], { n: String(o).replace(".", sv() ? "," : ".") }) }); }
+  function exceptText(b, o) {   // only what differs from the line over the list
+    var l = [b.some ? two(T.inSome) : "", b.o && b.o !== o ? hoursText(b.o) : "", b.x ? two(b.x) : ""].filter(Boolean);
+    return l.map(function (x, i) { var c = x.charAt(0); return (i ? c.toLowerCase() : c.toUpperCase()) + x.slice(1); }).join(", ");
+  }
   function insideHTML(a) {
     var l = a && a["in"]; if (!l || !l.length) return "";
-    var d = metresTo(a), near = d == null || d < 1500, P = window.PNI, cib = window.PN && PN.checkinBtnHTML;
+    var d = metresTo(a), near = d == null || d < 1500, P = window.PNI, cib = window.PN && PN.checkinBtnHTML, o = l.map(function (b) { return b.o; }).sort()[Math.floor(l.length / 2)];   // o = the opening time of most of them
     var li = l.map(function (b, i) {
       var n = crowdAt(a.id, b.id), go = near && cib ? cib(innerBar(a, b)) : "", on = /ci-out/.test(go);
       return '<li class="ap-b' + (on ? " ap-b-on" : "") + '"' + (i >= IN_TOP && !on && !n ? " data-more" : "") + '><span class="ap-b-i" aria-hidden="true">' + (P ? P.svg(b.t === "restaurant" ? "food" : "beer") : "") + "</span>" +
-        '<span class="ap-b-t"><b>' + esc(b.n) + (n ? ' <i class="ap-b-n">' + esc(fill(two(T.inHere), { n: n })) + "</i>" : "") + "</b><small>" + esc(two(b.w)) + "</small><small>" + esc(opensText(b)) + "</small></span>" +
+        '<span class="ap-b-t"><b>' + esc(b.n) + (n ? ' <i class="ap-b-n">' + esc(fill(two(T.inHere), { n: n })) + "</i>" : "") + "</b><small>" + esc(two(b.w)) + "</small>" + (exceptText(b, o) ? "<small>" + esc(exceptText(b, o)) + "</small>" : "") + "</span>" +
         (go ? '<span class="ap-b-go">' + go + "</span>" : "") + "</li>";
     }), more = li.filter(function (x) { return x.indexOf(" data-more") > 0; }).length;
-    return '<div class="ev-line bf-line ap-in" data-apin="' + esc(String(a.id)) + '"><p class="ap-h">' + esc(two(T.inHead)) + "<i>" + l.length + "</i></p><ul>" + li.join("") + "</ul>" +
+    return '<div class="ev-line bf-line ap-in" data-apin="' + esc(String(a.id)) + '"><p class="ap-h">' + esc(two(T.inHead)) + "<i>" + l.length + "</i></p>" + (o ? '<p class="ap-k">' + esc(hoursText(o)) + ".</p>" : "") + "<ul>" + li.join("") + "</ul>" +
       (more ? '<button type="button" class="ap-in-more" data-apmore="1">' + esc(fill(two(T.inMore), { n: more })) + "</button>" : "") + "</div>";   // bf-line: js/pnds.js puts it right under the buttons of the card (an arena has no photos there)
   }
   // Nearest bar / pub (not restaurants, not arenas) within 3 km → { bar, d }

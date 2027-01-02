@@ -109,9 +109,9 @@
   // a food place or an arena: the kind word in the name says nothing in the crest ("Hitachi Arena" = the arena glyph, not "H")
   var KINDW = /^(steakhouse|pizzeria|pizza|grill|grillen|café|cafe|kafé|konditori|kök|köket|sushi|thai|kebab|kiosk|kiosken|gatukök|arena|arenan|ishall|ishallen|idrottsplats|ip|hallen)$/i;
   function crestOf(t, name) {
-    if (!OWN[t.k]) return initials(name);
+    if (!OWN[t.k] && t.theme !== "arena") return initials(name);
     var w = String(name || "").split(/\s+/).filter(function (x) { return !KINDW.test(x.replace(/[^\p{L}]/gu, "")); });
-    return w.length ? initials(w.join(" ")) : "?";   // "?" is one sign: the glyph takes its place
+    return w.length && t.theme !== "arena" ? initials(w.join(" ")) : "?";   // "?" is one sign: the glyph takes its place (an arena: always the sign of its sport)
   }
   function signName(n) { var K = window.PN && window.PN.barkit; return K ? K.short(n) : String(n || ""); }
   function kind(bar) {
@@ -151,6 +151,7 @@
     var k = kind(bar); if (!k) return null;
     var br = brandOf(bar), t = { k: k, theme: THEME[k], label: label(k), chain: br.chain || null, photo: br.photo || null };
     t.look = t.chain ? "chain" : t.theme;
+    if (k === "arena" && /^(hockey|fotboll)$/.test(bar.s || "")) t.k = bar.s;   // the sign of its sport, not a flag (owner 2 Jan 2027, I-200)
     return t;
   }
 
