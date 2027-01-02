@@ -373,7 +373,7 @@
           "icon-padding": 0, "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport",
           "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 14, 0.8, 15, 1] }, paint: { "icon-emissive-strength": 1 } }, L_DOTE);   // c2speed I-50: small from Leaflet 14, full size from 16
       // crowd (2 Jan 2027, a reader: "a restaurant is missing"): an icon that has no room is still a small dot. It lies under the icons, so one sees it only then
-      if (!m.getLayer(L_PDOT)) m.addLayer({ id: L_PDOT, type: "circle", source: SRC_B, minzoom: 14, filter: ["==", ["get", "t"], 2],
+      if (!m.getLayer(L_PDOT)) m.addLayer({ id: L_PDOT, type: "circle", source: SRC_B, minzoom: 14, filter: ["in", ["get", "t"], ["literal", [2, 6]]],
         paint: { "circle-radius": 2.8, "circle-color": "rgb(201,208,230)", "circle-stroke-width": 1.4, "circle-stroke-color": "rgb(10,15,36)", "circle-emissive-strength": 1, "circle-pitch-alignment": "viewport" } }, L_PLACE);
       // names: placed after the full pills (layer above = placed first), so a name that would touch a pill or a
       // higher-priority name is left out (the old placeLabels rule); dots never block a name (they ignore placement)
@@ -388,8 +388,8 @@
         layout: Object.assign({}, common, { "icon-allow-overlap": true, "icon-ignore-placement": false, "symbol-sort-key": ["get", "sk"] }), paint: { "icon-emissive-strength": 1 } });
       clEnsure(m);   // ds30: dot bars cluster when zoomed out
       // maplight: the town-crowd lanterns (zoomed out), over the pills · lane people: they and the bars with my friends stand above
-      // the quiet dots and the cluster capsules too (a capsule "3" lay on the faces). L_FRB = the same picture, not seen, UNDER the dots: a name never touches the faces, but a restaurant beside them keeps its dot (it was gone at zoom 15: review 1 Jan 2027)
-      if (!m.getLayer(L_FRI)) [L_FRB, L_FRI].forEach(function (id) { m.addLayer({ id: id, type: "symbol", source: SRC_B, minzoom: ZONE_Z - 1, filter: ["all", ["==", ["get", "t"], 1], ["==", ["get", "nf"], 1]],
+      // the quiet dots and the cluster capsules too (a capsule "3" lay on the faces). L_FRB = the room it takes (blocks below, t 5), not seen, UNDER the dots: a name never touches the faces, but a restaurant beside them keeps its icon
+      if (!m.getLayer(L_FRI)) [L_FRB, L_FRI].forEach(function (id) { m.addLayer({ id: id, type: "symbol", source: SRC_B, minzoom: ZONE_Z - 1, filter: id === L_FRB ? ["==", ["get", "t"], 5] : ["all", ["==", ["get", "t"], 1], ["==", ["get", "nf"], 1]],
         layout: Object.assign({}, common, { "icon-allow-overlap": true, "icon-ignore-placement": id === L_FRI }), paint: { "icon-emissive-strength": 1, "icon-opacity": id === L_FRI ? 1 : 0 } }, id === L_FRI ? undefined : L_FULL); }); else m.moveLayer(L_FRI);
       if (m.getLayer(L_CROWD)) m.moveLayer(L_CROWD); else m.addLayer({ id: L_CROWD, type: "symbol", source: SRC_B, minzoom: ZONE_Z - 1, filter: ["==", ["get", "t"], 3],   // zonesfix: not in the zones view
         layout: Object.assign({}, common, { "icon-allow-overlap": true, "icon-ignore-placement": false }), paint: { "icon-emissive-strength": 1 } });
@@ -449,6 +449,13 @@
   function faceOf(row) {   // row = a pin or a check-in of a friend / me
     var u = ""; try { u = window.AVPINS && window.AVPINS.url ? window.AVPINS.url(row) : ""; } catch (e) {}
     var img = faceImg(u) || (!faceBad && row && row.friend_name && GH() ? GH().initialFace(row.friend_name) : null); return { img: img, k: (u && faceImg(u) ? hash36(u) : row && row.friend_name && img ? "i" + hash36(String(row.friend_name).toLowerCase()) : u ? hash36(u) : "0") + (img ? 1 : 0) };
+  }
+  /* The room that a bar with my friends takes on the map: one empty picture for each real part (sign, number, row of faces, name, names). The whole picture is a rectangle, and its empty
+     corners took the icons of restaurants away (a reader: "a restaurant is missing"). Steps of 4 px = few pictures and few offsets */
+  function blocks(m, im) {
+    if (!im.blk) { var g = {}; im.parts.forEach(function (q, i) { var k = q.small === 2 ? "n" + i : q.small ? "who" : q.pri === 1 ? "row" : q.sel, o = g[k], b = q.bb; g[k] = o ? [Math.min(o[0], b[0]), Math.min(o[1], b[1]), Math.max(o[2], b[2]), Math.max(o[3], b[3])] : b; });
+      im.blk = Object.keys(g).map(function (k) { var b = g[k], x = Math.ceil(b[0] / 4) * 4, y = Math.ceil(b[1] / 4) * 4; return { x: x, y: y, w: Math.max(4, Math.floor(b[2] / 4) * 4 - x), h: Math.max(4, Math.floor(b[3] / 4) * 4 - y) }; }); }
+    return im.blk.map(function (b) { var k = "blk" + b.w + "x" + b.h; if (!m.hasImage(k)) m.addImage(k, { width: b.w, height: b.h, data: new Uint8Array(b.w * b.h * 4) }, { pixelRatio: 1 }); return { k: k, o: offIndex(b.x, b.y) }; });
   }
   function BD() { return window.PN && PN.bordet; }   // lane people: who sits in the row at a bar, the order, the names and the time, the side = js/bordet.js
   function ext(x, side, few) { var e = BD() && BD().extra(x.row, map.getZoom(), faceOf, side, few) || {}; e.sel = x.sel; e.lv = x.lv; e.noMe = meOn; return e; }   // noMe (live-c): my face is on the map: no blue dot on a number
@@ -532,6 +539,7 @@
         properties: { id: id, t: full ? 1 : 0, dh: pin ? 1 : 0, img: full ? im.k : "", di: di, oi: full ? offIndex(-im.ox, -im.oy) : 0, sz: szOf(x), e: empty ? 1 : 0, sk: prio, skf: -prio,
           bf: s.p && s.p.f ? 1 : 0, bs: busy ? 1 : 0, b2: s.king && spr.ok && (!empty || z >= DOTE_Z) ? "badge-king" : "",
           li: li, lo: offIndex(0, lblTop), lv: x.lv, nf: full && x.row.length ? 1 : 0 } });
+      if (full && x.row.length) blocks(m, im).forEach(function (b, i) { feats.push({ type: "Feature", id: ++n, geometry: g, properties: { id: "blk:" + id + ":" + i, t: 5, img: b.k, di: "", oi: b.o, sz: szOf(x), e: 0, sk: prio, bf: 0, b2: "", li: "", lo: 0, nf: 0 } }); });
       // a1map I-27: the quiet bar's dot = zoom-free data (no tier, no zoom in it): a zoom never re-sends this source
       if (!pin) cfeats.push({ type: "Feature", geometry: g, properties: { id: id, t: 0, dh: 1, di: di, sz: sel ? 1.25 : 1, e: 1, sk: x.prio + rk + (sel ? 1e6 : 0), bf: 0, bs: busy ? 1 : 0, b2: "" } });
     });
@@ -587,6 +595,7 @@
     if (!on || !gm || !layersReady) return false;
     placeTap = tap || placeTap; placeById = {}; placeFeats = [];
     (list || []).forEach(function (p) {
+      if (p.dot) { placeFeats.push({ type: "Feature", geometry: { type: "Point", coordinates: [+p.lng, +p.lat] }, properties: { id: String(p.id), t: 6, img: "", oi: 0, e: 0, sz: 1 } }); return; }   // no room for its icon: L_PDOT
       var im = placeImage(gm, p); if (!im) return; placeById[String(p.id)] = p;
       placeFeats.push({ type: "Feature", geometry: { type: "Point", coordinates: [+p.lng, +p.lat] }, properties: { id: String(p.id), t: 2, img: im.k, oi: offIndex(-im.ox, -im.oy), e: 0, sz: 1 } });
     });

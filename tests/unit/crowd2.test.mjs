@@ -105,8 +105,10 @@ test("I-191: friends in all three bars round the square, from zoom 14.6 to 18, f
 });
 test("no place goes away because of my friends: a restaurant right under the sign = the faces stand beside the sign; restaurants on all sides = they keep their one place", () => {
   const at = (dx, dy) => { const mpp = 156543.03 * Math.cos(60.15 * Math.PI / 180) / 2 ** 17; return { id: "r" + dx + dy, lat: BAR.grek[0] - dy * mpp / 111320, lng: BAR.grek[1] + dx * mpp / 111320 / Math.cos(60.15 * Math.PI / 180) }; }, G = { grek: [5, ["Lisa", "Oskar"]] };
-  const t = town(17, G, { places: [at(0, 27)] }); assert.match(t.side("grek"), /[rl]/); assert.equal(town(17, G, { places: [] }).side("grek"), "b");
-  assert.equal(town(17, G, { places: [at(0, 27), at(30, 0), at(-30, 0), at(0, -27)] }).side("grek"), "b");
+  const t = town(17, G, { places: [at(0, 34)] }); assert.match(t.side("grek"), /[rl]/); assert.equal(town(17, G, { places: [] }).side("grek"), "b");
+  assert.equal(town(17, G, { places: [at(0, 34), at(34, 0), at(-34, 0), at(0, -34)] }).side("grek"), "b");
+  // beside the faces it keeps its icon (no cost); so near that only its point is free it is a small dot: the friends do not jump away for that
+  const side = (x, y) => { const q = town(17, G, { places: [at(x, y)] }); return [q.side("grek"), +q.out[0].pl.cost.toFixed(2)]; }; const far = side(62, 20); assert.equal(far[0], "b"); assert.ok(far[1] < 0.1, "room for its icon: " + far[1]); const near = side(50, 26); assert.equal(near[0], "b"); assert.ok(near[1] > 0 && near[1] < 1.3, "a little cost: " + near[1]);
 });
 test("motion-a: the LIVE line and an open card are taken room: the friends of a bar close over the card stand where one sees them", () => {
   const y = 420 - (BAR.grek[0] - 60.1506) * 111320 / (156543.03 * Math.cos(60.15 * Math.PI / 180) / 2 ** 16), G = { grek: [5, ["Lisa", "Oskar", "Ida"]] };

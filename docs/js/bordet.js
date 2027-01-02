@@ -204,10 +204,10 @@
         var b = ps[j], k = b.small; if (b[0] - 2 > x1 || b[2] + 2 < x0 || b[1] - 2 > y1 || b[3] + 2 < y0 || most[k] === 1) continue;
         var d = deep(b, t); if (d <= (b.nm ? -2 : -1)) continue;
         if (d <= 1.5) { if (most[k] < 0.02) most[k] = 0.02; continue; }   // side by side: fine, a little more room is better (each box has an empty edge)
-        var mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = Math.min(b[2], x1) - Math.max(b[0], x0), g = Math.min(b[3], y1) - Math.max(b[1], y0);
-        if (t.hard || (mx > b[0] && mx < b[2] && my > b[1] && my < b[3]) || w * g > 0.25 * (x1 - x0) * (y1 - y0)) most[k] = 1; else if (most[k] < 0.25) most[k] = 0.25;
+        var mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = Math.min(b[2], x1) - Math.max(b[0], x0), g = Math.min(b[3], y1) - Math.max(b[1], y0), e = t.rest ? 3 : 0;
+        if (t.hard || (mx > b[0] - e && mx < b[2] + e && my > b[1] - e && my < b[3] + e) || (!t.rest && w * g > 0.25 * (x1 - x0) * (y1 - y0))) most[k] = 1; else if (most[k] < 0.25) most[k] = 0.25;   // (a restaurant whose point is free is still a small dot)
       }
-      c[t.soft ? 1 : 0] += t.w * most[0]; c[2] += t.w * most[1]; c[3] += t.w * most[2]; if (weight(c) > lim) { c.lim = lim; return c; }
+      c[t.soft ? 1 : 0] += t.w * most[0]; c[2] += (t.rest ? 0.4 : t.w) * most[1]; c[3] += (t.rest ? 0.2 : t.w) * most[2]; if (weight(c) > lim) { c.lim = lim; return c; }
     }
     c.lim = 1e9; return c;
   }
@@ -266,11 +266,11 @@
     return out;
   }
   /* What is there already, near the bars of items (screen px). list = glmap's bars, pt = [lat, lng] → screen px, k = the zoom scale. The sign of a bar with people 6 · its number 9
-     (I-191) · its name 1.5 (the map takes it away when something touches it) · a quiet bar and a restaurant 3.5 (soft) · what lies over the map (the LIVE line, an open card,
+     (I-191) · its name 1.5 (the map takes it away when something touches it) · a quiet bar and a restaurant 3.5 (soft; a restaurant with no room for its icon, but still a dot: a quarter) · what lies over the map (the LIVE line, an open card,
      the buttons: js/glhit.js uiBoxes) 5. */
   function things(list, items, z, k, pt) {
     var P = W.PNPINS, out = [], close = function (p) { return items.some(function (q) { return Math.abs(q.p.x - p.x) < 170 && Math.abs(q.p.y - p.y) < 130; }); };
-    var put = function (id, w, x0, y0, x1, y1, o) { out.push({ id: String(id), w: w, hard: !!o.hard, soft: !!o.soft, r: !!o.r, 0: x0, 1: y0, 2: x1, 3: y1 }); };
+    var put = function (id, w, x0, y0, x1, y1, o) { out.push({ id: String(id), w: w, hard: !!o.hard, soft: !!o.soft, rest: !!o.rest, r: !!o.r, 0: x0, 1: y0, 2: x1, 3: y1 }); };
     if (!items.length) return out;
     var signs = list.filter(function (x) { return !x.cg && (x.pin || x.row.length ? z >= 12.5 : z >= 15); }).map(function (x) { var p = pt([+x.c.bar.lat, +x.c.bar.lng]); return { x: x, p: p, r: 16 * k * (x.sel && !x.row.length ? 1.25 : 1) }; }).filter(function (q) { return close(q.p); });
     var onSign = function (b, me) { return signs.some(function (q) { return q !== me && q.p.x - q.r < b[2] && q.p.x + q.r > b[0] && q.p.y - q.r < b[3] && q.p.y + q.r > b[1]; }); };
@@ -285,7 +285,7 @@
       if (s.name) { var L = nameBox(s.name); put(id, 1.5, p.x + L[0] * k, p.y + 19 * k, p.x + L[2] * k, p.y + (19 + L[3]) * k, { hard: 1 }); }
     });
     try {
-      if (z >= 14 && W.PLACES && W.PLACES._on && W.PLACES._on() && W.BARS.placesInBounds) W.BARS.placesInBounds(PN.map.getBounds(), 900).forEach(function (b) { var p = pt([+b.lat, +b.lng]); if (close(p)) put(b.id, 3.5, p.x - 9, p.y - 9, p.x + 9, p.y + 9, { soft: 1, r: 1 }); });
+      if (z >= 14 && W.PLACES && W.PLACES._on && W.PLACES._on() && W.BARS.placesInBounds) W.BARS.placesInBounds(PN.map.getBounds(), 900).forEach(function (b) { var p = pt([+b.lat, +b.lng]); if (close(p)) put(b.id, 3.5, p.x - 16.5, p.y - 16.5, p.x + 16.5, p.y + 16.5, { soft: 1, rest: 1 }); });   // (the room that js/places.js wants for its icon: 11 + 4 px)
       if (PN.glhit && PN.glhit.uiBoxes) PN.glhit.uiBoxes(PN.map.getContainer()).forEach(function (b) { put("ui", 5, b[0], b[1], b[2], b[3], { hard: 1 }); });
     } catch (e) {}
     return out;
