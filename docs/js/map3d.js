@@ -261,7 +261,7 @@
     var mm = {}, now = Date.now(); try { mm = (window.ARENAPIN && window.ARENAPIN._matches && window.ARENAPIN._matches()) || {}; } catch (e) {}
     var sigs = [];
     Object.keys(mm).forEach(function (aid) {
-      var x = mm[aid], a = x.arena, m0 = x.matches[0]; if (!a || !a.g || !a.g.length) return;
+      var x = mm[aid], a = x.arena, m0 = x.matches[0]; if (!a || !a.g || !a.g.length || (window.ARENA3D && window.ARENA3D.draws(aid))) return;   // js/arena3d.js draws it, also without a match
       cands.push({ id: aid, lat: a.lat, lng: a.lng, c: centre(a.g[0]), arena: true }); if (mbHasBar[aid]) return;
       var st = "week"; try { st = window.ARENAPIN._state(m0, now); } catch (e) {}
       var lvl = st === "live" ? "live" : st === "week" ? "week" : "day";
@@ -543,6 +543,7 @@
     try {
       var p = m.project([e.latlng.lng, e.latlng.lat]);
       var hit = m.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: ["olnu-arena-3d", "olnu-bars-cap", "olnu-bars-3d", "olnu-bars-glow"].filter(function (l) { return m.getLayer(l); }) })[0];
+      if (!hit && window.ARENA3D) { var aid = window.ARENA3D.at(m, p); if (aid) hit = { properties: { id: aid, k: "arena" } }; }
       if (!hit && mbStates.length) {   // a bar / arena in Mapbox's own (highlighted) house
         var tgt = isStd(m) ? { target: { featuresetId: "buildings", importId: "basemap" } } : { layers: ["olnu-mb3d"] };
         var fs = m.queryRenderedFeatures([[p.x - 2, p.y - 2], [p.x + 2, p.y + 2]], tgt);

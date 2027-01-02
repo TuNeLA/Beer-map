@@ -73,7 +73,7 @@
   W.LANDMARKS3D = {
     init: function (api) { if (map || !api || !api.map) return; map = api.map; var n = 0, t = W.setInterval(function () { update(); var m = K() && K().map(); if ((m && m.getLayer(ID)) || ++n > 170) W.clearInterval(t); }, 700); W.document.addEventListener("basemap:change", function () { W.setTimeout(update, 50); }); },
     // is this house (its middle, [lng, lat]) one of ours? Then js/map3d.js leaves it out
-    owns: function (c) { if (!geo || !allowed()) return false; for (var i = 0; i < items.length; i++) { var a = items[i].at; if (Math.abs(c[1] - a[1]) * 111320 < (items[i].own || 4) && Math.abs(c[0] - a[0]) * 111320 * Math.cos(a[1] * Math.PI / 180) < (items[i].own || 4)) return true; } return false; },
+    owns: function (c) { if (W.ARENA3D && W.ARENA3D.owns(c)) return true; if (!geo || !allowed()) return false; for (var i = 0; i < items.length; i++) { var a = items[i].at; if (Math.abs(c[1] - a[1]) * 111320 < (items[i].own || 4) && Math.abs(c[0] - a[0]) * 111320 * Math.cos(a[1] * Math.PI / 180) < (items[i].own || 4)) return true; } return false; },
     _state: function () { return Object.assign({ on: !!geo }, stats); }, _update: update, _build: build, _hull: hull
   };
   if (W.PN && W.PN.mod) W.PN.mod("LANDMARKS3D");

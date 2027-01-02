@@ -446,7 +446,7 @@
       .then(function (doc) {
         (doc && Array.isArray(doc.a) ? doc.a : []).forEach(function (x) {
           if (!x || typeof x.id !== "string" || typeof x.lat !== "number" || typeof x.lng !== "number" || closed[x.id] || bars[x.id]) return;
-          var b = { id: x.id, name: x.name, lat: x.lat, lng: x.lng, type: "arena", arena: true, osm: x.osm || null, s: x.s || null, g: Array.isArray(x.g) ? x.g : null };
+          var b = { id: x.id, name: x.name, lat: x.lat, lng: x.lng, type: "arena", arena: true, osm: x.osm || null, s: x.s || null, g: Array.isArray(x.g) ? x.g : null, r: x.r || "", h: +x.h || 0, b: x.b, in: x.in || null };   // r h b in: scripts/arena-hand.mjs
           arenaList.push(b); insertBar(b);
         });
         arenaState = "ready"; onChange();
