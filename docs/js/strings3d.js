@@ -43,11 +43,17 @@
     }
     return out;
   }
-  function grow(c, L) {   // add the piece that goes on straight where c ends, again and again
+  // add the piece that goes on straight where c ends, again and again. The map data leaves a part of an avenue out (it has an other class there): a piece
+  // that lies straight ahead, 150 m away at most, belongs to the same line
+  function grow(c, L) {
     for (var n = 0; n < 80 && size(c) < 2500; n++) {
       var e = c[c.length - 1], R = ruler(c), t = dir(R, R.len - 5, 5), best = null;
       L.forEach(function (l) { [l, l.slice().reverse()].forEach(function (p) {
-        var q = near(p, e); if (q.d > 7) return; var rest = [q.q].concat(p.slice(q.i)), r = size(rest); if (r < 3) return;
+        var q = near(p, e), far = hyp(p[0][0] - e[0], p[0][1] - e[1]), v, w; if (q.d > 7) {
+          if (far > 150 || size(p) < 30) return; v = dir(ruler(p), 8, 8); w = [(p[0][0] - e[0]) / far, (p[0][1] - e[1]) / far]; if (w[0] * t[0] + w[1] * t[1] < 0.985 || v[0] * t[0] + v[1] * t[1] < 0.985) return;
+          if (!best || best.sc < 0.5 - far / 1000) best = { sc: 0.5 - far / 1000, rest: p }; return;
+        }
+        var rest = [q.q].concat(p.slice(q.i)), r = size(rest); if (r < 3) return;
         var a = at(ruler(rest), 12), d = hyp(a[0] - e[0], a[1] - e[1]) || 1, cs = ((a[0] - e[0]) * t[0] + (a[1] - e[1]) * t[1]) / d, sc = cs + Math.min(r, 80) / 400; if (cs > 0.6 && (!best || sc > best.sc)) best = { sc: sc, rest: rest };
       }); });
       if (!best) return; best.rest.forEach(function (p) { var z = c[c.length - 1]; if (hyp(p[0] - z[0], p[1] - z[1]) > 0.5) c.push(p); });
@@ -68,18 +74,18 @@
   }
   function inside(H, p) { return H.some(function (o) { if (p[0] < o.b[0] || p[0] > o.b[2] || p[1] < o.b[1] || p[1] > o.b[3]) return false; for (var c = false, r = o.r, i = 1; i < r.length; i++) if ((r[i][1] > p[1]) !== (r[i - 1][1] > p[1]) && p[0] < (r[i - 1][0] - r[i][0]) * (p[1] - r[i][1]) / (r[i - 1][1] - r[i][1]) + r[i][0]) c = !c; return c; }); }
   function free(I, a, b) {   // nothing stands in the way of a wire from hook a to hook b: no house, and not the Christmas tree
-    var d = hyp(b[0] - a[0], b[1] - a[1]), n = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d < 5 || d > I.long || (I.tree && near([a, b], I.tree).d < 5) || (I.cross || []).some(function (l) { return near(l, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 13; })) return false;
+    var d = hyp(b[0] - a[0], b[1] - a[1]), n = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d < 5 || d > I.long || (I.tree && near([a, b], I.tree).d < 5) || I.done.some(function (w) { return near([w.a, w.b], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 10; }) || (I.cross || []).some(function (l) { return near(l, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 13; })) return false;
     return !wall(I.houses, [a[0] + n[0] * 0.5, a[1] + n[1] * 0.5], n, d - 1, Math.min(a[2], b[2]) - 2.5);
   }
 
   /* ---------- plan: the street + the houses + the other streets + the bars -> wires and poles ---------- */
-  // I = { lines, houses, roads, cross: the better streets (their wires go on, ours stop there), bars, tree: [x, y] or null, from: [x, y] or null (where the first hook was: the wires stay where they are when more map comes) }
+  // I = { lines, houses, roads, big: the wide ones of them, cross: the better streets (their wires go on, ours stop there), bars, tree: [x, y] or null, from: [x, y] or null (where the first hook was: the wires stay where they are when more map comes) }
   function plan(I) {
     var out = { wires: [], poles: [], walls: 0, from: I.from || null }, used = 0;
     join(I.lines).map(function (c) { var e = c[c.length - 1]; if (e[0] - c[0][0] + (e[1] - c[0][1]) * 0.3 < 0) c.reverse(); return stretch(ruler(c), I); })   // always from west to east: the same sides each time
       .filter(Boolean).sort(function (a, b) { return b.v - a.v; }).forEach(function (w, i, L) {   // a street can have a gap (a square): then its other parts hang too, if there is something beside them
         if (i && (w.v < 2 || w.v < L[0].v * 0.15 || used + w.b - w.a > CAP * 1.3)) return; used += w.b - w.a;
-        hang(w, { houses: close(I.houses, w, function (o) { return o.b; }), roads: close(I.roads, w, box), lanes: close(I.lines, w, box), cross: close(I.cross || [], w, box), bars: I.bars, tree: I.tree, from: i ? null : I.from, wide: w.wide, reach: w.reach, step: Math.max(12, Math.min(18, w.wide * 0.45)), long: Math.max(30, w.wide + 12), top: TOP + Math.max(0, w.wide - 20) * 0.12 }, out);
+        hang(w, { houses: close(I.houses, w, function (o) { return o.b; }), roads: close(I.roads, w, box), lanes: close(I.lines, w, box), cross: close(I.cross || [], w, box), big: close(I.big || [], w, box), done: out.wires.slice(), bars: I.bars, tree: I.tree, from: i ? null : I.from, wide: w.wide, reach: w.reach, step: Math.max(12, Math.min(18, w.wide * 0.45)), long: Math.max(30, w.wide + 12), top: TOP + Math.max(0, w.wide - 20) * 0.12 }, out);
       });
     out.walls = out.wires.filter(function (x) { return !x.pa && !x.pb; }).length; return out;
   }
@@ -94,7 +100,7 @@
     for (i = 0; i <= n; i++) for (j = i, s = 0; j <= n && (j - i) * D <= CAP; j++) { s += v[j]; if (j > i && (!best || s > best.v)) best = { v: s, a: i * D, b: j * D }; }
     if (best) { best.R = R; best.half = half; best.wide = half[0] + half[1]; best.reach = { 1: reach[0], "-1": reach[1] }; } return best;
   }
-  function open(I, p, atWall) { return !I.roads.some(function (l) { return near(l, p).d < (atWall ? 2 : 4.5); }) && (atWall || !I.lanes.some(function (l) { return near(l, p).d < 2.8; })) && !I.bars.some(function (b) { return hyp(b[0] - p[0], b[1] - p[1]) < 5; }); }
+  function open(I, p, atWall) { return !I.big.some(function (l) { return near(l, p).d < 9; }) && !I.roads.some(function (l) { return near(l, p).d < (atWall ? 2 : 4.5); }) && (atWall || !I.lanes.some(function (l) { return near(l, p).d < 2.8; })) && !I.bars.some(function (b) { return hyp(b[0] - p[0], b[1] - p[1]) < 5; }); }
   // the places for one hook at s metres, the best first: on a wall, and last a pole. half = metres from the middle of the street to the hooks before
   function hooks(R, s, side, I, half) {
     var o = [], low = null, n = 0, k;
@@ -164,12 +170,12 @@
   var FSW = HEAD + "in vec4 v_d;in float v_g;uniform vec4 u_t;uniform vec3 u_warm,u_wire,u_pole;out vec4 o;void main(){float d=abs(v_d.x),a=(1.-smoothstep(v_d.y-.5,v_d.y+.5,d))*(v_d.w<.5?.75:.9),g=max(0.,1.-d/v_d.z);" +
     "o=vec4(mix(u_wire,u_pole,v_d.w)*a+u_warm*(g*g*g*.38*v_g*(1.-a)),a)*u_t.x;}";
   // 15 bulbs: 1 in the middle, then 2, 4 and 8 between them. A wire shows as many as have room on the screen, so it looks the same at each zoom.
-  // u_t.z = lanterns (0-1): the 3 middle bulbs are red paper lanterns, 2.2 m wide, a little under the wire
+  // u_t.z = lanterns (0-1): the 3 middle bulbs are red paper lanterns, 2.9 m wide, a little under the wire
   var VSB = VIN + "out vec2 v_q;out vec4 v_r;void main(){vec4 A=u_m*vec4(i_a.xyz,1.),B=u_m*vec4(i_b.xyz,1.);float L=length((B.xy/B.w-A.xy/A.w)*u_v.xy)*.5/u_v.z,k=log2(max(L,.1)/4.4);" +
-    "float y=a_v.y,ln=y<1.5?u_t.z:0.,on=lit()*mix(smoothstep(y+.4,y+.95,k),smoothstep(y*1.3+1.5,y*1.3+2.1,k),step(.01,ln));vec3 p=P(a_v.x);p.z-=ln>.01?1.55:.15;vec4 c=nearer(p,1.);" +
-    "float m=u_v.w/c.w,r=max(1.1*u_v.z,.1*m),R=max(5.8*u_v.z,.75*m),s=max(m,3.1*u_v.z);if(ln>.01){v_q=a_v.zw*2.2;R=2.2*s;v_r=vec4(s,0.,on*ln,2.);}else{v_q=a_v.zw*R;v_r=vec4(r,R,on,i_c.y);}" +
+    "float y=a_v.y,ln=y<1.5?u_t.z:0.,on=lit()*mix(smoothstep(y+.4,y+.95,k),smoothstep(y*1.3+1.5,y*1.3+2.1,k),step(.01,ln));vec3 p=P(a_v.x);p.z-=ln>.01?2.:.15;vec4 c=nearer(p,1.);" +
+    "float m=u_v.w/c.w,r=max(1.1*u_v.z,.1*m),R=max(5.8*u_v.z,.75*m),s=max(1.3*m,3.4*u_v.z);if(ln>.01){v_q=a_v.zw*2.2;R=2.2*s;v_r=vec4(s,0.,on*ln,2.);}else{v_q=a_v.zw*R;v_r=vec4(r,R,on,i_c.y);}" +
     "c.xy+=a_v.zw*R*2./u_v.xy*c.w;gl_Position=min(A.w,min(B.w,c.w))<1e-4||i_c.x>.5||v_r.z*u_t.x<.01?vec4(2.,2.,2.,1.):c;}";
-  // a lantern: where does the line of sight meet a ball that is 2.2 m wide and 1.9 m high? So it is round from each side, with 10 ribs, gold caps, a tassel
+  // a lantern: where does the line of sight meet a ball that is 2.2 wide and 1.9 high (x 1.3 m)? So it is round from each side, with 10 ribs, gold caps, a tassel
   var FSB = HEAD + "in vec2 v_q;in vec4 v_r;uniform vec4 u_t;uniform vec3 u_warm,u_core,u_cam,u_r,u_u;out vec4 o;void main(){float d=length(v_q);if(v_r.w<1.5){float c=1.-smoothstep(v_r.x-.6,v_r.x+.7,d),h=max(0.,1.-d/v_r.y);h*=h;" +
     "o=vec4(u_core*c+u_warm*(h*h*.8+h*.22)*(1.-c),c)*v_r.z*u_t.x;return;}" +
     "vec3 q=v_q.x*u_r+v_q.y*u_u,E=vec3(.826,.826,1.108);float A=dot(u_cam*E,u_cam),B=dot(q*E,u_cam),C=dot(q*E,q)-1.,D=B*B-A*C,e=smoothstep(0.,fwidth(D)*1.4+1e-4,D);" +
@@ -213,7 +219,7 @@
   // a tap on a lantern opens its card (js/seasoncard.js). The other taps are first: bars, people and signs mark theirs with _olnuGl
   function spots() {   // where the lanterns are on the screen (CSS px) in the picture that was drawn last; none in the flat map
     var o = [], L = view && view.L; if (now && now.lan && view && view.p >= 20 && view.z > Z0) now.wires.forEach(function (q) { [0.25, 0.5, 0.75].forEach(function (t) {
-      var p = [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t, q.a[2] + (q.b[2] - q.a[2]) * t - q.sag * 4 * t * (1 - t) - 1.5], c = [0, 1, 3].map(function (i) { return L[i] * p[0] + L[4 + i] * p[1] + L[8 + i] * p[2] + L[12 + i]; });
+      var p = [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t, q.a[2] + (q.b[2] - q.a[2]) * t - q.sag * 4 * t * (1 - t) - 2], c = [0, 1, 3].map(function (i) { return L[i] * p[0] + L[4 + i] * p[1] + L[8 + i] * p[2] + L[12 + i]; });
       if (c[2] > 0) o.push([(c[0] / c[2] + 1) * view.w / view.r, (1 - c[1] / c[2]) * view.h / view.r]); }); }); return o;
   }
   function tap(e) { var q = e && e.originalEvent, p = e && e.containerPoint; if (!p || (q && q._olnuGl) || Date.now() - lastTap < 3000 || !spots().some(function (s) { return hyp(s[0] - p.x, s[1] - p.y) < 18; })) return; lastTap = Date.now(); if (q) q._olnuGl = 1; if (W.PNHoliday) W.PNHoliday.tap("lanterns"); }
@@ -224,7 +230,7 @@
   var Z0 = 14.7, Z1 = 15.2, ZL = 14.95, G = null, want = null, base = null, now = null, lit = {}, timer = 0, hooked = null, view = null, lastTap = 0, api = null, stats = { plans: 0, ms: 0, err: "" };
   function still() { var s = W.PNSeason; return !!(s && s.reduced && s.reduced()); }
   function style() { try { return W.BASEMAP.current(); } catch (e) { return ""; } }
-  // list = the shopping streets, the best first: { key, lines: [[lng, lat] ...], roads, bars: [[lng, lat]], tree: [lng, lat] or null, lanterns: true or
+  // list = the shopping streets, the best first: { key, lines: [[lng, lat] ...], roads, big (the wide ones of them), bars: [[lng, lat]], tree: [lng, lat] or null, lanterns: true or
   // false, tiles: function (layer) -> features }
   function show(list) { want = list; soon(0); }
   function hide() { want = base = null; W.clearTimeout(timer); if (now) { now = null; var m = K() && K().map(); if (m) m.triggerRepaint(); } }
@@ -246,7 +252,7 @@
     e.D = ours(m); e.again = false; e.len = points(q.lines); e.tree = String(q.tree); H = collect(m, P, q, e);
     if (!e.plan && (H.length ? !H.own && e.tries < 2 : e.tries < 5)) { e.tries++; e.wait = t0 + 850; e.D = 0; return; }   // the houses come a little after the streets, ours after the ones of Mapbox: no poles that turn into walls
     sum = [e.len, e.tree, H.own, H.length, Math.round(H.reduce(function (n, h) { return n + h.h; }, 0))].join("|"); if (sum === e.sum) return; e.sum = sum;
-    p = plan({ lines: q.lines.map(all), houses: H, roads: q.roads.map(all), cross: want.slice(0, want.indexOf(q)).reduce(function (l, o) { return l.concat(o.lines.map(all)); }, []), bars: all(q.bars), tree: q.tree ? P(q.tree) : null, from: e.from });
+    p = plan({ lines: q.lines.map(all), houses: H, roads: q.roads.map(all), big: (q.big || []).map(all), cross: want.slice(0, want.indexOf(q)).reduce(function (l, o) { return l.concat(o.lines.map(all)); }, []), bars: all(q.bars), tree: q.tree ? P(q.tree) : null, from: e.from });
     v = p.wires.length + p.walls; if (!e.plan || v >= e.score || (H.own && !e.own) || e.was !== e.tree) { e.plan = p; e.from = p.from; e.score = v; e.own = H.own; e.was = e.tree; e.houses = H.length; }   // a look from farther away knows less: the better plan stays
     stats.plans++; stats.ms = Math.round((W.performance.now() - t0) * 10) / 10;
   }

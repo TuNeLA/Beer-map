@@ -263,8 +263,8 @@
   function strings(m, h, T) {
     var S3 = W.STRINGS3D; if (!S3) return; if (!h || !T || !T.st) { S3.hide(); return; }
     S3.show([T.st].concat(T.side).map(function (st, i) {
-      var other = []; T.roads.forEach(function (x) { if ((x.properties || {}).name !== st.name) lines(x.geometry).forEach(function (l) { if (l.length > 1) other.push(l); }); });
-      return { key: st.key, lines: st.ls, roads: other, bars: T.bars.concat(T.eat), tree: i ? null : h.tree, lanterns: !!h.lanterns, tiles: function (sl) { return q(m, sl); } };
+      var other = [], big = []; T.roads.forEach(function (x) { var p = x.properties || {}; if (p.name !== st.name) lines(x.geometry).forEach(function (l) { if (l.length > 1) { other.push(l); if (/^(primary|secondary|tertiary)$/.test(p.class)) big.push(l); } }); });
+      return { key: st.key, lines: st.ls, roads: other, big: big, bars: T.bars.concat(T.eat), tree: i ? null : h.tree, lanterns: !!h.lanterns, tiles: function (sl) { return q(m, sl); } };
     }));
   }
   // Knut: the tree lies 32 m or more from each restaurant: the dot of a restaurant takes the taps round it, and places come first

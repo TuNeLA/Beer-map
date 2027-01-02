@@ -57,6 +57,13 @@ test("the pieces of the map tiles become one line: cut pieces, the same piece tw
   const J = S()._join, l = J([[[0, 0], [100, 0]], [[90, 0], [210, 3]], [[0, 0], [100, 0]], [[330, 6], [205, 3]]]); assert.equal(l.length, 1); const x = l[0].map((p) => p[0]); assert.ok(Math.min(...x) === 0 && Math.max(...x) === 330);
   assert.equal(J([[[0, 0], [100, 0]], [[0, 200], [100, 200]]]).length, 2, "two streets with the same name stay two");
 });
+test("a part of the avenue that the map data leaves out: the line goes on when the next piece lies straight ahead, not round a corner; no wire lies over a wire of an other part", () => {
+  const J = S()._join; assert.equal(J([[[0, 0], [200, 0]], [[310, 3], [520, 5]]]).length, 1); assert.equal(J([[[0, 0], [200, 0]], [[310, 60], [520, 60]]]).length, 2, "beside the line"); assert.equal(J([[[0, 0], [200, 0]], [[420, 0], [620, 0]]]).length, 2, "too far");
+  const houses = [rect(0, 30, 400, 45, 18), rect(0, -30, 400, -14, 18)], p = plan({ lines: [[[0, 0], [400, 0]], [[100, 19.5], [300, 19.5]]], houses }), m = p.wires.map((w) => [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]); let close = 0; m.forEach((a, i) => m.forEach((b, j) => { if (j > i && hyp(a[0] - b[0], a[1] - b[1]) < 9) close++; })); assert.ok(p.wires.length >= 10); assert.equal(close, 0);
+});
+test("no pole stands in the middle of a crossing with a wide road", () => {
+  const houses = [rect(0, 7, 80, 20, 9), rect(120, 7, 200, 20, 9), rect(0, -20, 80, -7, 9), rect(120, -20, 200, -7, 9)], road = [[100, -60], [100, 60]]; plan({ lines: [[[0, 0], [200, 0]]], houses, roads: [road], big: [road] }).poles.forEach((q) => assert.ok(edge(road, q.p) >= 9, "pole " + q.p));
+});
 test("nothing hangs in the Christmas tree, and where a better street goes the lights of the other one stop", () => {
   const houses = [rect(0, 9, 300, 20, 9), rect(0, -20, 300, -9, 9)], tree = [150, 0], d = (w, q) => edge([w.a, w.b], q);
   plan({ lines: [[[0, 0], [300, 0]]], houses, tree }).wires.forEach((w) => assert.ok(d(w, tree) >= 5));
