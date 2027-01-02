@@ -229,9 +229,9 @@
         if (r && r.error) { toast(I18N.L("Det gick inte fram. Larmet är fortfarande på. Försök igen.", "It did not go through. The alarm is still on. Try again."), { err: true, ms: 8000 }); return; }
         cur = null; wt.mine = null; paint(); toast("Larmet är av.");
       }); return; }
-      call("walk_timer_set", { p_walk_id: mine.id, p_minutes: m }).then(function (r) {
-        var d = data(r); if (r.error || !d) { toast("Det gick int'. Försök igen.", { err: true }); return; }
-        cur = wt.mine = d; paint(); schedule(); toast("Larm kl " + hm(d.due_at) + ".");
+      setTimer(mine.id, m, function (d, sure) {
+        if (!d) { toast(noTimer(sure), { err: true, ms: 9000 }); tick(true); return; }
+        cur = wt.mine = d; paint(); schedule(); toast(I18N.L("Larm kl ", "Alarm at ") + hm(d.due_at) + ".");
       });
     });
     sec.appendChild(s); sec.appendChild(note); paint();
@@ -241,22 +241,39 @@
   function walkStarted(m) {
     if (!m || !m.id || !wt.pick) return;
     var mins = wt.pick; wt.pick = 0;
-    call("walk_timer_set", { p_walk_id: m.id, p_minutes: mins }).then(function (r) {
-      var d = data(r); if (r.error || !d) { toast("Larmet gick int' att sätta. Följ mig hem är på ändå.", { err: true }); return; }
+    setTimer(m.id, mins, function (d, sure) {
+      if (!d) { toast(noTimer(sure), { err: true, ms: 9000 }); tick(true); return; }
       wt.mine = d; schedule();
-      toast("Larm kl " + hm(d.due_at) + " om du inte hört av dig.", { ms: 5000 });
+      toast(I18N.L("Larm kl " + hm(d.due_at) + " om du inte hört av dig.", "Alarm at " + hm(d.due_at) + " if we have not heard from you."), { ms: 5000 });
     });
   }
+  /* No answer does not mean that it did not happen (2 Jan 2027, hunt-safety-16). The server had set the alarm, the app said "gick inte att sätta" and never asked
+     "Är du hemma?": the friends got a false alarm. Now the app asks the server first, and sets it again only when it is not there.
+     done(timer, sure): timer = null: it is not set (sure), or nobody knows (not sure). */
+  function setTimer(id, mins, done, n) {
+    n = n | 0;
+    call("walk_timer_set", { p_walk_id: id, p_minutes: mins }).then(function (r) {
+      var d = data(r), L = window.LATER; if (!r.error && d) { done(d, true); return; }
+      if (!L || !L.isNet(r)) { done(null, true); return; }   // a clear "no"
+      call("walk_timer_tick").then(function (x) {
+        var t = data(x), m = t && typeof t === "object" && t.mine;
+        if (m && String(m.walk_id) === String(id) && +m.minutes === +mins && !m.reminded_at) { done(m, true); return; }
+        if (n < 3) setTimeout(function () { if (walking(id)) setTimer(id, mins, done, n + 1); }, 4000); else done(null, !!t);
+      });
+    });
+  }
+  function noTimer(sure) { return sure ? I18N.L("Larmet är inte satt. Följ mig hem är på ändå. Välj tiden igen.", "The alarm is not set. Walk me home is on all the same. Choose the time again.") : I18N.L("Vi vet inte om larmet är satt. Följ mig hem är på. Öppna det och titta.", "We do not know if the alarm is set. Walk me home is on. Open it and look."); }
+  function walking(id) { return safe(function () { var m = W("HEMFOLJ")._mine(); return !!(m && m.live && (!id || String(m.id) === String(id))); }, false); }
   function walkHome(id) {
     if (!id || !wt.mine || String(wt.mine.walk_id) !== String(id)) return;
     call("walk_timer_ok", { p_walk_id: +id }).then(function () { wt.mine = null; closeOv(); schedule(); });
   }
   function watchingLive() { return safe(function () { var P = W("HEMFOLJ")._poll(); return (P && P.watching || []).some(function (w) { return w.live; }); }, false); }
-  function needTick() { return !!(wt.mine || watchingLive() || (wt.alerts || []).some(function (a) { return !a.ok_at; })); }
+  function needTick() { return !!(wt.mine || walking() || watchingLive() || (wt.alerts || []).some(function (a) { return !a.ok_at; })); }
   function schedule() {
     clearTimeout(wt.timer); wt.timer = null;
     if (!needTick() || document.hidden) return;
-    var ms = 15000;
+    var ms = wt.mine || watchingLive() || (wt.alerts || []).some(function (a) { return !a.ok_at; }) ? 15000 : 60000;   // my walk with no alarm: once a minute is enough to see one that we do not know of
     if (wt.mine && wt.mine.due_at && !wt.mine.reminded_at) { var left = Date.parse(wt.mine.due_at) - Date.now(); if (left > 0) ms = Math.min(ms, left + 500); }
     if (wt.mine && wt.mine.reminded_at && !wt.mine.alert_at) ms = 5000;
     wt.timer = setTimeout(function () { tick(true); }, Math.max(1000, ms));

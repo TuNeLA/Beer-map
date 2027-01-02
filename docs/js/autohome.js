@@ -23,8 +23,8 @@
    Public: window.AUTOHOME = { on(), setOn(b), state(), settingsRows(body, el), _fix(r), _skew(ms), _step(x) = homeStep (tests) }. */
 (function () {
   "use strict";
-  var U = window.U, KEY = "olnu.autoHome", DONE = "olnu.autoHomeNight", ACT = "olnu.nightAct";
-  var BAR_M = 40;
+  var U = window.U, KEY = "olnu.autoHome", DONE = "olnu.autoHomeNight", ACT = "olnu.nightAct", AWAY = "olnu.nightAway";
+  var BAR_M = 40, AWAY_M = 250;
   var st = { run: null, last: null, why: "", busy: false, undo: null, lastBar: null, door: 0, owed: false }, skew = 0, hooked = false;
   function now() { return Date.now() + skew; }
   function api() { try { return window.PNDS && window.PNDS._A ? window.PNDS._A() : null; } catch (e) { return null; } }
@@ -34,6 +34,23 @@
   function ghost() { try { return U.ls.get("olnu.ghostMode", "0") === "1" || !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()); } catch (e) { return false; } }
   function nightKey(A) { try { return String(A && A.nightEnd ? A.nightEnd() : ""); } catch (e) { return ""; } }
   function myCi(A) { try { return A && A.myCheckin ? A.myCheckin() : null; } catch (e) { return null; } }
+  // This device is me: it logged the last thing of the night (js/util.js). My tablet on the sofa is always at home; I am not (hunt-safety-4)
+  function isMe() { return !U.meHere || U.meHere() === 1; }
+  /* "Coming home" needs a night in which I was away (hunt-safety-3). One beer at home at 18:30 was taken for it: the group read "hemma 18:33", and the one
+     automatic "hemma" of the night was used up when I really came home at 02:30. Away = a reading or my pin over 250 m from home, a reading at a bar, or a check-in. */
+  function away(A, nk, r, h) {
+    try {
+      var b = A.myBeer && A.myBeer(), far = function (p) { return !!p && isFinite(p.lat) && p.lat != null && U.haversine(+p.lat, +p.lng, h.lat, h.lng) > AWAY_M; };
+      if (r.acc >= 0 && r.acc <= 100 && far(r)) again(nk);
+      else if (myCi(A) || b && b.precise !== false && far(b) || r.acc >= 0 && r.acc <= 50 && barsNear(r).length) U.ls.set(AWAY, nk);
+      return U.ls.get(AWAY, "") === nk;
+    } catch (e) { return false; }
+  }
+  // I am out again after an automatic "hemma" (a reading far from home, or js/hemma.js outAgain): the next time that I come home counts too
+  function again(nk) {
+    nk = nk || nightKey(api()); if (!nk) return; if (U.ls.get(DONE, "") === nk) { U.ls.del(DONE); st.run = null; st.undo = null; }
+    st.owed = false; U.ls.set(AWAY, nk);
+  }
   function active(A) {   // the night had a check-in or a drink (seen by this phone)
     var nk = nightKey(A); if (!nk) return false;
     var seen = false;
@@ -82,9 +99,11 @@
     if (walkOn()) { st.run = null; st.why = "walk"; return; }   // safety (T17): Följ mig hem has its own, stricter rule (40 m from the door). 150 m away for 2 minutes must not switch its alarm off
     if (saidHome()) { st.run = null; st.why = "said"; return; }   // I have said it myself: no second "Välkommen hem"
     if (r.acc >= 0 && r.acc <= 50) st.door = U.haversine(r.lat, r.lng, h.lat, h.lng) <= DOOR_M ? st.door + 1 : 0;
-    var nk = nightKey(A);
+    if (!isMe()) { st.run = null; st.why = "other_phone"; return; }
+    var nk = nightKey(A), gone = away(A, nk, r, h);
     if (U.ls.get(DONE, "") === nk && nk) { st.why = "done"; tellHome(); return; }
     if (!active(A)) { st.run = null; st.why = "no_activity"; return; }
+    if (!gone) { st.run = null; st.why = "not_away"; return; }
     var ci = myCi(A), had = st.run;
     var o = homeStep({ fix: { lat: r.lat, lng: r.lng, acc: r.acc, t: r.t || now() }, home: h, ci: ci && isFinite(ci.lat) ? { lat: +ci.lat, lng: +ci.lng } : null,
       bars: barsNear(r), lastBar: st.lastBar, run: st.run });
@@ -174,7 +193,7 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook); else hook();
   setTimeout(hook, 2000);
-  window.AUTOHOME = { on: on, setOn: setOn, settingsRows: settingsRows,
+  window.AUTOHOME = { on: on, setOn: setOn, settingsRows: settingsRows, again: function () { again(); },
     state: function () { return { run: st.run, why: st.why, home: !!home(), on: on(), undo: !!st.undo }; },
     _fix: function (r) { onFix(Object.assign({ t: now() }, r)); }, _skew: function (ms) { skew += ms; return skew; }, _undo: undo, _step: homeStep };
 })();

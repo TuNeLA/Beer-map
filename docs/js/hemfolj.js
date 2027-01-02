@@ -19,7 +19,7 @@
   var U = window.U, I = window.I18N;
   var A = null, off = false, P = null, pollAt = 0, pollBusy = false, tick = null;
   var mine = null, track = null, layers = {}, seenNew = {}, seenHome = {}, wantFly = null;
-  var LS_SEEN = "olnu.walkSeen", LS_MINE = "olnu.walkMine", LS_BACK = "olnu.walkBack", POLL_MS = 60000, FAST_MS = 10000, PING_MS = 15000, MOVE_M = 10;
+  var LS_SEEN = "olnu.walkSeen", LS_MINE = "olnu.walkMine", LS_BACK = "olnu.walkBack", LS_DEV = "olnu.walkDev", POLL_MS = 60000, FAST_MS = 10000, PING_MS = 15000, MOVE_M = 10;
   var CODES = ["no_viewers", "too_many", "invalid_home", "slow_down", "walk_not_found", "invalid_position", "not_member", "not_authenticated"];
   function sv() { return !I || I.lang !== "en"; }
   function L(s, e) { return sv() ? s : e; }
@@ -52,7 +52,8 @@
     call("walk_poll", {}).then(function (r) {
       pollBusy = false;
       if (r.error) return;
-      P = A.parseData(r.data);
+      P = A.parseData(r.data); okAt = Date.now();
+      if (asked(P)) return;
       gone(P.mine || null);
       onMine(P.mine || null);
       draw(); notify(); banner();
@@ -126,7 +127,9 @@
     A.toast((age > 180 ? L("📡 Tappad signal – senast för " + Math.round(age / 60) + " min sen. ", "📡 Signal lost – " + Math.round(age / 60) + " min ago. ") : "") +
       "🏠 " + w.name + L(" går hem", " walking home") + (left(w) != null ? " · " + dist(left(w)) + L(" kvar", " left") : ""), { id: "hf-info", ms: 5000 });
   }
+  function noPlace(w) { return L(w.name + " går hem. Vi har ingen plats än.", w.name + " is walking home. We have no place yet."); }   // a button "Följ" that does nothing was a lie (hunt-safety-5)
   function fly(w) {
+    if (w && w.lat == null && w.live) { A.toast(noPlace(w), { id: "hf-info", kind: "safety", ms: 5000 }); return; }
     if (!w || w.lat == null || !A.map) return;
     try { A.closeSheet(); } catch (e) {}
     if (isRough(w.acc)) { var q = ringOf(w); A.map.flyToBounds([[q.lat - q.dy, q.lng - q.dx], [q.lat + q.dy, q.lng + q.dx]], { padding: [20, 30], maxZoom: 16, duration: 0.9 }); return; }   // the whole ring
@@ -140,8 +143,8 @@
       if (w.live && !s[kn] && !seenNew[kn]) {
         seenNew[kn] = 1; seenSet(kn);
         afterStrip(function () {
-          A.toast(L(w.name + " går hem och vill att du har koll.", w.name + " is walking home and wants you to keep an eye out."), { kind: "safety", id: "hf-new-" + w.id, ms: 9000,
-            action: { label: L("📍 Följ", "📍 Follow"), fn: function () { fly(byId(w.id) || w); } } });
+          A.toast(w.lat == null ? noPlace(w) : L(w.name + " går hem och vill att du har koll.", w.name + " is walking home and wants you to keep an eye out."), { kind: "safety", id: "hf-new-" + w.id, ms: 9000,
+            action: w.lat == null ? undefined : { label: L("📍 Följ", "📍 Follow"), fn: function () { fly(byId(w.id) || w); } } });
         });
       }
       if (!w.live && w.end_reason === "home" && !s[kh] && !seenHome[kh]) {
@@ -152,14 +155,23 @@
   }
 
   /* ---------- walker ---------- */
+  /* SAFETY (2 Jan 2027, hunt-safety-1): one account can be open on two devices. The tablet on the sofa got my walk from the poll, took its OWN position, and said
+     "Anton är hemma" while I was 2 km away. Now only the phone that started the walk reads the GPS, sends the place and arrives by itself (olnu.walkDev).
+     An other device shows the sign, and my own tap on "Hemma" works there. A walk that an old version started (olnu.walkMine without v) goes on. */
+  function here(m) { var d = U.ls.getJSON(LS_DEV, null), k = d ? null : U.ls.getJSON(LS_MINE, null); return !!m && (d ? String(d.id) === String(m.id) : !!k && !k.v && String(k.id) === String(m.id)); }
+  var byMe = null;   // the walk that this phone has ended itself
   function onMine(m) {
     if (m && m.live && window.LATER && window.LATER.has("walk:" + m.id)) m = null;   // lane offline: I have said "Hemma", it waits for the net; the sharing is over here
     mine = m;
-    if (m && m.live) { U.ls.setJSON(LS_MINE, { id: m.id, at: Date.now() }); if (!track) startTrack(); }
-    else {
+    if (m && m.live) {
+      if (here(m)) { U.ls.setJSON(LS_DEV, { id: m.id }); if (!track) startTrack(); } else if (track) stopTrack();   // a new walk from my other phone took the place of mine
+      U.ls.setJSON(LS_MINE, { id: m.id, at: Date.now(), v: 2 });
+    } else {
       if (track) {
         var why = m && m.end_reason;
         stopTrack();
+        if (why === "home" && String(byMe) !== String(m.id)) A.toast(L("Följ mig hem är av. En annan av dina enheter sa att du är hemma. Går du vidare? Starta den igen.", "Walk me home is off. An other device of yours said that you are home. Do you walk on? Start it again."),
+          { id: "hf-end", kind: "safety", err: true, urgent: 1, ms: 15000, action: { label: L("Starta igen", "Start again"), fn: function () { openStart({}); } } });
         if (why === "timeout") A.toast(L("⏱️ 2 timmar gick – delningen slutade av sig själv.", "⏱️ 2 hours passed – sharing ended."), { id: "hf-end", kind: "safety", ms: 9000 });
       }
       U.ls.del(LS_MINE);
@@ -180,18 +192,23 @@
   function gone(m) {
     var b = U.ls.getJSON(LS_BACK, null), same = !!m && !!b && String(m.id) === String(b.id); if (!b) return;
     if (same && m.live) { if (Date.now() - b.at > 60e3) U.ls.del(LS_BACK); return; }   // it goes on. After a minute nothing is on its way any more
-    U.ls.del(LS_BACK); if (!m || same && m.end_reason === "home") try { window.PN.home.walkGone(); } catch (e) {}
+    // The day after: that walk ended by itself long ago, and nobody has to hear of it now (hunt-safety-24). 2 h = the longest walk
+    if (Date.now() - b.at > 2 * 3600e3 || !(U.next5am(new Date(b.at)).getTime() > Date.now())) { U.ls.del(LS_BACK); return; }
+    if (m && !(same && m.end_reason === "home")) { U.ls.del(LS_BACK); return; }
+    if (telling) return; telling = true;   // the note stays until the line to the group is written down: the phone can be locked in between (hunt-safety-19)
+    try { window.PN.home.walkGone(function () { telling = false; U.ls.del(LS_BACK); }); } catch (e) { telling = false; U.ls.del(LS_BACK); }
   }
+  var telling = false;
   function keptId() { var k = mine ? null : U.ls.getJSON(LS_MINE, null); return k && k.id && Date.now() - k.at < 2 * 3600e3 ? k.id : null; }   // 2 h: the server ends a walk then
   function startTrack() {
     if (track || !navigator.geolocation) return;
-    track = { watch: null, fix: null, sent: null, sentAt: 0, homeAt: 0, homeLast: 0, closeAt: 0, timer: null, lock: null };
+    track = { t0: Date.now(), no: 0, watch: null, fix: null, sent: null, sentAt: 0, homeAt: 0, homeLast: 0, closeAt: 0, timer: null, lock: null };
     try {
       track.watch = navigator.geolocation.watchPosition(function (p) {
         if (!track) return;
         track.fix = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
-        maybePing(false); arrivedCheck(); banner();
-      }, function () { banner(); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+        track.no = 0; maybePing(false); arrivedCheck(); banner();
+      }, function (e) { if (track && e && e.code === 1) track.no = 1; banner(); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     } catch (e) {}
     track.timer = setInterval(function () { maybePing(true); }, PING_MS);
     // never over the beer-type strip: hide the banner the moment the strip shows
@@ -221,6 +238,7 @@
   function maybePing(timerTick) {
     if (!track || !mine || !mine.live || !track.fix) return;
     var f = track.fix, s = track.sent, now = Date.now();
+    if (now - f.at > OLD_MS) return;   // SAFETY (hunt-safety-6): an old place is never sent again as new. It got the time of now at the server, and the sign "Tappad signal" never came
     if (isRough(f.acc)) { if (now - track.sentAt < ROUGH_MS) return; f = soft(f); }   // the last good place says more than a bad one; after a minute a ring is better than silence
     var moved = s ? U.haversine(s.lat, s.lng, f.lat, f.lng) : 1e9;
     if (now - track.sentAt < 3000) return;
@@ -239,7 +257,7 @@
      two readings one second apart were enough. The friends got "Lisa är hemma" 58 m from the door with a good GPS, 187 m with a bad one, and the
      walk alarm was off. Now: only readings of 50 m or better count, at most 40 m from home, for 20 s. A bad reading says nothing at all.
      A late "hemma" costs one tap. A wrong "hemma" can cost a life. */
-  var DOOR_M = 40, DOOR_ACC = 50, STAY_MS = 20e3, CLOSE_M = 150, CLOSE_MS = 120e3, ROUGH_MS = 60e3, GAP_MS = 60e3;
+  var DOOR_M = 40, DOOR_ACC = 50, STAY_MS = 20e3, CLOSE_M = 150, CLOSE_MS = 120e3, ROUGH_MS = 60e3, GAP_MS = 60e3, OLD_MS = 60e3;
   function arrivedCheck() {
     var h = home(), f = track && track.fix; if (!h || !f || !mine || !mine.live) return;
     if (!(f.acc >= 0 && f.acc <= DOOR_ACC)) return;   // not "home", and not "away" either
@@ -259,6 +277,7 @@
     var id = mine.id;
     call("walk_end", { p_id: id, p_reason: "home", p_line: L("{n} är hemma.", "{n} is home.") }).then(function (r) {
       if (mine) mine._ending = false;
+      if (!r.error) byMe = id;
       if (r.error) { if (auto) { if (track) track.homeAt = 0; } else A.toast(errText(codeOf(r.error)), { err: true }); return; }   // by itself: it tries again after 20 s, no error line
       push({ event: "walk_home", walk_id: id });
       try { if (window.GW && window.GW.walkHome) window.GW.walkHome(id); } catch (e) {}   // gw 0313
@@ -284,7 +303,7 @@
     if (!mine || !mine.live) return;
     call("walk_end", { p_id: mine.id, p_reason: "stop" }).then(function (r) {
       if (r.error) { A.toast(errText(codeOf(r.error)), { err: true }); return; }
-      onMine(A.parseData(r.data));
+      byMe = mine && mine.id; onMine(A.parseData(r.data));
       A.toast(L("Följ mig hem är av. Din pin syns som vanligt.", "Follow me home is off. Your pin shows as usual."), { id: "hf-stop", kind: "safety" });
       poll(true);
     });
@@ -314,6 +333,16 @@
   }
   // Safety (1 Jan 2027, report T1-buttons): one wrong tap here told the friends "is home", ended the sharing and switched the walk
   // alarm off, also 2 km from home. Close to home it stays one tap; far away, or when we do not know where home is, it asks once.
+  // What my friends see of me right now, when it is not my place: "" = all is well (hunt-safety-5: "2 vänner ser dig", and no place was ever sent)
+  function blind() {
+    if (!mine || !mine.live) return "";
+    if (!here(mine)) return L("Din plats kommer från telefonen där du startade.", "Your place comes from the phone where you started.");
+    var t = track, f = t && t.fix, off = L("Vännerna ser inte var du är. Slå på plats för appen.", "Your friends can not see where you are. Turn on location for the app."); if (!t) return off;
+    if (t.no) return off;
+    if (Date.now() - (f ? f.at : t.t0) <= OLD_MS) return "";
+    return f ? L("Ingen plats just nu. Vännerna ser var du var kl ", "No place right now. Your friends see where you were at ") + hm(f.at) + "." : L("Telefonen hittar dig inte. Vännerna ser inte var du är.", "The phone can not find you. Your friends can not see where you are.");
+  }
+  function hm(ms) { return new Date(ms).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }); }
   function confirmHome(b) {
     var h = home(), f = track && track.fix, near = !!(h && f && (f.acc || 0) <= 100 && U.haversine(f.lat, f.lng, h.lat, h.lng) <= 250 + Math.min(100, f.acc || 0));
     if (near || b.getAttribute("data-sure") === "1") { arrive(false, { sure: true }); return; }
@@ -333,6 +362,7 @@
     var h = home(), f = track && track.fix, d = h && f ? U.haversine(f.lat, f.lng, h.lat, h.lng) : null;
     var sub = eyes(mine) + " · " + (d != null ? dist(d) + L(" kvar", " left") : L("letar efter din plats", "looking for your place")) + (track && track.lock ? "" : L(" · ha skärmen tänd", " · keep the screen on"));
     var pi = function (n, c) { try { return window.PNI ? window.PNI.svg(n, c || "") : ""; } catch (e) { return ""; } };   // ds11: our icons, sentence case
+    if (blind()) sub = blind();
     if (inside()) sub = L("Inne? Tryck Hemma.", "Inside? Tap Home.");
     var html = '<button type="button" class="hf-b-txt" data-open="1"><b>' + pi("route-home") + esc(L("Följ mig hem: på", "Walk me home: on")) + '</b><span class="hf-b-sub">' + esc(sub) + "</span></button>" +
       '<button type="button" class="hf-b-go" data-home="1">' + pi("check") + esc(L("Hemma", "Home")) + "</button>" +
@@ -344,6 +374,7 @@
     A.openSheet(L("Följ mig hem: på", "Walk me home: on"), function (body) {
       var el = A.el, to = mine.group_name || "";
       body.appendChild(el("p", { class: "hf-lead", text: eyes(mine) + "." + (to ? L(" När du är hemma får " + to + " veta det.", " " + to + " is told when you are home.") : "") }));
+      if (blind()) body.appendChild(el("p", { class: "hf-warn", text: blind() }));
       body.appendChild(el("p", { class: "hf-warn", text: L("Ha appen öppen och skärmen tänd hela vägen. Släcks skärmen ser de bara var du var sist.", "Keep the app open and the screen on all the way. If the screen goes off, they only see where you were last.") }));
       body.appendChild(el("p", { class: "muted", text: L("Det slutar av sig självt när du är hemma, eller kl ", "It ends by itself when you are home, or at ") + new Date(mine.ends_at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) + "." }));
       try { var gwt2 = window.GW && window.GW.walkTimerNode ? window.GW.walkTimerNode(mine) : null; if (gwt2) body.appendChild(gwt2); } catch (e) {}   // gw 0313
@@ -351,6 +382,39 @@
       body.appendChild(el("div", { class: "row", style: "margin-top:6px" }, [A.btn(L("Sluta dela", "Stop sharing"), "btn-block", function () { A.closeSheet(); stopWalk(); })]));
       if (window.SAFETY && window.SAFETY.homeSafety) window.SAFETY.homeSafety(body);   // lane safe: 112 and SOS first, as in "Ta dig hem"
     });
+  }
+
+  /* ---------- it has started ---------- */
+  // ask = my tap on "Starta" that has no answer yet. "No answer" does not mean that it did not happen (hunt-safety-16): the server can have the walk, and then
+  // my friends need their push and I need my alarm. So the app asks (walk_poll) before it says anything.
+  var ask = null, okAt = 0;
+  function lost(r) { try { return window.LATER.isNet(r); } catch (e) { return false; } }   // no answer, or "slow down": the server has one from the last 10 s
+  function noStart() { var a = ask; ask = null; U.ls.del(LS_DEV); if (a) a.back(); }
+  function look(n) {
+    if (!ask) return; if (!n) ask.lookAt = Date.now(); poll(true);
+    setTimeout(function () {
+      if (!ask) return; if (n < 4) { look(n + 1); return; }
+      var at = ask.at, sure = okAt > ask.lookAt; noStart(); if (!sure) U.ls.setJSON(LS_DEV, { ask: at });   // not sure: the note stays, and a later poll can still find the walk
+      A.toast(sure ? L("Det gick inte fram. Följ mig hem är inte på. Försök igen.", "It did not arrive. Walk me home is not on. Try again.") : L("Vi når inte servern och vet inte om Följ mig hem är på. Skriv till en vän också.", "We can not reach the server, and we do not know if Walk me home is on. Write to a friend too."), { err: true, kind: "safety", ms: 9000 });
+    }, 5000);
+  }
+  // The poll has my walk, and it began after a tap on this phone that got no answer, also before a restart of the app. true = started() does the rest
+  function asked(p) {
+    var d = U.ls.getJSON(LS_DEV, null), m = p.mine, sk = Date.parse(p.now) - Date.now(); if (!d || !d.ask || !m || !m.live) return false;
+    var late = Date.parse(m.started_at) - (sk || 0) - d.ask; if (!(late >= -10e3 && late <= 60e3)) return false;   // an other walk: of earlier, or from my other phone
+    started(m); return true;
+  }
+  function started(m) {
+    var a = ask, c = a && a.c, n = m.n | 0; ask = null; U.ls.setJSON(LS_DEV, { id: m.id });
+    if (a && document.body.contains(a.go)) A.closeSheet();
+    onMine(m);
+    try { if (window.GW && window.GW.walkStarted) window.GW.walkStarted(m); } catch (e) {}   // gw 0313
+    try { window.PN.home.walkOut(); } catch (e) {}   // "hemma 01:20" of earlier tonight is not true any more (js/hemma.js, hunt-safety-15)
+    if (track && c) { track.fix = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, at: a.at }; track.sent = { lat: c.latitude, lng: c.longitude }; track.sentAt = a.at; }
+    push({ event: "walk", walk_id: m.id });
+    if (a && !c) A.toast(L("Följ mig hem är på, men vännerna ser inte var du är. ", "Walk me home is on, but your friends can not see where you are. ") + (a.no ? L("Slå på plats för appen.", "Turn on location for the app.") : L("Telefonen hittar dig inte än.", "The phone has not found you yet.")), { id: "hf-start", kind: "safety", err: true, ms: 12000 });
+    else A.toast(L("Följ mig hem är på. " + (n ? n + (n === 1 ? " vän" : " vänner") + " ser dig." : eyes(m)), "Walk me home is on. " + (n ? n + (n === 1 ? " friend sees you." : " friends see you.") : eyes(m))), { id: "hf-start", kind: "safety", cls: "skal", ms: 6000 });
+    banner(); poll(true);
   }
 
   /* ---------- start sheet ---------- */
@@ -436,28 +500,24 @@
         go.disabled = true; go.textContent = L("Hämtar din position…", "Getting your position…");
         try { window.PN.alarm.arm(); } catch (e) {}   // this tap lets the alarm "Är du hemma?" sound later (js/alarm.js)
         var begun = false;
-        var begin = function (pos) {
+        var begin = function (pos, err) {
           if (begun) return; begun = true;
           pos = softPos(pos);   // a rough start is an area too
           if (!document.body.contains(go)) return;   // the sheet was closed while the fix was on its way: no walk starts behind my back
           go.textContent = L("Startar…", "Starting…");
           var c = pos && pos.coords;
+          ask = { at: Date.now(), c: c, no: !!(err && err.code === 1), go: go, back: function () { go.disabled = false; refresh(); } }; U.ls.setJSON(LS_DEV, { ask: ask.at });
           call("walk_start", { p_home_lat: h.lat, p_home_lng: h.lng, p_keys: keys, p_group_ids: [], p_group_id: postG,
             p_lat: c ? c.latitude : null, p_lng: c ? c.longitude : null, p_acc: c ? c.accuracy : null, p_name: (A.getName && A.getName()) || null }).then(function (r) {
-            if (r.error) { go.disabled = false; refresh(); A.toast(errText(codeOf(r.error)), { err: true }); return; }
-            var m = A.parseData(r.data);
-            A.closeSheet();
-            onMine(m);
-            try { if (window.GW && window.GW.walkStarted) window.GW.walkStarted(m); } catch (e) {}   // gw 0313
-            if (track && c) { track.fix = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, at: Date.now() }; track.sent = { lat: c.latitude, lng: c.longitude }; track.sentAt = Date.now(); }
-            push({ event: "walk", walk_id: m.id });
-            A.toast(L("Följ mig hem är på. " + ((m.n | 0) ? (m.n | 0) + ((m.n | 0) === 1 ? " vän" : " vänner") + " ser dig." : eyes(m)), "Walk me home is on. " + ((m.n | 0) ? (m.n | 0) + ((m.n | 0) === 1 ? " friend sees you." : " friends see you.") : eyes(m))), { id: "hf-start", kind: "safety", cls: "skal", ms: 6000 });
-            banner(); poll(true);
+            if (!ask) return;   // the poll has found it in the meantime
+            if (r.error && lost(r)) { go.textContent = L("Kollar om det gick fram …", "Checking if it arrived …"); look(0); return; }
+            if (r.error) { noStart(); A.toast(errText(codeOf(r.error)), { err: true }); return; }
+            started(A.parseData(r.data));
           });
         };
         // d-home: a walk home starts from a NEW exact fix (maximumAge 0), never the kept fix of getPosition() (up to 2 min old).
         // Explicit options = app-map.js asks the browser itself. The sheet stays usable while it waits (max 12 s; no fix = start without one).
-        try { A.getPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }).then(begin, function () { begin(null); }); } catch (e) { begin(null); }
+        try { A.getPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }).then(function (pos) { begin(pos); }, function (e) { begin(null, e); }); } catch (e) { begin(null); }
       }
     });
   }
@@ -485,10 +545,10 @@
       var so = ""; try { so = window.PN.sos.chipHTML(); } catch (e) {}   // lane safe: my own SOS is open = the red sign on the map (js/sos.js). First of all chips (app-hud.js)
       if (so) return so;
       if (!P || off) return "";
-      var w = (P.watching || []).filter(function (x) { return x.live && x.lat != null; })[0];
+      var ws = (P.watching || []).filter(function (x) { return x.live; }), w = ws.filter(function (x) { return x.lat != null; })[0] || ws[0];
       if (!w) return "";
       var d = left(w);
-      return '<button type="button" class="hx-chip hx-walk" data-hx="walkw:' + esc(String(w.id)) + '">🏠 ' + esc(w.name + L(" går hem", " walking home") + (d != null ? " · " + dist(d) + L(" kvar", " left") : "")) + "</button>";
+      return '<button type="button" class="hx-chip hx-walk" data-hx="walkw:' + esc(String(w.id)) + '">🏠 ' + esc(w.name + L(" går hem", " walking home") + (d != null ? " · " + dist(d) + L(" kvar", " left") : w.lat == null ? L(" · ingen plats än", " · no place yet") : "")) + "</button>";
     },
     hudClick: function (a) { if (a === "sos-me") window.PN.sos.open(); else if (String(a || "").indexOf("walkw:") === 0) fly(byId(a.slice(6))); },
     // polishA (AUDIT-NAV move 4, owner I-17): no "Följ mig hem" tile in the group Ikväll (+) view. It is my own thing:

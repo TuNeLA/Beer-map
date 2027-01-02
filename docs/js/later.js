@@ -16,7 +16,7 @@
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN = W.PN || {};
-  var KEY = "olnu.later", MAX = 20, BACK = [5e3, 15e3, 45e3, 120e3, 300e3], subs = [], tm = 0, busy = null;
+  var KEY = "olnu.later", MAX = 20, BACK = [5e3, 15e3, 45e3, 120e3, 300e3], subs = [], tm = 0, busy = null, yes = {}, fly = [];   // yes = the jobs (key + time) that the server has said yes to · fly = on their way right now
 
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function now() { return Date.now(); }
@@ -64,8 +64,12 @@
   }
   function one(job, why) {
     if (!ready() || afterDrinks(job)) { patch(job.key, function (x) { x.next = now() + BACK[0]; }); arm(); if (why === "tap") tell("kept", job); return Promise.resolve({ state: "kept" }); }
+    fly.push(job);
     return Promise.resolve().then(function () { return PN.rpc(KINDS[job.kind].fn, job.a); }).then(function (r) { return r; }, function (e) { return { error: e || { message: "network" } }; }).then(function (r) {
-      var cur = load().filter(function (x) { return x.key === job.key; })[0];
+      fly.splice(fly.indexOf(job), 1);
+      var cur = load().filter(function (x) { return x.key === job.key; })[0], id = job.key + "@" + job.at;
+      // Sent twice (the phone went from wifi to 4G), and the other call has its yes: then it IS done, whatever this one says. Before: "Det gick inte att blockera" in red, 10 s after "Lisa är blockerad." (hunt-cross-6)
+      if (yes[id]) return { state: "sent", data: yes[id].d };
       if (!cur || cur.at !== job.at) return { state: "no", error: { message: "replaced" } };   // a newer tap took its place while this one was on its way
       if (isNet(r)) {
         patch(job.key, function (x) { x.n = (x.n | 0) + 1; x.next = now() + BACK[Math.min(x.n - 1, BACK.length - 1)]; });
@@ -73,6 +77,7 @@
       }
       drop(job.key); arm();
       if (r.error) { tell("no", job, r); if (why !== "tap") said(job, false); return { state: "no", error: r.error, status: r.status }; }
+      yes[id] = { d: PN.parseData ? PN.parseData(r.data) : r.data };
       var card = follow(job); tell(why === "tap" ? "sent" : "later", job, r); if (why !== "tap" && !card) said(job, true);
       return { state: "sent", data: PN.parseData ? PN.parseData(r.data) : r.data };
     });
@@ -122,6 +127,11 @@
   };
   if (PN.mod) PN.mod("LATER");
   W.addEventListener("online", function () { setTimeout(function () { flush("online"); }, 1500); });
+  // The phone is locked right after "Jag är hemma" in Följ mig hem: the push to my friends waits for the answer of walk_end, and a sleeping page sends nothing. So it
+  // goes now, in a way that outlives the page (js/util.js). The server sends it once, and only when the walk has ended at home.
+  D.addEventListener("visibilitychange", function () {
+    if (D.hidden) fly.forEach(function (j) { if (j.kind === "walk" && !j.d.stop) try { W.U.lastCall("notify-group", { event: "walk_home", walk_id: j.d.id }); } catch (e) {} });
+  });
   D.addEventListener("visibilitychange", function () { if (!D.hidden) setTimeout(function () { flush("visible"); }, 1500); });
   W.addEventListener("storage", function (e) { if (e && e.key === KEY) { line(); arm(); } });
   setTimeout(arm, 0);

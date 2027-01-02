@@ -54,7 +54,7 @@
     try { if (shown()) host.hidePopover(); } catch (e) {}
     D.documentElement.classList.remove("pn-alarm-on");
     if (!host.showPopover) host.remove();   // an old phone: nothing of ours may stay over the app (open() puts it back)
-    try { if (PN.wakelock) PN.wakelock.off("alarm"); } catch (e) {}
+    clearTimeout(litT); try { if (PN.wakelock) PN.wakelock.off("alarm"); } catch (e) {}
     var b = back; back = null;
     try { if (b && b.isConnected && b !== D.body) b.focus({ preventScroll: true }); } catch (e) {}
   }
@@ -81,9 +81,19 @@
       setTimeout(function () { t.el.classList.remove("al-fresh"); }, FRESH_MS);
       try { t.el.focus({ preventScroll: true }); } catch (e) {}   // the card, never a button: a key pressed in a chat must not answer
       if (t.tones && !t.beats) beat();   // a redrawn card goes on with the sound of the old one
-      if (PN.wakelock) try { PN.wakelock.on("alarm"); } catch (e) {}
+      awake();
     }
     if (!lookT) lookT = setInterval(look, 300);
+  }
+
+  // The screen stays on while somebody can be looking: 5 minutes after the card came up, after its last sound and after each touch. Before, it had no end: who fell
+  // asleep with "Är du hemma?" on the screen had a dead phone in the morning, and it was the phone that the friends tried to reach (hunt-safety-23).
+  // My own SOS: 1 hour. It tries again, and it reads my place, only while the page runs: a dark screen would make it weaker.
+  var LIT_MS = 5 * 60e3, LIT_SOS = 3600e3, litT = null;
+  function awake() {
+    clearTimeout(litT); if (!items.length || !PN.wakelock) return;
+    try { PN.wakelock.on("alarm"); } catch (e) {}
+    litT = setTimeout(function () { try { PN.wakelock.off("alarm"); } catch (e) {} }, items[0].kind === "sos" ? LIT_SOS : LIT_MS);
   }
 
   /* ---------- seen = really in sight ---------- */
@@ -130,11 +140,11 @@
   }
   function once() {
     var x = items[0]; if (!x || !x.tones || x.quiet || x.beats >= BEATS || D.visibilityState !== "visible") return;
-    x.beats++; tones();
+    x.beats++; tones(); awake();
     try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) {}
   }
   function beat() { clearInterval(beatT); once(); beatT = setInterval(once, GAP_MS); }
-  function calm() { var x = items[0]; if (x) x.quiet = true; try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {} }   // a hand on the card: somebody is here
+  function calm() { var x = items[0]; awake(); if (x) x.quiet = true; try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {} }   // a hand on the card: somebody is here
   D.addEventListener("visibilitychange", function () { if (D.visibilityState === "visible" && items[0]) { raise(); if (items[0].tones && !items[0].quiet) beat(); } });
 
   /* ---------- public ---------- */

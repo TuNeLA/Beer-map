@@ -55,6 +55,7 @@
     if (!on()) return skip("setting");
     if (!(r.acc <= ACC_M)) { st.why = "accuracy"; return; }   // a poor fix is not counted (the run stays)
     if (ghost()) return skip("ghost");
+    if (U.meHere && U.meHere() !== 1) return skip("other_phone");   // lane fixsafe: my laptop at home moved my pin to my home (js/util.js)
     if (atHome(r.lat, r.lng)) return skip("home");
     var pin = pinNow(); if (!pin) return skip("no_pin");
     var d = U.haversine(r.lat, r.lng, pin.lat, pin.lng);

@@ -683,7 +683,7 @@
   // behind it is inert, so TalkBack / VoiceOver / Tab cannot reach "Rapportera öl" behind the age gate. One observer on
   // #intro[hidden] covers every module that opens it (age gate, flytt, safety, join …). Toasts, the sheet and other open
   // dialogs stay reachable. Only the inert this code set is removed again (data-intro-inert).
-  var INERT_KEEP = { intro: 1, toasts: 1, sheet: 1, backdrop: 1 };
+  var INERT_KEEP = { intro: 1, toasts: 1, sheet: 1, backdrop: 1, "pn-alarm": 1 };   // pn-alarm: an SOS over the introduction must answer a tap (hunt-safety-22)
   function introInert(on) {
     [].forEach.call(document.body ? document.body.children : [], function (n) {
       if (!on) { if (n.hasAttribute("data-intro-inert")) { n.removeAttribute("inert"); n.removeAttribute("data-intro-inert"); } return; }

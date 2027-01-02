@@ -173,7 +173,7 @@
     if (sheetOpen()) return;                                             // wait: the next reading asks
     run.asked = true;
     var bar = run.spot.bar;
-    if (run.clear && on() && !area() && barLike(bar) && A.getName && A.getName()) { checkIn(bar, true); return; }
+    if (run.clear && on() && !area() && barLike(bar) && A.getName && A.getName() && !(U.meHere && U.meHere() < 0)) { checkIn(bar, true); return; }   // < 0: an other phone of mine is out tonight, so this one only asks
     var C = v.C.filter(function (s) { return !snoozed(sid(s)); });
     if (!run.clear && C.length >= 3) { chooseList(C.slice(0, 3)); return; }   // ds36: dense area → a short list
     if (!run.clear && C.length >= 2) { choose(C[0].bar, C[1].bar); return; }
@@ -289,7 +289,7 @@
           A.toast("Incheckad på " + n + " (automatiskt)", { id: "ac-in", ms: 8000, cls: "skal", action: { label: "Ångra", fn: function () { checkOut({ id: String(bar.id), name: name }, "undo"); } } });
         } else A.toast("Incheckad på " + n + "!", { id: "ac-in", ms: 4000, cls: "skal" });
         try { window.FX.vibrate([18, 40, 18]); } catch (e) {}
-        if (A.PUSH_ON && A.invoke) { try { A.invoke("notify-group", { event: "checkin", bar: d.bar_name || name }); } catch (e) {} }   // same as a tap
+        if (auto) tellLater(String(bar.id), d.bar_name || name); else pushIn(d.bar_name || name);
         try { document.dispatchEvent(new CustomEvent("pn-checkin")); } catch (e) {}   // fixJ I-158: an open bar card shows it at once
         try { A.updateCounts(); A.refresh(); } catch (e) {}
       }, function () { if (!auto) A.toast(A.t("ciFail"), { err: true }); });
@@ -297,9 +297,16 @@
     if (A.getName && A.getName()) go(); else if (A.withName) A.withName(function () { try { A.closeSheet(); } catch (e) {} go(); });
   }
 
+  // The friends hear of an automatic check-in when "Ångra" is over (hunt-safety-21), as after a tap (js/app-checkin.js ciTell). The phone is locked before that = at that moment.
+  var tell = null, UNDO_MS = 8000;
+  function pushIn(name) { var b = { event: "checkin", bar: name }, p = null; if (!A.PUSH_ON || !A.invoke) return; try { p = document.visibilityState === "hidden" && U.lastCall ? U.lastCall("notify-group", b) : null; if (!p) A.invoke("notify-group", b); } catch (e) {} }
+  function tellLater(id, name) { clearTimeout(tell && tell.tm); tell = { id: id, name: name, tm: setTimeout(tellNow, UNDO_MS) }; }
+  function tellNow() { var t = tell, me = myCi(); if (!t) return; tell = null; clearTimeout(t.tm); if (me && String(me.id) === t.id && !ghost()) pushIn(t.name); }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) tellNow(); });
+
   /* ---------- check out ---------- */
   function outLogic(r, me) {
-    if (r.acc > ACC_OUT) return;
+    if (r.acc > ACC_OUT || !isMe()) { if (r.acc <= ACC_OUT) st.far = st.sw = null; return; }
     var d = dist(r.lat, r.lng, me.lat, me.lng);
     if (d <= Math.max(OUT_M, 2 * r.acc)) { st.far = null; st.sw = null; return; }
     var f = st.far = st.far || { t0: r.t, n: 0 };
@@ -327,15 +334,25 @@
   function checkOut(me, why) {
     if (!me || !A.rpc) return;
     emit("decide", { act: "checkout", why: why, b: String(me.id) });
-    st.selfOut = String(me.id); st.far = null; st.sw = null;
+    st.selfOut = String(me.id); st.far = null; st.sw = null; if (tell && why === "undo") { clearTimeout(tell.tm); tell = null; }
     A.rpc("check_out").then(function (r) {
-      if (r && r.error) { st.selfOut = null; return; }
+      if (r && r.error) {   // "Ångra" must arrive: it stays on paper until the server has it (js/later.js). Before, the line went away with no word, and my friends saw me there until 05:00
+        if (why !== "undo" || !window.LATER) { st.selfOut = null; return; }
+        try { U.ls.del(CI_KEY); } catch (e) {} st.prevCi = null; st.snooze[String(me.id)] = now() + HAND_OUT_MS;
+        window.LATER.put("out", {}).then(function (x) {
+          if (x.state === "sent") A.toast(I18N.L("Incheckningen är ångrad.", "The check-in is undone."), { id: "ac-out", ms: 4000 });
+          else A.toast(I18N.L("Ångrat här. Dina vänner kan se dig på " + short(me.name) + " tills du har nät. Håll appen öppen.", "Undone here. Your friends can see you at " + short(me.name) + " until you have signal. Keep the app open."), { id: "ac-out", ms: 9000, err: true });
+        });
+        try { A.updateCounts(); } catch (e) {} return;
+      }
       try { U.ls.del(CI_KEY); } catch (e) {}
       st.prevCi = null; st.snooze[String(me.id)] = now() + (why === "undo" ? HAND_OUT_MS : SNOOZE_MS);
-      A.toast(why === "undo" ? "Incheckningen ä ångrad." : "Utcheckad från " + short(me.name) + (why === "closed" ? " (stängt)" : ""), { id: "ac-out", ms: 4000 });
+      A.toast(why === "undo" ? I18N.L("Incheckningen är ångrad.", "The check-in is undone.") : "Utcheckad från " + short(me.name) + (why === "closed" ? " (stängt)" : ""), { id: "ac-out", ms: 4000 });
       try { A.updateCounts(); A.refresh(); } catch (e) {}
     });
   }
+  // Only the phone that logged the last thing of the night is me (js/util.js): my laptop at home checked me out of the bar where I was (hunt-safety-4)
+  function isMe() { return !U.meHere || U.meHere() === 1; }
   function closingCheck() {
     var me = myCi(); if (!me || !window.OPPET || !window.OPPET.barStatus || sheetOpen()) return;
     try {
