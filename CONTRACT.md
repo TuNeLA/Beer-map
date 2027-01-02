@@ -3260,10 +3260,17 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
 - **Data**: `docs/trees/index.json` + `<ty>_<tx>.bin` (tile 0.01 x 0.02 degrees, 4 bytes for a tree: place, height, kind, crown; format in the head of `scripts/trees.mjs`).
   Made in two steps: `scripts/trees-tops.py` (Boverket tree height map 1 m + NMD land cover, CC0 -> a list of tree tops) and `scripts/trees.mjs <list> --town <name>` (-> tiles; no tree
   on a house or within 1.5 m of a wall of `docs/buildings3d`). New house outlines = run step 2 again. The rasters and the list stay out of git. Another town = the same two commands.
+- **Shapes**: `scripts/art/trees.py` (Blender, `pip install bpy`): 12 real 3D trees (spruce, pine, birch, leaf tree x 3; birch and leaf tree bare and with leaves), seen as the tilted map
+  sees them. Two sheets of 1024 x 512, `docs/trees/winter-<n>.webp` (101 KB) and `summer-<n>.webp` (77 KB); only the one of the season is loaded. They hold numbers: red = light, green = leaf or
+  stem, blue = snow, alpha = tree. The script writes the table between `art:start` and `art:end` in `js/trees3d.js`. New pictures = a new number in the name (`--ver`).
 - **Drawing**: `js/trees3d.js` (`window.TREES3D`) is ONE Mapbox custom layer, `olnu-trees` (slot "middle", after the houses, same depth), with its own shader: our map has no 3D light and a `model`
-  layer needs it. Only the trees in the view, from GL zoom 14.2 (full size at 15), at most 3 200 and 52 000 triangles. A new set is picked only when the view leaves the ground of the last one.
-- **Rules**: no tree within 20 m of a bar or restaurant, no tall tree right south of one. Weak phone (`PNSeason.light()`) = fewer and simpler. `saveData`, "Levande karta: av", `localStorage pn_trees = "0"`
-  or `PN.CFG.trees === false` = none. Nothing moves, nothing can be tapped, nothing is sent.
+  layer needs it. A tree = its picture upright at its place (2 triangles) + its shadow (2). 2 draw calls. Colours: `COL` in the module. Only the trees in the view, from GL zoom 14.2 (full size at 15),
+  at most 3 200 = 12 800 triangles (before 2 January: 52 000). A new set is picked only when the view leaves the ground of the last one.
+- **Rules**: bare trees (22 October - 8 May) only in a tilted map (from 20 degrees, full size at 40); in the flat map nothing is loaded and nothing is drawn. No tree within 20 m of a bar or
+  restaurant, no tall tree right south of one. Weak phone (`PNSeason.light()`) = fewer, no shadows. `saveData`, "Levande karta: av", `localStorage pn_trees = "0"` or `PN.CFG.trees === false` = none.
+  Nothing moves (a tree grows one time, 0.65 s; reduced motion: it stands there at once), nothing can be tapped, nothing is sent.
+- **Daylight of the ground** (`js/basemap.js` DAY): in Skymning the ground is lighter from sunrise to sunset. Modules go on naming the EVENING colours (`setConfigProperty("basemap", ...)`); the map
+  object moves them towards the day by the height of the sun. `BASEMAP.sun()` 0-1, `BASEMAP.tone(key, colour)`, event `basemap:light`.
 - **Landmarks**: `docs/landmarks.json` + `js/landmarks3d.js` (`window.LANDMARKS3D`, layer `olnu-landmarks`, same tools: `TREES3D.kit`). Each item names what is measured and what is a guess (`src`).
   `LANDMARKS3D.owns([lng, lat])`: js/map3d.js leaves out the plain house under it.
 - **Ski tracks**: `docs/skitracks.json` (OpenStreetMap, ODbL, own file) + `js/skitracks.js` (`window.SKITRACKS`, layers `olnu-ski-*` under the houses): only 1 December - 15 April with snow on the

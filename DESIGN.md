@@ -758,8 +758,11 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 - The sun stands in the south-west; each house throws a soft shadow to the north-east. Snow on the ground = white roofs.
 
 ## Trees and landmarks on the map (owner 1 Jan 2027)
-- Low-poly like the houses, the same sun and the same shade on the ground. Spruce = tiers, pine = red stem and flat crown, birch = white stem. From above a tree is a soft round dot.
-- Season by date: bare trees in winter with a soft cloud of twigs, never black "spiders"; frost white when snow has fallen; muted greens in summer; olive, ochre and rust in autumn.
+- Real shapes, made in Blender, three of each kind: spruce in layers with hanging branches, pine with a bare red stem and a crown of clouds, birch with a white stem and long hanging twigs,
+  leaf tree with a clear fork. Facets like the houses, light from the left, dark inside and under the crown, a soft shadow to the north-east.
+- Season by date: a bare tree is grey-brown branches, never a ball of haze and never pink; fresh green in May, muted greens in summer, olive, ochre and rust in autumn. Snow lies on what looks up.
+- Flat map: no trees while the leaf trees are bare (22 October - 8 May): from above they are dots that look like dirt. They grow out of the ground when one tilts. With leaves: soft round crowns.
+- The ground: dark in the evening (amber is the brightest thing), lighter from sunrise to sunset in Skymning (js/basemap.js DAY), moved by the height of the sun, never a jump. Natt stays dark.
 - Amber stays for the bars: no tree, leaf or landmark is bright orange or yellow, and no landmark has its own light. The lamps of a lit ski track (winter, snow on the
   ground, 15-22 h) are small and cool white. Warm light on the ground always means people.
 

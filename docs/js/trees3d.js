@@ -28,7 +28,7 @@
   // (the last four in tree heights). Shapes: 0-11 spruce, pine, birch, leaf tree x 3; 12-23 the same, small, for a tree of some pixels; 24-27 from above
   // art:start
   var ART = pics(1024, 512, 55.0000, {
-    winter: ["winter-1.webp", "0 184 80 184 237 -259 1073 132|80 184 104 184 318 -299 1074 194|184 184 112 184 337 -277 1073 227|296 184 112 184 312 -82 1167 216|408 184 128 184 355 -82 1152 239|536 184 144 184 410 -82 1189 299|680 184 120 184 315 -73 1104 216|800 184 120 184 320 -74 1125 227|0 0 144 184 390 -75 1135 273|144 0 152 184 409 -84 1117 294|296 0 160 184 449 -88 1166 339|456 0 192 184 533 -90 1158 425|0 368 48 104 265 -280 1094 132|48 368 64 104 357 -321 1096 194|112 368 64 104 351 -299 1095 227|176 368 64 104 325 -102 1187 216|240 368 72 104 361 -102 1172 239|312 368 80 104 413 -103 1209 299|392 368 72 104 357 -97 1143 223|464 368 72 104 342 -95 1110 225|536 368 80 104 394 -98 1154 264|616 368 80 104 395 -108 1129 259|696 368 88 104 464 -116 1209 334|784 368 104 104 534 -115 1188 408"],
+    winter: ["winter-1.webp", "0 184 80 184 237 -259 1073 132|80 184 104 184 318 -299 1074 194|184 184 112 184 337 -277 1073 227|296 184 112 184 312 -82 1167 216|408 184 128 184 355 -82 1152 239|536 184 144 184 410 -82 1189 299|680 184 120 184 315 -73 1104 216|800 184 120 184 320 -74 1125 227|0 0 144 184 390 -75 1135 273|144 0 152 184 409 -84 1117 294|296 0 160 184 449 -88 1166 339|456 0 192 184 533 -90 1158 425|0 368 48 104 265 -280 1094 132|48 368 64 104 357 -321 1096 194|112 368 64 104 351 -299 1095 227|176 368 64 104 325 -102 1187 216|240 368 72 104 361 -102 1172 239|312 368 80 104 413 -103 1209 299|392 368 72 104 361 -103 1152 226|464 368 72 104 338 -99 1092 224|536 368 88 104 430 -101 1125 266|624 368 80 104 395 -108 1129 259|704 368 88 104 464 -116 1209 334|792 368 104 104 534 -115 1188 408"],
     summer: ["summer-1.webp", "0 184 80 184 237 -259 1073 132|80 184 104 184 318 -299 1074 194|184 184 112 184 337 -277 1073 227|296 184 112 184 312 -82 1167 216|408 184 128 184 355 -82 1152 239|536 184 144 184 410 -82 1189 299|680 184 112 184 288 -72 1074 185|792 184 120 184 315 -73 1105 199|0 0 144 184 374 -72 1087 252|144 0 152 184 402 -84 1102 281|296 0 160 184 477 -92 1247 342|456 0 208 184 574 -89 1144 420|0 368 48 104 265 -280 1094 132|48 368 64 104 357 -321 1096 194|112 368 64 104 351 -299 1095 227|176 368 64 104 325 -102 1187 216|240 368 72 104 361 -102 1172 239|312 368 80 104 413 -103 1209 299|392 368 64 104 303 -90 1093 185|456 368 72 104 350 -92 1124 199|528 368 80 104 377 -91 1105 252|608 368 88 104 429 -103 1122 281|696 368 96 104 528 -114 1269 342|792 368 120 104 601 -109 1163 420|912 368 104 104 332 -340 324 228|912 184 104 104 322 -316 329 224|664 0 112 104 372 -343 341 253|776 0 104 104 412 -441 383 281"] });
   // art:end
 
@@ -73,12 +73,13 @@
   // leaves, needles, twigs: [in the dark, middle, in the light] of two trees; each tree stands somewhere between the two. Birch and leaf tree by season: bare, fresh, summer, autumn.
   // Quiet on purpose: amber is for the bars, and a bare tree is grey-brown, never pink (owner 2 Jan 2027)
   var COL = {
-    spruce: ["#0d1f2a #27594d #5e9a7c", "#0f2228 #2f6650 #74aa80"], pine: ["#15262c #3f6f57 #8db884", "#18282b #4a7a57 #a0c488"],
-    birch: [["#29232c #75676a #b3a3a0", "#2a2428 #7d6c66 #baa99b"], ["#22362f #73a35a #c2e192", "#24382c #82b05c #d2e89c"], ["#1b3236 #5d8f58 #aecf86", "#1e332f #719c57 #c4dc8c"], ["#2b2d2a #7d8347 #b4b070", "#30292a #9a8145 #cbb06c"]],
-    leaf: [["#231f2a #6a5f5c #ad9f94", "#241f26 #736355 #b8a58e"], ["#1a322f #5a9150 #a6cd80", "#1c332c #6a9f52 #b6d888"], ["#13282f #3a7350 #86b878", "#172b2c #4a8050 #9cc47c"], ["#27292a #6f7645 #a8a668", "#30242a #8f5a40 #c58a60"]],
-    stem: ["#1a1620 #55474a #8a7874", "#241a24 #8a5646 #d09a78", "#45415c #aca8c0 #efecf6", "#1d1824 #5f5558 #a39488"], snow: "#55609a #a9b6e0 #f4f7ff", white: "#f1f5ff", ink: "#101632" };
+    spruce: ["#0d1f2a #235143 #4f8b6d", "#0f2228 #2a5b4a #629a70"], pine: ["#15262c #3a674f #7ba778", "#18282b #447150 #8cb37d"],
+    birch: [["#2a252d #706769 #b0a6a4", "#2a252a #776b69 #b5a9a2"], ["#22362f #73a35a #bddc8f", "#24382c #82b05c #cce294"], ["#1b3236 #568653 #a0c47e", "#1e332f #689156 #b4ce84"], ["#2b2d2a #7d8347 #b4b070", "#30292a #9a8145 #cbb06c"]],
+    leaf: [["#231f2a #665f60 #a79d99", "#241f28 #6c6360 #afa39b"], ["#1a322f #5a9150 #a6cd80", "#1c332c #6a9f52 #b6d888"], ["#13282f #376d4d #7cad72", "#172b2c #46794e #8fb877"], ["#27292a #6f7645 #a8a668", "#30242a #8f5a40 #c58a60"]],
+    stem: ["#1a1620 #55474a #8a7874", "#241a24 #8a5646 #d09a78", "#45415c #aca8c0 #efecf6", "#1d1824 #5f5558 #a39488"], snow: "#616ca2 #bec8e8 #f7f9ff", white: "#f1f5ff", ink: "#101632" };
+  function day() { try { return W.BASEMAP.sun ? W.BASEMAP.sun() : 0; } catch (e) { return 0; } }   // js/basemap.js: the ground is lighter from sunrise to sunset, the trees a little too
   function look(sea) {
-    var night = style() !== "mb-dusk", ink = rgb(COL.ink), flat = function (l) { var o = []; l.forEach(function (c) { c.split(" ").forEach(function (h) { o = o.concat(mix(rgb(h), ink, night ? 0.3 : 0)); }); }); return o; };
+    var night = style() !== "mb-dusk", sun = day(), ink = rgb(COL.ink), flat = function (l) { var o = []; l.forEach(function (c) { c.split(" ").forEach(function (h) { o = o.concat(mix(rgb(h), ink, night ? 0.3 : 0).map(function (v) { return Math.min(1, v * (1 + 0.16 * sun)); })); }); }); return o; };
     return { night: night, bare: sea.leaf === 0, snow: sea.snow, art: sea.leaf === 0 ? "winter" : "summer", light: night ? LIGHT.night : LIGHT.dusk, white: mix(rgb(COL.white), rgb("#9fb0e6"), night ? 0.42 : 0.12), ink: ink,
       leaf: flat([].concat(COL.spruce, COL.pine, COL.birch[sea.leaf], COL.leaf[sea.leaf])), stem: flat(COL.stem), cap: flat([COL.snow]).map(function (v) { return v * (night ? 0.9 : 1); }) };
   }
@@ -235,7 +236,7 @@
       sigT = sig; ["olnu-landmarks", ID].forEach(function (id) { try { if (m.getLayer(id)) m.moveLayer(id, std ? undefined : firstSymbol(m)); } catch (e) {} });
     }
   }
-  function key(sea) { return style() + "|" + sea.leaf + "|" + sea.snow + "|" + light() + "|" + slow; }
+  function key(sea) { return style() + "|" + sea.leaf + "|" + sea.snow + "|" + light() + "|" + slow + "|" + day(); }
   // a new set is needed when a corner of the view leaves the ground that the last set covers, or when sizes change
   function due(m, k) {
     if (!fed || fed.key !== k) return true; var z = m.getZoom(), p = m.getPitch(); if (Math.abs(z - fed.z) > 0.6 || Math.abs(p - fed.pitch) > 12 || Math.abs(m.getBearing() - fed.turn) > 20) return true;
@@ -266,7 +267,7 @@
     LAYER: ID, kit: { program: program, local: local, mx: mx, my: my, rgb: rgb, mix: mix, look: look, season: season, std: isStd, before: firstSymbol, map: glm, SUN: SUN, SHADE: SHADE, CIRC: CIRC },   // js/landmarks3d.js draws with the same tools
     init: function (api) {
       if (map || !api || !api.map) return; map = api.map; var n = 0, t = W.setInterval(function () { update(); if (hooked || ++n > 120) W.clearInterval(t); }, 500);
-      W.document.addEventListener("basemap:change", function () { W.setTimeout(update, 0); }); W.document.addEventListener("pnseason:change", function () { update(); });
+      W.document.addEventListener("basemap:change", function () { W.setTimeout(update, 0); }); ["pnseason:change", "basemap:light"].forEach(function (e) { W.document.addEventListener(e, function () { update(); }); });
     },
     onPoll: function () { if (bars()) update(true); },   // a bar that came later: its trees step aside
     _state: function () { return Object.assign({ on: !!(fed && fed.n), tiles: Object.keys(tiles).length, z: fed && fed.z, slow: slow, kinds: fed && each().reduce(function (o, t) { o[t[4]]++; return o; }, [0, 0, 0, 0]), art: fed && arts[fed.look.art] ? !!arts[fed.look.art].im : false, key: fed && fed.key }, stats); },

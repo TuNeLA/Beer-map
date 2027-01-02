@@ -1,4 +1,5 @@
 // trees-pw.js — owner 1 Jan 2027: "You have to make sure that the buildings are the best" -> the next step: every real tree (js/trees3d.js).
+// 2 Jan 2027 (I-207, reader trees-a): real 3D shapes drawn as pictures, 4 triangles for a tree; no bare trees on the flat map.
 // Part 1: stub Mapbox style (no token), real mapbox-gl 3.32. Part 2: the REAL Mapbox map, only with MAPBOX_TEST_TOKEN (the map has no 3D
 // light there: a layer that needs it is black, seen on the houses on 1 Jan 2027).
 // Usage: node trees-pw.js <port>   env ROOF_WASM=<file> (else api.mapbox.com), SHOTS=<dir>: pictures. Mapbox map loads: 1
@@ -40,7 +41,7 @@ async function open(b, real) {
 }
 const go = async (page, ll, z, pitch) => {
   await page.evaluate(([l, q, p]) => { __map.setView(l, q, { animate: false }); __gm().setPitch(p); }, [ll, z, pitch]);
-  await page.waitForFunction(() => { const g = __gm(), t = TREES3D._state(), s = MAP3D._stats(); return g.areTilesLoaded() && !g.isMoving() && (t.on || t.err) && (s.roofsOn || (s.roofs && s.roofs.state === "no") || g.getZoom() < 14.3); }, null, { timeout: 30000 }).catch(() => console.log("wait out")); await page.waitForTimeout(500);
+  await page.waitForFunction(() => { const g = __gm(), t = TREES3D._state(), s = MAP3D._stats(); return g.areTilesLoaded() && !g.isMoving() && ((t.on && t.art) || t.err || (g.getPitch() < 20 && t.feeds === 0)) && (s.roofsOn || (s.roofs && s.roofs.state === "no") || g.getZoom() < 14.3); }, null, { timeout: 30000 }).catch(() => console.log("wait out")); await page.waitForTimeout(500);
 };
 const st = (page) => page.evaluate(() => TREES3D._state());
 const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + "/trees-" + n + ".png" }); } };
@@ -49,15 +50,17 @@ const PARK = [60.1523, 15.1838], TOWN = [60.14997, 15.18679], VILLAS = [60.1466,
   const b = await chromium.launch(launchOpts());
   {
     const { ctx, page, errs } = await open(b, false); let s, d;
-    await go(page, PARK, 17, 55); s = await st(page); d = await page.evaluate(() => __trees()); await shot(page, "1-park");
+    // January, flat map (the start map): no trees, and nothing of them is loaded (reader trees-a: "pink dust over every park")
+    const got = []; page.on("request", (r) => { if (/\/trees\//.test(r.url())) got.push(r.url().split("/").pop()); });
+    await go(page, PARK, 17, 0); s = await st(page); d = await page.evaluate(() => __trees()); ok(!s.on && d.share === 0 && d.tri === 0 && got.length === 0, "January, flat map: no trees and no tree file", { on: s.on, d, got }); await shot(page, "0-flat-january");
+    await go(page, PARK, 17, 55); await page.waitForTimeout(1100); s = await st(page); d = await page.evaluate(() => __trees()); await shot(page, "1-park");
     ok(s.on && s.n > 300 && d.share > 0.02, "the lake park has its trees (" + s.n + " trees, " + Math.round(d.share * 100) + " % of the picture)", { s, d });
     ok(d.black < 0.02 && lum(d.mean) > 45, "the trees have light: not black", d); const winter = d;
-    await go(page, PARK, 17, 0); d = await page.evaluate(() => __trees()); ok(d.share > 0.01, "the flat map shows them from above", d); await shot(page, "2-flat");
-    await go(page, VILLAS, 16, 55); d = await page.evaluate(() => __trees()); s = await st(page); ok(s.n > 1000 && d.tri > 5000 && d.tri <= 60000, "villas, zoom 16, tilted: " + s.n + " trees, " + d.tri + " triangles (limit 60 000)", { s, d }); ok(s.ms < 60, "picking them is quick (" + s.ms + " ms)", s.ms);
-    await go(page, TOWN, 17, 0);
+    await go(page, VILLAS, 16, 55); await page.waitForTimeout(1100); d = await page.evaluate(() => __trees()); s = await st(page); ok(s.n > 1000 && d.tri > 3000 && d.tri <= 13200, "villas, zoom 16, tilted: " + s.n + " trees, " + d.tri + " triangles (limit 12 800; was 51 000)", { s, d }); ok(s.ms < 60, "picking them is quick (" + s.ms + " ms)", s.ms);
+    await go(page, TOWN, 17, 50);
     const near = await page.evaluate(() => { const t = TREES3D._drawn(), l = []; BARS.each((x) => { if (Math.abs(x.lat - 60.15) < 0.01 && Math.abs(x.lng - 15.187) < 0.02) l.push(x); }); let min = 1e9; t.forEach((q) => l.forEach((x) => { min = Math.min(min, Math.hypot((q[0] - x.lng) * 55400, (q[1] - x.lat) * 111400)); })); return { trees: t.length, spots: l.length, min: +min.toFixed(1) }; });
     ok(near.trees > 30 && near.spots > 5 && near.min >= 19.5, "no tree within 20 m of a bar or restaurant (nearest " + near.min + " m)", near);
-    await go(page, [60.1542, 15.2136], 17, 0); s = await st(page); ok(s.n > 20, "1.6 km east: the next trees are there (" + s.n + ")", s);
+    await go(page, [60.1542, 15.2136], 17, 50); s = await st(page); ok(s.n > 20, "1.6 km east: the next trees are there (" + s.n + ")", s);
     // js/landmarks3d.js: the red bell tower in place of the plain house
     await go(page, [60.1528, 15.1877], 18, 50); await page.waitForFunction(() => window.LANDMARKS3D && LANDMARKS3D._state().on && __gm().getLayer("olnu-landmarks"), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(700);
     const bell = await page.evaluate(async () => {
@@ -71,7 +74,7 @@ const PARK = [60.1523, 15.1838], TOWN = [60.14997, 15.18679], VILLAS = [60.1466,
     // js/skitracks.js: the lit ski track at Biskopsnäset, only while snow lies on the ground
     const ski = () => page.evaluate(() => { const g = __gm(), l = ["olnu-ski-line", "olnu-ski-lamp"].filter((x) => g.getLayer(x) && g.getLayoutProperty(x, "visibility") === "visible"); return l.map((x) => [x, g.queryRenderedFeatures({ layers: [x] }).length]); });
     await go(page, [60.1650, 15.2075], 16, 50); await page.waitForFunction(() => __gm().getLayer("olnu-ski-lamp") && __gm().areTilesLoaded(), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(500); let k = await ski(); ok(k.length === 2 && k.every((x) => x[1] > 0), "snow: the ski track is there, with its lamps in the evening", k); await shot(page, "7-ski");
-    await page.evaluate(() => PNSeason._force({ date: "2027-07-10T21:00", wx: "clear" })); await go(page, PARK, 17, 55); s = await st(page); d = await page.evaluate(() => __trees()); ok(/\|2\|false/.test(s.key) && d.mean[1] > d.mean[0] + 15 && d.mean[1] > d.mean[2] + 15, "July: green leaves", { key: s.key, d }); await shot(page, "4-july"); k = await ski(); ok(k.length === 0, "July: no ski track", k);
+    await page.evaluate(() => PNSeason._force({ date: "2027-07-10T21:00", wx: "clear" })); await go(page, PARK, 17, 55); s = await st(page); d = await page.evaluate(() => __trees()); ok(/\|2\|false/.test(s.key) && d.mean[1] > d.mean[0] + 15 && d.mean[1] > d.mean[2] + 15, "July: green leaves", { key: s.key, d }); await shot(page, "4-july"); await go(page, PARK, 17, 0); d = await page.evaluate(() => __trees()); ok(d.share > 0.01 && d.mean[1] > d.mean[0] + 10, "July: the flat map shows the crowns from above", d); await shot(page, "2-flat-july"); k = await ski(); ok(k.length === 0, "July: no ski track", k);
     await page.evaluate(() => BASEMAP.set("mb-night")); await page.waitForFunction(() => /^mb-night/.test(TREES3D._state().key || ""), null, { timeout: 15000 }).catch(() => {}); s = await st(page); ok(/^mb-night/.test(s.key) && s.on, "the night look has its own colours", s.key);
     ok(errs.length === 0, "no errors", errs); errs.length = 0;
     // iPhone: the page comes back from the background without its graphics memory

@@ -151,7 +151,7 @@ def leafy(rnd, R, low, wide, green, n=900, fork=0.3, top=0.3, lean=0.012, tip=0.
 def birch(rnd, R, low, green, n=620, bend=0.02, far=False, hang=0.42, tl=0.085):   # a slim white stem up to the top, branches that rise, twigs that hang
     w = crown("egg", R, low, 1.0, 0.42); ins = lambda x, y, z: (x * x + y * y) ** 0.5 < w(z); S = stem_line(rnd, 0.985, bend, 34); P, par = grow(rnd, ins, n, S, 0.027, 0.17, 0.05, 0.55, low=int(34 * low * 0.7)); r, kids = thick(P, par, 0.0011, 2.2); m = M(); ns = len(S)
     for i in range(ns): r[i] = 0.0105 * (1 - i / ns) ** 0.9 + 0.0012
-    if far: kids = [[c for c in k if r[c] > 0.0019 or c < ns] for k in kids]; r = [q * 1.35 + 0.0016 for q in r]
+    if far: kids = [[c for c in k if r[c] > 0.0019 or c < ns] for k in kids]; r = [(q * 1.9 + 0.003 * (1 - i / ns)) if i < ns else q * 1.35 + 0.0016 for i, q in enumerate(r)]   # far away the white stem is what says birch
     wood(m, P, par, r, kids, lambda q: 0 if q > 0.0024 else 1, 1.0)
     for i in range(1, ns - 6):   # the dark marks on the bark
         if rnd.random() < 0.55: a = rnd.uniform(-2.6, -0.5); c = Vector(S[i]) + Vector((math.cos(a), math.sin(a), 0)) * r[i] * 0.55; m.puff(c, r[i] * 0.62, r[i] * rnd.uniform(0.25, 0.5), i, 0, 1, 0.1, 0.12)
