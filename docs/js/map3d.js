@@ -266,6 +266,7 @@
         }
         if (hide) return;
         if (lm && bodies.some(function (b) { return b.f === f; })) { lmf.push({ f: f, bar: true }); return; }   // all of it is the bar: the warm house is the house
+        if (lm && window.HOUSES3D && window.HOUSES3D.look) window.HOUSES3D.look(f);   // its colours: the same near and far
         feats.push(f); if (lm && f.properties.r) lmf.push({ f: f });
       });
     }); });
@@ -274,14 +275,20 @@
   }
   /* ---------- roofs (js/houses3d.js): the Lantmäteriet solids near the middle of the view ---------- */
   var lmList = [], lmKey = 0, roofsOn = false, barsOn = false;
-  function houseCol() { var id = cur(), c = HOUSE[id] || "#9a96b0", H = window.HOUSES3D; return H && H.tint ? H.tint(c, !!DARKISH[id]) : c; }   // with snow on the ground: snow on the roofs
+  // the map's house colour now: js/basemap.js makes it lighter between sunrise and sunset (sun() 0-1, event "basemap:light"); with snow on the ground: snow on the roofs
+  function sunNow() { try { return window.BASEMAP.sun ? window.BASEMAP.sun() : 0; } catch (e) { return 0; } }
+  function baseCol() { var c = HOUSE[cur()] || "#9a96b0"; try { return window.BASEMAP.tone ? window.BASEMAP.tone("colorBuildings", c) : c; } catch (e) { return c; } }
+  function darkNow() { return !DARKISH[cur()] ? "" : cur() === "mb-dusk" ? "dusk" : "night"; }
+  function houseCol() { var H = window.HOUSES3D; return H && H.tint ? H.tint(baseCol(), !!DARKISH[cur()]) : baseCol(); }
+  // the plain blocks: each house in the colour of its own roof (HOUSES3D.blocks); a house without a look (another data set) in the map's house colour
+  function farCol() { var H = window.HOUSES3D; return H && H.blocks ? H.blocks(baseCol(), darkNow(), sunNow()) : houseCol(); }
   var colNow = "";
   function roofs(m) {
     if (m.style && m.style._loaded === false) return;   // the style is being changed: nothing to add to (an error here would cost a pause)
     var H = window.HOUSES3D, hc = houseCol();
-    if (hc !== colNow) { colNow = hc; ["olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d"].forEach(function (id) { if (m.getLayer(id)) m.setPaintProperty(id, "fill-extrusion-color", hc); }); }   // the weather came after the map
+    if (hc !== colNow) { colNow = hc; var fc = farCol(); ["olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d"].forEach(function (id) { if (m.getLayer(id)) m.setPaintProperty(id, "fill-extrusion-color", id === "olnu-bars-3d" ? hc : fc); }); }   // the weather or the daylight came after the map
     if (!H || (!lmList.length && !bodies.length) || cur() === "mb-sat") { showBars(m, false); return showRoofs(m, false); }
-    if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: HOUSE[cur()] || "#9a96b0", dark: !DARKISH[cur()] ? "" : cur() === "mb-dusk" ? "dusk" : "night" })) {
+    if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: baseCol(), dark: darkNow(), day: sunNow() })) {
       var w = H.wait(); if (w) { clearTimeout(rpT); rpT = setTimeout(function () { if (on && glMap() === m) { roofs(m); roofsIdle(m); } }, w + 100); }   // a pause: the next try comes by itself, also on a map that stands still
       showBars(m, false); return showRoofs(m, false);
     }
@@ -319,7 +326,7 @@
   }
   function ensure(m) {
     if (!m || !m.isStyleLoaded || !m.style || !m.isStyleLoaded()) return false;
-    var id = cur(), sat = id === "mb-sat", dark = !!DARKISH[id], col = houseCol();
+    var id = cur(), sat = id === "mb-sat", dark = !!DARKISH[id], col = houseCol(), farC = farCol();
     try {
       var std = isStd(m), before = std ? undefined : firstSymbol(m);
       if (!m.getSource("olnu-houses")) { m.addSource("olnu-houses", { type: "geojson", data: { type: "FeatureCollection", features: [] }, maxzoom: 16, buffer: 32, tolerance: 0.25 }); dirtyH = true; }
@@ -328,11 +335,11 @@
       // far = the solids that js/houses3d.js can draw with a roof; the other layer = all the rest
       [["olnu-houses-3d", ["!", ["has", "r"]]], ["olnu-houses-far", ["has", "r"]]].forEach(function (x) {
         addLayer(m, { id: x[0], type: "fill-extrusion", source: "olnu-houses", minzoom: HOUSE_Z - 1, filter: x[1],
-          paint: { "fill-extrusion-color": col, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": fade,
+          paint: { "fill-extrusion-color": farC, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": fade,
             "fill-extrusion-vertical-gradient": true, "fill-extrusion-emissive-strength": dark ? 0.25 : 0.1 } }, std, before);
       });
       var opB = ["interpolate", ["linear"], ["zoom"], HOUSE_Z - 1.5, 0, HOUSE_Z - 0.7, 0.96], H = window.HOUSES3D, warm = ["match", ["get", "s"]];
-      for (var q = 0; q < 4; q++) warm.push(q, H ? H.warmRoof(HOUSE[id] || "#9a96b0", dark, q) : "#ffa53a"); warm.push(H ? H.warmRoof(HOUSE[id] || "#9a96b0", dark, 4) : "#ffb04a");
+      for (var q = 0; q < 4; q++) warm.push(q, H ? H.warmRoof(baseCol(), dark, q) : "#ffa53a"); warm.push(H ? H.warmRoof(baseCol(), dark, 4) : "#ffb04a");
       addLayer(m, { id: "olnu-bars-3d", type: "fill-extrusion", source: "olnu-bars3d", minzoom: HOUSE_Z - 1.5, filter: ["==", ["get", "k"], "house"],
         paint: { "fill-extrusion-color": col, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": opB, "fill-extrusion-emissive-strength": dark ? 0.25 : 0.1 } }, std, before);
       // the warm house of a bar as a plain block: far away, and where no roofs can be made. Near: js/houses3d.js
@@ -359,7 +366,7 @@
             "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.8, 0.9] } }, false, "olnu-houses-3d");
       }
       ["olnu-houses-3d", "olnu-houses-far"].forEach(function (id) {
-        if (!m.getLayer(id)) return; m.setPaintProperty(id, "fill-extrusion-color", col); m.setLayoutProperty(id, "visibility", sat ? "none" : "visible");
+        if (!m.getLayer(id)) return; m.setPaintProperty(id, "fill-extrusion-color", farC); m.setLayoutProperty(id, "visibility", sat ? "none" : "visible");
       });
       if (m.getLayer("olnu-mb3d")) m.setPaintProperty("olnu-mb3d", "fill-extrusion-color", ["case", ["boolean", ["feature-state", "hl"], false], "#ffb020", ["boolean", ["feature-state", "sel"], false], "#8fd8ff", col]);
       return true;
@@ -547,6 +554,7 @@
       var st = document.createElement("style"); st.id = "map3d-css"; st.textContent = CSS; document.head.appendChild(st);
       markMb();
       document.addEventListener("basemap:change", function () { markMb(); setTimeout(sync, 0); });
+      document.addEventListener("basemap:light", function () { var m = glMap(); if (on && m) { try { ensure(m); roofs(m); } catch (e) {} } });   // sunrise and sunset: the houses follow the ground
       map.on("zoomend moveend", U.debounce(function () { if (on) update(); }, 250));
       map.on("click", onClick);
       setInterval(function () {   // arenas change state with the clock (week → day → live)

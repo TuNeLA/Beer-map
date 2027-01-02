@@ -118,9 +118,9 @@
     list.forEach(function (x) {
       var p = x.f.properties, ring = x.f.geometry.coordinates[0], d = far(ring[0]); if (x.bar) { if (d < RW * 1.25) dark.push(shade(ring, p.h, kx)); return; }
       if (d > R) { rest.push(x.f); return; } at.push(ring[0]);
-      var r = p.r, t = p.c === "b" && p.h <= 9 ? hash(ring[0]) : 9, shed = p.c === "k" || p.c === "e", win = d < RW && !shed;
+      var r = p.r, L = look(x.f), shed = p.c === "k" || p.c === "e", win = d < RW && !shed;
       if (d < RW * 1.25) dark.push(shade(ring, p.h, kx));
-      var s = house(ring, { c: p.c, t: t, w: hash([ring[0][1], ring[0][0]]), r: ROOF[r] || "flat", h: wallH(p.h, r), b: shed ? 0 : FOOT });
+      var s = house(ring, { c: p.c, cw: L.cw, cr: L.cr, w: hash([ring[0][1], ring[0][0]]), r: ROOF[r] || "flat", h: wallH(p.h, r), b: shed ? 0 : FOOT });
       if (win) walls(ring, s);
     });
     stats.houses = list.length; stats.walls = nW;
@@ -233,13 +233,48 @@
     var L = light, z = L.u_lighting_directional_dir[2];
     return hex(rgb(want).map(function (v, i) { var lit = Math.pow(L.u_lighting_ambient_color[i] + L.u_lighting_directional_color[i] * z, 1 / 2.2); return v / (GLOW.roof + (1 - GLOW.roof) * lit); }));
   }
-  // t = colour of a small house (0-2 red, 3-4 ochre, 5-6 white, else plain), w = its windows (0-3 nobody has a lamp on, 4-9 three lamp colours)
-  // snow on the ground = snow on the roofs: a calm grey white, near (here) and far (the plain blocks of js/map3d.js use tint() too)
+  // the plain block whose top shows "want" (the other way round than blockTop)
+  function blockOf(want) { var b = want; for (var i = 0; i < 6; i++) { var t = rgb(blockTop(b)), w = rgb(want); b = hex(rgb(b).map(function (v, k) { return v + w[k] - t[k]; })); } return b; }
+
+  /* ---------- real colours (owner 2 Jan 2027, I-202: "some buildings are actually colored, which I love it, you know") ---------- */
+  // Each house gets walls, a roof and boards that exist in a Swedish town, by its kind and its place, so they are the same at every visit. Small homes:
+  // Falu red, pale ochre, white, grey blue, sage, black stain, brick, sand. Blocks of flats and shops: brick, plaster, concrete. Houses of the
+  // same quarter look alike more often (one builder), and a garage has the colours of its house. All colours are mixed into the evening (shown()),
+  // so that a warm bar house is always the strongest thing; ochre is pale: a strong yellow is always a bar.
+  var WALL = ["#8e3024", "#d0ad72", "#ece6da", "#a3b4c4", "#9bb092", "#4a4c57", "#99563f", "#d8cdb9", "#c4c0ba", "#cb9f8b", "#a39c93", "#9aa6b6", "#5d463d"];
+  var TILE = ["#a64e36", "#3a3b46", "#6e4a3d", "#83838f", "#58ac8a"], FLAT = [0, 0.09, -0.1, 0.04, -0.05];   // red tiles, black sheet, brown tiles, grey sheet, copper; then 5 shades of a flat roof
+  // [share, wall, roofs (TILE, one is picked), white boards]
+  var HOME = [[30, 0, "01102", 1], [17, 1, "0012", 1], [21, 2, "01130", 0], [8, 3, "11", 1], [6, 4, "01", 1], [5, 5, "11", 1], [8, 6, "2120", 0], [5, 7, "01", 0]], FLATS = [[24, 1, "0032"], [23, 6, "0122"], [17, 8, "031"], [13, 2, "031"], [8, 4, "03"], [9, 9, "0"], [6, 10, "3"]];
+  var SHED = [[50, 0, "112", 1], [14, 12, "1"], [16, 8, "3"], [11, 2, "1"], [9, 5, "1"]], CITY = [[25, 8, "13"], [24, 6, "012"], [17, 1, "01"], [14, 2, "13"], [12, 10, "3"], [8, 9, "0"]], WORKS = [[42, 11, "3"], [24, 8, "3"], [18, 6, "1"], [16, 10, "3"]];
+  function steady(x, y, k) { var v = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(k, 1274126177); v = Math.imul(v ^ (v >>> 13), 1103515245); v = Math.imul(v ^ (v >>> 15), 2246822519); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; }
+  function pick(list, x) { var n = 0, i; for (i = 0; i < list.length; i++) n += list[i][0]; x *= n; for (i = 0; i < list.length - 1; i++) { x -= list[i][0]; if (x < 0) break; } return list[i]; }
+  // f.properties gets cw (wall), cr (roof: 0-4 TILE, 5-9 a flat one), cb (white boards). Once for each house.
+  function look(f) {
+    var p = f.properties; if (p.cw !== undefined) return p; if (f.x && f.x.of && f.x.of !== f) { var q = look(f.x.of); p.cw = q.cw; p.cr = q.cr; p.cb = q.cb; if (pitch(f) !== q.cr < 5) p.cr = pitch(f) ? 1 : 5; return p; }
+    var c = f.geometry.coordinates[0][0], x = Math.round(c[0] * 1e5), y = Math.round(c[1] * 1e5), qx = Math.floor(c[0] / 0.0022), qy = Math.floor(c[1] / 0.0011), flats = p.c === "b" && p.h > 9.5, own = steady(x, y, 1) > (flats ? 0.8 : p.c === "b" ? 0.3 : 0.1);
+    var church = p.c === "s" && p.r === 1 && !f.x, row = church ? [1, 2, "4", 0] : pick(p.c === "k" || p.c === "e" ? SHED : flats ? FLATS : p.c === "b" ? HOME : p.c === "i" ? WORKS : CITY, own || !(flats || p.c === "b") ? steady(x, y, 2) : steady(qx, qy, 2));
+    p.cw = row[1]; p.cb = row[3] || 0; p.cr = pitch(f) ? +row[2].charAt(Math.floor(steady(flats ? qx : x, flats ? qy : y, 3) * row[2].length)) : 5 + Math.floor(steady(x, y, 4) * 5); return p;
+  }
+  function pitch(f) { var l = f.x && f.x.list; return l ? l.some(function (b) { return b.k; }) : f.properties.r === 1 || f.properties.r === 2; }
+  // a real colour in the light of this map: a part of the map's own house colour in it (dusk 40 %, night 50 %; by day less: day 0-1 from BASEMAP.sun())
+  function shown(c, base, dark, day) { return mix(mix(c, base, !dark ? 0.15 : (dark === "night" ? 0.5 : 0.4) * (1 - 0.45 * (day || 0))), C.ink, !dark ? 0 : (dark === "night" ? 0.16 : 0.1) * (1 - (day || 0))); }
+  // the roof as one sees it from above: a pitched one has its tiles, a flat one is a shade of the map's house colour; snow on the ground = snow on it
+  function roofSeen(i, base, dark, day) { var top = dark ? blockTop(base) : base, c = i < 5 ? shown(TILE[i], base, dark, day) : FLAT[i - 5] < 0 ? mix(top, C.ink, -FLAT[i - 5]) : mix(top, C.light, FLAT[i - 5]); return snowNow() ? mix(c, C.snow, dark ? 0.52 : 0.8) : c; }
+  function byKey(key, n, f, other) { var e = ["match", ["get", key]]; for (var i = 0; i < n; i++) e.push(i, f(i)); e.push(other); return e; }
+  // snow on the ground = snow on the roofs: a calm grey white, near (here) and far (the plain blocks of js/map3d.js use tint() and blocks() too)
   function tint(base, dark) { return snowNow() ? mix(base, C.snow, dark ? 0.4 : 0.8) : base; }
-  function paint(base, dark) {
-    var snow = snowNow(), top = tint(base, dark), wall = mix(base, C.ink, dark ? 0.16 : 0.08), k = dark ? 0.4 : 0.5, T = ["get", "t"], roof = flatRoof(dark ? blockTop(top) : top);
-    var walls = ["match", T, [0, 1, 2], mix(wall, C.red, k), [3, 4], mix(wall, C.ochre, k * 0.8), [5, 6], mix(wall, C.light, k * 0.7), wall];
-    var tiles = snow ? roof : ["match", T, [0, 3, 5], mix(roof, C.tile, 0.3), [1, 6], mix(roof, C.sheet, 0.3), roof];
+  function blocks(base, dark, day) { return byKey("cr", 10, function (i) { return blockOf(roofSeen(i, base, dark, day)); }, tint(base, dark)); }   // the colour of a plain block far away = its roof
+  // One pure place for the look of a house: js/housemesh.js asks it for each house (colours 0-255 as seen in full light; the shader makes the shade).
+  // o: { base, dark: "dusk" | "night" | "", snow, day: 0-1, hour, bar: -1 or the strength of a warm house 0-4 }
+  function skin(f, o) {
+    var base = o.base, d = o.dark, day = o.day || 0, p = look(f), c = f.geometry.coordinates[0][0], w = steady(Math.round(c[0] * 1e5), Math.round(c[1] * 1e5), 5), lit = litPart(o.hour === undefined ? new Date().getHours() : o.hour);
+    if (o.bar >= 0) return { wall: rgb(warmWall(base, o.bar)), roof: rgb(warmRoof(base, d, o.bar)), foot: rgb(mix(warmWall(base, o.bar), "#ffd896", 0.35)), lamp: 3, lit: d ? [0.7, 0.8, 0.86, 0.92, 0.97][o.bar] : 0.3, glow: d ? [0.42, 0.52, 0.72, 0.84, 1][o.bar] : 0.25 };
+    var wall = shown(WALL[p.cw], base, d, day), dim = !d || p.c === "k" || w < 0.38;
+    return { wall: rgb(wall), roof: rgb(roofSeen(p.cr, base, d, day)), foot: rgb(mix(wall, C.ink, 0.35)), trim: p.cb ? rgb(shown("#ece6da", base, d, day)) : null, lamp: dim ? 0 : 1 + Math.floor(w * 97) % 3, lit: dim ? 0 : lit * (0.75 + w), glow: 0 };
+  }
+
+  function paint(base, dark, day) {
+    var wall = mix(base, C.ink, dark ? 0.16 : 0.08), walls = byKey("cw", WALL.length, function (i) { return shown(WALL[i], base, dark, day); }, wall), tiles = byKey("cr", 10, function (i) { return flatRoof(roofSeen(i, base, dark, day)); }, flatRoof(dark ? blockTop(tint(base, dark)) : tint(base, dark)));
     var glass = dark ? mix(wall, C.sky, 0.2) : mix(wall, C.glass, 0.7), lamp = ["match", ["get", "w"], [0, 1, 2, 3], glass, [4, 5, 6], C.lamp[0], [7, 8], C.lamp[1], C.lamp[2]];
     var on = dark ? ["case", ["<", ["get", "w"], 4], 0.3, 0.62] : 0.3;
     return { color: ["match", PART, "roof", tiles, "window", dark ? lamp : glass, "door", mix(base, C.ink, 0.5), walls],
@@ -251,8 +286,9 @@
   var WARM = [0.5, 0.66, 1, 1, 1], LIFT = [0, 0, 0, 0.1, 0.2];
   function bySt(f) { var e = ["match", ["get", "s"]]; for (var i = 0; i < 4; i++) e.push(i, f(i)); e.push(f(4)); return e; }
   function warmRoof(base, dark, i) { return mix(mix(base, C.warmRoof, WARM[i]), "#ffd27a", LIFT[i]); }   // also the colour of the plain block far away
+  function warmWall(base, i) { return mix(mix(mix(base, C.ink, 0.1), C.warm, WARM[i]), "#ffc061", LIFT[i]); }
   function barPaint(base, dark) {
-    var wall = bySt(function (i) { return mix(mix(mix(base, C.ink, 0.1), C.warm, WARM[i]), "#ffc061", LIFT[i]); }), roof = bySt(function (i) { return warmRoof(base, dark, i); });
+    var wall = bySt(function (i) { return warmWall(base, i); }), roof = bySt(function (i) { return warmRoof(base, dark, i); });
     return { color: ["match", PART, "roof", roof, "window", C.glowIn, "door", C.glowIn, wall],
       glow: ["match", PART, "roof", bySt(function (i) { return [0.5, 0.58, 0.72, 0.78, 0.84][i]; }), "window", bySt(function (i) { return [0.8, 0.9, 1, 1, 1][i]; }), "door", 1, bySt(function (i) { return [0.42, 0.48, 0.56, 0.6, 0.64][i]; })],
       chance: dark ? 0.82 : 0.3, flood: dark ? 0.72 : 0.25 };
@@ -262,13 +298,13 @@
   function snowNow() { try { var s = W.PNSeason && !W.PNSeason.off() && W.PNSeason.now(); return !!(s && s.wx && s.wx.fallen); } catch (e) { return false; } }
 
   /* ---------- layers ---------- */
-  function ensure(m, o) {   // o: { std, before, base, dark ("dusk" | "night" | ""), sat }
+  function ensure(m, o) {   // o: { std, before, base, dark ("dusk" | "night" | ""), day (0-1), sat }
     if (state !== "ok" || wait() > 0) return false; if (!sun(m, o.dark)) { state = "no"; stats.why = "no light"; return false; }
     try {
-      var P = paint(o.base, o.dark), lit = o.dark ? litPart(new Date().getHours()) : 0, add = function (l) { if (m.getLayer(l.id)) return; if (o.std) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, o.before); };
+      var P = paint(o.base, o.dark, o.day), far = blocks(o.base, o.dark, o.day), lit = o.dark ? litPart(new Date().getHours()) : 0, add = function (l) { if (m.getLayer(l.id)) return; if (o.std) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, o.before); };
       if (!m.getSource(SRC)) { m.addSource(SRC, { type: "geojson", data: EMPTY, minzoom: 14, maxzoom: 14, buffer: 256, tolerance: 0 }); fed = null; }
       if (!m.getSource(RST)) m.addSource(RST, { type: "geojson", data: EMPTY, minzoom: 13, maxzoom: 15, buffer: 32, tolerance: 0.25 });
-      add({ id: L_REST, type: "fill-extrusion", source: RST, minzoom: Z_MIN, paint: { "fill-extrusion-color": o.base, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.92,
+      add({ id: L_REST, type: "fill-extrusion", source: RST, minzoom: Z_MIN, paint: { "fill-extrusion-color": far, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.92,
         "fill-extrusion-vertical-gradient": true, "fill-extrusion-emissive-strength": o.dark ? 0.25 : 0.1 } });   // the same look as olnu-houses-far in js/map3d.js
       if (!m.getSource(SHD)) m.addSource(SHD, { type: "geojson", data: EMPTY, minzoom: 13, maxzoom: 15, buffer: 32, tolerance: 0.2 });
       add({ id: L_SHADE, type: "fill-extrusion", source: SHD, minzoom: Z_MIN, paint: { "fill-extrusion-color": C.ink, "fill-extrusion-height": 0.06, "fill-extrusion-base": 0, "fill-extrusion-vertical-gradient": false,
@@ -291,7 +327,7 @@
           "building-ambient-occlusion-intensity": 0.3, "building-cast-shadows": false } });
       m.setPaintProperty(L_BAR, "building-color", B.color); m.setPaintProperty(L_BAR, "building-emissive-strength", B.glow); m.setPaintProperty(L_BAR, "building-facade-emissive-chance", B.chance); m.setPaintProperty(L_BAR, "building-flood-light-intensity", B.flood);
       m.setPaintProperty(L_FOOT, "fill-extrusion-color", P.foot); m.setPaintProperty(L_ROOF, "building-color", P.color); m.setPaintProperty(L_ROOF, "building-emissive-strength", P.glow); m.setPaintProperty(L_ROOF, "building-facade-emissive-chance", lit);
-      m.setPaintProperty(L_REST, "fill-extrusion-color", tint(o.base, o.dark));
+      m.setPaintProperty(L_REST, "fill-extrusion-color", far);
       [L_REST, L_SHADE, L_FOOT, L_ROOF, L_BAR].forEach(function (id) { m.setLayoutProperty(id, "visibility", o.sat ? "none" : "visible"); });
       return true;
     } catch (e) { return pause(m, e && e.message || "layer"); }
@@ -377,7 +413,7 @@
 
   W.HOUSES3D = {
     SRC: SRC, ROOFS: L_ROOF, BARS: L_BAR, BAR_SRC: BRS, Z_MIN: Z_MIN, own: own, outset: outset, within: within, bars: bars, barsSeen: barsSeen, warmRoof: warmRoof, COAT: COAT, COAT_H: COAT_H,
-    check: check, ok: function () { return state === "ok" && !wait(); }, wait: wait, ensure: ensure, feed: feed, verify: verify, expect: expect, tint: tint,
+    check: check, ok: function () { return state === "ok" && !wait(); }, wait: wait, ensure: ensure, feed: feed, verify: verify, expect: expect, tint: tint, blocks: blocks, look: look, skin: skin,
     reset: function () { fed = null; misses = 0; barSig = ""; },   // a new style: the source is gone
     _state: function () { return Object.assign({ state: state, fed: fed && { c: fed.c, R: fed.R } }, stats); }
   };

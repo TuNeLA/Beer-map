@@ -32,7 +32,7 @@ test("a villa = one house with walls that get windows, on a stone foot; a shed h
   const F = m.src[H.SRC].data.features, P = F.filter((f) => f.geometry.type === "Polygon"), L = F.filter((f) => f.geometry.type === "LineString");
   assert.equal(P.length, 2); assert.equal(L.length, 4, "four walls of the villa"); assert.ok(L.every((l) => l.properties.source_id === P[0].properties.source_id));
   assert.deepEqual([P[0].properties.r, P[0].properties.h, P[0].properties.b], ["gabled", 3.5, 0.5], "7 m to the top = 3.5 m walls + a 3.5 m gable"); assert.deepEqual([P[1].properties.r, P[1].properties.b], ["flat", 0]);
-  assert.equal(m.src["olnu-roofs-rest"].data.features.length, 1, "the far one"); assert.equal(m.layers["olnu-roofs-rest"].paint["fill-extrusion-color"], O.base);
+  assert.equal(m.src["olnu-roofs-rest"].data.features.length, 1, "the far one"); const far = m.layers["olnu-roofs-rest"].paint["fill-extrusion-color"]; assert.deepEqual([far[0], far[1][1], far.at(-1)], ["match", "cr", O.base], "the colour of its own roof; a house without a look: the map's house colour");
   assert.equal(new Set(F.map((f) => f.id)).size, F.length, "each feature has its own id");
 });
 test("feed: nothing new on the spot, a new set after a walk, \"far\" when the old set does not reach the new place at all", async () => {
@@ -73,8 +73,10 @@ test("a flat roof has the same colour as the plain blocks far away, so the town 
 test("snow on the ground = the same snow on all roofs, near and far, and the walls stay as they are", async () => {
   const on = { PNSeason: { off: () => false, light: () => false, now: () => ({ wx: { fallen: true } }) } }, H = await ready(on), m = fakeMap(), D = await ready(), d = fakeMap(); H.ensure(m, O); D.ensure(d, O);
   assert.equal(D.tint(O.base, true), O.base); const t = H.tint(O.base, true), lum = (h) => [1, 3, 5].reduce((s, i) => s + parseInt(h.substr(i, 2), 16), 0);
-  assert.ok(lum(t) > lum(O.base) + 60, t); assert.equal(m.layers["olnu-roofs-rest"].paint["fill-extrusion-color"], t, "the far houses too");
-  const col = (x) => x.layers["olnu-roofs-3d"].paint["building-color"]; assert.equal(typeof col(m)[3], "string", "one snow colour, no red tiles"); assert.deepEqual(JSON.stringify(col(m).at(-1)), JSON.stringify(col(d).at(-1)), "walls");
+  assert.ok(lum(t) > lum(O.base) + 60, t); const far = (x) => Array.from(x.layers["olnu-roofs-rest"].paint["fill-extrusion-color"]); assert.equal(far(m).at(-1), t, "the far houses too");
+  const col = (x) => x.layers["olnu-roofs-3d"].paint["building-color"], roofs = (x) => Array.from(col(x)[3]).slice(2).filter((v) => typeof v === "string");
+  roofs(m).forEach((c, i) => assert.ok(lum(c) > lum(roofs(d)[i]) + 40, "each roof is lighter with snow: " + c)); const R = roofs(m).map(lum); assert.ok(Math.max(...R) - Math.min(...R) < 190, "red tiles and black sheet are both mostly white: " + R);
+  assert.deepEqual(JSON.stringify(col(m).at(-1)), JSON.stringify(col(d).at(-1)), "walls");
 });
 test("fewer lit windows late at night than in the evening, none by day styles", async () => {
   const at = async (h, dark) => { const H = await ready({ Date: class extends Date { getHours() { return h; } } }), m = fakeMap(); H.ensure(m, { std: true, base: "#8b87b0", dark }); return m.layers[H.ROOFS].paint["building-facade-emissive-chance"]; };

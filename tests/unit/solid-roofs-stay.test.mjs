@@ -24,7 +24,7 @@ function rig(o = {}) {
   const w = loadScript("js/houses3d.js", { WebAssembly: wasm, Uint8Array, Math, Date, performance: { now: () => now }, mapboxgl: { buildingGenUrl: "/x.wasm" }, console: { warn: (...a) => events.push(a.join(" ")) },
     fetch: () => { net++; return o.netFail && net <= o.netFail ? Promise.reject(new Error("offline")) : Promise.resolve({ status: 200, arrayBuffer: () => Promise.resolve({ byteLength: 90000 }) }); } });
   const H = w.HOUSES3D, bounds = { contains: (p) => { const q = m.project([p[1], p[0]]); return q.x > 0 && q.x < 1400 && q.y > 0 && q.y < 850; } };
-  const timers = []; const scope = { roofsOn: false, barsOn: false, rfT: 0, rfN: 0, rpT: 0, lmList: o.list || TOWN, lmKey: 1, HOUSE_Z: 13.5, HOUSE: {}, houseCol: () => "#5f5a84", colNow: "#5f5a84", DARKISH: { "mb-dusk": 1 }, cur: () => "mb-dusk", isStd: () => true, glMap: () => m, bodies: [], on: true,
+  const timers = []; const scope = { roofsOn: false, barsOn: false, rfT: 0, rfN: 0, rpT: 0, lmList: o.list || TOWN, lmKey: 1, HOUSE_Z: 13.5, HOUSE: {}, houseCol: () => "#5f5a84", farCol: () => "#5f5a84", baseCol: () => "#5f5a84", darkNow: () => "dusk", sunNow: () => 0, colNow: "#5f5a84", DARKISH: { "mb-dusk": 1 }, cur: () => "mb-dusk", isStd: () => true, glMap: () => m, bodies: [], on: true,
     setTimeout: (f, ms) => { timers.push({ f, at: now + ms }); return timers.length; }, clearTimeout() {}, dirtyH: false, soon() {}, map: { getCenter: () => ({ lng: mid[0], lat: mid[1] }), getBounds: () => bounds }, window: { HOUSES3D: H } };
   layers["olnu-houses-far"] = {};
   const f = loadFunctions(["roofs", "showRoofs", "showBars", "roofsIdle"], scope);
