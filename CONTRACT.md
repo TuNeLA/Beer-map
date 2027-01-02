@@ -3264,8 +3264,8 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
   sees them. Two sheets of 1024 x 512, `docs/trees/winter-<n>.webp` (101 KB) and `summer-<n>.webp` (77 KB); only the one of the season is loaded. They hold numbers: red = light, green = leaf or
   stem, blue = snow, alpha = tree. The script writes the table between `art:start` and `art:end` in `js/trees3d.js`. New pictures = a new number in the name (`--ver`).
 - **Drawing**: `js/trees3d.js` (`window.TREES3D`) is ONE Mapbox custom layer, `olnu-trees` (slot "middle", after the houses, same depth), with its own shader: our map has no 3D light and a `model`
-  layer needs it. A tree = its picture upright at its place (2 triangles) + its shadow (2). 2 draw calls. Colours: `COL` in the module. Only the trees in the view, from GL zoom 14.2 (full size at 15),
-  at most 3 200 = 12 800 triangles (before 2 January: 52 000). A new set is picked only when the view leaves the ground of the last one.
+  layer needs it. A tree = its picture upright at its place, in a tight outline (6 triangles) + its shadow (6). 2 draw calls. Colours: `COL` in the module. Only the trees in the view, from GL zoom 14.2 (full size at 15),
+  at most 3 200, nothing under 4.5 pixels, and a wood is never painted more than about two times over (`PAINT`). Typical: 2 000 - 3 000 trees, 26 000 - 36 000 triangles (before 2 January: 51 000). A new set is picked only when the view leaves the ground of the last one.
 - **Rules**: bare trees (22 October - 8 May) only in a tilted map (from 20 degrees, full size at 40); in the flat map nothing is loaded and nothing is drawn. No tree within 20 m of a bar or
   restaurant, no tall tree right south of one. Weak phone (`PNSeason.light()`) = fewer, no shadows. `saveData`, "Levande karta: av", `localStorage pn_trees = "0"` or `PN.CFG.trees === false` = none.
   Nothing moves (a tree grows one time, 0.65 s; reduced motion: it stands there at once), nothing can be tapped, nothing is sent.

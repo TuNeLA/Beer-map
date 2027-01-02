@@ -68,7 +68,7 @@ test("bars win: no tree within 20 m of a bar, and no tall tree right in front of
 test("a big forest stays under the limit of trees; the near trees all stay, the far ones get wider", async () => {
   const list = []; for (let x = -400; x < 400; x += 11) for (let y = -700; y < 700; y += 11) list.push([...at(x, y), 15, "spbl"[Math.abs(x * 3 + y) % 4], 2.4]);
   for (const date of [[1, 10], [7, 10]]) {
-    const { st, trees } = await start({ tiles: one(list), z: 14.9, date }); assert.ok(st.seen > 5000, "a forest of " + st.seen); assert.ok(st.n <= 3300 && st.tri <= 13200, st.n + " trees, " + st.tri + " triangles (was 52 000)");
+    const { st, trees } = await start({ tiles: one(list), z: 14.9, date }); assert.ok(st.seen > 5000, "a forest of " + st.seen); assert.ok(st.n <= 3300 && st.tri <= 39600, st.n + " trees, " + st.tri + " triangles (was 52 000)");
     const near = trees.filter((t) => dist(t, PIT) < 200), far = trees.filter((t) => dist(t, PIT) > 420), mean = (l) => l.reduce((q, t) => q + t[3], 0) / l.length; assert.equal(near.length, list.filter((t) => dist(pos(t), PIT) < 200).length, "all of the near ones"); assert.ok(mean(far) > mean(near) * 1.1, "wider far away");
   }
 });
@@ -83,7 +83,7 @@ test("snow on the ground = snow on the trees; the colours change, not the shapes
   assert.equal(a.T3._look({ leaf: 0, snow: false }).snow, false); assert.equal(b.T3._look({ leaf: 0, snow: true }).snow, true);
 });
 test("a weak phone gets fewer and simpler trees; Data Saver, a calm map and the switch give none", async () => {
-  const full = await start(), weak = await start({ light: true }); assert.ok(weak.st.n > 20 && weak.st.tri < full.st.tri * 0.6, weak.st.tri + " < " + full.st.tri); assert.equal(weak.st.tri, weak.st.n * 2, "no shadows");
+  const full = await start(), weak = await start({ light: true }); assert.ok(weak.st.n > 20 && weak.st.tri < full.st.tri * 0.6, weak.st.tri + " < " + full.st.tri); assert.equal(weak.st.tri, weak.st.n * 6, "no shadows");
   for (const o of [{ alive: false }, { ls: ["pn_trees", "0"] }, { extra: { navigator: { connection: { saveData: true } } } }, { extra: { PN: { CFG: { trees: false }, mod() {} } } }]) { const r = await start(o); assert.equal(r.st.n, 0); assert.ok(!r.m.layers["olnu-trees"]); }
 });
 test("slow frames while the map moves: the trees give way in two steps and do not come back; quick frames or a map that stands still change nothing", async () => {
@@ -125,7 +125,7 @@ test("the pictures: two small files, every shape has its place, no place lies on
   const A = (await start()).T3._art; assert.deepEqual(Object.keys(A), ["winter", "summer"]);
   for (const [k, n] of [["winter", 24], ["summer", 28]]) {
     const a = A[k], f = fs.readFileSync(path.join(DOCS, "trees", a.f)), P = []; assert.ok(f.length < 115000, a.f + " " + f.length + " bytes"); assert.equal(f.toString("latin1", 0, 4) + f.toString("latin1", 8, 16), "RIFFWEBPVP8X"); assert.deepEqual([f.readUIntLE(24, 3) + 1, f.readUIntLE(27, 3) + 1], [1024, 512]); assert.ok(f[20] & 16, "with alpha");
-    for (let i = 0; i < n; i++) { const [x, y, w, h] = [0, 1, 2, 3].map((j) => a.uv[i * 4 + j] * (j % 2 ? 512 : 1024)), [half, foot, top, crown] = a.ex.slice(i * 4, i * 4 + 4); assert.ok(x >= 0 && y >= 0 && w >= 32 && h >= 90 && x + w <= 1024.01 && y + h <= 512.01, k + i); P.push([x, y, w, h]); assert.ok(crown > 0.08 && crown < 0.5 && half > crown * 0.95, "crown " + crown + " in " + half); if (i < 24) assert.ok(foot < 0 && foot > -0.45 && top > 0.95 && top < 1.4, `${k} ${i}: foot ${foot} top ${top}`); }
+    for (let i = 0; i < n; i++) { const [x, y, w, h] = [0, 1, 2, 3].map((j) => a.uv[i * 4 + j] * (j % 2 ? 512 : 1024)), [half, foot, top, crown] = a.ex.slice(i * 4, i * 4 + 4); const o = a.ol.slice(i * 4, i * 4 + 4); assert.ok(o.every((v) => v > 0 && v <= 1) && (o[0] + 2 * o[1] + 2 * o[2] + o[3]) / 6 < 0.85, "a tight outline " + o); assert.ok(x >= 0 && y >= 0 && w >= 32 && h >= 90 && x + w <= 1024.01 && y + h <= 512.01, k + i); P.push([x, y, w, h]); assert.ok(crown > 0.08 && crown < 0.5 && half > crown * 0.95, "crown " + crown + " in " + half); if (i < 24) assert.ok(foot < 0 && foot > -0.45 && top > 0.95 && top < 1.4, `${k} ${i}: foot ${foot} top ${top}`); }
     for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const p = P[i], q = P[j]; assert.ok(p[0] + p[2] <= q[0] + 0.01 || q[0] + q[2] <= p[0] + 0.01 || p[1] + p[3] <= q[1] + 0.01 || q[1] + q[3] <= p[1] + 0.01, k + ": " + i + " on " + j); }
   }
 });
@@ -133,6 +133,15 @@ test("the three shapes of a kind: the width fits the real crown, two neighbours 
   const list = []; for (let i = 0; i < 400; i++) list.push([...at((i % 20) * 7 - 70, Math.floor(i / 20) * 7 - 70), 12, "spbl"[i % 4], [1.5, 2.4, 3.5, 5][Math.floor(i / 4) % 4]]); const { trees } = await start({ tiles: one(list), still: true });
   const n = {}; trees.forEach((t) => { n[t[5] % 12] = (n[t[5] % 12] || 0) + 1; assert.equal(Math.floor((t[5] % 12) / 3), t[4]); }); assert.equal(Object.keys(n).length, 12, "all twelve shapes are used " + JSON.stringify(n));
   const w = (c) => { const l = trees.filter((t, i) => t[4] === 3).map((t) => t[3]).sort((a, b) => a - b); return l[Math.floor(l.length * c)]; }; assert.ok(w(0.95) > w(0.05) * 1.3, "narrow and wide crowns"); trees.forEach((t) => assert.ok(t[3] >= 1 && t[3] <= 5.01));
+});
+test("a wood is not painted many times over: no shadows inside it, some trees go, the rest get wider; a free tree and a town never lose anything", async () => {
+  const tall = []; for (let x = -190; x < 190; x += 8) for (let y = -100; y < 300; y += 8) tall.push([...at(x + (y % 16), y), 26, "s", 3.5]); const free = [[...at(-60, -180), 20, "l", 5], [...at(40, -200), 20, "p", 5]];
+  const { st, trees, T3 } = await start({ tiles: one([...tall, ...free]), z: 16.3, still: true }); assert.ok(st.paint > 0.5 && st.paint < 3, "painted " + st.paint + " times"); assert.ok(trees.length < st.seen * 0.8, trees.length + " of " + st.seen);
+  for (const f of free) assert.ok(trees.some((t) => dist(t, pos(f)) < 0.5), "the free tree stands"); assert.ok(st.n > 100);
+  const town = await start({ z: 15 }); assert.ok(town.st.paint < 1.9); const list = []; for (let i = 0; i < 500; i++) list.push([...at((i % 25) * 14 - 170, Math.floor(i / 25) * 14 - 140), 12, "l", 2.4]); const r = await start({ tiles: one(list), still: true }); assert.equal(r.st.n, r.st.seen, "an open park keeps every tree");
+});
+test("a speck is not a tree: under 4.5 pixels nothing is drawn", async () => {
+  const list = [[...at(0, 30), 3, "l", 1.5], [...at(20, 30), 14, "l", 3.5]], far = await start({ tiles: one(list), z: 14.5 }), near = await start({ tiles: one(list), z: 17 }); assert.equal(far.trees.length, 1); assert.ok(far.trees[0][2] > 10); assert.equal(near.trees.length, 2);
 });
 test("the far trees are drawn first, also when the map is turned; a turned map picks again", async () => {
   for (const turn of [0, 120]) { const { trees, T3, m } = await start({ turn, still: true }), a = (turn * Math.PI) / 180, far = (t) => (t[0] - PIT[0]) * kx * Math.sin(a) + (t[1] - PIT[1]) * KY * Math.cos(a); for (let i = 1; i < trees.length; i++) assert.ok(far(trees[i]) <= far(trees[i - 1]) + 0.05, turn + " degrees, tree " + i); const n = T3._state().feeds; m.getBearing = () => turn + 30; T3._update(); assert.equal(T3._state().feeds, n + 1); }

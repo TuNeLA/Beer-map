@@ -247,6 +247,14 @@ def spread(im):   # the numbers go on outside the tree, or its edge gets wrong c
     for _ in range(24):
         C = sum(np.roll(c, d, (0, 1)) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))); Q = sum(np.roll(w, d, (0, 1)) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))); new = (w == 0) & (Q > 0); c = np.where(new, C / np.maximum(Q, 1), c); w = np.where(new, 1, w)
     mean = (c * w).sum((0, 1)) / max(1, w.sum()); return np.concatenate([np.where(w > 0, c, mean), al], 2)
+def outline(a):   # a = one place of the sheet [h, w, 4] -> the half width at the foot, 1/3, 2/3 and the top, in hundredths: a hull that holds the whole tree
+    h, w = a.shape[:2]; on = a[..., 3] > 0.03; x = np.abs(np.arange(w) + 0.5 - w / 2)[None, :] * on; r = np.maximum.accumulate(x, 1)[:, -1][::-1] / (w / 2); r = np.maximum(r, np.maximum(np.roll(r, 1), np.roll(r, -1))) + 3.0 / w; k = np.zeros(4); t = np.arange(h) / (h - 1) * 3
+    for i in range(4): m = np.abs(t - i) <= 1; k[i] = (r * m).max()   # wide enough at first, then tighter while the lines between the 4 points still hold everything
+    for _ in range(60):
+        for i in range(4):
+            c = k.copy(); c[i] = max(0.02, c[i] - 0.02); j = np.minimum(t.astype(int), 2); f = t - j; 
+            if (c[j] * (1 - f) + c[j + 1] * f >= np.minimum(r, 1)).all(): k = c
+    return [int(math.ceil(min(1, v) * 100)) for v in k]
 def sheet(src, out, ver, q):
     from PIL import Image
     txt = []; os.makedirs(out, exist_ok=True)
@@ -258,7 +266,7 @@ def sheet(src, out, ver, q):
             j = json.load(open(f"{src}/{name}.json")); a = small(np.load(f"{src}/{name}.npy"), h); w = int(math.ceil((a.shape[1] + 2 * edge) / 8) * 8); per = h / (j["hi"] - j["lo"])
             r = next((q for q in reversed(shelf) if q[1] >= H and q[2] + w <= 1024 and (row != "near" or q[1] == 184)), None); assert r, (season, name, "no room", shelf); x, y = r[2], r[0]; r[2] += w
             ix, oy = x + (w - a.shape[1]) // 2, y + (H - h) // 2; S[oy:oy + h, ix:ix + a.shape[1]] = a; off = (ix + a.shape[1] / 2 - x - w / 2) / per   # the stem stands in the middle of the place
-            lo, hi = j["lo"] - (H - h - (oy - y)) / per, j["hi"] + (oy - y) / per; f = 1 if row == "top" else 1 / ST; place[(row, k, i)] = [x, y, w, H, round((w / 2 / per + abs(off)) * 1000), round(lo * f * 1000), round(hi * f * 1000), round(j["r"] * 1000)]
+            lo, hi = j["lo"] - (H - h - (oy - y)) / per, j["hi"] + (oy - y) / per; f = 1 if row == "top" else 1 / ST; place[(row, k, i)] = [x, y, w, H, round((w / 2 / per + abs(off)) * 1000), round(lo * f * 1000), round(hi * f * 1000), round(j["r"] * 1000)] + outline(S[y:y + H, x:x + w])
         tab = [place[t] for t in items]; im = Image.fromarray((np.clip(spread(S), 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA"); f = f"{season}-{ver}.webp"; im.save(os.path.join(out, f), "WEBP", quality=q, alpha_quality=45, method=6, exact=True); im.save(f"{src}/{season}.png")
         txt.append(f'    {season}: ["{f}", "' + "|".join(" ".join(map(str, t)) for t in tab) + '"]'); print(season, f, os.path.getsize(os.path.join(out, f)), "bytes", len(tab), "shapes")
     js = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../docs/js/trees3d.js"); t = open(js).read(); a, b = t.index("  // art:start"), t.index("  // art:end"); open(js, "w").write(t[:a] + "  // art:start\n  var ART = pics(1024, 512, %.4f, {\n" % math.degrees(TILT) + ",\n".join(txt) + " });\n" + t[b:])

@@ -13,7 +13,7 @@ async function open(b, real) {
   await page.addInitScript(() => {
     window.PN_DEV = true; window.__PN_LIGHT = false; localStorage.setItem("olnu.mapStyle", "mb-dusk"); window.__tri = 0;
     navigator.geolocation.getCurrentPosition = (f) => setTimeout(() => f({ coords: { latitude: 60.1499, longitude: 15.1867, accuracy: 20 }, timestamp: Date.now() }), 5);
-    const P = WebGL2RenderingContext.prototype, o = P.drawArraysInstanced; P.drawArraysInstanced = function (m, f, n, c) { window.__tri += (n / 3) * c; return o.apply(this, arguments); };
+    const P = WebGL2RenderingContext.prototype, o = P.drawArraysInstanced; P.drawArraysInstanced = function (m, f, n, c) { window.__tri += (m === 5 ? n - 2 : n / 3) * c; return o.apply(this, arguments); };
   });
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: real ? TOKEN : "pk.mapstubmapstubmapstubmapstub.stub" }));
   if (!real) await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => {
@@ -56,7 +56,7 @@ const PARK = [60.1523, 15.1838], TOWN = [60.14997, 15.18679], VILLAS = [60.1466,
     await go(page, PARK, 17, 55); await page.waitForTimeout(1100); s = await st(page); d = await page.evaluate(() => __trees()); await shot(page, "1-park");
     ok(s.on && s.n > 300 && d.share > 0.02, "the lake park has its trees (" + s.n + " trees, " + Math.round(d.share * 100) + " % of the picture)", { s, d });
     ok(d.black < 0.02 && lum(d.mean) > 45, "the trees have light: not black", d); const winter = d;
-    await go(page, VILLAS, 16, 55); await page.waitForTimeout(1100); d = await page.evaluate(() => __trees()); s = await st(page); ok(s.n > 1000 && d.tri > 3000 && d.tri <= 13200, "villas, zoom 16, tilted: " + s.n + " trees, " + d.tri + " triangles (limit 12 800; was 51 000)", { s, d }); ok(s.ms < 60, "picking them is quick (" + s.ms + " ms)", s.ms);
+    await go(page, VILLAS, 16, 55); await page.waitForTimeout(1100); d = await page.evaluate(() => __trees()); s = await st(page); ok(s.n > 1000 && d.tri > 8000 && d.tri <= 39600, "villas, zoom 16, tilted: " + s.n + " trees, " + d.tri + " triangles (limit 38 400; was 51 000)", { s, d }); ok(s.ms < 60, "picking them is quick (" + s.ms + " ms)", s.ms);
     await go(page, TOWN, 17, 50);
     const near = await page.evaluate(() => { const t = TREES3D._drawn(), l = []; BARS.each((x) => { if (Math.abs(x.lat - 60.15) < 0.01 && Math.abs(x.lng - 15.187) < 0.02) l.push(x); }); let min = 1e9; t.forEach((q) => l.forEach((x) => { min = Math.min(min, Math.hypot((q[0] - x.lng) * 55400, (q[1] - x.lat) * 111400)); })); return { trees: t.length, spots: l.length, min: +min.toFixed(1) }; });
     ok(near.trees > 30 && near.spots > 5 && near.min >= 19.5, "no tree within 20 m of a bar or restaurant (nearest " + near.min + " m)", near);
