@@ -144,7 +144,7 @@
      things: what is there already, [{ 0-3: box in screen px, w: how bad it is to lie on it, id: its bar }] } → { ex, boxes (screen px), cost }.
      The line with the names of my friends and their counts are small print: they go away before they cover anything. */
   var PLACES = [["b", 0, "b", 0, 0], ["b", 0, "b", 15, 0.5], ["b", 0, "b", -15, 0.5], ["b", 0.5, "b", 0, 0.8], ["b", -0.5, "b", 0, 0.8], ["b", 0, "r", 0, 1], ["b", 0, "l", 0, 1], ["b", 1, "b", 0, 1.2], ["b", -1, "b", 0, 1.2],
-    ["b", 0.5, "r", 0, 1.6], ["b", -0.5, "l", 0, 1.6], ["b", 1, "r", 0, 2], ["b", -1, "l", 0, 2], ["r", 0, "b", 0, 3], ["l", 0, "b", 0, 3], ["u", 0, "b", 0, 4.5], ["u", 0, "r", 0, 5], ["u", 0, "l", 0, 5]], sides = {};
+    ["b", 0.5, "r", 0, 1.6], ["b", -0.5, "l", 0, 1.6], ["b", 1, "r", 0, 2], ["b", -1, "l", 0, 2], ["r", 0, "b", 0, 3], ["l", 0, "b", 0, 3], ["r", 0, "r", 0, 3.3], ["l", 0, "l", 0, 3.3], ["u", 0, "b", 0, 4.5], ["u", 0, "r", 0, 5], ["u", 0, "l", 0, 5]], sides = {};
   function place(o) {
     var was = sides[o.id] | 0, best = null, nm = o.name ? shortName(o.name) : "", ex = {};
     for (var i = 0; i < PLACES.length; i++) {

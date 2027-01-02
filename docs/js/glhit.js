@@ -146,7 +146,7 @@
   /* my own face (people-b "my own pin cuts the O of Oskar", polish-b "my own face covers the start of La Parma"): it stands on its point. Would it lie there on a name, a number, a sign or a
      friend, then it steps to the free side and a small blue dot stays on the point (js/mapart.js meOps side). No free side: where it covers least. g = the point in GL px (the names that the
      map has really drawn are asked there), p = the same in screen px, all = taken() */
-  var ASIDE = { "": [0, 0], r: [23, 0], l: [-23, 0], d: [0, 23], u: [0, -23] };
+  var ASIDE = { "": [0, 0], r: [27, 0], l: [-27, 0], d: [0, 27], u: [0, -27] };   // = ME_STEP in js/mapart.js
   function aside(m, g, p, k, all, names) {
     var best = "", bn = 1e9;
     Object.keys(ASIDE).some(function (sd) {

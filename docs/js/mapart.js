@@ -406,7 +406,7 @@
       face(ops, x, y, d, faces[i]); if (parts) parts.push({ sel: faceSel(faces[i], i), bb: bb, pri: 1 });
       if (faces[i].me && faces[i].tag) duTag(ops, x + 6, Math.round(y + d / 2 - 7), faces[i].tag);
     }
-    if (o.counts && n + (more | 0) < 3) for (i = 0; i < n; i++) if (faces[i].n > 0) faceCount(ops, parts, at[i][0], at[i][1], d, faces[i], faceSel(faces[i], i), n === 2 && !i);
+    if (o.counts && n + (more | 0) < 3 && (side === "b" || side === "u")) for (i = 0; i < n; i++) if (faces[i].n > 0) faceCount(ops, parts, at[i][0], at[i][1], d, faces[i], faceSel(faces[i], i), n === 2 && !i);
     if (o.name || (o.lines && o.lines.length)) caption(ops, parts, o, faces, { side: side, R: R, x0: x0, x1: x1, y1: y1, mid: at.length ? (at[0][0] + at[at.length - 1][0]) / 2 : 0, cy: at.length ? at[0][1] : 0, tag: !!(n && faces[n - 1].me && faces[n - 1].tag && side === "b") });
   }
   // the caption: the name of the bar, under it who is there. pos "b" = under all of it (dx = a little to one side), "r" / "l" = beside it
@@ -467,12 +467,13 @@
     if (s.p && !s.p.q) nb = countBadge(ops, parts, side * r * 0.78, vy * r * 0.78, s.p, true, side < 0, extra.noMe);
     else if (s.p && s.p.f && !hasF) badge(ops, r * 0.78, -r * 0.78, 14, K.green, "person", K.greenInk);   // gw: < 3 people = no number; a friend keeps the dot
     if (mode === "x") return { ops: ops, parts: parts };
-    // the small extras: with friends under the sign at its left side, never on a face
+    // the small extras: never on a face, never on the number. Friends under or over the sign = at its left; friends beside it = at the free lower corner
     if (s.ev) { var ex = fs === "b" ? (king ? -r - 4 : -r * 0.78) : fs === "l" ? bo + 1 : -bo - 1, ey = fs === "b" ? (king ? 0 : -r * 0.78) : bo + 1; badge(ops, ex, ey, 15, K.ink, evGlyph(s.ev), K.foam); parts.push({ sel: ".bi-ev", bb: [ex - 9, ey - 9, ex + 9, ey + 9] }); }
-    if (s.rl) chip(ops, parts, ".cm-rally", r + 4, s.p && !fs ? 6 : 0, "helmet", s.rl[0], s.rl[1] ? K.green : "#FF8A1F", { gcol: s.rl[1] ? K.green : "#FFB36B", right: fs === "b" ? -r - 4 : null });
+    var beside = fs === "r" || fs === "l", put = function (sel, x, y, g, n, col, o) { if (beside && s.ev) return; if (fs) { x = fs === "l" ? r - 3 : 0; y = beside ? 13 : 0; o.right = fs === "l" ? null : fs === "r" ? 3 - r : -r - 4; } chip(ops, parts, sel, x, y, g, n, col, o); };
+    if (s.rl) put(".cm-rally", r + 4, s.p ? 6 : 0, "helmet", s.rl[0], s.rl[1] ? K.green : "#FF8A1F", { gcol: s.rl[1] ? K.green : "#FFB36B" });
     var cf = s.cf || (s.fl ? (s.fl[1] ? 2 : 1) : 0);
-    if (cf) chip(ops, parts, ".cm-flag", r - 2, fs === "b" ? 0 : r + 2, "castle", null, cf === 2 ? K.green : K.amber, { gcol: cf === 2 ? K.green : K.amberHi, right: fs === "b" ? -r - 2 : null });
-    if (s.ci) chip(ops, parts, ".cm-ci", 0, 0, "pincheck", s.ci, "rgba(61,220,132,0.9)", { right: -r - 4, gcol: K.green });
+    if (cf) put(".cm-flag", r - 2, r + 2, "castle", null, cf === 2 ? K.green : K.amber, { gcol: cf === 2 ? K.green : K.amberHi });
+    if (s.ci) put(".cm-ci", 0, 0, "pincheck", s.ci, "rgba(61,220,132,0.9)", { right: -r - 4, gcol: K.green });
     if (s.tg && hi) {
       var tW = Math.ceil(tw(s.tg, 10, 700)) + 10, tx = Math.round(-tW / 2), ty = Math.round(r + 3);
       rrect(ops, tx - 1, ty - 1, tW + 2, S.tagH + 2, S.tagR + 1, { fill: K.edge, sh: true });
@@ -502,12 +503,12 @@
   var ME_BLUE = "#2B6FD6", ME_R = 18;   // crowd (owner I-193): 36 px as before 1 January, not 44
   // o = { img (my character) or nothing = the blue target dot, tag ("Du"), side: "" = my face stands on the point · "r" "l" "u" "d" = it steps beside the point, because a
   // name, a number or a friend is there, and a small blue dot stays on the point (js/glmap.js meAside) }. ME_STEP = how far
-  var ME_STEP = 23;
+  var ME_STEP = 27;
   function meOps(o) {
     o = o || {}; var ops = [], rad, sd = o.img ? o.side || "" : "", x = sd === "r" ? ME_STEP : sd === "l" ? -ME_STEP : 0, y = sd === "u" ? -ME_STEP : sd === "d" ? ME_STEP : 0;
     if (o.img) {
       rad = ME_R;   // as big as a friend who is not at a bar (.pn-f below)
-      if (sd) { circle(ops, 0, 0, 6.5, { fill: K.edge, sh: true }); circle(ops, 0, 0, 5.5, { fill: "#FFFFFF" }); circle(ops, 0, 0, 3.5, { fill: K.blue }); }
+      if (sd) { rrect(ops, Math.min(0, x) - 2.5, Math.min(0, y) - 2.5, Math.abs(x) + 5, Math.abs(y) + 5, 2.5, { fill: K.edge }); rrect(ops, Math.min(0, x) - 1.5, Math.min(0, y) - 1.5, Math.abs(x) + 3, Math.abs(y) + 3, 1.5, { fill: "#FFFFFF" }); circle(ops, 0, 0, 6.5, { fill: K.edge, sh: true }); circle(ops, 0, 0, 5.5, { fill: "#FFFFFF" }); circle(ops, 0, 0, 3.5, { fill: K.blue }); }
       circle(ops, x, y, rad + 1, { fill: K.edge, sh: true }); circle(ops, x, y, rad, { fill: "#FFFFFF" }); circle(ops, x, y, rad - 1.5, { fill: K.blue });
       circle(ops, x, y, rad - 4, { fill: K.navy2 }); ops.push({ o: "i", img: o.img, x: x, y: y, r: rad - 4 });
     } else {
