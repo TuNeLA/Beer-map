@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { sweref99tmToWgs84 } from "./lm-buildings.mjs";
 import { mergeParts, clipToBox, cutOutBox, ringArea, ringGap } from "./lm-merge.mjs";
 import { open, blocks, turn } from "./lm-blocks.mjs";
-import { readPnl, partHeight, pointsIn, groundOf, fitHouse, levelCut, lowPart, finish } from "./lm-rooffit.mjs";
+import { readPnl, partHeight, pointsIn, groundOf, fitHouse, levelCut, lowPart, stepLines, finish } from "./lm-rooffit.mjs";
 import { frame, keyOf, KY } from "./lm-tile.mjs";
 
 const around = (r) => r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + Math.hypot(q[0] - p[0], q[1] - p[1]); }, 0);   // metres round an outline
@@ -51,10 +51,26 @@ export function cutAt(g, cut) {   // { outer, holes } -> the two sides of a stra
   if (cut.box) return [...clipToBox(T, cut.box), ...cutOutBox(T, cut.box)].map((x) => ({ outer: back(x.outer), holes: x.holes.map(back) }));
   const sides = cut.axis ? [[-F, -F, F, cut.at], [-F, cut.at, F, F]] : [[-F, -F, cut.at, F], [cut.at, -F, F, F]]; return sides.flatMap((b) => clipToBox(T, b)).map((x) => ({ outer: back(x.outer), holes: x.holes.map(back) }));
 }
-function shape(g, s, store, out, depth) {
-  const ring = ringArea(g.outer) > 0 ? g.outer : g.outer.slice().reverse(), bb = box(ring), T = store(bb); let f = null, P = null, gr = null;
-  if (T.length) { gr = groundOf(T, ring); if (gr !== null) { P = pointsIn(T, ring, bb); f = fitHouse(ring, g.holes, P, gr); } }
-  if (f && depth < 4) { const cut = levelCut(ring, g.holes, P, gr, f) || lowPart(ring, g.holes, P, gr, f); if (cut) { const p = cutAt({ outer: ring, holes: g.holes }, cut).filter((x) => Math.abs(ringArea(x.outer)) > 6); if (p.length > 1) { for (const q of p) shape(q, s, store, out, depth + 1); return; } } }
+const ccw = (r) => (ringArea(r) > 0 ? r : r.slice().reverse());
+function fitG(g, store) { const ring = ccw(g.outer), bb = box(ring), T = store(bb); if (!T.length) return null; const gr = groundOf(T, ring); if (gr === null) return null; const P = pointsIn(T, ring, bb), f = fitHouse(ring, g.holes, P, gr); return { g: { outer: ring, holes: g.holes }, P, gr, f }; }
+// A large house with many levels (a shopping centre, a school, a quarter of a town): cut it along the steps of its roof, again and again, as long as
+// the pieces fit the points clearly better than the whole. Then flat pieces of the same height that touch become one again.
+export function pieces(x, store) {
+  const done = [], todo = [x]; let tries = 0;
+  while (todo.length) {
+    const a = todo.pop(), m2 = Math.abs(ringArea(a.g.outer)); if (!a.f || m2 < 60 || a.f.cost < 0.22 || tries > 60 || done.length + todo.length > 24) { done.push(a); continue; } let best = null;
+    for (const c of stepLines(a.g.outer, a.g.holes, a.P, a.gr, a.f).slice(0, 5)) {
+      tries++; const p = cutAt(a.g, c).filter((q) => Math.abs(ringArea(q.outer)) > 5); if (p.length < 2) continue; const F = p.map((q) => fitG(q, store)); let s = 0, n = 0; for (const q of F) { const k = q && q.f ? q.f.n : 0; s += k * (q && q.f ? q.f.cost : 0); n += k; } if (n < 0.8 * a.f.n) continue; const cost = s / n; if (!best || cost < best.cost) best = { cost, F }; if (cost < 0.15) break;
+    }
+    if (best && best.cost < a.f.cost * 0.86 && a.f.cost - best.cost > 0.04) { for (const q of best.F) if (q) { if (q.f) todo.push(q); else done.push(q); } } else done.push(a);
+  }
+  if (done.length < 2) return null; const flat = done.filter((d) => d.f && !d.f.list.some((b) => b.k)), rest = done.filter((d) => !flat.includes(d)); if (flat.length < 2) return done;
+  const m = mergeParts(flat.map((d) => ({ rings: [d.g.outer, ...d.g.holes], h: d.f.wall, c: "", t: "" })), { step: () => 0.45 }).solids; if (m.length === flat.length) return done; return rest.concat(m.map((q) => fitG(q.g, store) || { g: q.g, f: null }));
+}
+function shape(g, s, store, out, depth, x = fitG(g, store)) {
+  const ring = x ? x.g.outer : ccw(g.outer); let f = x ? x.f : null;
+  if (f && depth === 0 && f.cost > 0.24 && Math.abs(ringArea(ring)) > 140) { const p = pieces(x, store); if (p) { for (const q of p) shape(q.g, s, store, out, 2, q.P ? q : undefined); return; } }
+  if (f && depth < 4) { const cut = levelCut(ring, g.holes, x.P, x.gr, f) || lowPart(ring, g.holes, x.P, x.gr, f); if (cut) { const p = cutAt({ outer: ring, holes: g.holes }, cut).filter((q) => Math.abs(ringArea(q.outer)) > 6); if (p.length > 1) { for (const q of p) shape(q, s, store, out, depth + 1); return; } } }
   if (!f || !f.sure) { const h = f ? { ...s, h: Math.max(1.9, f.mid), k: "L" } : s; f = guess(ring, g.holes, h, blocks(ring, g.holes)); f.half = h.k === "L"; }
   out.push({ ring, holes: g.holes, f, c: s.c });
 }

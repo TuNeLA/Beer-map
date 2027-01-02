@@ -134,8 +134,8 @@ export function finish(list, B, Q, z, many, R) {   // also for a guessed roof (Q
   for (const b of list) { b.e = Math.max(1.8, b.e); if (b.t < b.e + 0.3) { b.k = 0; b.var = 0; } if (!b.k) b.t = b.e = Math.max(1.8, b.t); }
   const m = list[0]; for (const b of list.slice(1)) { if (same(b.e, m.e, 0.5)) { const d = m.e - b.e; b.e += d; if (!b.k || !same(b.t, m.t, 0.5)) b.t += d; } if (b.k && m.k && same(b.t, m.t, 0.5)) b.t = m.t; }   // one line of eaves, one ridge
   const real = list.filter((b) => !b.none), h = { wall: Math.min(...list.map((b) => b.e)), list: real }; cross(h, Q, z); if (z.length) for (let i = 0; i < (z.length > 700 ? 2 : 1); i++) { raised(h, Q, z, many, R); joinUp(h, Q, z); }   // a large house: look again after the first wings stand
-  h.list = h.list.filter((b) => b.k || b.e > h.wall + 0.05); let s = 0, inl = 0, n = 0; for (let i = 0; i < z.length; i++) { const d = Math.abs(z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1])); if (d < 2.5) { s += d; n++; } if (d < 0.4) inl++; }
-  return { th: B.th, o: B.o, wall: h.wall, top: Math.max(h.wall, ...h.list.map((b) => b.t)), list: h.list, n: z.length, err: s / Math.max(1, n), inl: inl / Math.max(1, z.length), sure: false };
+  h.list = h.list.filter((b) => b.k || b.e > h.wall + 0.05); let s = 0, inl = 0, n = 0, cost = 0; for (let i = 0; i < z.length; i++) { const d = Math.abs(z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1])); if (d < 2.5) { s += d; n++; } if (d < 0.4) inl++; cost += d < 1.5 ? d : 1.5; }
+  return { th: B.th, o: B.o, wall: h.wall, top: Math.max(h.wall, ...h.list.map((b) => b.t)), list: h.list, n: z.length, err: s / Math.max(1, n), inl: inl / Math.max(1, z.length), cost: cost / Math.max(1, z.length), sure: false };
 }
 // two gables that cross: does the smaller one go on behind the ridge of the other? The points say it; if they do not, it ends at the ridge (a T or an L)
 function cross(h, Q, z) {
@@ -219,4 +219,20 @@ export function levelCut(ring, holes, P, ground, fit) {
   }
   if (!best || best.s > whole * 0.62) return null; let at = best.c; const near = best.X.filter((x) => Math.abs(x - best.c) < 1.6 && x > best.lo + 2 && x < best.hi - 2).sort((a, b) => Math.abs(a - best.c) - Math.abs(b - best.c)); if (near.length) at = near[0];   // a real corner is better than a number
   return { axis: best.ax, at, th: fit.th, o: fit.o };
+}
+
+/* ---------- steps in the roof of a large house: lines along the walls where the height jumps ----------
+   -> [{ axis, at, len }], the longest first. A slope is no step: on both sides the roof is followed to the line first. */
+export function stepLines(ring, holes, P, ground, fit) {
+  const r = open(ring), m2 = Math.abs(area2(r)), { ix } = roofPoints(P, ground, m2), Q = turn(ix.map((i) => [P.x[i], P.y[i]]), fit.th, fit.o), z = ix.map((i) => P.z[i] - ground), R = turn(r, fit.th, fit.o).concat(...holes.map((h) => turn(h, fit.th, fit.o))), L = linesOf(R), per = z.length / m2, S = per > 1.6 ? 1 : per > 0.8 ? 1.5 : 2.2, out = [];
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const q of Q) { if (q[0] < a) a = q[0]; if (q[0] > c) c = q[0]; if (q[1] < b) b = q[1]; if (q[1] > d) d = q[1]; } const nu = Math.ceil((c - a) / S + 0.01), nv = Math.ceil((d - b) / S + 0.01); if (nu * nv > 90000 || nu < 4 || nv < 4) return out;
+  const C = Array.from({ length: nu * nv }, () => []); Q.forEach((q, i) => C[Math.floor((q[1] - b) / S) * nu + Math.floor((q[0] - a) / S)].push(z[i])); const H = new Float64Array(nu * nv); C.forEach((x, k) => { H[k] = x.length ? x.sort((p, q) => p - q)[x.length >> 1] : NaN; });
+  for (const ax of [0, 1]) {
+    const n = ax ? nv : nu, m = ax ? nu : nv, at = (i, j) => (i < 0 || i >= n ? NaN : H[ax ? i * nu + j : j * nu + i]), cand = [], ok = (x) => x === x;
+    for (let i = 2; i <= n - 2; i++) { let up = 0, dn = 0; for (let j = 0; j < m; j++) { const l1 = at(i - 2, j), l2 = at(i - 4, j), r1 = at(i + 1, j), r2 = at(i + 3, j), l = ok(l1) ? l1 + (ok(l2) && Math.abs(l1 - l2) < 2.2 * S ? (l1 - l2) * 0.75 : 0) : at(i - 1, j), q = ok(r1) ? r1 + (ok(r2) && Math.abs(r1 - r2) < 2.2 * S ? (r1 - r2) * 0.75 : 0) : at(i, j); if (!ok(l) || !ok(q)) continue; if (q - l > 1.1) up++; else if (l - q > 1.1) dn++; } const len = Math.max(up, dn) * S; if (len >= 4) cand.push([len, i]); }
+    cand.sort((x, y) => y[0] - x[0]); const got = []; for (const [len, i] of cand) { if (got.some((g) => Math.abs(g - i) * S < 2.6)) continue; got.push(i); if (got.length > 7) break; const x0 = (ax ? b : a) + i * S; let best = x0, bc = Infinity; const near = Q.map((q, k) => [q[ax], z[k]]).filter((q) => Math.abs(q[0] - x0) < 3.5);   // the exact place: where the two sides fit best
+      for (let x = x0 - 2; x <= x0 + 2; x += 0.25) { const A = [], B = []; for (const q of near) (q[0] < x ? A : B).push(q[1]); if (A.length < 4 || B.length < 4) continue; const ma = mid(A), mb = mid(B); let s = 0; for (const v of A) s += Math.min(2, Math.abs(v - ma)); for (const v of B) s += Math.min(2, Math.abs(v - mb)); if (s < bc) { bc = s; best = x; } }
+      let dd = 1.3; for (const l of L[ax]) if (Math.abs(l - best) < dd) { dd = Math.abs(l - best); best = l; } out.push({ axis: ax, at: best, len, th: fit.th, o: fit.o }); }
+  }
+  return out.sort((x, y) => y.len - x.len);
 }
