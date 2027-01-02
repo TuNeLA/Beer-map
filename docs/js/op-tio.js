@@ -80,13 +80,14 @@
     }
     function closeRound() { var s = K.s; if (!s.n) { s.n = s.t.length; K.setTable({ n: s.n, names: null }); } s.phase = "round"; K.save(); draw(); }
     function row(x, k, val, sub2) { return el("div", { class: "op-rk" + (k ? "" : " first"), role: "listitem", style: "--i:" + k }, [el("b", { class: "op-rkn", text: String(k + 1) }), K.av(x.i, "op-avs"), el("span", { class: "op-rkt", text: K.nm(x.i), "data-fit": "18,16,14", "data-lines": "2" }), el("span", { class: "op-rkv" }, [el("b", { text: val }), el("small", { text: sub2 })])]); }
-    function sRound() {   // the end of the game, and the door to one more round
-      var s = K.s, many = s.r > 0, l = many ? total(s.t) : byRound(s.t, 0), won = l[0], alone = l.length < 2;
+    function sRound() {   // the end of the game, and the door to one more round. More than four people = the list needs the room: one line on top
+      var s = K.s, many = s.r > 0, l = many ? total(s.t) : byRound(s.t, 0), won = l[0], alone = l.length < 2, big = l.length < 5;
+      var head = alone ? T(many ? won.m : won.c) : F(L("{0} vann!", "{0} won!"), K.nm(won.i)), water = alone ? null : p(F(L("{0} hämtar vatten till bordet.", "{0} gets water for the table."), K.nm(l[l.length - 1].i)), big ? "" : "op-left");
       K.ended(s.n); K.s = s; K.S.sound.play("win"); K.buzz([20, 40, 20]);   // it is over: the tile in the sheet does not say "Fortsätt". "En runda till" saves it again
-      K.screen({ cls: "op-tio5", sub: many ? F(L("{0} rundor", "{0} rounds"), s.r + 1) : null, main: [el("div", { class: "op-win" }, [K.av(won.i, "op-avx"), K.big(alone ? T(many ? won.m : won.c) : F(L("{0} vann!", "{0} won!"), K.nm(won.i)), { cls: "op-st op-in1", fit: "48,42,36,30", lines: 2 }),
-          p(many ? F(L("Bara {0} sekunder fel på {1} rundor.", "Only {0} seconds off in {1} rounds."), T(won.m), s.r + 1) : diffT(won.c))]),
-        alone ? null : el("div", { class: "op-ranks", role: "list" }, l.map(function (x, k) { return many ? row(x, k, T(x.m), L("fel totalt", "off in total")) : row(x, k, T(x.c), diffT(x.c)); })), alone ? null : p(F(L("{0} hämtar vatten till bordet.", "{0} gets water for the table."), K.nm(l[l.length - 1].i)))],
-        foot: [K.main(L("En runda till", "One more round"), function () { s.r++; s.at = 0; s.phase = "ready"; K.s = s; K.began(s.n); K.save(); draw(); }, { "data-gi": "again" }), K.sec(L("Byt spel", "Another game"), K.others)] });
+      K.screen({ cls: "op-tio5", sub: many ? F(L("{0} rundor", "{0} rounds"), s.r + 1) : null, main: [big ? el("div", { class: "op-win" }, [K.av(won.i, "op-avx"), K.big(head, { cls: "op-st op-in1", fit: "48,42,36,30", lines: 2 }),
+          p(many ? F(L("Bara {0} sekunder fel på {1} rundor.", "Only {0} seconds off in {1} rounds."), T(won.m), s.r + 1) : diffT(won.c))]) : el("h1", { class: "op-q", text: head }),
+        alone ? null : el("div", { class: "op-ranks", role: "list" }, l.map(function (x, k) { return many ? row(x, k, T(x.m), L("fel totalt", "off in total")) : row(x, k, T(x.c), diffT(x.c)); })), water],
+        foot: [K.main(L("En runda till", "One more round"), function () { s.r++; s.at = 0; s.phase = "ready"; K.s = s; K.began(s.n); K.save(); draw(); }, { "data-gi": "again" }), big ? K.sec(L("Byt spel", "Another game"), K.others) : null] });   // "Byt spel" stands in the menu too
     }
     function draw() { var ph = K.s.phase; if (ph === "res") sRes(); else if (ph === "round" || ph === "end") sRound(); else sReady(); }
     return { start: start, resume: draw, hide: function () { if (run) { end(); K.s.phase = "ready"; K.save(); sReady(L("Telefonen somnade mitt i. Kör samma tur igen.", "The phone fell asleep. Play the same turn again.")); } },
