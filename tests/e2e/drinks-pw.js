@@ -2,7 +2,7 @@
 // free   an alcohol-free beer is no alcohol: its own tile; ÖL! + "Alkoholfri" leaves the number (one undo_beer, one post_soft) and "Jag kör" works
 // annat  the sheet "Annan dryck": my last choice first, equal tiles, 44 px+; a cider = the number at once, "Ångra" 5 s on the small button, one call, no joke
 // main   the big button says CIDER! / VIN! / DRINK! / 0,0! / LÄSK!: fits in the circle at 390 and 320 px and under every season hat, one press logs that drink,
-//        never a beer; Inställningar has the row; the card in Annat asks one time
+//        never a beer; Inställningar has the row; one line asks about the word after the third cider
 // wait   the pause: the glass fills up with the timer, a tap gives ONE line with the time and water as its button, blue water pours in, no foam at the end
 // store  store build: no number that flies, one plain fact
 // lost   review 1 Jan 2027: a wine and an ÖL! are on paper from the tap. The GPS still looks and the page dies: both count at the next start, one time, with no pin.
@@ -121,9 +121,10 @@ const P = {
   async main(b) {
     let { ctx, page, errs, calls } = await open(b, { beers: 1, ls: { "olnu.kinds": { c: { cider: 3 }, last: "cider", at: Date.now() - 864e5 } } });
     await shot(page, "10-knapp-ol", DOCK);
-    await js(page, "#btn-other"); await wait(page, 900); await page.evaluate(() => { const c = document.querySelector(".mk-card"); if (c) c.scrollIntoView({ block: "end" }); }); await wait(page, 200); await shot(page, "11-fragan-i-annat");
-    ok("main: after 3 ciders the sheet asks one time, in the sheet (no pop-up)", await page.evaluate(() => /Ska den stora knappen säga CIDER/.test((document.querySelector(".mk-card") || {}).textContent || "")));
-    if (!(await js(page, ".mk-yes"))) await js(page, "#sheet-close");   // old code: no question; go on, for the "before" pictures
+    // lane drinks2 (2 Jan 2027, reader drinks-e): no card in the sheet (it moved all tiles 140 px). One line with a button, on the free map, after a log
+    await js(page, "#btn-other"); await wait(page, 900); await shot(page, "11-annat-utan-fraga"); ok("main: no question in the sheet Annat", await page.evaluate(() => !!document.querySelector(".dk") && !/stora knappen/.test(document.getElementById("sheet-body").textContent))); await js(page, "#sheet-close"); await wait(page, 700); await clean(page);
+    await page.evaluate(() => { PN.popq._reset(); PN.popq._idle(20000); MAINKIND.line(); }); await wait(page, 700); await shot(page, "11b-fragan", DOCK);
+    ok("main: after 3 ciders one line asks 'Ska den stora knappen säga CIDER?'", (await toasts(page)).join() === "Ska den stora knappen säga CIDER?Ja, byt", await toasts(page)); await js(page, '#toasts [data-id="mk-offer"] .btn');
     await wait(page, 900); let g = await big(page);
     ok("main: 'Ja, byt' = the button says CIDER! (name 'Logga en cider')", g.t === "CIDER!" && g.aria === "Logga en cider", g); await clean(page); await wait(page, 200); await shot(page, "12-knapp-cider", DOCK);
     await page.click("#btn-beer"); await wait(page, 420); await shot(page, "13a-cider-tryck"); await wait(page, 1300); g = await big(page); await shot(page, "13b-cider-angra", DOCK);

@@ -116,3 +116,11 @@ test("'Nej' and no answer: nothing is read and nothing is sent; no question at l
   const s = world(); s.W.MAINKIND.choose("ol0"); s.W.MAINKIND.open(); const b = s.sheet.querySelector(".mk-out"); assert.equal(b.hidden, false); assert.equal(b.getAttribute("aria-checked"), "false"); b.click(); assert.equal(s.ls["olnu.mainkind.out"], "1"); assert.equal(b.getAttribute("aria-checked"), "true");
   const o = world(); o.W.MAINKIND.choose("vin"); o.W.MAINKIND.open(); assert.equal(o.sheet.querySelector(".mk-out").hidden, true, "VIN! puts a pin as ÖL! does: no switch");
 });
+
+/* ---------- the question about the word on the button (reader drinks-e) ---------- */
+test("after the third cider one line asks 'Ska den stora knappen säga CIDER?'; the sheet Annat never gets a card that moves its tiles", async () => {
+  const offers = [], w = world({ beers: 1, ls: { "olnu.kinds": JSON.stringify({ c: { cider: 2 }, last: "cider", at: Date.parse("2026-11-13T19:00:00Z") }) } }); w.W.PN.popq = { offer: (o) => { offers.push(o); return true; } };
+  w.W.DRINKS.take("cider"); assert.equal(offers.length, 0); await w.go(6000); assert.equal(offers.length, 1, "when the drink is sent"); assert.equal(offers[0].prio, "social", "only on the free map");
+  const n = w.toasts.length; offers[0].show(); assert.equal(w.toasts.length, n + 1); assert.equal(w.toasts.at(-1), "Ska den stora knappen säga CIDER?"); w.last.action.fn(); assert.equal(w.W.MAINKIND.own(), "cider");
+  const s = world({ ls: { "olnu.kinds": JSON.stringify({ c: { cider: 9 }, last: "cider", at: Date.parse("2026-11-13T19:00:00Z") }) } }); s.W.DRINKS.open(); assert.doesNotMatch(s.sheet.textContent, /stora knappen/); assert.equal(s.sheet.querySelectorAll(".mk-card").length, 0);
+});

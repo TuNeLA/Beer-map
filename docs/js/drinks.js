@@ -313,9 +313,11 @@
     if (a && a.setLastLoc) a.setLastLoc(isFinite(d.lat) ? +d.lat : h.lat, isFinite(d.lng) ? +d.lng : h.lng);
     repaint(); PN.refresh();   // no map jump: the tap was 5 s ago
     try { if (W.INSTALL1) W.INSTALL1.onBeerAccepted(); } catch (e) {}   // lane start: the home screen question comes after the first Annat too (it waits for a calm moment, once)
+    askWord();
     // my first drink of the night and no group: "Vem är du ute med?" as after ÖL! (js/firstnight.js has all the rules: no sheet open, 2 times at most …)
     try { var FN = W.FIRSTNIGHT; if (!big && FN && FN.want(total, { big: big, ghost: false })) FN.show({}); } catch (e) {}
   }
+  function askWord() { try { W.MAINKIND.line(); } catch (e) {} }   // "Ska den stora knappen säga CIDER?": after the log, never while I choose
   // What a page that died left on paper: a drink of this file or an ÖL! that had not gone out yet. The queue counts it with the time of the tap, and tells when the
   // night is over. OLD_MS: an other open page may still be at work with it; that page asks taken().
   function left() {
@@ -385,6 +387,7 @@
   function softSend() {
     clearTimeout(shT); if (!sh) return;
     sh = null;
+    askWord();
     if (offline()) late(L("Ingen täckning. Det räknas när du är online igen.", "No signal. It counts when you are back online."), { id: "water", cls: "water", ms: 5000 });
     pump();
   }
@@ -460,7 +463,6 @@
     more.hidden = true;
     mb = el("button", { type: "button", class: "btn btn-ghost dk-more", text: L("Fler", "More"), onclick: function () { more.hidden = false; mb.remove(); } });
     box.appendChild(top); box.appendChild(mb); box.appendChild(more); box.appendChild(info);
-    try { var c = W.MAINKIND && W.MAINKIND.card(u); if (c) box.appendChild(c); } catch (e) {}
     body.appendChild(box);
     // the 10-minute pause is for alcohol only: those tiles are grey and say how long; the rest works
     function paint() {

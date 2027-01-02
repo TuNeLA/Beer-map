@@ -155,7 +155,7 @@ test("0,0! and LÄSK!: no pause, never alcohol, and only I see them: no place is
     await w.press(); await w.go(30000); assert.equal(w.n("post_soft"), 2, "no 10-minute pause");
   }
 });
-test("the question comes one time in Annat after 3 of the same kind, never as a pop-up; water and shots do not ask", () => {
+test("the question about the word on the button comes after 3 of the same kind, 2 times at most; water and shots do not ask", () => {
   const o = world().W.MAINKIND._offer, c = (x) => ({ c: x });
   assert.equal(o(c({ cider: 2 }), 0, "ol"), ""); assert.equal(o(c({ cider: 3 }), 0, "ol"), "cider"); assert.equal(o(c({ cider: 3, vin: 5 }), 1, "ol"), "vin"); assert.equal(o(c({ cider: 9 }), 2, "ol"), "", "shown 2 times at most"); assert.equal(o(c({ cider: 9 }), 0, "vin"), "", "I chose already"); assert.equal(o(c({ vatten: 9, shot: 9 }), 0, "ol"), "");
 });

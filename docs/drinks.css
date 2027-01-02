@@ -118,14 +118,6 @@ html body #toasts>.toast.dk-w>.pn-toast-i,body>.toast.pn-toast-out.dk-w>.pn-toas
 .mk-out .switch{flex:0 0 auto;pointer-events:none}
 .mk-outp{margin:0 0 var(--sp-4);font:400 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
 .mk-outb{display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-3)}
-.mk-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3);margin-top:var(--sp-2);padding:var(--sp-3);border:1px solid var(--ds-border-2);border-radius:var(--r-lg);background:var(--ds-card)}
-.mk-card .mk-face{width:64px;height:64px}
-.mk-card .mk-face b{font-size:calc(var(--mk-fs) * .58)}
-.mk-ct{display:flex;flex-direction:column;gap:var(--sp-0)}
-.mk-ct b{font:700 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
-.mk-ct small{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
-.mk-cb{grid-column:1/-1;display:flex;gap:var(--sp-2)}
-.mk-cb .btn{flex:1 1 0;min-height:44px}
 @media (max-width:340px){.mk-face{width:72px;height:72px}.mk-face b{font-size:calc(var(--mk-fs) * .66)}}
 
 @media (prefers-reduced-motion:reduce){.wg>i{transition:none}.other-wrap.ol-ud .ocd-ring{animation:none;stroke-dashoffset:0 !important}}

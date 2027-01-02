@@ -10,8 +10,8 @@
      invisible (reader drinks-c, 2 Jan 2027). Now the first press of an evening out asks ONE time: "Visa att du är ute?". Yes = a press also
      checks me in at my bar, as ÖL! does; nobody sees what I drink. No (or no answer) = nothing is read and nothing is sent, as before.
      The switch stands in the sheet "Stora knappen". The server has no pin without a drink away from a bar (SQL idea: lane DONE file).
-   - Asked once, in a friendly place: a small card in the sheet "Annan dryck" when I logged the same kind 3 times, or a button in the
-     toast of the third "Alkoholfri". Else: Inställningar → "Stora knappen". Never a pop-up. The choice stays on this phone (olnu.mainkind).
+   - Asked at most 2 times: one line with a button, after I logged the same kind 3 times and when the map is free, or a button in the
+     toast of the third "Alkoholfri". Else: Inställningar → "Stora knappen". The choice stays on this phone (olnu.mainkind).
    Styles: docs/drinks.css. Tests: tests/unit/drinks.test.mjs, tests/e2e/drinks-pw.js. */
 (function () {
   "use strict";
@@ -48,7 +48,7 @@
   function choose(k) {
     if (KINDS.indexOf(k) < 0) return;
     if (k === "ol") U.ls.del(KEY); else U.ls.set(KEY, k);
-    U.ls.set(ASK, "9");   // the card never comes again
+    U.ls.set(ASK, "9");   // the question never comes again
     refresh();
   }
 
@@ -135,7 +135,7 @@
       body.appendChild(PN.el("p", { class: "muted mk-foot", text: L("0,0! och LÄSK! räknas aldrig som alkohol. Bara du ser vad du har loggat.", "0.0! and SODA! never count as alcohol. Only you see what you logged.") }));
     });
   }
-  // the card in the sheet "Annan dryck": shown at most 2 times, only when I logged the same kind 3 times and my button is still ÖL!
+  // which word I am asked about: at most 2 times, only when I logged the same kind 3 times and my button is still ÖL!
   function offer(u, asked, mine) {
     if (mine !== "ol" || (asked | 0) >= 2) return "";
     var k = KINDS.slice(1).filter(function (x) { return (u.c[x] | 0) >= 3; }).sort(function (a, b) { return (u.c[b] | 0) - (u.c[a] | 0); })[0];
@@ -149,22 +149,22 @@
     U.ls.set(ASK, String(asked() + 1));
     return { label: L("Byt till ", "Change to ") + word("ol0"), fn: function () { yes("ol0"); } };
   }
-  function card(u) {
-    var k = offer(u, asked(), own()); if (!k) return null;
-    U.ls.set(ASK, String(asked() + 1));
-    var c = PN.el("div", { class: "mk-card", role: "group" }, [face6(k), PN.el("div", { class: "mk-ct" }, [
-      PN.el("b", { text: L("Ska den stora knappen säga " + word(k), "Should the big button say " + word(k)).replace(/!$/, "") + "?" }),
-      PN.el("small", { text: L("Då loggar du med ett tryck. Öl finns kvar under Annat.", "Then one tap logs it. Beer stays under Other.") })]),
-      PN.el("div", { class: "mk-cb" }, [
-        PN.el("button", { type: "button", class: "btn btn-small btn-amber mk-yes", text: L("Ja, byt", "Yes, change"), onclick: function () { PN.closeSheet(); yes(k); } }),
-        PN.el("button", { type: "button", class: "btn btn-small btn-ghost mk-no", text: L("Nej tack", "No thanks"), onclick: function () { U.ls.set(ASK, "9"); c.remove(); } })])]);
-    return c;
+  // One line with a button, after the drink is logged, when the map is free (js/popq.js). Before: a card in the sheet "Annan dryck". It pushed all tiles 140 px up, just
+  // when the finger came down (reader drinks-e). Called by js/drinks.js when a drink of Annat is sent.
+  function line() {
+    var k = offer(W.DRINKS.uses(), asked(), own()), text; if (!k || !PN.popq) return;
+    text = L("Ska den stora knappen säga " + word(k), "Should the big button say " + word(k)).replace(/!$/, "") + "?";
+    PN.popq.offer({ key: "mk-offer", prio: "social", wait: 10 * 60000, ms: 9000, what: text, show: function () {
+      if (own() !== "ol") return false;
+      U.ls.set(ASK, String(asked() + 1));
+      return PN.toast(text, { id: "mk-offer", ms: 9000, action: { label: L("Ja, byt", "Yes, change"), fn: function () { yes(k); } } });
+    } });
   }
   // the tile "Öl" in Annat: a normal beer. My alcohol-free beer steps back first (else the next press would be 0,0 again).
   function beer() { if (freeBeer()) { try { W.MYBEER.clear(); } catch (e) {} } if (PN.logBeer) PN.logBeer(); }
 
   W.MAINKIND = {
-    own: own, active: active, face: face, word: word, choose: choose, open: sheet, card: card, offerFree: offerFree, beer: beer, paint: paint,
+    own: own, active: active, face: face, word: word, choose: choose, open: sheet, line: line, offerFree: offerFree, beer: beer, paint: paint,
     owns: function () { return own() !== "ol"; },   // js/mybeer.js: my beer's name stays off the button
     is: function (k) { return !driving() && own() === k; },   // js/lask.js: the word LÄSK! is mine, do not put ÖL! back
     clock: function () { var f = face(); return !!(f && !SOFT[f.kind]); },   // the big button shows the clock of Annat
