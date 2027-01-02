@@ -1,4 +1,4 @@
-// lane crowd (2 Jan 2027, owner I-190, I-191, I-193, I-196): the people and the bars on the map. Each test is red on the old code (03934aa1).
+// lane crowd (2 Jan 2027, owner I-190, I-191, I-193, I-196): the people and the bars on the map. Each test is red on the old code (03934aa1), but the one of the town lantern (a guard for the new places beside it).
 // Files: docs/js/mapart.js (the look), docs/js/bordet.js (the place), docs/js/alive.js (the cheers), docs/js/avpins.js (the picture of a face).
 import test from "node:test";
 import assert from "node:assert/strict";

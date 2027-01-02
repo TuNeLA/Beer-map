@@ -145,7 +145,7 @@ const anim = (page, sel) => page.evaluate((s) => { const e = document.querySelec
       const r = await page.evaluate(() => { ALIVE._clock(Date.parse("2026-11-13T21:00:00Z")); ALIVE._run(); const st = ALIVE._state();
         const g = document.querySelectorAll(".al-glow"); return { gl: st.gl, glow: g.length, anim: st.anim.length, still: g.length ? g[0].firstChild.getAnimations().length : 0 }; });
       ok(!r.gl && r.glow >= 1 && r.glow <= 6 && r.still === 0, "raster fallback: 1–6 static DOM glows (no GL)", r);
-      ok(r.anim >= 2, "raster fallback: the animated effects still show", r);
+      ok(r.anim >= 1, "raster fallback: the animated effects still show (the glasses need the GL map: it knows what is drawn there)", r);
       await ctx.close().catch(() => {});
     }
   } catch (e) { console.log("ERR " + e.stack); fail++; }
