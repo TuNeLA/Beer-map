@@ -35,7 +35,7 @@ test("start, tile still loading, no data here, the edge of the area, zoomed out,
 // Cause: Mapbox's houses were faded away, but ours under them were still left out (coveredByMb), so nobody drew them.
 const sq = (x, y, s = 1) => [[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]], feat = (r, p) => ({ type: "Feature", properties: p, geometry: { type: "Polygon", coordinates: [r] } });
 function houses(o) {
-  const scope = Object.assign({ hAdj: {}, lmList: [], lmKey: 0, mbHid: true, barHouses: [], bodies: [], htiles: {}, ltiles: {}, window: {}, coveredByMb: () => true }, o);
+  const scope = Object.assign({ hAdj: {}, lmList: [], lmKey: 0, mbHid: true, barHouses: [], bodies: [], htiles: {}, ltiles: {}, window: {}, coveredByMb: () => true, seen: () => ({ has: () => true }) }, o);
   const f = loadFunctions(["buildHouses", "centre", "inRing"], scope); return { out: f.buildHouses().fc.features, scope: f.ctx };
 }
 test("where Mapbox's houses are faded away every house of ours is drawn, also under a Mapbox house", () => {
@@ -84,4 +84,12 @@ test("a style that never loads: it stops after 60 s (240 looks), a new call star
 });
 test("the start (sync) does not wait for 'idle' (it can take 40 s while the season lights twinkle)", () => {
   const r = flushRig(3); r.box.on = false; r.box.sync(); r.run(500); assert.ok(r.sent.includes("olnu-houses"), "houses drawn");
+});
+
+// Owner 2 Jan 2027: "you can fix the buildings everywhere". Falun has 4 000 houses in one tile, Stockholm more: only what can be seen goes to the map.
+test("a big town: only houses that the picture can show go into the plain blocks, sheds only near by; a real move builds them again", () => {
+  const src = readFileSync(DOCS + "/js/map3d.js", "utf8"), view = { lat: 60.15, lng: 15.19, z: 15 }, box = vm.createContext({ RAD: Math.PI / 180, Math, built: null, glMap: () => ({ getCanvas: () => ({ clientWidth: 390, clientHeight: 844 }) }), map: { getCenter: () => view, getZoom: () => view.z } });
+  vm.runInContext(["seen", "stale"].map((n) => functionSource(src, n)).join("\n"), box); const at = (m) => [15.19 + m / (111320 * Math.cos(60.15 * Math.PI / 180)), 60.15], see = vm.runInContext("seen()", box);
+  assert.deepEqual([see.has(at(100), { c: "k" }), see.has(at(1000), { c: "k" }), see.has(at(1000), { c: "b" }), see.has(at(5000), { c: "b" })], [true, false, true, false]);
+  const stale = () => vm.runInContext("stale()", box); assert.equal(stale(), false); view.lng = at(200)[0]; assert.equal(stale(), false); view.lng = at(1500)[0]; assert.equal(stale(), true); view.lng = 15.19; view.z = 17; assert.equal(stale(), true, "zoomed in: the sheds come");
 });

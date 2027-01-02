@@ -74,8 +74,9 @@
   // lmbuild: the Lantmäteriet index (scripts/lm-buildings.mjs) carries lm: the licence (CC BY 4.0) needs this credit on the map
   function lmCredit(ix) {
     var b = window.BASEMAP; if (!ix || !ix.lm || !b || !b.setExtraAttribution) return false;
+    // ix.load = the new tiles (js/housetiles.js): outline and roofs from Lantmäteriet; the old files have their heights from NMD
     b.setExtraAttribution('Byggnader: &copy; <a href="https://www.lantmateriet.se" target="_blank" rel="noopener">Lantm&auml;teriet</a> ' +
-      '(Byggnad Nedladdning, vektor; bearbetad; höjder: Naturvårdsverket NMD), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>', "lm");
+      (ix.load ? "(Byggnad Nedladdning, vektor och Laserdata Nedladdning, skog; bearbetade), " : "(Byggnad Nedladdning, vektor; bearbetad; höjder: Naturvårdsverket NMD), ") + '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>', "lm");
     return true;
   }
   // lmbuild: index.json (OSM set) names the Lantmäteriet index ("lm-index.json"); only a plain file name in the same folder
@@ -103,7 +104,7 @@
       var i = order.indexOf(k); if (i >= 0) order.splice(i, 1); order.push(k);
       if (store[k] || n++ >= 6) return;
       store[k] = { state: "loading", fc: null };
-      fetch("./" + dir + k + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      (ix.load ? ix.load(k) : fetch("./" + dir + k + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }))
         .then(function (fc) { if (store[k]) { store[k].state = "done"; store[k].fc = fc; agN = 0; onDone(); } })
         .catch(function () { delete store[k]; again(); });
     });
@@ -121,15 +122,24 @@
     (hixP || (hixP = loadIx("./buildings3d/index.json", function (x) { hix = x; }))).then(function () {
       if (hix.none) { hixP = null; return again(); }
       pull(hix, "buildings3d/", htiles, horder, MAX_TILES, function () { dirtyH = true; soon(); });
-      var lu = lmIndexUrl(hix); if (!lu) return;   // lmbuild: the Lantmäteriet set, only when the OSM index points to it
-      (lixP || (lixP = loadIx(lu, function (x) { lix = x; lmCredit(x); }))).then(function () {
-        if (lix.none) { lixP = null; return again(); }
-        pull(lix, "buildings3d/lm-", ltiles, lorder, MAX_TILES, function () { lmOf = {}; dirtyH = dirtyB = true; soon(); });
-      });
+    });
+    (lixP || (lixP = lmIndex())).then(function () {
+      if (!lix) { if (hix && hix.none) lixP = null; return; } if (lix.none) { lixP = null; return again(); }
+      pull(lix, "buildings3d/lm-", ltiles, lorder, MAX_TILES, function () { lmOf = {}; dirtyH = dirtyB = true; soon(); });
     });
     (bixP || (bixP = loadIx("./buildings/index.json", function (x) { bix = x; }))).then(function () {
       if (bix.none) { bixP = null; return again(); }
       pull(bix, "buildings/", btiles, border, MAX_BTILES, function () { dirtyB = true; soon(); });
+    });
+  }
+
+  // the Lantmäteriet set: the small tiles of js/housetiles.js (every town of Sweden, true roofs); no address or no answer = the old files in this
+  // folder, and only when the OSM index points to them. An address that gave no answer is asked again, then the new tiles take the place of the old.
+  function lmIndex() {
+    var T = window.HOUSETILES, old = lix; return (T ? T.index() : Promise.resolve(null)).then(function (x) {
+      if (x) { if (old && old !== x) { ltiles = {}; lorder = []; lmOf = {}; dirtyH = dirtyB = true; } lix = x; agN = 0; return lmCredit(x); }
+      if (T && T._state().base) setTimeout(function () { lixP = null; if (on) update(); }, 60000); if (old && !old.none) return;
+      return (hixP || Promise.resolve()).then(function () { var lu = lmIndexUrl(hix); return lu ? loadIx(lu, function (y) { lix = y; lmCredit(y); }) : null; });
     });
   }
 
@@ -171,8 +181,9 @@
   function lmAt(id, pt) {
     if (id in lmOf) return lmOf[id];
     var kx = 111320 * Math.cos(pt[1] * RAD), px = NEAR_M / kx, py = NEAR_M / 110540, best = null, bd = NEAR_M + 0.01;
-    Object.keys(ltiles).forEach(function (k) {
-      var t = ltiles[k]; if (t.state !== "done" || !t.fc || bd === 0) return;
+    var D = lix && lix.d || [0.02, 0.04], ks = {}; [-4, 0, 4].forEach(function (a) { [-4, 0, 4].forEach(function (b) { ks[Math.floor((pt[1] + a * py) / D[0]) + "_" + Math.floor((pt[0] + b * px) / D[1])] = 1; }); });   // its tile and, 60 m from an edge, the next one
+    Object.keys(ks).forEach(function (k) {
+      var t = ltiles[k]; if (!t || t.state !== "done" || !t.fc || bd === 0) return;
       (t.fc.features || []).forEach(function (f) {
         var g = f.geometry && f.geometry.coordinates; if (!g || !g[0] || bd === 0) return;
         var b = f._b || (f._b = bbox([g[0]])); if (pt[0] < b[0] - px || pt[0] > b[2] + px || pt[1] < b[1] - py || pt[1] > b[3] + py) return;
@@ -248,12 +259,12 @@
   // Every house is drawn by exactly one: hidden here = drawn as the bar's house / the arena, or by Mapbox (coveredByMb).
   // Where Mapbox's houses are faded away (mbHid) nothing may be left out for them (bug of 1 Jan 2027: those houses were gone).
   function buildHouses() {
-    var feats = [], adj = {}, lmf = [];
+    var feats = [], adj = {}, lmf = [], see = seen();
     [htiles, ltiles].forEach(function (store) { var lm = store === ltiles; Object.keys(store).forEach(function (k) {   // both sets feed one source (files stay separate)
       var t = store[k]; if (t.state !== "done" || !t.fc) return;
       (t.fc.features || []).forEach(function (f) {
         var r = f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; if (!r) return;
-        var c = centre(r), hide = (!mbHid && coveredByMb(c)) || (lm && !!window.LANDMARKS3D && window.LANDMARKS3D.owns(c));   // js/landmarks3d.js draws this one
+        var c = f._c || (f._c = centre(r)); if (lm && !see.has(c, f.properties)) return; var hide = (!mbHid && coveredByMb(c)) || (lm && !!window.LANDMARKS3D && window.LANDMARKS3D.owns(c));   // js/landmarks3d.js draws this one
         for (var i = 0; !hide && i < barHouses.length; i++) {
           var bh = barHouses[i], b = bh.bb;
           if (c[0] < b[0] || c[0] > b[2] || c[1] < b[1] || c[1] > b[3]) continue;
@@ -273,6 +284,14 @@
     var changed = JSON.stringify(adj) !== JSON.stringify(hAdj); hAdj = adj; lmList = lmf; lmKey++;
     return { fc: { type: "FeatureCollection", features: feats }, changed: changed };
   }
+  // What of a big town is worth drawing now: as far as the picture reaches (1.8 to 4.2 km from the middle), sheds only near by. Built again after a real move (settle).
+  var built = null;
+  function seen() {
+    var c = map.getCenter(), z = map.getZoom() - 1, kx = 111320 * Math.cos(c.lat * RAD), R = 2600; try { var q = glMap().getCanvas(); R = Math.max(1800, Math.min(4200, Math.max(q.clientWidth, q.clientHeight) * 0.75 * 40075017 * Math.cos(c.lat * RAD) / 512 / Math.pow(2, z))); } catch (e) {}
+    built = { lat: c.lat, lng: c.lng, R: R, far: z < 14.5 };
+    return { has: function (p, o) { var d = Math.max(Math.abs((p[0] - c.lng) * kx), Math.abs((p[1] - c.lat) * 110540)); return d < R && !(o && o.c === "k" && d > (built.far ? 500 : 1300)); } };
+  }
+  function stale() { if (!built) return false; var c = map.getCenter(); return Math.max(Math.abs((c.lng - built.lng) * 111320 * Math.cos(c.lat * RAD)), Math.abs((c.lat - built.lat) * 110540)) > built.R * 0.3 || (map.getZoom() < 15.5) !== built.far; }
   /* ---------- roofs (js/houses3d.js): the Lantmäteriet solids near the middle of the view ---------- */
   var lmList = [], lmKey = 0, roofsOn = false, barsOn = false;
   // the map's house colour now: js/basemap.js makes it lighter between sunrise and sunset (sun() 0-1, event "basemap:light"); with snow on the ground: snow on the roofs
@@ -310,7 +329,7 @@
   // After each move, and now and then during a long one: who draws the houses here, and the roofs for this place. Not only on "idle": it can wait
   // 40 s (the season lights twinkle) or for ever (a show runs), and a town to which one came back kept its plain blocks until then.
   var stT = 0;
-  function settle(ms) { clearTimeout(stT); stT = setTimeout(function () { var m = glMap(); if (!on || !m || m !== gm || !m.style || !m.isStyleLoaded || !m.getLayer("olnu-houses-far")) return; try { var v = barIds(); if (v !== barView) { barView = v; dirtyB = true; soon(); } mbHouses(m); roofs(m); rfN = 0; roofsIdle(m); } catch (e) {} }, ms || 0); }
+  function settle(ms) { clearTimeout(stT); stT = setTimeout(function () { var m = glMap(); if (!on || !m || m !== gm || !m.style || !m.isStyleLoaded || !m.getLayer("olnu-houses-far")) return; try { var v = barIds(); if (v !== barView) { barView = v; dirtyB = true; soon(); } if (stale()) { dirtyH = true; soon(); } mbHouses(m); roofs(m); rfN = 0; roofsIdle(m); } catch (e) {} }, ms || 0); }
   function barIds() { return lix && lix.lm && window.BARS && window.BARS.inBounds ? window.BARS.inBounds(map.getBounds().pad(0.3), 120).map(function (b) { return b.id; }).sort().join() : ""; }
   // the plain blocks of the houses that have a roof code stop at the zoom where the roofs take over (after the first roofs are drawn)
   function showRoofs(m, v) {

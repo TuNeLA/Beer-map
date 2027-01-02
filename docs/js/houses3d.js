@@ -107,6 +107,7 @@
   }
 
   // the shadow of a house on the ground: the outline moved by its height, and the strips that the walls facing away leave on the way
+  function shadeOf(f, kx) { var p = f.properties; return f._sh || (f._sh = shade(f.geometry.coordinates[0], p.e ? (p.e + p.h) / 2 : p.h, kx)); }   // a house with a true roof: half way up the roof
   function shade(ring, h, kx) {
     var n = Math.min(h, 14), dx = SHADE[0] * n / kx, dy = SHADE[1] * n / KY, mv = function (p) { return [p[0] + dx, p[1] + dy]; }, out = [[ring.map(mv)]], a2 = 0, i;
     for (i = 0; i + 1 < ring.length; i++) a2 += (ring[i][0] - ring[0][0]) * (ring[i + 1][1] - ring[0][1]) - (ring[i + 1][0] - ring[0][0]) * (ring[i][1] - ring[0][1]);
@@ -256,7 +257,7 @@
   // same quarter look alike more often (one builder), and a garage has the colours of its house. All colours are mixed into the evening (shown()),
   // so that a warm bar house is always the strongest thing; ochre is pale: a strong yellow is always a bar.
   var WALL = ["#8e3024", "#d0ad72", "#ece6da", "#a3b4c4", "#9bb092", "#4a4c57", "#99563f", "#d8cdb9", "#c4c0ba", "#cb9f8b", "#a39c93", "#9aa6b6", "#5d463d"];
-  var TILE = ["#a64e36", "#3a3b46", "#6e4a3d", "#83838f", "#58ac8a"], FLAT = [0, 0.09, -0.1, 0.04, -0.05];   // red tiles, black sheet, brown tiles, grey sheet, copper; then 5 shades of a flat roof
+  var TILE = ["#a64e36", "#3a3b46", "#6e4a3d", "#83838f", "#58ac8a"], FLAT = ["#8a8a98", "#74747f", "#9a98a2", "#7f7d8c", "#8c8580"];   // red tiles, black sheet, brown tiles, grey sheet, copper; then 5 kinds of a flat roof: felt, sheet, gravel
   // [share, wall, roofs (TILE, one is picked), white boards]
   var HOME = [[30, 0, "01102", 1], [17, 1, "0012", 1], [21, 2, "01130", 0], [8, 3, "11", 1], [6, 4, "01", 1], [5, 5, "11", 1], [8, 6, "2120", 0], [5, 7, "01", 0]], FLATS = [[24, 1, "0032"], [23, 6, "0122"], [17, 8, "031"], [13, 2, "031"], [8, 4, "03"], [9, 9, "0"], [6, 10, "3"]];
   var SHED = [[50, 0, "112", 1], [14, 12, "1"], [16, 8, "3"], [11, 2, "1"], [9, 5, "1"]], CITY = [[25, 8, "13"], [24, 6, "012"], [17, 1, "01"], [14, 2, "13"], [12, 10, "3"], [8, 9, "0"]], WORKS = [[42, 11, "3"], [24, 8, "3"], [18, 6, "1"], [16, 10, "3"]];
@@ -273,7 +274,7 @@
   // a real colour in the light of this map: a part of the map's own house colour in it (dusk 40 %, night 50 %; by day less: day 0-1 from BASEMAP.sun())
   function shown(c, base, dark, day) { return mix(mix(c, base, !dark ? 0.15 : (dark === "night" ? 0.5 : 0.4) * (1 - 0.45 * (day || 0))), C.ink, !dark ? 0 : (dark === "night" ? 0.16 : 0.1) * (1 - (day || 0))); }
   // the roof as one sees it from above: a pitched one has its tiles, a flat one is a shade of the map's house colour; snow on the ground = snow on it
-  function roofSeen(i, base, dark, day) { var top = dark ? blockTop(base) : base, c = i < 5 ? shown(TILE[i], base, dark, day) : FLAT[i - 5] < 0 ? mix(top, C.ink, -FLAT[i - 5]) : mix(top, C.light, FLAT[i - 5]); return snowNow() ? mix(i < 5 ? mix(c, top, 0.62) : c, C.snow, dark ? 0.52 : 0.8) : c; }   // under the snow nearly nothing of the tiles is seen (red tiles made pink snow)
+  function roofSeen(i, base, dark, day) { var top = dark ? blockTop(base) : base, c = i < 5 ? shown(TILE[i], base, dark, day) : mix(mix(FLAT[i - 5], base, dark ? 0.55 : 0.3), C.ink, dark ? 0.05 : 0); return snowNow() ? mix(i < 5 ? mix(c, top, 0.62) : c, C.snow, dark ? 0.52 : 0.8) : c; }   // under the snow nearly nothing of the tiles is seen (red tiles made pink snow)
   function byKey(key, n, f, other) { var e = ["match", ["get", key]]; for (var i = 0; i < n; i++) e.push(i, f(i)); e.push(other); return e; }
   // snow on the ground = snow on the roofs: a calm grey white, near (here) and far (the plain blocks of js/map3d.js use tint() and blocks() too)
   function tint(base, dark) { return snowNow() ? mix(base, C.snow, dark ? 0.4 : 0.8) : base; }
@@ -424,7 +425,7 @@
   function meshFeed(g, list, c, R, weak) {
     var kx = 111320 * Math.cos(c[1] * RAD), near = function (p, r) { return Math.max(Math.abs((p[0] - c[0]) * kx), Math.abs((p[1] - c[1]) * KY)) < r; }, rest = [], dark = []; want = g.plan(list.filter(function (x) { return !x.bar; }), c, R[0], weak);
     // the plain blocks behind them: to 2.5 km from the middle (a big town has 4 000 houses in one file), without the sheds
-    list.forEach(function (x) { var ring = x.f.geometry.coordinates[0]; if (!x.bar && !want[g.key(ring[0])] && near(ring[0], 2500) && (x.f.properties.c !== "k" || near(ring[0], R[0] * 1.3))) rest.push(x.f); if (near(ring[0], R[1] * 1.25)) dark.push(shade(ring, x.f.properties.h, kx)); });
+    list.forEach(function (x) { var ring = x.f.geometry.coordinates[0]; if (!x.bar && !want[g.key(ring[0])] && near(ring[0], 2500) && (x.f.properties.c !== "k" || near(ring[0], R[0] * 1.3))) rest.push(x.f); if (near(ring[0], R[1] * 1.25)) dark.push(shadeOf(x.f, kx)); });
     pend = { rest: { type: "FeatureCollection", features: rest }, shade: { type: "FeatureCollection", features: dark } }; stats.houses = list.length; stats.rest = rest.length; later();
   }
   // How many of the houses that got a roof stand in the picture now? Counts to 4 (that is enough). A house far from the middle is a plain

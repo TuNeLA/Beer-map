@@ -15,7 +15,7 @@
 (function () {
   "use strict";
   var W = window, RAD = Math.PI / 180, CIRC = 40075016.69, KY = 110540, ID = "olnu-houses-gl";
-  var CELL = [0.0025, 0.005], SLICE = 5, NEAR = 380, KEEP = 110, MAX_TRI = 150000;
+  var CELL = [0.0025, 0.005], SLICE = 5, STEP = 24, NEAR = 380, KEEP = 110, MAX_TRI = 150000;
   var gm = null, G = null, bad = "", cells = {}, show = {}, next = null, keys = [], queue = [], timer = 0, look = null, tick = 0, fid = 0;
   var stats = { cells: 0, made: 0, ms: 0, max: 0, tri: 0, calls: 0, wait: 0, err: "" };
 
@@ -81,7 +81,10 @@
       gl.uniform3fv(u.u_sun, K.SUN); gl.uniform3fv(u.u_amb, L.amb); gl.uniform3fv(u.u_dir, L.dir); gl.uniform1f(u.u_glow, L.glow); gl.uniform3fv(u.u_sky, L.sky); gl.uniform3fv(u["u_lamp[0]"], L.lamps); gl.uniform1f(u.u_dark, L.dark ? 1 : 0);
       keys.forEach(function (k) {
         var c = cells[k]; if (!c || !c.n) return; var m = K.local(M, c.O, c.C); if (!seen(m, c)) return; if (!c.up) upload(gl, c);
+        // a warm coat lies 12 cm outside its house. That is too little for the depth of some phones (and of a machine without a graphics card), so it is pulled a little towards the eye
+        if (c.warm) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-3, -400); }
         gl.uniformMatrix4fv(u.u_m, false, m); gl.bindVertexArray(c.vao); gl.drawArrays(gl.TRIANGLES, 0, c.n); tri += c.n / 3; calls++; if (c.gvao) glow.push([c, m]);
+        if (c.warm) { gl.polygonOffset(0, 0); gl.disable(gl.POLYGON_OFFSET_FILL); }
       });
       if (glow.length && L.dark) {   // light adds to what is there, two lights never get brighter than one (screen)
         gl.useProgram(G.glow.p); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.uniform3fv(G.glow.u.u_g, L.warm);
@@ -111,23 +114,27 @@
   function keyOf(p) { return Math.floor(p[1] / CELL[0]) + "_" + Math.floor(p[0] / CELL[1]); }
   function mid(k) { var q = k.replace(/^b/, "").split("_"); return [(+q[1] + 0.5) * CELL[1], (+q[0] + 0.5) * CELL[0]]; }
   // list -> { key: [items] }; an item = { f } or a warm one { f, bar, part }
-  function group(list, pre) { var o = {}; list.forEach(function (x) { var k = (pre || "") + keyOf(x.f.geometry.coordinates[0][0]); (o[k] || (o[k] = [])).push(x); }); return o; }
+  function group(list, pre) { var o = {}; list.forEach(function (x) { var k = (pre || "") + (x.f._ck || (x.f._ck = keyOf(x.f.geometry.coordinates[0][0]))); (o[k] || (o[k] = [])).push(x); }); return o; }
   function sigOf(items, lod) { var n = 0; items.forEach(function (x) { if (!x.f._gid) x.f._gid = ++fid; n = (n * 31 + x.f._gid + (x.bar || 0) * 7919) % 2147483647; }); return items.length + ":" + n + ":" + lod + ":" + look.sig; }
   // which cells of the town get real houses: the middle of the cell within R metres of c (and never more than MAX_TRI triangles, nearest first)
   function plan(list, c, R, weak) {
     var g = group(list), kx = 111320 * Math.cos(c[1] * RAD), out = {}, tri = 0, D = Object.keys(g).map(function (k) { var q = mid(k); return [Math.max(0, Math.hypot((q[0] - c[0]) * kx, (q[1] - c[1]) * KY) - 140), k]; }).sort(function (a, b) { return a[0] - b[0]; });
     D.forEach(function (d) { if (d[0] > R) return; var lod = d[0] < (weak ? NEAR * 0.4 : NEAR) ? 1 : 0; tri += g[d[1]].length * (lod ? 46 : 27); if (tri > (weak ? MAX_TRI * 0.4 : MAX_TRI)) return; out[d[1]] = { items: g[d[1]], lod: lod, d: d[0] }; }); return out;
   }
+  // A cell is made in steps of STEP houses, so one step never takes long (a cell in the middle of Falun has 150 houses). true = the cell is ready
   function make(k, x) {
-    var q = mid(k), t0 = now(), warm = k.charAt(0) === "b", o = { lng: q[0], lat: q[1], near: x.lod ? 1e9 : 0, skin: look.skin }, r = W.HOUSEMESH.build(x.items, look.fn, o), C = CIRC * Math.cos(q[1] * RAD), c = { n: r.n, data: r.buf, O: [mx(q[0]), my(q[1])], C: C, sig: x.sig, lod: x.lod, up: false, vao: null, hx: 0, hy: 0, at: ++tick, glow: null };
-    c.hx = CELL[1] / 720 * C + 90; c.hy = CELL[0] / 2 * KY + 90;
+    var q = mid(k), t0 = now(), warm = k.charAt(0) === "b", n = x.items.length, at = x.at || 0, part = x.items.slice(at, at + STEP), C = CIRC * Math.cos(q[1] * RAD);
+    (x.bufs || (x.bufs = [])).push(W.HOUSEMESH.build(part, look.fn, { lng: q[0], lat: q[1], near: x.lod ? 1e9 : 0, skin: look.skin })); x.at = at + STEP; var ms = now() - t0;
+    if (x.at < n) { stats.ms += ms; stats.max = Math.max(stats.max, ms); return false; }
+    var size = x.bufs.reduce(function (a, r) { return a + r.n; }, 0), all = new Uint8Array(size * 24), o = 0; x.bufs.forEach(function (r) { all.set(new Uint8Array(r.buf), o); o += r.n * 24; });
+    var c = { n: size, data: all, O: [mx(q[0]), my(q[1])], C: C, sig: x.sig, lod: x.lod, up: false, vao: null, hx: CELL[1] / 720 * C + 90, hy: CELL[0] / 2 * KY + 90, at: ++tick, warm: warm, glow: null }; x.bufs = null; x.at = 0;
     if (warm) { var out = []; x.items.forEach(function (i) { var ring = (i.part || i.f.geometry.coordinates[0]).slice(0, -1).map(function (p) { return [(mx(p[0]) - c.O[0]) * C, -(my(p[1]) - c.O[1]) * C]; }); band(ring, [4, 6, 9, 12, 15][i.bar], [0.3, 0.4, 0.62, 0.76, 0.9][i.bar], out); }); c.glow = new Float32Array(out); }
-    free(cells[k]); cells[k] = c; var ms = now() - t0; stats.made++; stats.ms += ms; stats.max = Math.max(stats.max, ms);
+    free(cells[k]); cells[k] = c; ms = now() - t0; stats.made++; stats.ms += ms; stats.max = Math.max(stats.max, ms); return true;
   }
   function work() {
     timer = 0; if (!look || bad) return; var t0 = now();
-    try { while (queue.length && now() - t0 < SLICE) { var x = queue.shift(); make(x[0], x[1]); } } catch (e) { bad = String(e && e.message || e).slice(0, 160); stats.err = bad; try { console.warn("olnu houses-gl", bad); } catch (q) {} if (look.fail) look.fail(); return; }
-    stats.wait = queue.length; if (queue.length) { timer = W.setTimeout(work, 12); return; }
+    try { while (queue.length && now() - t0 < SLICE) { if (make(queue[0][0], queue[0][1])) queue.shift(); } } catch (e) { bad = String(e && e.message || e).slice(0, 160); stats.err = bad; try { console.warn("olnu houses-gl", bad); } catch (q) {} if (look.fail) look.fail(); return; }
+    stats.wait = queue.length; if (queue.length) { timer = W.setTimeout(work, 8); return; }
     if (next && look.ready) look.ready();
   }
   function draws() { var a = next ? Object.assign({}, show, next) : show; keys = Object.keys(a); }   // old and new cells until the swap
