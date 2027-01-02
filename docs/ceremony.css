@@ -64,3 +64,7 @@
 @keyframes cerDrop{0%{opacity:0;transform:scale(1.7) rotate(-12deg)}60%{opacity:1;transform:scale(.94) rotate(2deg)}100%{transform:none}}
 @keyframes cerPop{0%{opacity:0;transform:scale(.4)}65%{opacity:1;transform:scale(1.08)}100%{transform:none}}
 @media (prefers-reduced-motion: reduce){.cer-rv *{animation:none !important}}
+/* the drawn medals (js/medals.js badgeHTML) at the three sizes of the ceremony, 2 Jan 2027 */
+.cer-ce .md-bd{width:34px;height:34px}.cer-ce .md-g{width:20px;height:20px}
+.cer-card-m{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2)}.cer-card-m .md-bd{width:52px;height:52px}.cer-card-m .md-g{width:30px;height:30px}
+.cer-rv-e .md-bd{width:92px;height:92px}.cer-rv-e .md-g{width:54px;height:54px}

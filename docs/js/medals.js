@@ -306,7 +306,8 @@
     hemvarn: "home", komhem: "shield", vatten: "k-alkfri", hemmarsch: "route-home", eskort: "eye", chauffor: "car", raddare: "pickup", faltskar: "bandage",
     dagsljus: "sun", uggla: "owl", tisdag: "food", valborg: "fire", midsommar: "flower", lucia: "candle", nyar: "sparkle", faltresa: "globe",
     kung: "crown", uppdrag: "locate", uppdrag3: "trophy", detektiv: "search", spion: "spy", orakel: "help", bingo: "game", sommelier: "star", lekledare: "cards",
-    sidospar: "k-whisky", spoke: "ghost", het: "fire", medevac: "moon" };
+    sidospar: "k-whisky", spoke: "ghost", het: "fire", medevac: "moon",
+    cer_hjalte: "shield", cer_clown: "party", cer_citat: "chat", cer_ankaret: "route-home", cer_dansgolv: "music", cer_filosof: "bulb", cer_kebab: "food", cer_stil: "star", cer_comeback: "refresh" };   // the morning ceremony (js/ceremony.js)
   function lum(hex) {
     var n = parseInt(String(hex).slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];

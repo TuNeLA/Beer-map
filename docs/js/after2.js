@@ -209,6 +209,7 @@
       else if (act === "nshare") sendShare(false, null, true);   // fixMo N-14: the native share sheet / download (other apps)
       else if (act === "save") sendShare(true);
       else if (act === "own") { if (window.AFTER && window.AFTER.openBakis) window.AFTER.openBakis(); else { close(); setTimeout(function () { if (window.NIGHTLOG) window.NIGHTLOG.open(null); }, 260); } }   // js/morningpaper.js: the same screen, my own pages
+      else if (act === "cer") { var cd = cerDoor(st.m); if (cd) { close(); setTimeout(cd.open, 260); } }
       else if (act === "grp") { var g = b.getAttribute("data-g"); if (g && st && g !== st.m.gid) openFor(g, st.night, true); }
       else if (act === "sw") { var k = b.getAttribute("data-k"); st.opt[k] = !st.opt[k]; b.setAttribute("aria-checked", String(st.opt[k])); drawPreview(); }
       else if (st && st.m.act) st.m.act(act, b);
@@ -237,6 +238,7 @@
       lsSet(SEEN, String(m.night)); lsSet(DAY, today() + "|seen");
       pending = null; document.querySelectorAll("#toasts .a2-ready").forEach(function (x) { x.remove(); });
       try { if (A && A.updateCounts) A.updateCounts(); } catch (e) {}
+      try { if (window.CEREMONY) window.CEREMONY.refresh(); } catch (e) {}   // the last page has its door
       try { if (window.PNLOG) window.PNLOG.event("after2.open", { n: m.nOut, c: m.cards.length }); } catch (e) {}
       try { if (window.AVATAR && window.AVATAR.forGroup && m.gid) window.AVATAR.forGroup(m.gid).then(function () { facesIn(m); }, function () {}); } catch (e) {}
     }
@@ -346,11 +348,14 @@
     } else if (c.type === "end") {
       h += '<ul class="a2-aws">' + m.people.map(function (p) {
         return '<li class="a2-aw">' + face(p, m, 40) + '<span class="a2-aw-x"><b>' + esc(p.aw.name) + "</b><span>" + esc(p.name) + '</span></span><span class="a2-aw-i">' + pni(p.aw.icon) + "</span></li>";
-      }).join("") + "</ul>" +
+      }).join("") + "</ul>" + cerRow(m) +
         '<button type="button" class="a2-own" data-a2="own">' + pni("lock") + "<span>" + esc(T("after.r2.own")) + "<small>" + esc(T("after.r2.ownSub")) + "</small></span>" + pni("chev-right", "a2-chev") + "</button>";
     }
     return (pic ? '<div class="a2-pic' + (c.type === "list" ? " a2-pic-i" : "") + '" aria-hidden="true">' + pic + "</div>" : "") + '<div class="a2-txt">' + h + "</div>";
   }
+  // the medal ceremony of this morning (js/ceremony.js): vote, or see who won. Only in the report of last night
+  function cerDoor(m) { try { var d = window.CEREMONY.data(); return d && Date.parse(d.night) === Date.parse(m.night) ? window.CEREMONY.door(m.gid) : null; } catch (e) { return null; } }
+  function cerRow(m) { var d = cerDoor(m); return d ? '<button type="button" class="a2-own a2-cer" data-a2="cer">' + pni("medal") + "<span>" + esc(d.title) + "<small>" + esc(d.sub) + "</small></span>" + pni("chev-right", "a2-chev") + "</button>" : ""; }
   function lamps() {   // a string of lamps over the evening
     var h = '<svg class="a2-lamps" viewBox="0 0 390 64" preserveAspectRatio="xMidYMid slice"><path d="M-10 4 Q195 76 400 4"/>', i, u, x, y;
     for (i = 0; i < 9; i++) { u = (i + 0.5) / 9; x = Math.round(-10 + 410 * u); y = Math.round(4 * (1 - u) * (1 - u) + 152 * u * (1 - u) + 4 * u * u + 6); h += '<circle class="g" cx="' + x + '" cy="' + y + '" r="11"/><circle cx="' + x + '" cy="' + y + '" r="4.5"/>'; }

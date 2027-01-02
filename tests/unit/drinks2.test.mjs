@@ -154,3 +154,18 @@ test("the group's yellow paper: the quote of the night is the headline; no line 
   for (let i = 0; i < 40; i++) { const m = paper(i, "Vem tog min mössa?"); assert.match(m.big, /VEM TOG MIN MÖSSA\?/, m.big); assert.ok(!/fick besök/i.test(m.small.join()), m.small.join()); assert.ok(!/citat|hört i natt/i.test(paper(i).big)); }
   for (const f of fs.readdirSync(path.join(DOCS, "js/dialekt-packs")).filter((x) => /^sv-/.test(x))) assert.doesNotMatch(rd("js/dialekt-packs/" + f), /\{town\} fick besök av \{group\}/, f);
 });
+test("the medal ceremony has two doors that stay all day: a row in Inkorgen and one on the last page of the report; neither says who won; the medals are drawn", () => {
+  const store = {}, w = { localStorage: { getItem: () => null, setItem() {} }, console, Date, JSON, Math, Promise, setTimeout, clearTimeout, setInterval() {}, clearInterval() {}, document: { getElementById: () => null, hidden: false } }; w.window = w;
+  w.U = { esc: String, ls: { getJSON: (k, d) => (k in store ? JSON.parse(store[k]) : d), setJSON: (k, v) => { store[k] = JSON.stringify(v); } }, missing: () => false, errCode: () => "" }; w.DIALEKT = { list: (k, d) => d, v: (k, i, v, d) => d };
+  const c = vm.createContext(w); vm.runInContext(rd("js/ceremony.js"), c); const C = w.CEREMONY, night = "2027-01-16T04:00:00+00:00"; let groups = [];
+  C.init({ LIVE: true, authed: () => true, rpc: () => Promise.resolve({ data: { night, opens_at: "2027-01-16T05:00:00Z", closes_at: "2027-01-16T17:00:00Z", groups } }), parseData: (d) => d, updateCounts() {}, toast() {} });
+  const day = async (g) => { groups = [Object.assign({ group_id: "g", group_name: "Ludvika Lager", eligible: true, my_done: false, my_wins: ["stil"] }, g)]; await C.refresh(); return JSON.parse(JSON.stringify(C.inbox())); };
+  return (async () => {
+    let d = await day({ phase: "open" }); assert.equal(d.length, 1); assert.match(d[0].title, /Rösta fram/); assert.equal(d[0].at, "2027-01-16T05:00:00Z");
+    assert.equal((await day({ phase: "open", my_done: true })).length, 0, "I have voted: nothing waits for me"); assert.equal((await day({ phase: "before" })).length, 0); assert.equal((await day({ phase: "done", eligible: false })).length, 0, "I was not out");
+    d = await day({ phase: "done" }); assert.match(d[0].title, /är klar/); assert.ok(Date.parse(d[0].at) <= Date.parse("2027-01-16T17:00:00Z")); assert.ok(!/Stil|vann du|Du /.test(d[0].title + d[0].sub), "it does not say that I won"); const first = d[0].at; await new Promise((r) => setTimeout(r, 15)); assert.equal((await day({ phase: "done" }))[0].at, first, "it does not get new again");
+    const box = rd("js/inbox.js"), a = rd("js/after2.js"), cer = rd("js/ceremony.js"); assert.match(box, /localItems\(\)\.concat\(cerItems\(\)/); assert.match(functionSource(box, "row"), /x\.type === "cer"/); assert.match(functionSource(a, "cerDoor"), /Date\.parse\(d\.night\) === Date\.parse\(m\.night\)/, "not on the report of an older night"); assert.match(functionSource(a, "cardHTML"), /cerRow\(m\)/);
+    for (const f of ["reveal", "renderResults", "render"]) assert.doesNotMatch(functionSource(cer, f), /text: c\.e\b|\)\.e;/, f + " shows the picture of the phone's emoji"); const M = rd("js/medals.js"); for (const x of C.CATS) assert.ok(M.includes("cer_" + x[0] + ":"), x[0]);
+  })();
+});
+
