@@ -165,7 +165,7 @@
   }
   // blink: one of three groups is lighter. 40 s at most, then still
   function idle(o) {
-    W.clearInterval(o.tw); if (still() || S().light()) return; var n = 0, ms = o.fx === "fast" ? 450 : 900, last = Math.round(40000 / ms), I = ids(o.id);
+    W.clearInterval(o.tw); if (still() || S().light() || W.PNSkyFx && W.PNSkyFx.dim && W.PNSkyFx.dim()) return; var n = 0, ms = o.fx === "fast" ? 450 : 900, last = Math.round(40000 / ms), I = ids(o.id);
     o.tw = W.setInterval(function () { var m = glm(), end = ++n >= last; if (D.hidden && !end) return; try { if (!m || !m.getLayer(I.fx)) { W.clearInterval(o.tw); return; }
       m.setPaintProperty(I.fx, "fill-extrusion-color", end ? ["to-color", ["get", "c"]] : ["to-color", ["case", ["==", ["get", "x"], 1 + n % 3], ["get", "c2"], ["get", "c"]]]); } catch (e) {} if (end) W.clearInterval(o.tw); }, ms);
   }

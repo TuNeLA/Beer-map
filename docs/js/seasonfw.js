@@ -213,17 +213,21 @@
     if (ok && !auroraOn) { auroraOn = true; sky().add(aurora()); } else if (!ok && auroraOn) { auroraOn = false; sky().stop("aurora"); }
   }
   function maybe() { if (!sky() || !S() || S().off() || !S().alive()) return; fw(); lights(); }
-  /* ---------- the setting "Dämpa blinkande ljus" (the sheet Lager, under "Levande karta") ----------
-     A web page cannot read the same setting of the iPhone, so the app has its own. js/pnui.js lagerRows calls it with its own builder
-     of a switch row. It stands there only when it matters: it is on, or a night with a show is at most 7 days away. */
-  function soon(ms) { var t = ms || S().clock(); for (var i = 0; i < 68; i++) if (nightOf(t + i * 9e6)) return true; return false; }   // a look at each 2.5 hours
-  function lagerRow(list, row) {
-    if (!S() || !(dim() || soon())) return; var en = W.I18N && W.I18N.lang === "en";
-    list.appendChild(row("sun", en ? "Dim flashing lights" : "Dämpa blinkande ljus", en ? "Fireworks without flashes" : "Fyrverkerier utan blixtar", dim(), "pn-lg-dimfl", function () {
-      try { if (dim()) W.localStorage.removeItem("pn_dimflash"); else W.localStorage.setItem("pn_dimflash", "1"); } catch (e) {} return dim();
-    }));
+  /* ---------- the setting "Dämpa blinkande ljus" ----------
+     A web page cannot read the same setting of the iPhone, so the app has its own. It stands in two places, the whole year: in Inställningar › Notiser & ljud,
+     where a person with migraine or epilepsy looks for it, and in the sheet Lager under "Levande karta" (js/pnui.js lagerRows). Before: only in Lager and only
+     near a night with a show, so one learned it after the first flash (review 2 Jan 2027, party-g). On = no dark town, no flash, no light on the ground,
+     no star and no lamp that blinks. */
+  function dimText() { var en = W.I18N && W.I18N.lang === "en"; return en ? ["Dim flashing lights", "Fireworks without flashes, lamps that do not blink"] : ["Dämpa blinkande ljus", "Fyrverkerier utan blixtar, lampor som inte blinkar"]; }
+  function dimFlip() { try { if (dim()) W.localStorage.removeItem("pn_dimflash"); else W.localStorage.setItem("pn_dimflash", "1"); } catch (e) {} return dim(); }
+  function lagerRow(list, row) { var t = dimText(); if (S() && !S().off()) list.appendChild(row("sun", t[0], t[1], dim(), "pn-lg-dimfl", dimFlip)); }
+  // one row under "Vibration" on the page Notiser & ljud (js/app-settings.js soundRow)
+  function settingRow(stage) {
+    if (!S() || S().off() || !stage || stage.querySelector(".pn-dimfl-row")) return; var t = dimText()[0], r = D.createElement("div"), s = D.createElement("span"), b = D.createElement("button");
+    r.className = "toggle-row pn-dimfl-row"; s.textContent = t; b.type = "button"; b.className = "switch"; b.setAttribute("role", "switch"); b.setAttribute("aria-label", t); b.setAttribute("aria-checked", String(dim()));
+    b.addEventListener("click", function () { b.setAttribute("aria-checked", String(dimFlip())); }); r.appendChild(s); r.appendChild(b); stage.appendChild(r);
   }
-  W.PNSkyFx = { lagerRow: lagerRow, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix, _soon: soon };
+  W.PNSkyFx = { lagerRow: lagerRow, settingRow: settingRow, dim: dim, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix };
   function boot() {
     if (!S() || !sky()) return;
     S().on(maybe);

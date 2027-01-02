@@ -120,8 +120,8 @@ async function rm(b) {
   await page.evaluate(() => { PNSky.stop(); document.getElementById("btn-more").click(); }); await page.waitForSelector("#sheet-body .pn-lg-dimfl", { timeout: 20000 }).catch(() => {}); await T(page, 600); await shot(page, "setting");
   const lg = await page.evaluate(() => { const r = document.querySelector("#sheet-body .pn-lg-dimfl"), a = document.querySelector("#sheet-body .pn-lg-alive"); if (!r || !a) return null; const q = r.getBoundingClientRect(), o = { h: Math.round(q.height), w: Math.round(q.width), under: a.nextElementSibling === r, t: r.textContent, was: r.getAttribute("aria-checked") }; r.click(); o.on = r.getAttribute("aria-checked"); o.ls = localStorage.getItem("pn_dimflash"); r.click(); o.off = localStorage.getItem("pn_dimflash"); return o; });
   ok(lg && lg.h >= 44 && lg.w > 200 && lg.under && /Dämpa blinkande ljus/.test(lg.t) && lg.was === "false" && lg.on === "true" && lg.ls === "1" && lg.off === null, "the setting stands in Lager under Levande karta, 44 px or higher, and works", lg);
-  const far = await page.evaluate(() => { PNSeason._force({ date: "2027-03-20T20:00" }); const has = () => { const d = document.createElement("div"); PNSkyFx.lagerRow(d, () => document.createElement("b")); return d.children.length; }; const off = has(); localStorage.setItem("pn_dimflash", "1"); const on = has(); localStorage.removeItem("pn_dimflash"); return { off, on }; });
-  ok(far.off === 0 && far.on === 1, "no night with a show within 7 days: no row, but it stays when it is on", far);
+  const far = await page.evaluate(() => { PNSeason._force({ date: "2027-03-20T20:00" }); const d = document.createElement("div"); PNSkyFx.lagerRow(d, () => document.createElement("b")); return d.children.length; });
+  ok(far === 1, "the switch stands there the whole year, not only near a night with a show", far);
   ok(errs.length === 0, "no errors", errs); await ctx.close();
 }
 

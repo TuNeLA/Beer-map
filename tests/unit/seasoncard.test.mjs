@@ -31,3 +31,11 @@ test("the greetings stand in the order of the alphabet, the phone's own language
   const a = world("2027-01-07T12:00"), H = a.w.PNHoliday, names = () => Array.from(H._order(H._x.orthojul.hi), (g) => g[1]).join(); assert.equal(names(), "amhariska,arabiska,belarusiska,georgiska,makedonska,ryska,serbiska");
   a.w.PNSeason.phone = () => CAL.me("Europe/Belgrade", ["sr", "en"]); assert.equal(names().split(",")[0], "serbiska"); assert.equal(names().split(",").length, 7);
 });
+test("each greeting in an other language says how it sounds, in letters that a Swede can read (review 2 Jan 2027, season-c)", () => {
+  const X = world("2027-01-07T12:00").w.PNHoliday._x; let n = 0;
+  for (const id of Object.keys(X)) for (const g of X[id].hi) { if (g[0] === "sv") { assert.equal(g[4], undefined); continue; } n++; assert.ok(g[4] && /^[a-zåäöáéíóú -]+$/.test(g[4]), id + " " + g[1] + ": " + g[4]); }
+  assert.ok(n >= 25, String(n)); assert.match(read("seasoncard.js"), /Säg hej till en vän\. Tryck på en hälsning/); assert.doesNotMatch(read("seasoncard.js"), /L\("Säg det så här/);
+});
+test("5 January: the card says what helps, nobody walks with a star in Ludvika today (season-a)", () => {
+  const x = world("2027-01-05T18:00").w.PNHoliday._x.star; assert.equal(x.text, "God trettondagsafton! Röd dag i morgon."); assert.match(x.li[0], /^Stjärnan hör till stjärngossarna\. Förr gick de/);
+});
