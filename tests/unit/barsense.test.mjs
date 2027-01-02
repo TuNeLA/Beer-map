@@ -15,7 +15,7 @@ class El {
   insertAdjacentHTML() {} appendChild(c) { this.childNodes.push(c); c.parentNode = this; return c; }
   insertBefore(c, b) { const i = this.childNodes.indexOf(b); c.parentNode = this; this.childNodes.splice(i < 0 ? this.childNodes.length : i, 0, c); return c; }
   setAttribute(k, v) { this.attrs[k] = v; } getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; } removeAttribute(k) { delete this.attrs[k]; }
-  addEventListener(t, f) { (this.l[t] = this.l[t] || []).push(f); } removeEventListener() {} fire(t, e) { (this.l[t] || []).forEach((f) => f(Object.assign({ preventDefault() {}, stopPropagation() {} }, e))); }
+  addEventListener(t, f) { (this.l[t] = this.l[t] || []).push(f); } removeEventListener() {} click() { this.fire("click"); } fire(t, e) { (this.l[t] || []).forEach((f) => f(Object.assign({ preventDefault() {}, stopPropagation() {} }, e))); }
   get classList() { const s = this, has = (c) => s.className.split(" ").includes(c), add = (c) => { if (!has(c)) s.className += " " + c; }, remove = (c) => { s.className = s.className.split(" ").filter((x) => x !== c).join(" "); }; return { add, remove, contains: has, toggle: (c, on) => (on ? add(c) : remove(c)) }; }
   all(f, o = []) { this.children.forEach((c) => { if (f(c)) o.push(c); c.all(f, o); }); return o; }
   querySelectorAll(q) { return this.all((c) => c.className.split(" ").includes(q.slice(1))); } querySelector(q) { return this.querySelectorAll(q)[0] || null; }
@@ -148,4 +148,5 @@ test("a friend by name comes first, with the place; the tap opens her card; her 
   assert.equal(r.heads[0], "Vänner"); assert.equal(r.rows[0].t, "Lisa"); assert.match(r.rows[0].s, /Lobbybaren · där sedan 21:10/); assert.ok(!r.rows.some((x) => x.t === "Lisa gata"));
   r.rows[0].tap(); assert.deepEqual(a.opened, ["page Lisa"]);
   const b = await app({ friends: [{ name: "Oskar", b: { friend_name: "Oskar" } }] }), o = await b.ask("osk"); o.rows[0].tap(); assert.deepEqual(b.opened, ["friend Oskar"]);
+  const c = await app({ friends: [{ name: "Oskar", b: { friend_name: "Oskar" } }] }); await c.ask("oskar"); c.enter(); assert.deepEqual(c.opened, ["friend Oskar"], "Enter opens the friend");
 });

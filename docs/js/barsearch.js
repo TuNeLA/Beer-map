@@ -321,6 +321,7 @@
     if (st.tab === "beer") { clearTimeout(tBeer); paintBeer(); try { ui.input.blur(); } catch (e) {} return; }
     var q = String(ui.input.value || "").trim(); if (!q) return;
     if (q !== st.q) { st.q = q; st.own = ownHits(q); st.places = null; paint(); }
+    var fr = ui.list.querySelectorAll(".bs-friend"); if (fr.length === 1) { fr[0].click(); return; }   // polish2: a friend's name + Enter = her card
     if (sense(q, !st.own.length)) { try { ui.input.blur(); } catch (e) {} return; }   // "pizza" + Enter = show the list, not the first place in it
     var t = st.top || (st.own[0] && st.own[0].bar), first = t ? { bar: t, title: t.name, lat: t.lat, lng: t.lng } : null;
     if (!first && st.places && st.places[0]) first = { title: st.places[0].title, lat: st.places[0].lat, lng: st.places[0].lng };

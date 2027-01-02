@@ -150,7 +150,7 @@
     food: { l: ["Mat", "Food"], no: ["Inget matställe", "No place to eat"], food: 1 },
     pizza: { l: ["Pizza", "Pizza"], no: ["Ingen pizza", "No pizza"], cu: ["pizza"], rx: /pizz/ }, kebab: { l: ["Kebab", "Kebab"], no: ["Ingen kebab", "No kebab"], cu: ["kebab", "falafel"], rx: /kebab|falafel|kolgrill/, alt: "pizza", say: ["Pizzerior har ofta kebab", "Pizzerias often have kebab"] },
     night: { l: ["Mat som har öppet nu", "Food that is open now"], no: ["Vi hittar inget matställe som har öppet nu", "We find no food place that is open now"], food: 1, now: 1 },
-    wc: { l: ["Öppet nu, fråga efter toalett", "Open now, ask for the toilet"], no: ["Vi hittar inget ställe som har öppet nu", "We find no place that is open now"], food: 1, now: 1, bars: 1, near: 1 },
+    wc: { pre: ["Kartan visar inga toaletter. Fråga på ett ställe som har öppet.", "The map shows no toilets. Ask at a place that is open."], l: ["Öppet nu", "Open now"], no: ["Vi hittar inget ställe som har öppet nu", "We find no place that is open now"], food: 1, now: 1, bars: 1, near: 1 },
     burger: { l: ["Hamburgare", "Burgers"], no: ["Ingen hamburgare", "No burgers"], cu: ["burger"], rx: /burg|^max$|mcdonald|sibylla/ }, sushi: { l: ["Sushi", "Sushi"], no: ["Ingen sushi", "No sushi"], cu: ["sushi"], rx: /sushi/ },
     thai: { l: ["Thaimat", "Thai food"], no: ["Ingen thaimat", "No thai food"], cu: ["thai"], rx: /thai/ }, asian: { l: ["Asiatiskt", "Asian food"], no: ["Ingen asiatisk mat", "No asian food"], cu: ["asian", "chinese", "vietnamese", "japanese", "korean"], rx: /kina|china|asia|wok/ },
     indian: { l: ["Indiskt", "Indian food"], no: ["Ingen indisk mat", "No indian food"], cu: ["indian"], rx: /indi|taj|curry/ }, mexican: { l: ["Mexikanskt", "Mexican food"], no: ["Ingen mexikansk mat", "No mexican food"], cu: ["mexican", "tex-mex"], rx: /taco|mex/ },
@@ -298,7 +298,7 @@
     if (p.need === "sb") { paintShops(K, a, title, r); return; }
     var key = p.need + "@" + (+a.c.lat).toFixed(2) + "," + (+a.c.lng).toFixed(2), evs = n.ev ? evHits(n, a.c, K) : null, hits = n.food || n.cu ? load(key, function () { return foodHits(n, a.c, K.norm); }, K.again) : barHits(p.need, n, a.c, K);
     if (!hits) { ul.appendChild(K.head(title())); ul.appendChild(line(L("Letar …", "Looking …"))); r.n = 9; return; }
-    if (n.food) a.o.kind = 1;
+    if (n.food) a.o.kind = 1; if (n.pre) ul.appendChild(line(L(n.pre[0], n.pre[1])));
     if (n.now) {
       if (n.bars) hits = hits.concat(bars15(a.c).filter(function (h) { return !foodType(h.bar); }));
       var all = hits; hits = all.filter(function (h) { return h.st && h.st.open; }); if (n.near) hits.sort(function (x, y) { return x.d - y.d; });
@@ -412,7 +412,7 @@
   // draws all answers for st.q. Always true: this file has drawn them
   function paint(K) {
     var q = K.st.q, st = K.st, nq = K.norm(q), p = parse(q, K.norm), names = nameHits(K, q), r = { n: 0, ids: {} }, g = [], m = null, cr = null; nowQ = q; st.top = null;   // top = the bar of the first row: Enter opens it
-    var fr = friendHits(nq, K.norm); if (fr.length) { K.ui.list.appendChild(K.head(L("Vänner", "Friends"))); fr.forEach(function (x) { K.ui.list.appendChild(friendRow(K, x)); }); if (names.length && !p) K.ui.list.appendChild(K.head(L("Krogar", "Bars"))); }
+    var fr = friendHits(nq, K.norm); if (fr.length) { K.ui.list.appendChild(K.head(L("Vänner", "Friends"))); fr.forEach(function (x) { K.ui.list.appendChild(friendRow(K, x)); }); if (K.st.own.some(function (x) { return !x.here && x.d <= FAR; }) && !p) K.ui.list.appendChild(K.head(L("Krogar", "Bars"))); }   // "Längre bort" has its own head
     var spot = !p && !!st.places && st.placeQ === q && st.places.some(function (x) { return K.norm(x.title).indexOf(nq) === 0; });   // a street with this name: it was no typing error
     if (!p && !names.length && !spot && !fr.length) { g = guesses(q, K); m = meant(nq, K.norm); if (m && (!g.length || m.g <= g[0].g + (nq.indexOf(" ") > 0 ? 1 : 0))) { p = parse(m.q, K.norm); g = []; if (p) K.say(L("Visar träffar för ", "Showing results for ") + "“" + nice(p) + "”."); } }
     if (p) { if (p.need) paintNeed(K, p, r); else paintTown(K, p.town, r); cr = K.crowd(); var l = beside(names, q, r); if (l.length) { K.ui.list.appendChild(K.head(L("Fler träffar", "More matches"))); l.forEach(function (h) { K.ui.list.appendChild(named(K, h, cr, K.origin())); }); } return true; }
