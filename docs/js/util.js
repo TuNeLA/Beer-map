@@ -71,11 +71,12 @@
     var C = window.OLNU_CONFIG || {}, s = null;
     try { var a = JSON.parse(localStorage.getItem("olnu.auth") || "null"); s = a && (a.currentSession || a); } catch (e) {}
     if (!s || !s.access_token || !C.SUPABASE_URL || typeof window.fetch !== "function") return null;
+    var late = new Promise(function (ok) { setTimeout(function () { ok({ data: null, error: { message: "timeout" } }); }, 15e3); });   // as every other call: nothing waits for ever
     try {
-      return window.fetch(C.SUPABASE_URL + (fn === "notify-group" ? "/functions/v1/" : "/rest/v1/rpc/") + fn, { method: "POST", keepalive: true, credentials: "omit", body: JSON.stringify(body || {}),
+      return Promise.race([late, window.fetch(C.SUPABASE_URL + (fn === "notify-group" ? "/functions/v1/" : "/rest/v1/rpc/") + fn, { method: "POST", keepalive: true, credentials: "omit", body: JSON.stringify(body || {}),
         headers: { "Content-Type": "application/json", apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + s.access_token } }).then(function (r) {
         return r.text().then(function (t) { var d = null; try { d = t ? JSON.parse(t) : null; } catch (e) {} return r.ok ? { data: d, error: null, status: r.status } : { data: null, error: d && d.message ? d : { message: "http " + r.status }, status: r.status }; });
-      }).then(null, function (e) { return { data: null, error: { message: "network " + ((e && e.message) || "") } }; });
+      }).then(null, function (e) { return { data: null, error: { message: "network " + ((e && e.message) || "") } }; })]);
     } catch (e) { return null; }
   };
   U.debounce = function (fn, ms) {

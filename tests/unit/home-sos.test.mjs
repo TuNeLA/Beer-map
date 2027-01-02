@@ -48,7 +48,8 @@ test("the first place was my old check-in and the GPS then says 'at home': the f
   const { p, geo } = await sent(); assert.match(p.lines()[0], /Jag checkade in på Pitchers kl 00:42/); geo.fix({ ...HOME, acc: 12 }); await p.settle();
   const l = p.lines().slice(2); assert.equal(l.length, 2); for (const x of l) { assert.match(x, /Jag behöver hjälp hemma hos mig, inte på Pitchers\. Ring mig\./); assert.doesNotMatch(x, /http|60\.15/, "no home in a chat"); }
   assert.match(p.card().textContent, /De vet att du är hemma/); assert.doesNotMatch(p.card().textContent, /De ser var du är/); await p.run(4 * 60e3);
-  assert.deepEqual(spots(p), ["60.1500,15.1868", "60.1580,15.1900"]); assert.match(p.card().textContent, /De ser var du är/);
+  assert.deepEqual(spots(p), ["60.1500,15.1868", "60.1580,15.1900"]); assert.match(p.card().textContent, /De ser var du var kl 01:32\./, "no new reading for 4 minutes: the card says from when it is (lane fixsafe)");
+  geo.fix({ ...HOME, acc: 12 }); await p.run(61e3); assert.match(p.card().textContent, /De ser var du är/, "a new reading at the same place"); assert.equal(p.pushes("sos").length, 2, "and no third alarm");
 });
 test("a better fix near the first place: one more line, no second alarm; a rough one far away goes as an area, never as a point", async () => {
   const a = await sent(); a.geo.fix({ lat: 60.1501, lng: 15.1869, acc: 15 }); await a.p.run(5 * 60e3); assert.equal(a.p.pushes("sos").length, 1); assert.equal(a.p.lines().length, 4); assert.match(a.p.lines()[2], /Nu är jag här: http/);
@@ -169,8 +170,9 @@ test("the app was closed and two SOS came: both open; a card that nobody has see
   const A = "60.15110,15.18760", B = "60.16001,15.20003", files = { ["https://x/sos-" + (NOW - 60e3) + "/__sos"]: rec("Lisa", NOW - 60e3, A), ["https://x/sos-" + NOW + "/__sos"]: rec("Oskar", NOW, B), "https://x/sos-1/__sos": rec("Ida", NOW - 2 * H, A), "https://x/__pnq": {} };
   const p = phone(); p.w.caches = { open: () => Promise.resolve({ keys: () => Promise.resolve(Object.keys(files).map((url) => ({ url }))), match: (r) => Promise.resolve({ json: () => Promise.resolve({ ...files[r.url] }) }), delete: (r) => { delete files[r.url]; return Promise.resolve(true); } }) };
   p.w.PNSOS.onAuthed(); await p.run(1300); assert.equal(p.PN.alarm._state().n, 2); assert.match(top(p), /Lisa behöver hjälp/); assert.equal(Object.keys(files).length, 3, "the old one of Ida is gone from the phone"); assert.equal(p.store.get("olnu.sosSeen"), undefined);
-  await p.run(1500); assert.deepEqual(JSON.parse(p.store.get("olnu.sosSeen")), [NOW - 60e3 + "|" + A], "only the card that was in sight"); assert.ok(!Object.keys(files).some((f) => f.includes(String(NOW - 60e3)))); assert.ok(Object.keys(files).some((f) => f.includes(String(NOW))));
-  const q = phone({ store: Object.fromEntries(p.store) }); q.w.caches = p.w.caches; q.w.PNSOS.onAuthed(); await q.run(1300); assert.equal(q.PN.alarm._state().n, 1); assert.match(top(q), /Oskar behöver hjälp/, "the next start shows the one that nobody saw");
+  await p.run(1500); assert.deepEqual(JSON.parse(p.store.get("olnu.sosSeen")), [NOW - 60e3 + "|" + A], "only the card that was in sight"); assert.equal(Object.keys(files).length, 3, "both stay on the phone until 'Stäng' (lane fixsafe)");
+  const q = phone({ store: Object.fromEntries(p.store) }); q.w.caches = p.w.caches; q.w.PNSOS.onAuthed(); await q.run(1300); assert.equal(q.PN.alarm._state().n, 2); assert.match(top(q), /Oskar behöver hjälp/, "the next start shows the one that nobody saw on top"); assert.ok(q.PN.alarm._state().beats > 0, "with sound");
+  for (const nm of [/Oskar/, /Lisa/]) { assert.match(top(q), nm); q.btn(/^Stäng/).click(); await q.settle(); } assert.deepEqual(Object.keys(files), ["https://x/__pnq"], "'Stäng' takes them off the phone");
 });
 test("Lisa is okay, Oskar is not: her green card does not lie over his alarm", async () => {
   let on = false; const A = "60.15110,15.18760", B = "60.16001,15.20003", p = phone({ rpc: { group_msgs: (b) => ({ data: b.p_group_id !== "g1" ? [] : !b.p_after_id ? [sosLine()] : on ? [{ id: 41, name: "Lisa", is_me: false, created_at: new Date(NOW).toISOString(), body: "Jag är okej nu. Tack för att ni kollade." }] : [] }) } });

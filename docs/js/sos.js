@@ -26,7 +26,7 @@
   var W = window, D = document, PN = W.PN = W.PN || {};
   var HEAD = String.fromCodePoint(0x1F198) + " SOS. ", LINK = "https://maps.google.com/?q=";
   var MAX_AGE = 6 * 3600e3, NOW_MS = 2 * 60e3, EXACT_M = 100, WAIT_MS = 3000, TRY_MS = 10000, AGAIN_MS = 185e3;
-  var A = null, me = null, fixes = [], asked = 0;
+  var A = null, me = null, fixes = [], asked = 0, lastRing = 0;   // lastRing = when the server took my last alarm: it takes one in 3 minutes
 
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function safe(f, d) { try { var v = f(); return v === undefined ? d : v; } catch (e) { return d; } }
@@ -128,11 +128,15 @@
   var KEEP = "olnu.sosOpen", OFF = "olnu.sosOff", PICK = "olnu.sosPick", KEEP_MS = 12 * 3600e3, GOON_MS = 30 * 60e3, CREWS = 10;
   function get(k, d) { return safe(function () { return W.U.ls.getJSON(k, d); }, d) || d; }
   function fresh(o) { return Object.assign({ step: "ask", p: here(), n: -1, all: null, groups: null, off: null, heard: [], told: null, t0: 0, shut: false }, o); }
-  function trying(S) { return S.step === "send" || S.step === "none" && (S.why === "offline" || S.why === "fail"); }
-  function state() { var S = me; return !S || S.step === "ask" ? "" : S.n > 0 || S.chat > 0 || S.step === "sent" || S.step === "ok" || S.step === "okno" ? "on" : trying(S) ? "wait" : ""; }   // "on" = somebody can have it · "wait" = nobody has it yet
+  function trying(S) { return S.step === "send" || S.step === "none" && (S.why === "offline" || S.why === "fail" || S.why === "slow"); }
+  // A locked phone stops the page, and hours later all timers run at once. An SOS of the night went out at 11:00 the next day by itself (hunt-safety-8). So each
+  // step that nobody tapped asks here first: false = the page slept for more than 30 minutes (2 hours when it has gone out: my friends may still look for me at
+  // the old place). Then only a tap sends something.
+  function awake(S) { var t = Date.now(); if (S.beat && t - S.beat > (S.step === "sent" ? 4 : 1) * GOON_MS) S.slept = true; S.beat = t; return !S.slept; }
+  function state() { var S = me; return !S || S.step === "ask" ? "" : S.step === "none" && S.why === "old" && !(S.n > 0 || S.chat > 0) ? "wait" : S.n > 0 || S.chat > 0 || S.step === "sent" || S.step === "ok" || S.step === "okno" ? "on" : trying(S) ? "wait" : ""; }   // "on" = somebody can have it · "wait" = nobody has it yet
   function keep() {   // my own place, on my own phone, as olnu.lastFix; gone with "Jag är okej nu"
     var S = me, t = S && S.told;
-    safe(function () { if (!state()) W.U.ls.del(KEEP); else W.U.ls.setJSON(KEEP, { t0: S.t0, step: trying(S) ? "none" : S.step === "ok" ? "okno" : S.step, why: trying(S) ? S.why || "fail" : S.why || "", n: S.n, people: !!S.people, at: S.at || 0, sosAt: S.sosAt || 0, chat: S.chat | 0, maybe: S.maybe || S.step === "send" ? 1 : 0, told: t ? { kind: t.kind, lat: t.lat, lng: t.lng, at: t.at, name: t.name || "" } : null }); });
+    safe(function () { if (!state()) W.U.ls.del(KEEP); else W.U.ls.setJSON(KEEP, { t0: S.t0, step: trying(S) ? "none" : S.step === "ok" ? "okno" : S.step, why: trying(S) ? S.why || "fail" : S.why || "", n: S.n, people: !!S.people, at: S.at || 0, sosAt: S.sosAt || 0, chat: S.chat | 0, okIds: S.okIds || null, maybe: S.maybe || S.step === "send" ? 1 : 0, told: t ? { kind: t.kind, lat: t.lat, lng: t.lng, at: t.at, name: t.name || "" } : null }); });
   }
   function sign() { keep(); safe(function () { api().updateCounts(); }); }   // the red sign follows the state
   function chip() { var s = state(), n = me ? me.heard.length : 0; return s === "on" ? L("SOS pågår", "SOS is on") + (n ? " · " + n + (n === 1 ? L(" svar", " answer") : L(" svar", " answers")) : "") : s ? L("SOS inte skickat", "SOS not sent") : ""; }
@@ -151,7 +155,7 @@
     var k = get(KEEP, null), age = k ? Math.abs(Date.now() - k.t0) : 0; if (!k || me) return;
     if (!(age < KEEP_MS)) { W.U.ls.del(KEEP); return; }
     if (k.step === "none" && !(k.n > 0) && !(k.chat > 0) && age > GOON_MS) { W.U.ls.del(KEEP); open({ via: "late", late: k.t0 }); return; }   // old, and nobody has it: a question, never an alarm by itself
-    me = fresh(Object.assign(k, { shut: k.step !== "none" })); log({ act: "again", step: k.step });
+    me = fresh(Object.assign(k, { shut: k.step !== "none", slept: k.step === "sent" && age > 4 * GOON_MS })); log({ act: "again", step: k.step });
     crews(me); sign(); paintMe();
     if (k.step === "okno") okay(true); else if (k.step === "none") { if (trying(me)) send(true); } else { listen(me); if (!me.told || me.told.kind !== "now") locate(false, moved); }
   }
@@ -198,29 +202,40 @@
     if (!me) return;
     var S = me, was = S.p, p = S.p = here();
     if (S.step === "ask" || S.step === "none" && !S.busy && S.why !== "nogroup" && better(p, was)) { paintMe(); return; }   // none: the sms on the card gets the better place
-    if (S.step !== "sent") return;
-    if (better(p, S.told)) update(S, p);
+    if (S.step !== "sent" || !awake(S)) return;
+    if (better(p, S.told)) update(S, p); else if (off150(S, p) && now() - S.told.at > 115e3) update(S, p, true);
     if (p.kind !== "now" && (S.looks = (S.looks | 0) + 1) < 8) setTimeout(function () { if (me === S) locate(false, moved); }, 5000);   // it goes on looking: 8 tries of at most 20 s
   }
   // Is p better than what the friends got? now > area > the last place or my check-in > nothing. An area is better than an old place only
   // because place() says it then: I have moved since.
   function better(p, t) { var r = { none: 0, last: 1, bar: 1, area: 2, now: 3 }; return !!t && r[p.kind] > r[t.kind]; }
+  // The card says "De ser var du är". So while it is open my place is read once a minute (listen). More than 150 m from what they have = they get the new one:
+  // a chat line with no push of its own, at most every 2 minutes, and the alarm once more when it is over 500 m from the last one (hunt-safety-7).
+  function off150(S, p) { return !!S.told && S.told.kind === "now" && p.kind === "now" && dist(S.told, p) > 150; }
+  function newest(S) { var p = here(); return S.told && (better(p, S.told) || off150(S, p)) ? p : S.told; }   // what I know now, when it says more than what they got
   function few(S) { return S.groups ? S.groups.slice(0, CREWS) : null; }   // the server takes 10 chat lines in 20 s
-  function alarm(c) { var S = me, o = can() ? get(OFF, []) : [], b = { event: "sos", lat: c[0], lng: c[1] }; if (o.length && !(S.all && S.groups.length === S.all.length)) b.not = o; return api().invoke("notify-group", b); }   // nothing taken away = the same call as always
-  function update(S, p) {
-    var t = S.told, home = atHome(p), far = t.kind === "none" || dist(t, p) > 150 + (+p.acc || 0), bar = t.kind === "bar" && t.name ? L(", inte på ", ", not at ") + String(t.name).slice(0, 28).trim() : "";
+  function alarm(c) { var S = me, o = can() ? get(OFF, []) : [], b = { event: "sos", lat: c[0], lng: c[1] }; if (o.length && !(S.all && S.groups.length === S.all.length)) b.not = o; if (b.lat || b.lng) S.rang = { lat: b.lat, lng: b.lng }; return PN.home.call("notify-group", b); }   // nothing taken away = the same call as always. PN.home.call: it also goes out when the phone is locked now
+  function update(S, p, moving) {
+    var t = S.told, home = atHome(p), far = moving ? !S.rang || dist(S.rang, p) > 500 : t.kind === "none" || dist(t, p) > 150 + (+p.acc || 0), left = [], bar = t.kind === "bar" && t.name ? L(", inte på ", ", not at ") + String(t.name).slice(0, 28).trim() : "";
     S.told = p; S.words = home; log({ act: "better", p: p.kind });
     var line = HEAD + (home ? L("Jag behöver hjälp hemma hos mig", "I need help at my home") + bar + "." : (p.kind === "area" ? L("Nu är jag ungefär här: ", "Now I am about here: ") : L("Nu är jag här: ", "Now I am here: ")) + LINK + code(p).join(",")) + L(" Ring mig.", " Call me.");
-    PN.home.tell(line, { groups: few(S) }).then(function (n) { if (me !== S || n || S.told !== p) return; S.told = t; S.words = false; paintMe(); setTimeout(function () { if (me === S) moved(); }, 5000); });   // it did not arrive: my friends still have the old place, try again
-    if (far) { clearTimeout(S.more); S.more = setTimeout(function () { again(S, 0); }, Math.max(0, S.sosAt + AGAIN_MS - Date.now())); }
+    PN.home.tell(line, { groups: few(S), left: left, noPush: !!moving }).then(function (n) {
+      if (me !== S || S.told !== p) return; if (n) { rest(6); return; }
+      S.told = t; S.words = false; paintMe(); setTimeout(function () { if (me === S) moved(); }, 5000);   // it did not arrive: my friends still have the old place, try again
+    });
+    function rest(k) {   // a group on a bad line gets it too (hunt-safety-10)
+      if (left.length && k > 0) setTimeout(function () { var l = left; left = []; if (me === S && S.told === p && awake(S)) PN.home.tell(line, { groups: l, left: left, noPush: !!moving }).then(function () { rest(k - 1); }); }, TRY_MS);
+    }
+    if (far) ringAt(S, S.sosAt + AGAIN_MS);
     keep(); paintMe();
   }
-  function again(S, n) {   // the alarm itself once more, with the right place
-    if (me !== S || S.step !== "sent") return;
-    S.sosAt = Date.now();
-    alarm(code(S.told)).then(function (r) {
+  function ringAt(S, at) { clearTimeout(S.more); S.more = setTimeout(function () { again(S, 0); }, Math.max(0, at - Date.now())); }
+  function again(S, n) {   // the alarm itself once more, with the right place: what the phone knows NOW, also when the chat line with it did not go out (hunt-safety-12)
+    if (me !== S || S.step !== "sent" || !awake(S)) return;
+    var p = newest(S); S.sosAt = Date.now();
+    alarm(code(p)).then(function (r) {
       if (me !== S) return;
-      if (verdict(r).ok) { S.words = false; paintMe(); } else if (n < 5) S.more = setTimeout(function () { again(S, n + 1); }, 30000);
+      if (verdict(r).ok) { lastRing = Date.now(); S.told = p; S.words = false; keep(); paintMe(); } else if (n < 5) S.more = setTimeout(function () { again(S, n + 1); }, 30000);
     });
   }
   function resend() { var S = me; if (!S || S.busy) return; S.chat = 0; send(); }   // "Larma igen": nobody has answered. A new alarm and a new chat line, with my place now
@@ -263,14 +278,19 @@
     } else if (s === "send") o = { kind: "sos", icon: "sos", title: L("Skickar SOS …", "Sending SOS …"), sub: L("Håll appen öppen.", "Keep the app open."), btns: [c112("", S.p)] };
     else if (s === "sent") o = sentCard(S, cancel);
     else if (s === "ok") o = { kind: "sos", icon: "check", title: L("Säger till gruppen …", "Telling the group …"), sub: L("Håll appen öppen.", "Keep the app open."), btns: [c112()] };
-    else if (s === "okno") o = { kind: "sos", icon: "warn", title: L("Gruppen vet det inte än", "Your group does not know it yet"), sub: L("De tror att du behöver hjälp. Ring eller skriv till dem. Vi fortsätter försöka så länge appen är öppen.", "They think that you need help. Call them or write to them. We keep trying while the app is open."),
+    else if (s === "okno") o = { kind: "sos", icon: "warn", title: S.okTo ? L("Alla vet det inte än", "Not everybody knows it yet") : L("Gruppen vet det inte än", "Your group does not know it yet"), sub: S.terms ? L("De tror att du behöver hjälp. Godkänn reglerna för chatten, så får de veta. Eller ring dem.", "They think that you need help. Accept the chat rules, and they are told. Or call them.")
+      : S.okTo ? names(S.okTo) + L(" tror att du behöver hjälp. Ring eller skriv till dem. Vi fortsätter försöka så länge appen är öppen.", " think that you need help. Call them or write to them. We keep trying while the app is open.") : L("De tror att du behöver hjälp. Ring eller skriv till dem. Vi fortsätter försöka så länge appen är öppen.", "They think that you need help. Call them or write to them. We keep trying while the app is open."),
       btns: [{ t: L("Försök igen", "Try again"), icon: "refresh", cls: "pri big", fn: function () { okay(); } }, { t: L("Sms:a en kompis", "Text a friend"), icon: "mail", href: "sms:?&body=" + encodeURIComponent(L("Jag är okej nu.", "I am OK now.")) }, c112(), cancel] };
     else o = nobody(S, cancel);
     var c = PN.alarm.card(o); c.classList.add("so-" + s); c.setAttribute("data-step", s);
     S.off = PN.alarm(c, { key: "sos-me", kind: "sos" }); S.card = c; listenPlace(S);
     if (s === "sent") { clearTimeout(S.ready); S.ready = setTimeout(function () { var b = c.querySelector(".al-again"); if (b) b.disabled = false; }, Math.max(0, S.sosAt + AGAIN_MS - Date.now())); }   // the server takes one alarm in 3 minutes
   }
-  function sentSub(S) { return L("SOS kl ", "SOS at ") + hhmm(S.at) + (S.groups ? L(" till ", " to ") + names(S.groups) : "") + ". " + (S.words ? L("De vet att du är hemma.", "They know that you are at home.") : placeText(S.told || S.p, true)); }
+  function sentSub(S) {
+    var t = S.told || S.p, old = t.kind === "now" && now() - t.at > 3 * 60e3 && !(S.p.kind === "now" && now() - S.p.at < 3 * 60e3 && !off150(S, S.p));   // true only as long as the phone sees that I am still there
+    return L("SOS kl ", "SOS at ") + hhmm(S.at) + (S.groups ? L(" till ", " to ") + names(S.groups) : "") + ". " + (S.words ? L("De vet att du är hemma.", "They know that you are at home.")
+      : old ? L("De ser var du var kl ", "They see where you were at ") + hhmm(t.at) + "." : placeText(t, true));
+  }
   function sentCard(S, cancel) {
     return { kind: "sos", icon: "check", title: reached(S), sub: sentSub(S), body: [S.note ? row("warn", S.note) : null, feed(S)],
       btns: [c112("", S.p), { t: L("Jag är okej nu", "I am OK now"), s: L("Gruppen får veta.", "Your group is told."), icon: "check", cls: "green", fn: function () { okay(); } },
@@ -284,14 +304,16 @@
   }
   // Nobody was reached. The truth first, then the ways that work without us.
   function nobody(S, cancel) {
-    var w = S.why, go = trying(S), t = w === "offline" ? L("Inget nät", "No signal") : w === "fail" ? L("Ditt SOS är inte skickat", "Your SOS is not sent") : w === "nogroup" ? L("Ingen att larma", "Nobody to alert") : L("Ingen fick ditt SOS", "Nobody got your SOS");
+    var w = S.why, go = trying(S), t = w === "offline" ? L("Inget nät", "No signal") : w === "fail" ? L("Ditt SOS är inte skickat", "Your SOS is not sent") : w === "nogroup" ? L("Ingen att larma", "Nobody to alert") : w === "slow" ? L("Ditt nya SOS väntar", "Your new SOS waits") : w === "old" ? L("Behöver du fortfarande hjälp?", "Do you still need help?") : L("Ingen fick ditt SOS", "Nobody got your SOS");
     var x = w === "offline" ? L("Ditt SOS är inte skickat än. Vi fortsätter försöka så länge appen är öppen.", "Your SOS is not sent yet. We keep trying while the app is open.")
       : w === "fail" ? L("Servern svarar inte. Vi fortsätter försöka så länge appen är öppen.", "The server does not answer. We keep trying while the app is open.")
+      : w === "slow" ? L("Du larmade nyss, och servern tar ett larm på 3 minuter. Vi skickar det nya själva, senast kl ", "You sent an alert just now, and the server takes one in 3 minutes. We send the new one by ourselves, at the latest at ") + hhmm(now() + Math.max(0, (lastRing || Date.now()) + AGAIN_MS - Date.now()) + 30e3) + L(". Håll appen öppen.", ". Keep the app open.")
+      : w === "old" ? L("Ditt SOS är från kl ", "Your SOS is from ") + hhmm(S.t0 + skew()) + L(". Någon kan ha fått det. Är du okej, säg det till dem.", ". Somebody may have got it. If you are OK, tell them.")
       : w === "nogroup" ? L("Du är inte med i någon grupp i appen.", "You are not in a group in the app.")
       : S.chat ? L("Det står i gruppchatten, men ingen telefon tog emot larmet.", "It is in the group chat, but no phone received the alert.") : L("Ingen telefon i gruppen tog emot larmet.", "No phone in the group received the alert.");
-    var b = [c112("hot big", S.p), { t: S.p.kind === "none" ? L("Sms:a en kompis", "Text a friend") : L("Sms:a din plats till en kompis", "Text your place to a friend"), icon: "mail", href: smsHref() }], retry = { t: L("Försök igen", "Try again"), icon: "refresh", fn: function () { send(); } };
+    var b = [c112("hot big", S.p), { t: S.p.kind === "none" ? L("Sms:a en kompis", "Text a friend") : L("Sms:a din plats till en kompis", "Text your place to a friend"), icon: "mail", href: smsHref() }], retry = w === "old" ? { t: L("Ja, larma nu", "Yes, alert now"), icon: "sos", fn: resend } : { t: L("Försök igen", "Try again"), icon: "refresh", fn: function () { send(); } };
     if (navigator.contacts && navigator.contacts.select) b.push({ t: L("Ring en kompis", "Call a friend"), icon: "phone", fn: pickFriend });
-    if (go || S.chat > 0) b.push([retry, { t: L("Jag är okej nu", "I am OK now"), icon: "check", cls: "green", fn: quit }]); else if (w !== "nogroup") b.push(retry);
+    if (go || S.chat > 0 || w === "old") b.push([retry, { t: L("Jag är okej nu", "I am OK now"), icon: "check", cls: "green", fn: quit }]); else if (w !== "nogroup") b.push(retry);
     return { kind: "sos", icon: "warn", title: t, sub: x, btns: b.concat(cancel) };
   }
   function quit() {   // "Jag är okej nu" before it has arrived. Nobody can have it = it just stops. Somebody can have it = they are told
@@ -313,13 +335,19 @@
   // by itself = true: a new try while the card "Inget nät" is open. The card stays as it is: "Ring 112" must not move under a finger.
   function send(byItself) {
     if (!me || me.busy) return;
+    if (byItself !== true) { me.slept = false; me.beat = Date.now(); }
+    else if (!awake(me)) {   // the morning after: nobody has it = the same question as after a restart. Somebody can have it = it stays open, and only a tap sends it again
+      if (!(me.n > 0 || me.chat > 0 || me.maybe)) { var t1 = me.t0; shutMe(); open({ via: "late", late: t1 }); } else { me.step = "none"; me.why = "old"; paintMe(); sign(); }
+      return;
+    }
     me.busy = true; me.t0 = me.t0 || Date.now(); me.note = ""; clearTimeout(me.again); if (byItself !== true) { me.step = "send"; paintMe(); sign(); }
     var S = me, t0 = Date.now();
+    S.goNow = function () { S.goNow = null; if (me === S) go(S.p = S.told = here()); };   // also when the phone is locked now: a sleeping page would send it hours later (hunt-safety-2)
     (function wait() {
-      if (me !== S) return;
+      if (me !== S || !S.goNow) return;
       var p = here();
       if (p.kind !== "now" && !offline() && Date.now() - t0 < WAIT_MS) { if (p.kind !== "none" || asked) { setTimeout(wait, 250); return; } }
-      S.p = S.told = p; go(p);
+      S.goNow();
     })();
     function go(p) {
       var a = api(), gs = S.groups ? Promise.resolve(S.groups) : crews(S);   // it was opened with no signal
@@ -329,14 +357,14 @@
       alarm(code(p)).then(function (r) {
         if (me !== S) return;
         var v = verdict(r);
-        if (v.ok) { S.n = v.n; S.people = v.people; done(); log({ act: "sent", n: v.n }); safe(function () { navigator.vibrate([80, 40, 80]); }); if (p.kind !== "now") locate(false, moved); return; }
+        if (v.ok) { lastRing = Date.now(); S.n = v.n; S.people = v.people; done(); log({ act: "sent", n: v.n }); safe(function () { navigator.vibrate([80, 40, 80]); }); if (p.kind !== "now") locate(false, moved); return; }
         if (v.why === "slow" && (S.n > 0 || S.maybe)) { done(S.at); return; }   // the server has one of the last 3 minutes: an answer got lost
         // the SOS push did not work: the chat push is the second way
         chat.then(function (n) {
           if (!n || v.why === "nogroup") { fail(v.why); return; }
-          Promise.all((S.groups || []).map(function (g) { return a.invoke("notify-group", { event: "msg", group_id: g.id }).then(function (x) { return x && x.data ? +x.data.sent || 0 : 0; }, function () { return 0; }); })).then(function (l) {
+          Promise.all((S.groups || []).map(function (g) { return PN.home.call("notify-group", { event: "msg", group_id: g.id }).then(function (x) { return x && x.data ? +x.data.sent || 0 : 0; }, function () { return 0; }); })).then(function (l) {
             var k = l.reduce(function (x, y) { return x + y; }, 0); if (me !== S) return;
-            if (k > 0) { S.n = k; S.people = false; done(); } else fail(v.why === "slow" ? "zero" : v.why);
+            if (k > 0) { S.n = k; S.people = false; done(); if (v.why === "slow") ringAt(S, (lastRing || Date.now() - 60e3) + AGAIN_MS); } else fail(v.why);   // the chat push woke their phones. The alarm itself, with its card, goes as soon as the server takes it (hunt-safety-11)
           });
         });
       });
@@ -357,18 +385,32 @@
     }
   }
   // "Jag är okej nu" is done when a group HAS the line. Until then my friends go on looking, so my SOS stays open, says so and tries again.
+  // EVERY group that got my SOS hears it: one of three was enough before, and the friends in the two others went on looking (hunt-safety-10). S.okIds = who is left.
   function okay(byItself) {
-    var S = me; if (!S || S.oking) return;
-    S.oking = true; clearTimeout(S.more); clearTimeout(S.again); if (byItself !== true) { S.step = "ok"; paintMe(); sign(); }
-    PN.home.tell(L("Jag är okej nu. Tack för att ni kollade.", "I am OK now. Thank you for checking."), { groups: few(S) }).then(function (n) {
+    var S = me, left = [], F = W.SAFETY; if (!S || S.oking) return;
+    clearTimeout(S.more); clearTimeout(S.again);
+    S.terms = !!safe(function () { return F.needTerms("post_group_msg"); }, false);
+    if (S.terms) {   // a chat line needs the rules. There is time now: show them (this card lies over everything, so it goes away meanwhile). By itself: never a sheet (hunt-safety-20)
+      var wait = function () { S.step = "okno"; S.shut = S.shut && byItself === true; paintMe(); sign(); }; if (byItself === true || !F.ensureTerms) { wait(); return; }
+      S.oking = true; S.card = null; if (S.off) S.off();
+      F.ensureTerms().then(function (ok) { if (me !== S) return; S.oking = false; if (ok) okay(); else wait(); }); return;
+    }
+    S.oking = true; if (byItself !== true) { S.step = "ok"; paintMe(); sign(); }
+    (S.groups || !S.okIds ? Promise.resolve(few(S)) : crews(S).then(function () { return few(S); })).then(function (g) {
+      if (S.okIds) { if (!g) return -1; g = g.filter(function (x) { return S.okIds.indexOf(String(x.id)) >= 0; }); }   // the others have the line: never twice
+      return PN.home.tell(L("Jag är okej nu. Tack för att ni kollade.", "I am OK now. Thank you for checking."), { groups: g, left: left });
+    }).then(function (n) {
       if (me !== S) return;
-      S.oking = false; log({ act: "okay", n: n });
-      if (!n) { if (S.step !== "okno") { S.step = "okno"; paintMe(); sign(); } S.again = setTimeout(function () { okay(true); }, TRY_MS); return; }
+      S.oking = false; log({ act: "okay", n: n, left: left.length });
+      if (left.length && (n || S.okIds)) { S.okIds = left.map(function (x) { return String(x.id); }); S.okTo = left; }
+      if (left.length || n < 0 || !n && !S.okIds) { var was = S.step + S.okNames, nm = S.okNames = S.okTo ? names(S.okTo) : ""; if (was !== "okno" + nm) { S.step = "okno"; paintMe(); } sign(); S.again = setTimeout(function () { okay(true); }, TRY_MS); return; }
       shutMe(); api().toast(L("Gruppen vet att du är okej.", "Your group knows that you are OK."), { id: "sos-ok", kind: "safety", ok: true, ms: 5000 });
     });
   }
   function goOn() { if (!me) return; if (me.step === "okno") okay(true); else if (me.step === "none" && trying(me)) send(true); }   // the net is back, or the app is in front again
   W.addEventListener("online", goOn);
+  function leave() { if (me && me.goNow) me.goNow(); }   // the phone is locked, or an other app is in front
+  W.addEventListener("pagehide", leave);
 
   /* ---------- the newest chat lines, on both cards ---------- */
   // S = me or the alarm of a friend. S.heard = [{ id, name, body, at, me }], drawn in S.box. Lines that people wrote after the SOS.
@@ -389,6 +431,9 @@
   function listen(S) {   // the sender: each of my groups in turn, one call every 4 s (20 s when the card is away, 2 min after the first two hours)
     var i = 0, k = 0; clearInterval(S.iv);
     S.iv = setInterval(function () {
+      if (me === S && awake(S) && S.step === "sent" && !S.shut && !D.hidden && Date.now() - Math.max(S.look || 0, S.sosAt) >= 60e3 && now() - S.at < 3600e3) {
+        S.look = Date.now(); locate(false, moved); if (S.card) S.card.querySelector(".al-s").textContent = sentSub(S);
+      }
       var g = S.groups || []; if (me !== S || D.hidden || !g.length || k++ % (now() - S.at > 7200e3 ? 30 : S.shut ? 5 : 1)) return;
       var x = g[i++ % g.length];
       msgs(x.id, x._last || 0).then(function (l) {
@@ -421,7 +466,7 @@
   }
   function seenKey(at, s) { return String(at || "") + "|" + String(s || ""); }
   function seenList() { return safe(function () { return W.U.ls.getJSON("olnu.sosSeen", []) || []; }, []); }
-  function seenNow(f) { var k = seenKey(f.at, f.s), l = seenList(); f.shown = true; if (l.indexOf(k) < 0) l.push(k); safe(function () { W.U.ls.setJSON("olnu.sosSeen", l.slice(-20)); }); forget(f.k); }
+  function seenNow(f) { var k = seenKey(f.at, f.s), l = seenList(); f.shown = true; if (l.indexOf(k) < 0) l.push(k); safe(function () { W.U.ls.setJSON("olnu.sosSeen", l.slice(-20)); }); }   // "seen" = no sound the next time. The push itself stays on the phone until "Stäng", "är okej nu" or 1 hour: the phone can start the app again while I call her (hunt-safety-9)
   // Is this push the alarm that has a card already? Same place: yes, if the names do not say no. An other place: the same friend, later
   // (the server takes one alarm in 3 minutes from a person, so two within that time are two people with one name).
   function same(f, s, i) {
@@ -442,8 +487,10 @@
       var i = fromPush(k), b = shutL[s], f = frs.filter(function (x) { return same(x, s, i); })[0];
       if (b) { clearInterval(b.iv); delete shutL[s]; if (k) b = null; else { i.name = b.name; i.at = b.at; } }   // I come back to her: her name at once, and no alarm sound
       if (f && f.s === s && !(i.at && f.at && i.at - f.at > 120e3)) { if ((!f.name && i.name) || (!f.at && i.at)) { f.name = f.name || i.name; f.at = f.at || i.at; f.k = f.k || k; paintFr(f); } return; }
+      if (f) forget(f.k);   // her older alarm: this one takes its place
       if (!f) frs.push(f = { key: "sos-fr-" + (++frN), name: i.name, gid: null, who: "", heard: [], box: null, tel: "", going: false, off: null });
-      f.s = s; f.p = p; f.at = i.at; f.k = k; f.text = ""; f.moved = f.ok = f.last = 0; f.shown = f.rang = !!b;   // new, or her newer alarm
+      var was = !!i.at && seenList().indexOf(seenKey(i.at, s)) >= 0;   // I have seen it, and the app has started again: the card, no sound
+      f.s = s; f.p = p; f.at = i.at; f.k = k; f.text = ""; f.moved = f.ok = f.last = 0; f.shown = f.rang = !!b || was;   // new, or her newer alarm
       [f, b].forEach(function (x) { if (x && x.mk) { safe(function () { x.mk.remove(); }); x.mk = null; } }); if (p.kind === "area") f.mk = area(p);
       log({ act: "friend", p: p.kind, n: frs.length });
       if (frs.some(function (x) { return x !== f && !x.shown; })) frs.forEach(paintFr); else front(f);   // the new one lies on top when the others have been seen
@@ -459,7 +506,7 @@
       m.setView([p.lat, p.lng], p.r > 2000 ? 11 : 14, { animate: false }); setTimeout(function () { l.remove(); }, 3600e3); return l;
     }, null);
   }
-  function shutFr(f) { if (!alive(f)) return; clearInterval(f.iv); if (f.soon) f.soon(); frs.splice(frs.indexOf(f), 1); seenNow(f); f.off(); frs.forEach(paintFr); if (!f.ok) { shutL[f.s] = f; if (f.gid && f.p.kind !== "none") after(f); } }
+  function shutFr(f) { if (!alive(f)) return; clearInterval(f.iv); if (f.soon) f.soon(); frs.splice(frs.indexOf(f), 1); seenNow(f); forget(f.k); f.off(); frs.forEach(paintFr); if (!f.ok) { shutL[f.s] = f; if (f.gid && f.p.kind !== "none") after(f); } }
   // The card is away, and the red mark stays on my map: it leaves when she writes that she is okay, and I hear it. At most 1 hour, as the mark.
   function after(f) {
     var t0 = Date.now(); f.iv = setInterval(function () {
@@ -523,12 +570,14 @@
   function front(f) { frs.forEach(function (x) { if (x !== f && x.off) x.off(); }); paintFr(f); frs.forEach(function (x) { if (x !== f) paintFr(x); }); }
   function going(f) {
     if (!alive(f) || f.going) return;
-    f.going = true; log({ act: "going" }); paintFr(f);
-    if (f.gid) say(f.gid, L("Jag går till " + (f.name || "dig") + " nu.", "I am going to " + (f.name || "you") + " now.")).then(function (ok) { f.goSent = ok; paintFr(f); });
+    f.going = true; log({ act: "going" }); if (f.lost) f.goSent = false; paintFr(f); goLine(f);
+  }
+  function goLine(f) {   // her group can come after the tap (a slow network): then the line goes at that moment (hunt-safety-14)
+    if (!f.going || !f.gid || f.goSent != null) return;
+    f.goSent = null; say(f.gid, L("Jag går till " + (f.name || "dig") + " nu.", "I am going to " + (f.name || "you") + " now.")).then(function (ok) { f.goSent = ok; paintFr(f); });
   }
   function say(gid, text) {   // one chat line + its push. An unread rules sheet never stops it: then nothing is written.
-    var a = api(); if (safe(function () { return W.SAFETY.needTerms("post_group_msg"); }, false)) return Promise.resolve(false);
-    return a.rpc("post_group_msg", { p_group_id: gid, p_body: text }).then(function (r) { if (!r || r.error) return false; if (a.PUSH_ON) a.invoke("notify-group", { event: "msg", group_id: gid }); return true; }, function () { return false; });
+    return PN.home.tell(text, { groups: [{ id: gid }] }).then(function (n) { return n > 0; });
   }
   function spot(body) { var q = /[?&]q=(-?[\d.]+,-?[\d.]+)/.exec(String(body)); return q ? read(q[1]) : null; }   // the place in an SOS line
   // Words, time and the group of the SOS: her line in my group chats. First her name with this place, then her name alone. A line of somebody
@@ -545,8 +594,9 @@
       var when = function (m) { return Date.parse(m.created_at); }, l = [].concat.apply([], all).filter(function (m) { return !m.is_me && String(m.body).indexOf(HEAD) === 0 && now() - when(m) < MAX_AGE; }).sort(function (x, y) { return when(y) - when(x); });
       var here = l.filter(function (m) { var p = f.p.kind !== "none" && spot(m.body); return p && Math.abs(p.lat - f.p.lat) < 1e-6 && Math.abs(p.lng - f.p.lng) < 1e-6; }), hers = f.name ? l.filter(function (m) { return m.name === f.name; }) : [];
       var hit = f.name ? here.filter(function (m) { return m.name === f.name; })[0] || hers[0] || one(here.filter(function (m) { return f.at && Math.abs(when(m) - f.at) < 60e3; })) : one(here, true) || (here.length ? null : one(l));
-      if (hit) { f.name = f.name || hit.name; f.who = hit.name; f.at = f.at || when(hit); f.text = hit.body; f.gid = hit._g.id; f.last = +hit.id; paintFr(f); watch(f); phone(f); }
+      if (hit) { f.name = f.name || hit.name; f.who = hit.name; f.at = f.at || when(hit); f.text = hit.body; f.gid = hit._g.id; f.last = +hit.id; paintFr(f); watch(f); phone(f); goLine(f); }
       else if (n < 3) later(4000, n + 1);   // the line can come a second after the push
+      else { f.lost = true; if (f.going) { f.goSent = false; paintFr(f); } }   // no group found: "on your way" without "they know it" 
     });
   }
   // No name from the push: the newest line counts only when ONE person sent an SOS in the last 15 min (place = a line with this very place: any
@@ -562,7 +612,7 @@
         l.forEach(function (m) {
           f.last = Math.max(f.last, +m.id || 0); if (m.is_me) return;
           var hers = m.name === f.who, at = Date.parse(m.created_at);
-          if (hers && OKAY.test(m.body)) { f.ok = at; news = true; unmark(f); return; }
+          if (hers && OKAY.test(m.body)) { f.ok = at; news = true; unmark(f); forget(f.k); return; }
           if (hers && String(m.body).indexOf(HEAD) === 0) { moveFr(f, m.body, at); news = true; }
           f.heard.push({ id: m.id, name: m.name, body: m.body, at: at });
         });
@@ -642,7 +692,7 @@
       l.forEach(function (k) {
         var u = /[?&]sos=([-\d.]+,[-\d.]+)/.exec(String(k.url || ""));
         if (!u || Date.now() - (+k.at || 0) > 3600e3) { forget(k); return; }   // k.at = when this phone got it, by its own clock
-        if (seenList().indexOf(seenKey(fromPush(k).at, u[1])) >= 0) return;
+        if (frs.some(function (f) { return f.k && f.k.url === k.url && f.k.tag === k.tag; })) return;   // its card is open
         link(u[1], k); if (read(u[1]).kind === "exact") safe(function () { W.SOCIAL.showSosLink(u[1]); });   // + the mark on the map
       });
     });
@@ -650,7 +700,7 @@
   safe(function () {
     navigator.serviceWorker.addEventListener("message", function (e) { var d = e.data || {}; if (d.type === "olnu-push" && /^olnu-sos-/.test(String(d.tag || ""))) setTimeout(waiting, 50); });
   });
-  D.addEventListener("visibilitychange", function () { if (!D.hidden) { goOn(); waiting(); safe(function () { if (W.GW._wt().mine) W.GW._tick(); }); } });
+  D.addEventListener("visibilitychange", function () { if (D.hidden) leave(); else { goOn(); waiting(); safe(function () { if (W.GW._wt().mine) W.GW._tick(); }); } });
   PN.sos = { open: open, state: state, chip: chip, chipHTML: chipHTML, link: link, silent: silent, place: place, code: code, read: read, blur: blur, words: words, line: line, verdict: verdict, HEAD: HEAD, _me: function () { return me; }, _frs: function () { return frs; }, _waiting: waiting, _wake: wakeUp, _wait: function (ms) { WAIT_MS = ms; } };
   W.PNSOS = { init: function (a) { A = a; setTimeout(wakeUp, 600); }, onAuthed: function () { setTimeout(waiting, 1200); setTimeout(probe, 30000); }, openWalkLink: function () { safe(function () { W.GW._tick(); }); } };   // ?walk=ID&chk=1 in an open app: ask the alarm clock at once, 30 s are short
   if (PN.mod) PN.mod("PNSOS");
