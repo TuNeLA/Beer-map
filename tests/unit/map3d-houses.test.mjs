@@ -35,17 +35,20 @@ test("start, tile still loading, no data here, the edge of the area, zoomed out,
 // Cause: Mapbox's houses were faded away, but ours under them were still left out (coveredByMb), so nobody drew them.
 const sq = (x, y, s = 1) => [[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]], feat = (r, p) => ({ type: "Feature", properties: p, geometry: { type: "Polygon", coordinates: [r] } });
 function houses(o) {
-  const scope = Object.assign({ hAdj: {}, lmList: [], lmKey: 0, mbHid: true, barHouses: [], lmBars: [], htiles: {}, ltiles: {}, window: {}, coveredByMb: () => true }, o);
-  const f = loadFunctions(["buildHouses", "centre", "inRing", "lmRoof"], scope); return { out: f.buildHouses().fc.features, scope };
+  const scope = Object.assign({ hAdj: {}, lmList: [], lmKey: 0, mbHid: true, barHouses: [], bodies: [], htiles: {}, ltiles: {}, window: {}, coveredByMb: () => true }, o);
+  const f = loadFunctions(["buildHouses", "centre", "inRing"], scope); return { out: f.buildHouses().fc.features, scope: f.ctx };
 }
 test("where Mapbox's houses are faded away every house of ours is drawn, also under a Mapbox house", () => {
   const ltiles = { a: { state: "done", fc: { features: [feat(sq(0, 0), { h: 7, c: "b", r: 1 }), feat(sq(3, 0), { h: 3, c: "k" })] } } };
   assert.equal(houses({ ltiles }).out.length, 2, "this was 0 on 31 December");
   assert.equal(houses({ ltiles, mbHid: false }).out.length, 0, "elsewhere Mapbox's house wins (no double houses)");
 });
-test("a bar's Lantmäteriet house is drawn one time, with a flat roof for the lit slab", () => {
-  const f = feat(sq(0, 0), { h: 9, c: "b", r: 1 }), r = houses({ ltiles: { a: { state: "done", fc: { features: [f] } } }, lmBars: [{ f, pt: [0.5, 0.5] }, { f, pt: [0.2, 0.2] }], window: { HOUSES3D: { barH: (h) => h - 2 } } });
-  assert.equal(r.out.length, 1); assert.equal(r.out[0].properties.h, 7); assert.equal(f.properties.h, 9, "the data itself is not changed");
+test("a house that is all bar is left out of the normal houses (the warm house is the house) and only throws its shadow; its neighbour stays", () => {
+  const f = feat(sq(0, 0), { h: 9, c: "b", r: 1 }), g = feat(sq(3, 0), { h: 9, c: "b", r: 1 }), r = houses({ ltiles: { a: { state: "done", fc: { features: [f, g] } } }, bodies: [{ id: "x", f }] });
+  assert.deepEqual(Array.from(r.out, (x) => x === g), [true]); assert.deepEqual(Array.from(r.scope.lmList, (x) => !!x.bar), [true, false]); assert.equal(f.properties.h, 9, "the data itself is not changed");
+});
+test("a part of a big house is warm: the big house itself is still drawn", () => {
+  const f = feat(sq(0, 0), { h: 9, c: "v", r: 4 }), r = houses({ ltiles: { a: { state: "done", fc: { features: [f] } } }, bodies: [{ id: "x", f: null }] }); assert.equal(r.out.length, 1);
 });
 
 // Found 1 Jan 2027 by the full test run: after a jump of 1.6 km the plain blocks stayed off while the new roofs were made,
@@ -53,9 +56,9 @@ test("a bar's Lantmäteriet house is drawn one time, with a flat roof for the li
 test("a long jump: the plain blocks come back at once; a normal move does not touch them", () => {
   for (const [answer, calls, on] of [["far", [["olnu-houses-far", 24]], false], [true, [], true], [false, [], true]]) {
     const log = [], m = { getZoom: () => 16, getLayer: () => ({}), setLayerZoomRange: (id, a, b) => log.push([id, b]) };
-    const scope = { roofsOn: true, rfT: 0, rfN: 7, lmList: [1], lmKey: 1, HOUSE_Z: 15, HOUSE: {}, houseCol: () => "#8b87b0", colNow: "#8b87b0", DARKISH: {}, cur: () => "mb-dusk", isStd: () => false, glMap: () => null, setTimeout: () => 1, clearTimeout() {},
-      map: { getCenter: () => ({ lng: 15.2, lat: 60.15 }) }, window: { HOUSES3D: { Z_MIN: 14.3, check: () => true, ensure: () => true, feed: () => answer } } };
-    const f = loadFunctions(["roofs", "showRoofs", "roofsIdle"], scope); f.roofs(m);
+    const scope = { roofsOn: true, barsOn: true, bodies: [], rfT: 0, rpT: 0, rfN: 7, lmList: [1], lmKey: 1, HOUSE_Z: 15, HOUSE: {}, houseCol: () => "#8b87b0", colNow: "#8b87b0", DARKISH: {}, cur: () => "mb-dusk", isStd: () => false, glMap: () => null, setTimeout: () => 1, clearTimeout() {},
+      map: { getCenter: () => ({ lng: 15.2, lat: 60.15 }) }, window: { HOUSES3D: { Z_MIN: 14.3, check: () => true, ensure: () => true, bars: () => false, feed: () => answer } } };
+    const f = loadFunctions(["roofs", "showRoofs", "showBars", "roofsIdle"], scope); f.roofs(m);
     assert.deepEqual(log, calls, String(answer)); assert.equal(f.ctx.roofsOn, on);
   }
 });
@@ -65,7 +68,7 @@ test("a long jump: the plain blocks come back at once; a normal move does not to
 function flushRig(notLoaded) {
   const q = [], sent = []; let id = 0, asks = 0;
   const m = { isStyleLoaded: () => asks++ >= notLoaded, getSource: (k) => ({ setData: () => sent.push(k) }), once() {}, on() {} };
-  const box = vm.createContext({ on: true, dirtyB: true, dirtyH: true, flushT: 0, flushN: 0, houseSig: "", syncT: 0, syncN: 0, hookedMap: m, gm: m, barHouses: [], lmBars: [], console,
+  const box = vm.createContext({ on: true, dirtyB: true, dirtyH: true, flushT: 0, flushN: 0, houseSig: "", syncT: 0, syncN: 0, hookedMap: m, gm: m, barHouses: [], bodies: [], console,
     setTimeout: (f) => { q.push({ id: ++id, f }); return id; }, clearTimeout: (i) => { const k = q.findIndex((x) => x.id === i); if (k >= 0) q.splice(k, 1); },
     glMap: () => m, ensure: () => m.isStyleLoaded(), mbHouses() {}, roofs() {}, buildBars: () => ({}), buildHouses: () => ({ fc: {}, changed: false }), update() {} });
   const src = readFileSync(DOCS + "/js/map3d.js", "utf8");   // three names that other files have too: take them from this file

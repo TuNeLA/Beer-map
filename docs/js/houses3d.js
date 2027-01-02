@@ -25,9 +25,9 @@
 (function () {
   "use strict";
   var W = window, RAD = Math.PI / 180, KY = 110540;
-  var SRC = "olnu-roofs", SHD = "olnu-roofs-shade", L_SHADE = "olnu-roofs-shadow", L_FOOT = "olnu-roofs-foot", L_ROOF = "olnu-roofs-3d", RST = "olnu-roofs-rest", L_REST = "olnu-roofs-rest";
+  var SRC = "olnu-roofs", SHD = "olnu-roofs-shade", L_SHADE = "olnu-roofs-shadow", L_FOOT = "olnu-roofs-foot", L_ROOF = "olnu-roofs-3d", RST = "olnu-roofs-rest", L_REST = "olnu-roofs-rest", BRS = "olnu-bar-house", L_BAR = "olnu-bar-house";
   var Z_MIN = 14.3;                          // GL zoom (= Leaflet zoom - 1): below it the plain blocks, from here the roofs (a hard swap: an opacity below 1 draws the layer twice)
-  var FOOT = 0.5, WALL_MIN = 4, BAR_WALL = 16, SHOP_H = 3.6;
+  var FOOT = 0.5, WALL_MIN = 4, COAT = 0.12, COAT_H = 0.15;
   var ROOF = { 1: "gabled", 2: "hipped", 3: "flat", 4: "parapet" };
   var EMPTY = { type: "FeatureCollection", features: [] };
   var state = "", url = "", fed = null, fedAt = 0, misses = 0, fails = 0, pausedTo = 0, stats = { houses: 0, walls: 0, ms: 0, feeds: 0, bars: 0 };
@@ -54,7 +54,8 @@
     var gl = W.mapboxgl, u = gl && gl.buildingGenUrl;
     if (!u || !allowed() || !wasm()) { state = "no"; return false; }
     state = "wait"; url = /^https?:/.test(u) ? u : "https://api.mapbox.com" + u;
-    fetch(url).then(function (r) { if (r.status !== 200) throw 0; return r.arrayBuffer(); }).then(function (b) { if (!(b.byteLength > 1000)) throw 0; state = "ok"; if (done) done(); })
+    if (W.setTimeout) W.setTimeout(function () { if (state === "wait") { state = ""; pause(null, "roof file slow"); } }, 25000);   // a request that never answers; a late answer still counts
+    fetch(url).then(function (r) { if (r.status !== 200) throw 0; return r.arrayBuffer(); }).then(function (b) { if (!(b.byteLength > 1000)) throw 0; state = "ok"; pausedTo = 0; if (done) done(); })
       .catch(function () { state = ""; pause(null, "no roof file"); });
     return false;
   }
@@ -85,8 +86,6 @@
   // top of the roof -> building-height. The generator puts a gable or hip 3.5 m ON walls below 6.5 m and takes it OUT of higher
   // ones (top = height + 0.5); a rim adds 1 m. Same rule as wallH() in scripts/lm-roofs.mjs (test: houses3d.test.mjs).
   function wallH(h, r) { return r === 1 || r === 2 ? (h >= 7.5 ? h - 0.5 : Math.max(2.2, h - 3.5)) : r === 4 ? Math.max(2, h - 1) : h; }
-  // a bar's lit slab lies on its roof: that house gets a flat roof at about the height of the eaves + half the gable
-  function barH(h, r) { return r === 1 || r === 2 ? Math.max(4, h - 2) : h; }
   function hash(p) { var x = Math.abs(Math.sin(p[0] * 12989.8 + p[1] * 78233) * 43758.5453); return Math.floor((x - Math.floor(x)) * 10); }
   function segDist(p, a, b, kx) {
     var ax = (a[0] - p[0]) * kx, ay = (a[1] - p[1]) * KY, dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * KY, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
@@ -105,33 +104,117 @@
   }
 
   /* ---------- solids -> features of the building layer ---------- */
-  // list: [{ f: feature, pts: [[lng, lat]…] of the bars in it or null }], c = middle of the view, R = radius for houses, RW = for windows
+  // list: [{ f: feature, bar: true = this house is all bar (bars() draws it), only its shadow comes from here }], c = middle of the view, R = radius for houses, RW = for windows
   function build(list, c, R, RW) {
-    var out = [], dark = [], rest = [], at = [], kx = 111320 * Math.cos(c[1] * RAD), id = 0, nW = 0, nB = 0;
+    var out = [], dark = [], rest = [], at = [], kx = 111320 * Math.cos(c[1] * RAD), id = 0, nW = 0;
     var far = function (p) { return Math.max(Math.abs((p[0] - c[0]) * kx), Math.abs((p[1] - c[1]) * KY)); };
     var house = function (ring, p) { id++; p.source_id = id; out.push({ type: "Feature", id: id, properties: p, geometry: { type: "Polygon", coordinates: [ring] } }); return id; };
-    var walls = function (ring, sid, near) {
+    var walls = function (ring, sid) {
       for (var i = 0; i + 1 < ring.length; i++) {
         var a = ring[i], b = ring[i + 1]; if (Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * KY) < WALL_MIN) continue;
-        if (near && !near.some(function (q) { return segDist(q, a, b, kx) < BAR_WALL; })) continue;
         id++; nW++; out.push({ type: "Feature", id: id, properties: { source_id: sid, cross_perc: 1, distance_to_road: 6, entrances: "[]" }, geometry: { type: "LineString", coordinates: [a, b] } });
       }
     };
     list.forEach(function (x) {
-      var p = x.f.properties, ring = x.f.geometry.coordinates[0], d = far(ring[0]); if (d > R) { rest.push(x.f); return; } at.push(ring[0]);
+      var p = x.f.properties, ring = x.f.geometry.coordinates[0], d = far(ring[0]); if (x.bar) { if (d < RW * 1.25) dark.push(shade(ring, p.h, kx)); return; }
+      if (d > R) { rest.push(x.f); return; } at.push(ring[0]);
       var r = p.r, t = p.c === "b" && p.h <= 9 ? hash(ring[0]) : 9, shed = p.c === "k" || p.c === "e", win = d < RW && !shed;
       if (d < RW * 1.25) dark.push(shade(ring, p.h, kx));
-      if (x.pts && x.pts.length) {                      // a house with a bar: shop windows at the bar, flat roof for the lit slab
-        nB++; var hb = barH(p.h, r), two = hb >= SHOP_H + 2.4;
-        var low = house(ring, { c: "v", t: 9, w: 9, r: "flat", h: two ? SHOP_H : hb, b: 0, bar: 1 }); walls(ring, low, x.pts);
-        if (two) { var up = house(ring, { c: p.c, t: 9, w: hash([ring[0][1], ring[0][0]]), r: r === 4 ? "parapet" : "flat", h: r === 4 ? hb - 1 : hb, b: SHOP_H }); if (win) walls(ring, up); }
-        return;
-      }
       var s = house(ring, { c: p.c, t: t, w: hash([ring[0][1], ring[0][0]]), r: ROOF[r] || "flat", h: wallH(p.h, r), b: shed ? 0 : FOOT });
       if (win) walls(ring, s);
     });
-    stats.houses = list.length; stats.walls = nW; stats.bars = nB;
+    stats.houses = list.length; stats.walls = nW;
     return { houses: { type: "FeatureCollection", features: out }, shade: { type: "FeatureCollection", features: dark }, rest: { type: "FeatureCollection", features: rest }, at: at };
+  }
+
+  /* ---------- the bar's own house, or its own part of a big one (owner 2 Jan 2027, I-197) ---------- */
+  // "instead of adding like a box as we have done it, actually have it so that the building where this bar is, is actually coloured in this
+  // yellow or orange". A house up to WHOLE m2 = all of it. A bigger one: a piece with straight walls, from the wall at the bar straight
+  // through to the wall behind it (26 m at most, else 20 m deep), about AIM m2. A cut goes to a corner of the outline when there is one within
+  // 6 m: at a step of the outer wall there is nearly always an inner wall. Never a circle, never a piece that sticks out of the house.
+  // A house with a ridge is warm as a whole up to WHOLE_R: a piece of it would get a ridge of its own that does not fit.
+  var WHOLE = 450, WHOLE_R = 1000, AIM = 360;
+  function area2(P) { for (var a = 0, i = 0, n = P.length; i < n; i++) { var p = P[i], q = P[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
+  function inside(p, P) { for (var c = false, i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }
+  // no double points (20 cm), no points on a straight wall (4 cm), no spikes (a corner under 14 degrees is a splinter of a cut, not a wall)
+  function tidy(P) {
+    var Q = P.filter(function (p, i) { var q = P[(i + P.length - 1) % P.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.2; }), n = Q.length;
+    Q = Q.filter(function (p, i) { var a = Q[(i + n - 1) % n], b = Q[(i + 1) % n]; return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > 0.04 * Math.hypot(b[0] - a[0], b[1] - a[1]); });
+    n = Q.length; var k = Q.findIndex(function (p, i) { var a = Q[(i + n - 1) % n], b = Q[(i + 1) % n], x = a[0] - p[0], y = a[1] - p[1], u = b[0] - p[0], v = b[1] - p[1]; return (x * u + y * v) / (Math.hypot(x, y) * Math.hypot(u, v)) > 0.97; });
+    if (k < 0 || n < 4) return Q; Q.splice(k, 1); return tidy(Q);
+  }
+  // the pieces of an outline (open ring, metres) on the left side of the line through o with direction d; a bent house can fall into several
+  function cut(P, o, d) {
+    var n = P.length, f = P.map(function (p) { return d[0] * (p[1] - o[1]) - d[1] * (p[0] - o[0]); }), N = [], X = [], out = [], i, left = 9999;
+    for (i = 0; i < n; i++) {
+      var j = (i + 1) % n, a = f[i] >= -1e-6, b = f[j] >= -1e-6; N.push({ p: P[i] }); if (a === b) continue;
+      var t = Math.max(0, Math.min(1, f[i] / (f[i] - f[j]))), x = { p: [P[i][0] + t * (P[j][0] - P[i][0]), P[i][1] + t * (P[j][1] - P[i][1])], x: true, go: b }; N.push(x); X.push(x);
+    }
+    if (!X.length) return f.some(function (v) { return v > 1e-6; }) ? [P] : [];
+    var on = function (q) { return (q.p[0] - o[0]) * d[0] + (q.p[1] - o[1]) * d[1]; }; X.sort(function (q, r) { return on(q) - on(r); });
+    for (i = 0; i + 1 < X.length; i += 2) { X[i].to = X[i + 1]; X[i + 1].to = X[i]; }   // between the two of a pair the line runs inside the house
+    N.forEach(function (q, k) { q.i = k; });
+    X.forEach(function (s0) {
+      if (!s0.go || s0.done) return; var r = [], c = s0;
+      do { c.done = true; r.push(c.p); for (i = (c.i + 1) % N.length; !N[i].x && left-- > 0; i = (i + 1) % N.length) r.push(N[i].p); r.push(N[i].p); c = N[i].to; } while (c && c !== s0 && left-- > 0);
+      if (r.length > 2) out.push(r);
+    });
+    return out;
+  }
+  // the way from p in direction d to the first wall: { t: metres, a, u: the wall's line }
+  function ray(P, p, d) {
+    var best = { t: 1e9 };
+    P.forEach(function (a, i) {
+      var b = P[(i + 1) % P.length], ex = b[0] - a[0], ey = b[1] - a[1], k = d[0] * ey - d[1] * ex; if (Math.abs(k) < 1e-9) return;
+      var t = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / k, s = ((a[0] - p[0]) * d[1] - (a[1] - p[1]) * d[0]) / k; if (t > 0.01 && t < best.t && s >= 0 && s <= 1) best = { t: t, a: a, u: [ex, ey] };
+    });
+    return best;
+  }
+  // ring (closed, lng lat) + the bar's point -> { ring, m2, whole, through }. pitched: the house has a ridge, so a piece always goes through it.
+  function own(ring, pt, pitched) {
+    var kx = 111320 * Math.cos(pt[1] * RAD), P = tidy(ring.slice(0, -1).map(function (q) { return [(q[0] - pt[0]) * kx, (q[1] - pt[1]) * KY]; })), A = area2(P), w = null;
+    if (A < 0) { P.reverse(); A = -A; }
+    var all = { ring: ring, m2: A, whole: true, through: true, lines: [] }, lines = []; if (A <= (pitched ? WHOLE_R : WHOLE) || P.length < 3) return all;
+    P.forEach(function (a, i) {
+      var b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1.5) return;
+      var t = Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / L / L)), q = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(q[0], q[1]); if (!w || d < w.d - 0.01) w = { d: d, q: q, u: [dx / L, dy / L] };
+    });
+    if (!w) return all;
+    // the house seen from the bar's wall: x along the wall, y into the house
+    var u = w.u, Q = P.map(function (p) { var x = p[0] - w.q[0], y = p[1] - w.q[1]; return [x * u[0] + y * u[1], y * u[0] - x * u[1]]; }), s = [0, 1.5, -1.5, 3, -3].filter(function (x) { return inside([x, 0.4], Q); })[0]; if (s === undefined) return all;
+    var back = ray(Q, [s, 0.4], [0, 1]), dep = back.t + 0.4, through = dep <= 26 || (pitched && dep <= 40); if (!through) dep = 20;
+    var mid = Math.min(dep / 2, 5), L = ray(Q, [s, mid], [-1, 0]), R = ray(Q, [s, mid], [1, 0]), lo = s - L.t, hi = s + R.t, W = Math.max(14, Math.min(28, AIM / dep)); if (pitched) W = Math.max(W, Math.min(34, dep * 1.35));
+    var a0 = lo, a1 = hi, V = Q.filter(function (p) { return p[1] > -3 && p[1] < dep + 3; }).map(function (p) { return p[0]; }).concat([lo, hi]);
+    if (hi - lo > W + 8) {
+      var c = Math.max(lo + W / 2, Math.min(hi - W / 2, 0)), near = function (v, ok) { var b = null; V.forEach(function (x) { if (Math.abs(x - v) <= 6 && ok(x) && (b === null || Math.abs(x - v) < Math.abs(b - v))) b = x; }); return b === null ? v : b; };
+      a0 = near(c - W / 2, function (x) { return x >= lo - 0.01 && x <= s - 3; }); a1 = near(c + W / 2, function (x) { return x <= hi + 0.01 && x >= s + 3; });
+    }
+    var back2 = function (q) { var x = w.q[0] + q[0] * u[0] - q[1] * u[1], y = w.q[1] + q[0] * u[1] + q[1] * u[0]; return [pt[0] + x / kx, pt[1] + y / KY]; };
+    // 5 cm inside the line: a neck of no width (the cut runs along another wall of the house) then falls away
+    var take = function (o, d) { var dl = Math.hypot(d[0], d[1]) || 1; o = [o[0] - d[1] / dl * 0.05, o[1] + d[0] / dl * 0.05]; var p = cut(Q, o, d), q = p.filter(function (r) { return inside([s, 0.4], r); })[0]; if (!q) return; if (Math.abs(area2(q)) < Math.abs(area2(Q)) - 0.5) lines.push([back2(o), back2([o[0] + d[0], o[1] + d[1]])]); Q = q; };
+    // no cut on a side = along the house's own wall there, made longer: a wing behind it is another part of the building
+    if (a0 > lo + 0.3) take([a0, 0], [0, -1]); else take(L.a, L.u); if (a1 < hi - 0.3) take([a1, 0], [0, 1]); else take(R.a, R.u);
+    if (through) take(back.a, back.u); else take([0, dep], [-1, 0]);
+    if (Math.abs(area2(Q)) > 3 * AIM && !pitched) { take([Math.max(lo, s - W / 2), 0], [0, -1]); take([Math.min(hi, s + W / 2), 0], [0, 1]); take([0, Math.min(dep, 24)], [-1, 0]); }   // a hall with odd walls: still only the piece at the bar
+    Q = tidy(Q); var m2 = Math.abs(area2(Q)); if (m2 > A * 0.85 || m2 < 40 || Q.length < 3) return all;
+    var out = Q.map(back2); out.push(out[0].slice());
+    return { ring: out, m2: m2, whole: false, through: through, lines: lines };   // lines: the cuts, the bar's part lies on the left of each
+  }
+  // an area that a person drew for a bar (js/barea.js), cut to the house: nothing sticks out of it. An area with a bay (not convex) stays as it was drawn.
+  function within(ring, area) {
+    var kx = 111320 * Math.cos(ring[0][1] * RAD), o = ring[0], to = function (r) { return tidy(r.slice(0, -1).map(function (q) { return [(q[0] - o[0]) * kx, (q[1] - o[1]) * KY]; })); }, Q = to(ring), D = to(area); if (area2(Q) < 0) Q.reverse(); if (area2(D) < 0) D.reverse();
+    for (var i = 0, n = D.length; i < n; i++) {
+      var a = D[i], b = D[(i + 1) % n], c = D[(i + 2) % n]; if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < -0.5) return area;
+      Q = cut(Q, a, [b[0] - a[0], b[1] - a[1]]).sort(function (p, q) { return Math.abs(area2(q)) - Math.abs(area2(p)); })[0]; if (!Q) return area;
+    }
+    Q = tidy(Q); if (Q.length < 3 || Math.abs(area2(Q)) < 15) return area;
+    var out = Q.map(function (q) { return [o[0] + q[0] / kx, o[1] + q[1] / KY]; }); out.push(out[0].slice()); return out;
+  }
+  // the outline moved out by e metres (sharp corners): the warm part is a coat that lies 12 cm outside the normal house, so the two never fight for the same pixel
+  function outset(ring, e) {
+    var kx = 111320 * Math.cos(ring[0][1] * RAD), o = ring[0], P = ring.slice(0, -1).map(function (q) { return [(q[0] - o[0]) * kx, (q[1] - o[1]) * KY]; }), n = P.length, sg = area2(P) < 0 ? -1 : 1;
+    var N = P.map(function (a, i) { var b = P[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [sg * (b[1] - a[1]) / L, -sg * (b[0] - a[0]) / L]; });
+    var out = P.map(function (p, i) { var a = N[(i + n - 1) % n], b = N[i], k = e / Math.max(0.35, (1 + a[0] * b[0] + a[1] * b[1])); return [o[0] + (p[0] + (a[0] + b[0]) * k) / kx, o[1] + (p[1] + (a[1] + b[1]) * k) / KY]; }); out.push(out[0].slice()); return out;
   }
 
   /* ---------- colours ---------- */
@@ -140,8 +223,8 @@
   function mix(a, b, k) { var x = rgb(a), y = rgb(b); return hex(x.map(function (v, i) { return v * (1 - k) + y[i] * k; })); }
   // Falu red, ochre yellow, white wood, red tiles, black sheet metal: the houses of Dalarna
   var C = { red: "#8d2f2a", ochre: "#c08a3e", light: "#f4f0e6", tile: "#a4503c", sheet: "#3c3f57", snow: "#f3f6ff", ink: "#101632",
-    bar: "#ffb33f", glass: "#2c3350", sky: "#a9b6d8", lamp: ["#d9c49a", "#c9b083", "#e2d5b4"] };
-  var PART = ["get", "building-part"], isBar = ["==", ["get", "bar"], 1];
+    glass: "#2c3350", sky: "#a9b6d8", lamp: ["#d9c49a", "#c9b083", "#e2d5b4"], warm: "#ef8f2c", warmRoof: "#ffa53a", glowIn: "#ffe3a6" };
+  var PART = ["get", "building-part"];
   var GLOW = { roof: 0.4, wall: 0.5 };
   // the colour that mapbox-gl gives the top of a plain block (fill-extrusion without 3D light): what our map shows from far away
   function blockTop(base) { var c = rgb(base), l = (c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722) / 255, k = Math.max(1, 1.5 - l); return hex(c.map(function (v) { return (v + 7.6) * k; })); }
@@ -158,10 +241,21 @@
     var walls = ["match", T, [0, 1, 2], mix(wall, C.red, k), [3, 4], mix(wall, C.ochre, k * 0.8), [5, 6], mix(wall, C.light, k * 0.7), wall];
     var tiles = snow ? roof : ["match", T, [0, 3, 5], mix(roof, C.tile, 0.3), [1, 6], mix(roof, C.sheet, 0.3), roof];
     var glass = dark ? mix(wall, C.sky, 0.2) : mix(wall, C.glass, 0.7), lamp = ["match", ["get", "w"], [0, 1, 2, 3], glass, [4, 5, 6], C.lamp[0], [7, 8], C.lamp[1], C.lamp[2]];
-    var on = dark ? ["case", isBar, 1, ["<", ["get", "w"], 4], 0.3, 0.62] : 0.3;
-    return { color: ["match", PART, "roof", tiles, "window", dark ? ["case", isBar, C.bar, lamp] : glass, "door", dark ? C.bar : mix(base, C.ink, 0.5), walls],
-      glow: dark ? ["match", PART, "window", on, "door", 1, "roof", GLOW.roof, GLOW.wall] : ["match", PART, "window", 0.3, 0.6],
+    var on = dark ? ["case", ["<", ["get", "w"], 4], 0.3, 0.62] : 0.3;
+    return { color: ["match", PART, "roof", tiles, "window", dark ? lamp : glass, "door", mix(base, C.ink, 0.5), walls],
+      glow: dark ? ["match", PART, "window", on, "door", 0.5, "roof", GLOW.roof, GLOW.wall] : ["match", PART, "window", 0.3, 0.6],
       foot: mix(wall, C.ink, 0.25) };
+  }
+  // The warm house: walls and roof in one orange, nearly all windows lit, brighter at the street (light falls out of the door and the shop
+  // windows), and a soft light on the ground that follows its walls. s: 0 restaurant ... 4 full bar; a restaurant has the same colour, weaker.
+  var WARM = [0.5, 0.66, 1, 1, 1], LIFT = [0, 0, 0, 0.1, 0.2];
+  function bySt(f) { var e = ["match", ["get", "s"]]; for (var i = 0; i < 4; i++) e.push(i, f(i)); e.push(f(4)); return e; }
+  function warmRoof(base, dark, i) { return mix(mix(base, C.warmRoof, WARM[i]), "#ffd27a", LIFT[i]); }   // also the colour of the plain block far away
+  function barPaint(base, dark) {
+    var wall = bySt(function (i) { return mix(mix(mix(base, C.ink, 0.1), C.warm, WARM[i]), "#ffc061", LIFT[i]); }), roof = bySt(function (i) { return warmRoof(base, dark, i); });
+    return { color: ["match", PART, "roof", roof, "window", C.glowIn, "door", C.glowIn, wall],
+      glow: ["match", PART, "roof", bySt(function (i) { return [0.5, 0.58, 0.72, 0.78, 0.84][i]; }), "window", bySt(function (i) { return [0.8, 0.9, 1, 1, 1][i]; }), "door", 1, bySt(function (i) { return [0.42, 0.48, 0.56, 0.6, 0.64][i]; })],
+      chance: dark ? 0.82 : 0.3, flood: dark ? 0.72 : 0.25 };
   }
   // part of the windows that is lit: most in the evening, few at night. Nobody's real lamp.
   function litPart(h) { return h >= 16 && h < 23 ? 0.3 : h === 23 || h === 0 ? 0.2 : h >= 1 && h < 5 ? 0.1 : h < 9 ? 0.24 : 0.16; }
@@ -187,16 +281,56 @@
           "building-facade-unit-width": ["match", ["get", "c"], "i", 5.5, "s", 3.6, 3.1], "building-facade-window": ["match", ["get", "c"], "i", ["literal", [0.55, 0.32]], "b", ["literal", [0.42, 0.5]], ["literal", [0.55, 0.55]]] },
         paint: { "building-color": P.color, "building-emissive-strength": P.glow, "building-facade-emissive-chance": lit,
           "building-ambient-occlusion-intensity": 0.35, "building-cast-shadows": false } });
+      if (!m.getSource(BRS)) { m.addSource(BRS, { type: "geojson", data: EMPTY, minzoom: 14, maxzoom: 14, buffer: 256, tolerance: 0 }); barSig = ""; }
+      var B = barPaint(o.base, o.dark);
+      add({ id: L_BAR, type: "building", source: BRS, minzoom: Z_MIN,
+        layout: { "building-roof-shape": ["match", ["get", "r"], "gabled", "gabled", "hipped", "hipped", "parapet", "parapet", "flat"], "building-height": ["coalesce", ["get", "h"], 3], "building-base": ["coalesce", ["get", "b"], 0], "building-facade": true,
+          "building-facade-floors": ["max", 1, ["round", ["/", ["coalesce", ["get", "h"], 3], 3]]], "building-facade-unit-width": 3.1, "building-facade-window": ["literal", [0.55, 0.55]],
+          "building-flood-light-wall-radius": bySt(function (i) { return [5, 6, 9, 11, 13][i]; }), "building-flood-light-ground-radius": bySt(function (i) { return [3, 5, 8, 11, 14][i]; }) },
+        paint: { "building-color": B.color, "building-emissive-strength": B.glow, "building-facade-emissive-chance": B.chance, "building-flood-light-color": "#ffc46b", "building-flood-light-intensity": B.flood, "building-flood-light-ground-attenuation": 0.6,
+          "building-ambient-occlusion-intensity": 0.3, "building-cast-shadows": false } });
+      m.setPaintProperty(L_BAR, "building-color", B.color); m.setPaintProperty(L_BAR, "building-emissive-strength", B.glow); m.setPaintProperty(L_BAR, "building-facade-emissive-chance", B.chance); m.setPaintProperty(L_BAR, "building-flood-light-intensity", B.flood);
       m.setPaintProperty(L_FOOT, "fill-extrusion-color", P.foot); m.setPaintProperty(L_ROOF, "building-color", P.color); m.setPaintProperty(L_ROOF, "building-emissive-strength", P.glow); m.setPaintProperty(L_ROOF, "building-facade-emissive-chance", lit);
       m.setPaintProperty(L_REST, "fill-extrusion-color", tint(o.base, o.dark));
-      [L_REST, L_SHADE, L_FOOT, L_ROOF].forEach(function (id) { m.setLayoutProperty(id, "visibility", o.sat ? "none" : "visible"); });
+      [L_REST, L_SHADE, L_FOOT, L_ROOF, L_BAR].forEach(function (id) { m.setLayoutProperty(id, "visibility", o.sat ? "none" : "visible"); });
       return true;
     } catch (e) { return pause(m, e && e.message || "layer"); }
   }
   // all = the sources too: the next try then goes to a new worker of the map library (one that could not load the roof maker never tries again)
   function drop(m, all) {
-    [L_ROOF, L_FOOT, L_SHADE, L_REST].forEach(function (id) { try { if (m.getLayer(id)) m.removeLayer(id); } catch (e) {} }); fed = null;
-    if (all) [SRC, SHD, RST].forEach(function (id) { try { if (m.getSource(id)) m.removeSource(id); } catch (e) {} });
+    [L_BAR, L_ROOF, L_FOOT, L_SHADE, L_REST].forEach(function (id) { try { if (m.getLayer(id)) m.removeLayer(id); } catch (e) {} }); fed = null; barSig = "";
+    if (all) [SRC, SHD, RST, BRS].forEach(function (id) { try { if (m.getSource(id)) m.removeSource(id); } catch (e) {} });
+  }
+
+  /* ---------- the warm houses: one small set of their own, near and far, in every town ---------- */
+  // x: { id, ring, h, r, s (0 restaurant, 1 restaurant with people, 2 bar, 3 bar with people, 4 full bar), whole: outline of the whole house or null, e: metres outside the house below it }
+  // A piece has windows only on its real outer walls (not on a cut). Base 0 = real shop windows, cut into the wall: only for a house that is all
+  // bar; in a coat one would see the normal house behind them. So a coat has a foot of its own (base 0, no window lines: the light on the ground
+  // comes from it, the library gives that only to a base of 0) and above it normal windows on each floor.
+  function barSet(list) {
+    var out = [], id = 0;
+    list.forEach(function (x) {
+      var kx = 111320 * Math.cos(x.ring[0][1] * RAD), ring = x.e ? outset(x.ring, x.e) : x.ring, h = x.h + (x.e ? COAT_H : 0), sid = ++id;
+      if (x.e) { out.push({ type: "Feature", id: sid, properties: { source_id: sid, id: x.id, s: x.s, r: "flat", h: FOOT, b: 0 }, geometry: { type: "Polygon", coordinates: [ring] } }); sid = ++id; }
+      out.push({ type: "Feature", id: sid, properties: { source_id: sid, id: x.id, s: x.s, r: ROOF[x.r] || "flat", h: wallH(h, x.r), b: x.e ? FOOT - 0.02 : 0 }, geometry: { type: "Polygon", coordinates: [ring] } });
+      for (var i = 0; i + 1 < ring.length; i++) {
+        var a = ring[i], b = ring[i + 1], m = [(x.ring[i][0] + x.ring[i + 1][0]) / 2, (x.ring[i][1] + x.ring[i + 1][1]) / 2]; if (Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * KY) < WALL_MIN) continue;
+        if (x.whole && !x.whole.some(function (q, k) { return k && segDist(m, x.whole[k - 1], q, kx) < 0.3; })) continue;
+        out.push({ type: "Feature", id: ++id, properties: { source_id: sid, cross_perc: 1, distance_to_road: 6, entrances: "[]" }, geometry: { type: "LineString", coordinates: [a, b] } });
+      }
+    });
+    return out;
+  }
+  var barSig = "", barN = 0;
+  function bars(m, list) {
+    if (state !== "ok" || wait() > 0 || !m.getSource(BRS)) return false;
+    var sig = list.map(function (x) { return [x.id, x.s, x.h, x.r, x.e, x.ring.length, x.ring[0]].join(); }).join("|"); if (sig === barSig) return false;
+    barSig = sig; barN = list.length; stats.bars = barN; m.getSource(BRS).setData({ type: "FeatureCollection", features: barSet(list) }); return true;
+  }
+  // are the warm houses drawn? true = yes, null = none in the picture (or wait), false = a pause
+  function barsSeen(m) {
+    if (state !== "ok" || wait() > 0) return false; if (!barN || !m.getLayer(L_BAR) || m.getZoom() < Z_MIN) return null;
+    try { return m.queryRenderedFeatures({ layers: [L_BAR] }).length ? true : null; } catch (e) { return null; }
   }
 
   /* ---------- feed: only the houses around the middle of the view, again after a real move ---------- */
@@ -242,9 +376,9 @@
   }
 
   W.HOUSES3D = {
-    SRC: SRC, ROOFS: L_ROOF, Z_MIN: Z_MIN,
-    check: check, ok: function () { return state === "ok" && !wait(); }, wait: wait, ensure: ensure, feed: feed, verify: verify, expect: expect, barH: barH, tint: tint,
-    reset: function () { fed = null; misses = 0; },   // a new style: the source is gone
+    SRC: SRC, ROOFS: L_ROOF, BARS: L_BAR, BAR_SRC: BRS, Z_MIN: Z_MIN, own: own, outset: outset, within: within, bars: bars, barsSeen: barsSeen, warmRoof: warmRoof, COAT: COAT, COAT_H: COAT_H,
+    check: check, ok: function () { return state === "ok" && !wait(); }, wait: wait, ensure: ensure, feed: feed, verify: verify, expect: expect, tint: tint,
+    reset: function () { fed = null; misses = 0; barSig = ""; },   // a new style: the source is gone
     _state: function () { return Object.assign({ state: state, fed: fed && { c: fed.c, R: fed.R } }, stats); }
   };
   if (W.PN && W.PN.mod) W.PN.mod("HOUSES3D");

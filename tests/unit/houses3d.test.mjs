@@ -41,14 +41,6 @@ test("feed: nothing new on the spot, a new set after a walk, \"far\" when the ol
   assert.equal(H.feed(m, L, [15.19, 60.15 + 400 / 110540], 16, 1), true, "400 m: the old roofs are still there");
   assert.equal(H.feed(m, L, [15.19 + 1600 / kx, 60.15], 16, 1), "far", "1.6 km: nothing is drawn until the new set is ready");
 });
-test("a house with a bar: flat roof for the lit slab, shop windows only at the bar, normal windows above", async () => {
-  const H = await ready(), m = fakeMap(); H.ensure(m, O);
-  H.feed(m, [{ f: { properties: { h: 12, c: "b", r: 1 }, geometry: { coordinates: [box(0, 0, 60, 40)] } }, pts: [at(30, -1)] }], [15.19, 60.15], 16, 1);
-  const F = m.src[H.SRC].data.features, P = F.filter((f) => f.geometry.type === "Polygon"); assert.equal(P.length, 2);
-  const low = P[0].properties, up = P[1].properties, walls = (id) => F.filter((f) => f.geometry.type === "LineString" && f.properties.source_id === id).length;
-  assert.deepEqual([low.b, low.h, low.bar, low.r], [0, 3.6, 1, "flat"]); assert.deepEqual([up.b, up.h, up.r], [3.6, 10, "flat"]); assert.equal(H.barH(12, 1), 10);
-  assert.equal(walls(P[0].id), 1, "only the wall at the street (16 m around the bar)"); assert.equal(walls(P[1].id), 4);
-});
 test("each house throws its own shadow: away from the sun (north-east), as long as the house is high, one shape for the two", async () => {
   const H = await ready(), m = fakeMap(); H.ensure(m, O); H.feed(m, [house(0, 0, { h: 9, c: "b", r: 1 }), house(40, 0, { h: 3, c: "k", r: 3 })], [15.19, 60.15], 16, 1);
   const S = m.src["olnu-roofs-shade"].data.features; assert.equal(S.length, 2);
@@ -75,7 +67,7 @@ test("a flat roof has the same colour as the plain blocks far away, so the town 
     // the side of a roof that has no sun: darker, but the same hue (it was brown when only the sun was blue)
     const dark2 = roof.map((v, i) => { const lit = Math.pow(L.u_lighting_ambient_color[i], 1 / 2.2); return v * g + v * lit * (1 - g); }), q = (a) => [a[0] / a[1], a[2] / a[1]]; q(dark2).forEach((v, i) => assert.ok(Math.abs(v / q(block)[i] - 1) < 0.1, base + " hue " + v.toFixed(2) + " / " + q(block)[i].toFixed(2))); assert.ok(dark2[1] < block[1] * 0.85);
     // a window with no lamp is grey glass, not brown, and much darker than a lit one
-    const W = m.layers[H.ROOFS].paint["building-color"], lamp = rgb(W[5][3][3]), n = Math.cos((42 * Math.PI) / 180) * Math.sin((34 * Math.PI) / 180), off = lamp.map((v, i) => v * Math.pow(L.u_lighting_ambient_color[i] + L.u_lighting_directional_color[i] * n, 1 / 2.2)); assert.ok(off[0] - off[2] < 12, "brown glass: " + off.map(Math.round)); assert.ok(off[0] < lamp[0] * 0.5);
+    const W = m.layers[H.ROOFS].paint["building-color"], lamp = rgb(W[5][3]), n = Math.cos((42 * Math.PI) / 180) * Math.sin((34 * Math.PI) / 180), off = lamp.map((v, i) => v * Math.pow(L.u_lighting_ambient_color[i] + L.u_lighting_directional_color[i] * n, 1 / 2.2)); assert.ok(off[0] - off[2] < 12, "brown glass: " + off.map(Math.round)); assert.ok(off[0] < lamp[0] * 0.5);
   }
 });
 test("snow on the ground = the same snow on all roofs, near and far, and the walls stay as they are", async () => {
