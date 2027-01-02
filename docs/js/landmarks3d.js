@@ -44,18 +44,19 @@
   }
 
   /* ---------- the layer ---------- */
-  var VS = "#version 300 es\nprecision highp float;layout(location=0) in vec3 a_p;layout(location=1) in vec3 a_n;layout(location=2) in vec3 a_c;uniform mat4 u_m;uniform vec3 u_sun,u_amb,u_dir,u_ink,u_white;uniform vec4 u_k;out vec4 v_c;" +
-    "void main(){vec3 lit=pow(u_amb+u_dir*max(dot(a_n,u_sun),0.),vec3(1./2.2)),b=mix(a_c,u_ink,u_k.y);b=mix(b,u_white,u_k.z*.9*smoothstep(.4,.62,a_n.z));v_c=u_k.w>.5?vec4(u_ink,1.)*.3:vec4(b*(.5+.5*lit)*mix(.9,1.04,smoothstep(0.,12.,a_p.z)),1.);gl_Position=u_m*vec4(a_p.xy,a_p.z*u_k.x,1.);}";
+  var VS = "#version 300 es\nprecision highp float;layout(location=0) in vec3 a_p;layout(location=1) in vec3 a_n;layout(location=2) in vec3 a_c;uniform mat4 u_m;uniform vec3 u_sun,u_amb,u_dir,u_ink,u_white;uniform vec4 u_k;uniform float u_up;out vec4 v_c;" +
+    "void main(){vec3 lit=pow(u_amb+u_dir*max(dot(a_n,u_sun),0.),vec3(1./2.2)),b=mix(a_c,u_ink,u_k.y);b=mix(b,u_white,u_k.z*.9*smoothstep(.4,.62,a_n.z));v_c=u_k.w>.5?vec4(u_ink,1.)*.3:vec4(b*(.5+.5*lit)*mix(.9,1.04,smoothstep(0.,12.,a_p.z)),1.);gl_Position=u_m*vec4(a_p.xy,a_p.z*u_k.x+u_up,1.);}";
   var FS = "#version 300 es\nprecision mediump float;in vec4 v_c;out vec4 o;void main(){o=v_c;}";
   function setup(gl) {
     var g = { gl: gl, x: K().program(gl, VS, FS), buf: gl.createBuffer(), vao: gl.createVertexArray() }; gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.bufferData(gl.ARRAY_BUFFER, geo.data, gl.STATIC_DRAW);
     [0, 1, 2].forEach(function (i) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12); }); gl.bindVertexArray(null); return g;
   }
+  function lift(m) { try { return (m.queryTerrainElevation && m.queryTerrainElevation(items[0].at)) || 0; } catch (e) { return 0; } }   // the base map lifts its ground below zoom 14 (js/arena3d.js)
   function render(gl, M) {
     var m = K().map(), z = m ? m.getZoom() : 0, u, k, t; if (!geo || z <= Z0) return;
     if (!G || G.gl !== gl) { try { G = setup(gl); } catch (e) { stats.err = e.message; geo = null; return; } }
     k = K().look(K().season()); t = Math.min(1, (z - Z0) / (Z1 - Z0)); u = G.x.u; gl.useProgram(G.x.p); gl.disable(gl.CULL_FACE); gl.bindVertexArray(G.vao); gl.uniformMatrix4fv(u.u_m, false, K().local(M, geo.O, geo.C));
-    gl.uniform3fv(u.u_sun, K().SUN); gl.uniform3fv(u.u_amb, k.light[0]); gl.uniform3fv(u.u_dir, k.light[1]); gl.uniform3fv(u.u_ink, k.ink); gl.uniform3fv(u.u_white, k.white);
+    gl.uniform1f(u.u_up, lift(m)); gl.uniform3fv(u.u_sun, K().SUN); gl.uniform3fv(u.u_amb, k.light[0]); gl.uniform3fv(u.u_dir, k.light[1]); gl.uniform3fv(u.u_ink, k.ink); gl.uniform3fv(u.u_white, k.white);
     gl.depthMask(false); gl.uniform4f(u.u_k, t, 0, 0, 1); gl.drawArrays(gl.TRIANGLES, geo.n, geo.ns); gl.depthMask(true);
     gl.uniform4f(u.u_k, t, k.night ? 0.3 : 0.06, k.snow ? 1 : 0, 0); gl.drawArrays(gl.TRIANGLES, 0, geo.n); gl.bindVertexArray(null);
   }
@@ -73,7 +74,7 @@
   W.LANDMARKS3D = {
     init: function (api) { if (map || !api || !api.map) return; map = api.map; var n = 0, t = W.setInterval(function () { update(); var m = K() && K().map(); if ((m && m.getLayer(ID)) || ++n > 170) W.clearInterval(t); }, 700); W.document.addEventListener("basemap:change", function () { W.setTimeout(update, 50); }); },
     // is this house (its middle, [lng, lat]) one of ours? Then js/map3d.js leaves it out
-    owns: function (c) { if (!geo || !allowed()) return false; for (var i = 0; i < items.length; i++) { var a = items[i].at; if (Math.abs(c[1] - a[1]) * 111320 < (items[i].own || 4) && Math.abs(c[0] - a[0]) * 111320 * Math.cos(a[1] * Math.PI / 180) < (items[i].own || 4)) return true; } return false; },
+    owns: function (c) { if (W.ARENA3D && W.ARENA3D.owns(c)) return true; if (!geo || !allowed()) return false; for (var i = 0; i < items.length; i++) { var a = items[i].at; if (Math.abs(c[1] - a[1]) * 111320 < (items[i].own || 4) && Math.abs(c[0] - a[0]) * 111320 * Math.cos(a[1] * Math.PI / 180) < (items[i].own || 4)) return true; } return false; },
     _state: function () { return Object.assign({ on: !!geo }, stats); }, _update: update, _build: build, _hull: hull
   };
   if (W.PN && W.PN.mod) W.PN.mod("LANDMARKS3D");

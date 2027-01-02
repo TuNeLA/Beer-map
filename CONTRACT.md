@@ -1699,7 +1699,7 @@ Owner asks: "Does it show up on the map, like this sports arena will have this h
 tickets, and arenas are real check-in places.
 
 - **Data**
-  - `docs/arenas.json` = `{ v, src, n, a: [{ id, name, lat, lng, osm, k, s?, alias?, at, g }] }` from `scripts/arena-outlines.mjs`
+  - `docs/arenas.json` = `{ v, src, n, a: [{ id, name, lat, lng, osm, k, s, alias?, at, g, r?, h?, b?, in? }] }` from `scripts/arena-outlines.mjs`
     (weekly in `buildings.yml`, OSM editing API "map" call per arena, 1 at a time, 1.5 s apart, rolling 60-day refresh). Outline =
     a leisure=stadium/ice_rink/sports_centre area or a building, name match first (`k`: name | leisure | building | centre | near);
     a sports park > 15 000 m² loses to its hall building. `g` = outer rings `[[lng, lat]…]` or null. id = `a-<slug of the venue>`
@@ -1711,11 +1711,11 @@ tickets, and arenas are real check-in places.
     a NEW field `ticket_url` (= ticket_url, else `url` for source ticketmaster / tickster). `olnu_near_bar`: an arena catches pins
     within **110 m** (bars 75 m, restaurants 40 m; bars/arenas before restaurants, then nearest — unchanged order).
 - **Check-in places**: `js/bars.js` loads arenas.json into BARS (type "arena", `arena: true`, no name dedupe — the arena is the place;
-  small bars inside are not added). `BARS.arenas()`, `BARS.onArenas(fn)`. Check-in (`check_in` with the arena id), the where-sheet,
+  the bars inside are its field `in`, see BODIES below). `BARS.arenas()`, `BARS.onArenas(fn)`. Check-in (`check_in` with the arena id), the where-sheet,
   pins (server snap → `bar_id`), crowd counts, heat, squad, passport, meriter and the morning paper treat an arena like a bar.
   app.js draws NO bar marker for an arena (plain or composite); `appApi.barPopup(bar)` gives the normal bar sheet HTML.
 - **Map** (`docs/js/arenapin.js`, `window.ARENAPIN`, mods hooks init, onAuthed, onPoll, barPopupHTML, barIcoHTML, applyText):
-  - Matches = EVSHEET's cached events_near2 rows (`EVSHEET._cache()`, no second fetch): local, not tv, `sport` hockey | fotboll,
+  - Matches = EVSHEET's cached events_near2 rows (`EVSHEET._cache()`; + one events_near2 for an arena in the view that this list does not reach, BODIES below): local, not tv, `sport` hockey | fotboll,
     from 7 days before the start to 2.5 h after it, at an arena ≤ 400 m away (or same name ≤ 3 km). Town-only rows get no pin.
   - Glow: pane `arenaglow` z 410 (above base maps, barlit 380 and heat 400; under every marker pane), SVG, a wide faint halo + the
     outline. 🏒 icy blue `#9be0ff` / ⚽ grass green `#7ff08a`. Week = soft, match day = stronger, live = 0.5 Hz pulse; zoom ≤ 13
@@ -1737,6 +1737,17 @@ tickets, and arenas are real check-in places.
   name) + other Tickster events ≤ 25 km from an app town → `import_events` rows (source `tickster`, url = shop link).
   📅 Event sheet rows get a 🎟️ Biljett button (`.evs-tk`) when `ticket_url` is set.
 - Tests: scratchpad `arena-pw.js` (Klassisk + Skymning, Hitachi Arena mock rows).
+- **Bodies, signs, bars inside** (lane arena, owner 2 Jan 2027, I-200):
+  - `js/arena3d.js` (`window.ARENA3D`): ONE Mapbox custom layer `olnu-arenas` (slot "middle", tools of `TREES3D.kit`) draws every arena in the view from GL zoom 12.5 (full at 13.2), flat and in
+    3D, with or without a match: walls with a band of windows, a roof, a line of light, and an opening in the roof with the lit ice (or grass) and the stands. The body comes from the outline + `r` `h` `b`
+    of arenas.json (roof word, height; `b: 0` = the outline is no hall), or from `docs/arena-models.json` (Tegera Arena, Hitachi Arena, the two football grounds: each names what is measured and what is a guess, `src`).
+    `olnu-arena-clip` (type clip, slot "top") cuts away the base map's own house; `ARENA3D.owns([lng, lat])` (asked by `LANDMARKS3D.owns`) our plain one. Far view: the base map lifts its ground, the
+    body goes up with it (`queryTerrainElevation`). Off: `localStorage pn_arena3d = "0"` or `pn_roofs = "0"`, classic map, a shader error = the plain houses are back. Nothing moves.
+  - `scripts/arena-hand.mjs`: what OpenStreetMap does not say, put into arenas.json every week: the sport, the bars inside. `in: [{ id: "x-...", n, w: [sv, en], t, o, ... }]`, each with the address of its
+    source in the script. `BARS.byId / canonId("x-...")` = the arena. Check-in there = the normal `check_in` with the id of the bar and the name "Starbar, Tegera Arena".
+  - Sign: from zoom 15 it has the name; it stands behind the hall on the screen (`ARENA3D.top`). Two signs over each other: the less important one is only its icon.
+  - An arena outside the list of EVSHEET (about 30 km round me): `events_near2` at the ARENA's own point (never mine), at most 2 in one view, not again within 20 minutes. "Ingen match" only when the app knows it.
+  - `scripts/arena-laser.py`: measures a hall from Lantmäteriet laser files on the owner's computer; only outlines in metres and heights on a 3 m grid leave it. Tests: arena3d, arenapin (unit), arena-pw (real map).
 
 ## 🏙️ KARTSTIL 4 (3D houses, calmer roads, markers locked to the map on zoom)
 Client only, no migrations. New files: `docs/js/map3d.js` (`window.MAP3D`, in `mods()` after ARENAPIN: `init`, `onPoll`),
@@ -1755,7 +1766,7 @@ sw.js `buildings3d/*.json` = data, stamp-version.yml), 02 (basemap.js), 03 (this
   - Mapbox's own 3D house under a bar (point or house centre; Standard `buildings` featureset, `group: building-3d`) →
     feature-state `highlight` (config `colorBuildingHighlight #ffb020`), our copy of that bar is left out; an arena →
     `select` (`colorBuildingSelect #8fd8ff`). Our plain houses are left out where a Mapbox 3D house covers their centre.
-  - Arenas with a match ≤ 7 days (`ARENAPIN._matches()`): outline (arenas.json `g`) 14 m, 🏒 `#8fd8ff` / ⚽ `#5ee27a`,
+  - Arenas with a match ≤ 7 days (`ARENAPIN._matches()`) that js/arena3d.js does not draw (`ARENA3D.draws(id)`: ARENOR, BODIES): outline (arenas.json `g`) 14 m, 🏒 `#8fd8ff` / ⚽ `#5ee27a`,
     brighter on match day / live. The chip stays.
   - Tap: Leaflet map click → `queryRenderedFeatures` on our layers (or a highlighted Mapbox house) → `BARLIT.open(id)` /
     `ARENAPIN.open(id)`.

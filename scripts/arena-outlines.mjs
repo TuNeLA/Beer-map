@@ -23,6 +23,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
 import { ringArea, inPolys, edgeDist, simplifyRing } from "./bar-buildings.mjs";
+import { applyArenas, bodyOf } from "./arena-hand.mjs";   // lane arena: sport, roof, the bars inside
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(here, "../docs/arenas.json");
@@ -154,7 +155,7 @@ async function main() {
       const hit = pickOutline({ name, note: v.note, lat: +v.lat, lng: +v.lng }, parseShapes(await fetchMap(v)));
       if (hit) {
         row.osm = hit.shape.id; row.k = hit.k; row.g = geom(hit.shape);
-        const s = sportOf(hit.shape.tags); if (s) row.s = s;
+        const s = sportOf(hit.shape.tags); if (s) row.s = s; Object.assign(row, bodyOf(hit.shape.tags, hit.k, area(hit.shape, row.lat)));
         // keep the point inside the outline (pins and check-ins snap to it)
         if (!inPolys([row.lng, row.lat], hit.shape.polys)) {
           const ring = row.g[0]; let x = 0, y = 0; ring.slice(0, -1).forEach((p) => { x += p[0]; y += p[1]; });
@@ -175,9 +176,9 @@ async function main() {
     const x = out[i], twin = out.find((y, j) => j < i && ((x.osm && y.osm === x.osm) || Math.hypot((x.lat - y.lat) * 111195, (x.lng - y.lng) * 111195 * Math.cos(x.lat * Math.PI / 180)) <= 30));
     if (twin) { (twin.alias = twin.alias || []).push(x.name); out.splice(i, 1); }
   }
-  const doc = { v: 1, src: "Arena outlines © OpenStreetMap contributors (ODbL)", n: out.length, a: out };
+  const doc = { v: 1, src: "Arena outlines © OpenStreetMap contributors (ODbL)", n: out.length, a: applyArenas(out) };
   if (DRY) { console.log(JSON.stringify(doc).slice(0, 2000)); return; }
-  await writeFile(OUT, JSON.stringify(doc).replace(/\{"id"/g, "\n{\"id\"") + "\n");
+  await writeFile(OUT, JSON.stringify(doc).replace(/\{"id":"a-/g, "\n$&") + "\n");
   console.log("[arenas] wrote", out.length, "arenas,", out.filter((x) => x.g).length, "with outline,", calls, "OSM calls");
 }
 

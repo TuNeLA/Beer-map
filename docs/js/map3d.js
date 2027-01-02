@@ -245,7 +245,7 @@
     var mm = {}, now = Date.now(); try { mm = (window.ARENAPIN && window.ARENAPIN._matches && window.ARENAPIN._matches()) || {}; } catch (e) {}
     var sigs = [];
     Object.keys(mm).forEach(function (aid) {
-      var x = mm[aid], a = x.arena, m0 = x.matches[0]; if (!a || !a.g || !a.g.length) return;
+      var x = mm[aid], a = x.arena, m0 = x.matches[0]; if (!a || !a.g || !a.g.length || (window.ARENA3D && window.ARENA3D.draws(aid))) return;   // js/arena3d.js draws it, also without a match
       cands.push({ id: aid, lat: a.lat, lng: a.lng, c: centre(a.g[0]), arena: true }); if (mbHasBar[aid]) return;
       var st = "week"; try { st = window.ARENAPIN._state(m0, now); } catch (e) {}
       var lvl = st === "live" ? "live" : st === "week" ? "week" : "day";
@@ -575,6 +575,7 @@
         var fs = m.queryRenderedFeatures([[p.x - 2, p.y - 2], [p.x + 2, p.y + 2]], tgt);
         mbStates.forEach(function (x) { if (!hit && fs.some(function (f) { return f.id === x.f.id; })) hit = { properties: { id: x.id, k: x.arena ? "arena" : "house" } }; });
       }
+      if (!hit && window.ARENA3D) { var aid = window.ARENA3D.at(m, p); if (aid) hit = { properties: { id: aid, k: "arena" } }; }
       if (!hit || !hit.properties) return;
       var id = hit.properties.id;
       if (hit.properties.k === "arena") { if (window.ARENAPIN && window.ARENAPIN.open) window.ARENAPIN.open(id); return; }

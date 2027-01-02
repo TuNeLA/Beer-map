@@ -437,7 +437,7 @@
   /* ---------- 🏟️ Arenas (docs/arenas.json, scripts/arena-outlines.mjs; CONTRACT "ARENOR") ----------
      Check-in places of type "arena" (server: bars_lite, migration 0106, same ids). No name dedupe against bars:
      the arena is the place (small bars inside it are not added). js/arenapin.js draws them (glow + chip). */
-  var arenaList = [], arenaState = "idle", onArenaFns = [];
+  var arenaList = [], arenaState = "idle", onArenaFns = [], inner = {};   // inner: a bar inside an arena -> the arena
   function loadArenas() {
     if (arenaState !== "idle") return Promise.resolve();
     arenaState = "loading";
@@ -446,8 +446,8 @@
       .then(function (doc) {
         (doc && Array.isArray(doc.a) ? doc.a : []).forEach(function (x) {
           if (!x || typeof x.id !== "string" || typeof x.lat !== "number" || typeof x.lng !== "number" || closed[x.id] || bars[x.id]) return;
-          var b = { id: x.id, name: x.name, lat: x.lat, lng: x.lng, type: "arena", arena: true, osm: x.osm || null, s: x.s || null, g: Array.isArray(x.g) ? x.g : null };
-          arenaList.push(b); insertBar(b);
+          var b = { id: x.id, name: x.name, lat: x.lat, lng: x.lng, type: "arena", arena: true, osm: x.osm || null, s: x.s || null, g: Array.isArray(x.g) ? x.g : null, r: x.r || "", h: +x.h || 0, b: x.b, in: x.in || null };   // r h b in: scripts/arena-hand.mjs
+          arenaList.push(b); insertBar(b); (b.in || []).forEach(function (i) { inner[i.id] = b; });
         });
         arenaState = "ready"; onChange();
         onArenaFns.forEach(function (f) { try { f(); } catch (e) {} });
@@ -554,7 +554,7 @@
       }
       return out;
     },
-    byId: function (id) { if (closed[String(id)]) return null; return bars[id] || canon(placesById[id]) || null; },
+    byId: function (id) { if (closed[String(id)]) return null; return bars[id] || inner[id] || canon(placesById[id]) || null; },
     // 🚫 js/gone.js: the server's closed list (merged with bars-closed.json). Returns how many ids were new.
     closeIds: function (ids) {
       var n = 0;
@@ -568,7 +568,7 @@
       return n;
     },
     isClosed: function (id) { return !!closed[String(id)]; },
-    canonId: function (id) { var o = bars[id] || canon(placesById[id]); return o ? String(o.id) : String(id || ""); },
+    canonId: function (id) { var o = bars[id] || inner[id] || canon(placesById[id]); return o ? String(o.id) : String(id || ""); },
     // barsearch (I-126): fn(spot) for every named spot the app knows: all bars (bars.json = the whole country) + the loaded
     // place tiles (not a bar's twin, not closed). No network: it works offline.
     each: function (fn) {

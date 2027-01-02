@@ -180,6 +180,7 @@ run tilt      $A tilt-pw.js '^(btn|tilt|maths|taps|shots|reduced|raster|season)$
 run tilt-perf $A tilt-pw.js '^perf$'   # the speed part of tilt: frame time flat vs tilted, alone on a machine (timing group)
 run consent   $A consent-pw.js    # lane consent: real app (live site / store) sends no diagnostics before "Ja"; beta + test builds keep them; errors without device fields
 NEEDS_MAPBOX=1 run ui1-map    $A ui1-map-pw.js   # ui1 B5 Ölpasset map style + B10 real zone pill at 360 px
+NEEDS_MAPBOX=1 run arena     $A arena-pw.js      # owner 2 Jan 2027, I-200: Tegera Arena and Hitachi Arena are drawn with lit ice at zoom 14, 16 and in 3D, sign with puck and name, a tap opens the card with the bars inside
 NEEDS_MAPBOX=1 run houses-map  $A houses-map-pw.js   # owner 31 Dec 2026: Mapbox's own houses at opacity 0 where Lantmateriet houses are loaded, no draw errors
 run roofs     $A roofs-pw.js      # owner 1 Jan 2027: every Lantmäteriet house is drawn, with a roof, windows and a shadow; no roof generator = plain blocks (stub map, real generator)
 NEEDS_MAPBOX=1 run mapobj-map $A mapobj-map-pw.js   # js/mapobj.js + js/seasoncal.js: the golden 2027 on the lake (1-3 January, tap = salute), then the signs of each feast day on water or in a park, never on a bar
