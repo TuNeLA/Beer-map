@@ -1,0 +1,166 @@
+// PintsNow: the true roof of a house from laser points. Input: the small files of scripts/lm-laser.py (.pnl) and a clean outline of
+// scripts/lm-merge.mjs. Output: the height of the walls, the top, the kind of roof and its direction, for each block of the house.
+// How: 1. only points with one echo count (a tree over the roof gives many echoes); 2. the outline becomes blocks (lm-blocks.mjs);
+// 3. on each block every kind of roof is laid over the points: z = top - drop * q(u, v), where q is 0 at the ridge and 1 at the wall line.
+// For a given kind that is one straight line, so a robust line fit (points far away lose their weight) gives top and drop at once;
+// 4. the kind with the smallest error wins; a more complicated roof must be clearly better than a simple one.
+// The laser and the outline can be some decimetres apart: the fit may move the ridge up to 0.9 m, the drawn roof sits on the outline.
+import { readFile } from "node:fs/promises";
+import { inflateSync } from "node:zlib";
+import { open, area2, inside, blocks, turn } from "./lm-blocks.mjs";
+import { HIP, MANS, drop, houseZ } from "./lm-tile.mjs";
+
+/* ---------- the small laser file ---------- */
+export function readPnl(buf) {
+  if (buf.toString("latin1", 0, 4) !== "PNL1") throw new Error("not a .pnl file");
+  const n = buf.readUInt32LE(4), h = JSON.parse(buf.toString("utf8", 8, 8 + n)); let o = 8 + n;
+  const b = h.len.map((l) => { const x = inflateSync(buf.subarray(o, o + l)); o += l; return x; }), nc = h.size / h.cell, start = new Uint32Array(nc * nc + 1);
+  for (let i = 0; i < nc * nc; i++) start[i + 1] = start[i] + b[0].readUInt32LE(i * 4);
+  const g = new Uint16Array(b[6].buffer.slice(b[6].byteOffset, b[6].byteOffset + b[6].length));
+  return { N: h.tile[0], E: h.tile[1], size: h.size, cell: h.cell, nc, qx: h.qx, qz: h.qz, zoff: h.zoff, gc: h.gc, ng: h.size / h.gc, z0: h.z0, start, x: b[1], y: b[2], lo: b[3], hi: b[4], f: b[5], g, head: h };
+}
+export const loadPnl = async (file) => readPnl(await readFile(file));
+export function groundAt(T, x, y) {   // height of the ground (metres above the sea) at a point, null = not in this tile or unknown
+  const i = Math.floor((x - T.E) / T.gc), j = Math.floor((y - T.N) / T.gc); if (i < 0 || j < 0 || i >= T.ng || j >= T.ng) return null;
+  const v = T.g[j * T.ng + i]; return v === 65535 ? null : T.z0 + v / 100;
+}
+// all points inside a ring, from every tile that it touches -> { n, x, y, z (above the sea), f }
+export function pointsIn(tiles, ring, bb) {
+  const X = [], Y = [], Z = [], F = [];
+  for (const T of tiles) {
+    const i0 = Math.max(0, Math.floor((bb[0] - T.E) / T.cell)), i1 = Math.min(T.nc - 1, Math.floor((bb[2] - T.E) / T.cell)), j0 = Math.max(0, Math.floor((bb[1] - T.N) / T.cell)), j1 = Math.min(T.nc - 1, Math.floor((bb[3] - T.N) / T.cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * T.nc + i, x0 = T.E + i * T.cell, y0 = T.N + j * T.cell;
+      for (let p = T.start[k]; p < T.start[k + 1]; p++) {
+        const x = x0 + (T.x[p] + 0.5) * T.qx, y = y0 + (T.y[p] + 0.5) * T.qx; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3] || !inside(x, y, ring)) continue;
+        const g = groundAt(T, x, y); if (g === null) continue; X.push(x); Y.push(y); Z.push((T.lo[p] + 256 * T.hi[p]) * T.qz - T.zoff + g); F.push(T.f[p]);
+      }
+    }
+  }
+  return { n: X.length, x: X, y: Y, z: Z, f: F };
+}
+const mid = (a) => { if (!a.length) return null; const s = Float64Array.from(a).sort(); return s[s.length >> 1]; };
+// the ground around a house: the middle value 3 m outside its walls
+export function groundOf(tiles, ring) {
+  const v = [], ccw = area2(ring) > 0 ? 1 : -1;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 1) continue; const n = Math.max(1, Math.round(l / 5));
+    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = a[0] + dx * t + (dy / l) * 3 * ccw, y = a[1] + dy * t - (dx / l) * 3 * ccw; for (const T of tiles) { const g = groundAt(T, x, y); if (g !== null) { v.push(g); break; } } }
+  }
+  return mid(v);
+}
+// the points that show the roof: one echo if there are enough, else the last echo; not the ground class
+export function roofPoints(P, ground, m2) {
+  const pick = (ok) => { const o = []; for (let i = 0; i < P.n; i++) if (!(P.f[i] & 4) && P.z[i] > ground + 1.5 && ok(P.f[i])) o.push(i); return o; }; let low = 0;
+  for (let i = 0; i < P.n; i++) if (P.f[i] & 4) low += 3; else if (P.z[i] <= ground + 1.5) low++;   // ground points were thinned 1 : 3 by lm-laser.py
+  let ix = pick((f) => (f & 3) === 1); const min = Math.max(6, 0.2 * m2); if (ix.length < min) { const b = pick((f) => f & 1); if (b.length > ix.length * 1.3) ix = b; }
+  return { ix, low };
+}
+// one number for a part of a house (for the merge): the middle height of its roof above the ground, or null
+export function partHeight(tiles, ring, bb) {
+  const g = groundOf(tiles, ring); if (g === null) return null; const m2 = Math.abs(area2(ring)), P = pointsIn(tiles, ring, bb), { ix, low } = roofPoints(P, g, m2);
+  if (ix.length < 4 || ix.length < 0.12 * m2 || low > ix.length * 1.5) return null; return mid(ix.map((i) => P.z[i])) - g;
+}
+
+/* ---------- robust line: z = t - d * q ---------- */
+const CUT = 0.7, tmpB = Array.from({ length: 6 }, () => []);
+function line(q, z, n, signed) {
+  for (const b of tmpB) b.length = 0; for (let i = 0; i < n; i++) tmpB[Math.max(0, Math.min(5, Math.floor(q[i] * 6)))].push(i);
+  let sw = 0, sq = 0, sz = 0, sqq = 0, sqz = 0; const add = (w, x, y) => { sw += w; sq += w * x; sz += w * y; sqq += w * x * x; sqz += w * x * y; };
+  for (const b of tmpB) { if (b.length < 2) continue; const Z = b.map((i) => z[i]).sort((x, y) => x - y), Q = b.map((i) => q[i]).sort((x, y) => x - y); add(Math.sqrt(b.length), Q[Q.length >> 1], Z[Z.length >> 1]); }
+  let t = 0, d = 0; const solve = () => { const D = sw * sqq - sq * sq; if (Math.abs(D) < 1e-9 * Math.max(1, sw * sqq)) { t = sw ? sz / sw : 0; d = 0; return; } const k = (sw * sqz - sq * sz) / D; d = -k; t = (sz - k * sq) / sw; if (d < 0 && !signed) { d = 0; t = sz / sw; } }; solve();
+  for (let it = 0; it < 4; it++) { sw = sq = sz = sqq = sqz = 0; const c = it < 2 ? 0.45 : 0.25; for (let i = 0; i < n; i++) { const r = (z[i] - t + d * q[i]) / c, w = 1 / ((1 + r * r) * (1 + r * r)); add(w, q[i], z[i]); } solve(); }
+  let s = 0, inl = 0; for (let i = 0; i < n; i++) { const r = Math.abs(z[i] - t + d * q[i]); s += r < CUT ? r : CUT; if (r < 0.35) inl++; }
+  return { t, d, s: s / n, inl: inl / n };
+}
+
+/* ---------- one block: which roof? ----------
+   k and var = the kinds of scripts/lm-tile.mjs: 0 flat, gable 1 along u / 2 along v, hip 3 / 4, hip at one end 5-8, half hip 9 / 10, mansard 11 / 12,
+   pyramid 13, shed 14. PEN = the price of a roof: a more complicated one must be better by so many metres of mean error. */
+const PEN = [0, 0.012, 0.012, 0.03, 0.03, 0.045, 0.045, 0.045, 0.045, 0.02, 0.02, 0.05, 0.05, 0.035, 0.03], RANK = 150;
+export const KIND = ["flat", "gable", "gable", "hip", "hip", "hip 1", "hip 1", "hip 1", "hip 1", "half hip", "half hip", "mansard", "mansard", "pyramid", "shed"];
+function fitBlock(u, v, z, n, A, B) {
+  const step = Math.max(1, n / RANK), m = Math.min(n, RANK), ru = new Float64Array(m), rv = new Float64Array(m), rz = new Float64Array(m), q = new Float64Array(n); let best = null;
+  for (let i = 0; i < m; i++) { const j = Math.floor(i * step); ru[i] = u[j]; rv[i] = v[j]; rz[i] = z[j]; }
+  const put = (k, va, du, dv, more) => { for (let i = 0; i < m; i++) q[i] = drop(k, va, ru[i] - du, rv[i] - dv, A, B); const f = line(q, rz, m), c = f.s + PEN[k] + (more || 0); if (!best || c < best.cost) best = { k, var: va, du, dv, cost: c, s: f.s, d: f.d }; return f; };
+  const flat = put(0, 0, 0, 0), ways = A >= B ? [1, 0] : [0, 1];
+  for (const along of ways) {
+    const a = along ? A : B, b = along ? B : A, more = b > a * 1.25 ? 0.03 : 0; if (b < 1.2 || (b > a * 1.9 && best.k && best.s < 0.14)) continue;   // a ridge along the short side is possible, but rare
+    let g = null, w = 0; for (const w0 of b > 3 ? [0, -0.3, 0.3, -0.6, 0.6, -0.9, 0.9] : [0, -0.3, 0.3]) { const f = put(along ? 1 : 2, 0, along ? 0 : w0, along ? w0 : 0, more + Math.abs(w0) * 0.01); if (!g || f.s + Math.abs(w0) * 0.01 < g.s + Math.abs(w) * 0.01) { g = f; w = w0; } }
+    for (const va of along ? [0, 1] : [2, 3]) put(14, va, 0, 0, more); const du = along ? 0 : w, dv = along ? w : 0;
+    if (g.d < 0.4 || g.s > flat.s + 0.05 || g.s < 0.085) continue;
+    for (let va = 0; va < 4; va++) { if (HIP[va] * b > a * 1.35) continue; put(HIP[va] * b > a * 0.95 ? 13 : along ? 3 : 4, HIP[va] * b > a * 0.95 ? 0 : va, du, dv, more); if (va !== 1 && va !== 3) { put(along ? 5 : 7, va, du, dv, more); put(along ? 6 : 8, va, du, dv, more); } }
+    if (b >= 2.8) for (let va = 0; va < 4; va++) { const f = put(along ? 11 : 12, va, du, dv, more); if (best.k === (along ? 11 : 12) && best.var === va && f.d < 1.8) best.cost += 1; }
+  }
+  if (best.k === 1 || best.k === 2) {   // a half hip is small: look at the points below the ridge at both ends
+    const al = best.k === 1, a = al ? A : B, b = al ? B : A; for (let i = 0; i < n; i++) q[i] = drop(best.k, 0, u[i] - best.du, v[i] - best.dv, A, B); const f = line(q, z, n), e = [[], []];
+    for (let i = 0; i < n; i++) { const L = al ? u[i] : v[i], x = Math.abs(al ? v[i] - best.dv : u[i] - best.du); if (x < 0.3 * b && Math.abs(L) > a - 0.32 * b && Math.abs(L) < a) e[L > 0 ? 1 : 0].push(f.t - f.d * q[i] - z[i]); }
+    if (b > 2.5 && e.every((x) => x.length > 2 && mid(x) > Math.max(0.22, 0.07 * f.d))) { best.k = al ? 9 : 10; best.var = 0; }
+  }
+  for (let i = 0; i < n; i++) q[i] = drop(best.k, best.var, u[i] - best.du, v[i] - best.dv, A, B); let f = line(q, z, n); const w = best.k === 14 ? 2 * (best.var < 2 ? B : A) : best.k === 13 ? Math.min(A, B) : [1, 3, 5, 6, 9, 11].includes(best.k) ? B : A;
+  if (best.k && (f.d < 0.45 || f.d / w < 0.08 || flat.s - best.s < 0.03)) { for (let i = 0; i < n; i++) q[i] = 0; f = line(q, z, n); best.k = 0; best.var = 0; }
+  return { k: best.k, var: best.var, t: f.t, e: f.t - f.d, s: f.s, inl: f.inl, n };
+}
+
+/* ---------- a whole house ----------
+   ring, holes: clean outline (metres), P: pointsIn(), ground: groundOf(). Returns null when the points show no roof (a new house, too few points),
+   else { th, o, wall, top, list, n, err (mean distance of the points from the drawn roof), inl, sure } , heights above the ground */
+export function fitHouse(ring, holes, P, ground) {
+  const r = open(ring), m2 = Math.abs(area2(r)) - holes.reduce((s, h) => s + Math.abs(area2(h)), 0), { ix, low } = roofPoints(P, ground, m2); if (ix.length < 6 || ix.length < 0.15 * m2 || low > ix.length * 1.5) return null;
+  const B = blocks(r, holes), Q = turn(ix.map((i) => [P.x[i], P.y[i]]), B.th, B.o), z = ix.map((i) => P.z[i] - ground), used = new Uint8Array(ix.length), list = []; let main = null;
+  for (const b of B.list) {
+    const cu = (b.u0 + b.u1) / 2, cv = (b.v0 + b.v1) / 2, A = (b.u1 - b.u0) / 2, H = (b.v1 - b.v0) / 2, U = [], V = [], Z = [], all = [];
+    for (let i = 0; i < ix.length; i++) { const u = Q[i][0] - cu, v = Q[i][1] - cv; if (Math.abs(u) > A || Math.abs(v) > H) continue; all.push(i); if (used[i]) continue; U.push(u); V.push(v); Z.push(z[i]); }
+    for (const i of all) used[i] = 1; const n = Math.min(Z.length, 500), st = Z.length / Math.max(1, n); if (Z.length > 500) for (let i = 0; i < n; i++) { const j = Math.floor(i * st); U[i] = U[j]; V[i] = V[j]; Z[i] = Z[j]; }
+    let f = n >= 8 ? fitBlock(U, V, Z, n, A, H) : null;
+    if (main && (!f || f.inl < 0.35)) { const w = Math.min(A, H), sl = main.k && main.k < 11 ? (main.t - main.e) / Math.min(main.A, main.H) : 0; f = { k: sl ? (A >= H ? 1 : 2) : 0, var: 0, e: main.e, t: main.e + sl * w, s: f ? f.s : 0.3, inl: f ? f.inl : 0, n: 0 }; }
+    if (!f) continue; const o = Object.assign(f, { u0: b.u0, v0: b.v0, u1: b.u1, v1: b.v1, A, H }); list.push(o); if (!main) main = o;
+  }
+  if (!list.length) { const h = mid(z); list.push({ k: 0, var: 0, e: h, t: h, none: 1, n: z.length, s: 0, inl: 1 }); }
+  const sure = list.reduce((s, b) => s + b.inl * b.n, 0) / Math.max(1, list.reduce((s, b) => s + b.n, 0)), h = finish(list, B, Q, z); h.sure = z.length >= 12 && Math.max(sure, h.inl) > 0.45; return h;
+}
+const same = (x, y, d) => Math.abs(x - y) < d;
+export function finish(list, B, Q, z) {   // also for a guessed roof (Q and z empty)
+  for (const b of list) { b.e = Math.max(1.8, b.e); if (b.t < b.e + 0.3) { b.k = 0; b.var = 0; } if (!b.k) b.t = b.e = Math.max(1.8, b.t); }
+  const m = list[0]; for (const b of list.slice(1)) { if (same(b.e, m.e, 0.5)) { const d = m.e - b.e; b.e += d; if (!b.k || !same(b.t, m.t, 0.5)) b.t += d; } if (b.k && m.k && same(b.t, m.t, 0.5)) b.t = m.t; }   // one line of eaves, one ridge
+  const real = list.filter((b) => !b.none), h = { wall: Math.min(...list.map((b) => b.e)), list: real }; cross(h, Q, z); raised(h, Q, z);
+  h.list = h.list.filter((b) => b.k || b.e > h.wall + 0.05); let s = 0, inl = 0, n = 0; for (let i = 0; i < z.length; i++) { const d = Math.abs(z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1])); if (d < 2.5) { s += d; n++; } if (d < 0.4) inl++; }
+  return { th: B.th, o: B.o, wall: h.wall, top: Math.max(h.wall, ...h.list.map((b) => b.t)), list: h.list, n: z.length, err: s / Math.max(1, n), inl: inl / Math.max(1, z.length), sure: false };
+}
+// two gables that cross: does the smaller one go on behind the ridge of the other? The points say it; if they do not, it ends at the ridge (a T or an L)
+const AL = [1, 3, 5, 6, 9, 11];
+function cross(h, Q, z) {
+  const L = h.list; for (let i = 0; i < L.length; i++) for (let j = 0; j < L.length; j++) {
+    const a = L[i], b = L[j]; if (i === j || !a.k || !b.k || a.k > 12 || b.k > 12 || b.cut || AL.includes(a.k) === AL.includes(b.k) || (j < i && b.t > a.t - 0.1)) continue; const al = AL.includes(a.k), f = al ? ["v0", "v1", "u0", "u1"] : ["u0", "u1", "v0", "v1"];
+    if (b[f[2]] < a[f[2]] - 0.8 || b[f[3]] > a[f[3]] + 0.8 || b[f[0]] > a[f[0]] + 0.8 === b[f[1]] < a[f[1]] - 0.8) continue;   // b must go through a from one side
+    const out0 = b[f[0]] < a[f[0]] - 0.8, out1 = b[f[1]] > a[f[1]] + 0.8; if (out0 === out1) continue; const mid2 = (a[f[0]] + a[f[1]]) / 2, c = al ? 1 : 0, rest = L.filter((x) => x !== b); let w = 0, o = 0, n = 0;
+    for (let p = 0; p < z.length; p++) { const q = Q[p]; if (q[0] < b.u0 || q[0] > b.u1 || q[1] < b.v0 || q[1] > b.v1 || (out0 ? q[c] < mid2 : q[c] > mid2)) continue; n++; w += Math.min(0.7, Math.abs(z[p] - houseZ(h.wall, L, q[0], q[1]))); o += Math.min(0.7, Math.abs(z[p] - houseZ(h.wall, rest, q[0], q[1]))); }
+    if (!n || o <= w + 0.02 * n) { if (out0) b[f[1]] = mid2; else b[f[0]] = mid2; if (b.k > 2) { const lo = [3, 4, 5, 7, 9, 10].includes(b.k), hi = [3, 4, 6, 8, 9, 10].includes(b.k), keep = out0 ? lo : hi; b.k = b.k > 8 ? b.k - 8 : keep ? (al ? (out0 ? 7 : 8) : out0 ? 5 : 6) : al ? 2 : 1; } b.cut = 1; }
+  }
+}
+// something stands on the roof (a stair house, a machine room, a tower): a group of points well above the roof that is a flat box
+function raised(h, Q, z) {
+  const C = new Map(), key = (x, y) => x * 4096 + y; for (let i = 0; i < z.length; i++) { const d = z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1]); if (d < 1.3) continue; const k = key(Math.floor(Q[i][0] / 1.5) + 2000, Math.floor(Q[i][1] / 1.5) + 2000); (C.get(k) || C.set(k, []).get(k)).push(i); }
+  const seen = new Set(); let n = 0;
+  for (const k0 of C.keys()) {
+    if (seen.has(k0) || n >= 4) continue; const st = [k0], ids = []; seen.add(k0); while (st.length) { const k = st.pop(); ids.push(...C.get(k)); for (const d of [1, -1, 4096, -4096, 4097, 4095, -4097, -4095]) if (C.has(k + d) && !seen.has(k + d)) { seen.add(k + d); st.push(k + d); } }
+    if (ids.length < 8) continue; const t = mid(ids.map((i) => z[i])), on = ids.filter((i) => Math.abs(z[i] - t) < 0.5); if (on.length < 8 || on.length < 0.6 * ids.length) continue;   // rough = a tree
+    const srt = (f) => on.map((i) => Q[i][f]).sort((a, b) => a - b), U = srt(0), V = srt(1), p = (a, x) => a[Math.min(a.length - 1, Math.floor(x * a.length))], b = { u0: p(U, 0.02) - 0.3, u1: p(U, 0.98) + 0.3, v0: p(V, 0.02) - 0.3, v1: p(V, 0.98) + 0.3 }; const m2 = (b.u1 - b.u0) * (b.v1 - b.v0);
+    if (b.u1 - b.u0 < 2 || b.v1 - b.v0 < 2) continue; let all = 0, hit = 0; for (let i = 0; i < z.length; i++) if (Q[i][0] > b.u0 && Q[i][0] < b.u1 && Q[i][1] > b.v0 && Q[i][1] < b.v1) { all++; if (Math.abs(z[i] - t) < 0.5) hit++; }
+    if (hit < 0.62 * all || m2 < 6) continue; h.list.push(Object.assign(b, { k: 0, var: 0, e: t, t, n: hit, s: 0, inl: 1, up: 1 })); n++;
+  }
+}
+
+/* ---------- one outline, two levels (a low shop against a high house, a tower): where would a straight cut help? ----------
+   -> { axis: 0 | 1, at, th, o } in the frame of the house, or null */
+export function levelCut(ring, holes, P, ground, fit) {
+  const r = open(ring), m2 = Math.abs(area2(r)); if (m2 < 50 || !fit || (fit.err < 0.35 && fit.inl > 0.7)) return null; const { ix } = roofPoints(P, ground, m2); if (ix.length < 24) return null;
+  const Q = turn(ix.map((i) => [P.x[i], P.y[i]]), fit.th, fit.o), z = ix.map((i) => P.z[i] - ground), R = turn(r, fit.th, fit.o); let best = null;
+  const cost = (a) => { const t = mid(a); let s = 0; for (const x of a) s += Math.min(2, Math.abs(x - t)); return { s, t }; }, whole = cost(z).s;
+  for (const ax of [0, 1]) {
+    const X = R.map((p) => p[ax]), lo = Math.min(...X), hi = Math.max(...X), o = Q.map((p, i) => [p[ax], z[i]]).sort((a, b) => a[0] - b[0]); if (hi - lo < 7) continue;
+    for (let c = lo + 3; c <= hi - 3; c += Math.max(1, (hi - lo) / 40)) { const a = [], b = []; for (const p of o) (p[0] < c ? a : b).push(p[1]); if (a.length < 10 || b.length < 10) continue; const x = cost(a), y = cost(b); if (Math.abs(x.t - y.t) < 1.5) continue; const s = x.s + y.s; if (!best || s < best.s) best = { s, ax, c, lo, hi, X }; }
+  }
+  if (!best || best.s > whole * 0.62) return null; let at = best.c; const near = best.X.filter((x) => Math.abs(x - best.c) < 1.6 && x > best.lo + 2 && x < best.hi - 2).sort((a, b) => Math.abs(a - best.c) - Math.abs(b - best.c)); if (near.length) at = near[0];   // a real corner is better than a number
+  return { axis: best.ax, at, th: fit.th, o: fit.o };
+}

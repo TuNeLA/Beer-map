@@ -92,12 +92,13 @@ function contact(a, b) {
 
 /* ---------- parts -> solids ----------
    parts: [{ rings: [outer, hole…] (metres), h, c, t }] -> [{ g: { outer, holes }, h, c, n (parts in it) }] */
-export function mergeParts(list) {
+// opt.step(a, b) = how many metres of difference two neighbours may have and still be one solid (a, b = { h, m2, ... }); default STEP
+export function mergeParts(list, opt = {}) {
   const parts = list.map((p) => {
     const r = p.rings.map(open), bb = [1e12, 1e12, -1e12, -1e12];
     for (const q of r[0]) { bb[0] = Math.min(bb[0], q[0]); bb[1] = Math.min(bb[1], q[1]); bb[2] = Math.max(bb[2], q[0]); bb[3] = Math.max(bb[3], q[1]); }
     const g = [{ outer: r[0], holes: r.slice(1) }];
-    return { g, bb, h: p.h, c: p.c, t: p.t || "", m2: multiArea(g), per: perim(r[0]) };
+    return { g, bb, h: p.h, c: p.c, t: p.t || "", m2: multiArea(g), per: perim(r[0]), k: p.k };
   });
   const near = new Map(), root = parts.map((_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
   for (const [i, j] of gridPairs(parts, GAP)) {
@@ -108,7 +109,7 @@ export function mergeParts(list) {
   const groups = new Map(); parts.forEach((_, i) => { const k = find(i); (groups.get(k) || groups.set(k, []).get(k)).push(i); });
   const out = [], stat = { parts: parts.length, groups: groups.size, merged: 0, stepped: 0 };
   for (const ids of groups.values()) {
-    const regs = ids.length === 1 ? [region(parts, ids)] : regions(parts, ids, near);
+    const regs = ids.length === 1 ? [region(parts, ids)] : regions(parts, ids, near, opt.step || (() => STEP));
     stat.merged += ids.length - regs.length; if (regs.length > 1) stat.stepped += regs.length;
     for (const s of solids(regs)) out.push(s);
   }
@@ -119,7 +120,7 @@ function region(parts, ids) {
   return { ids, m2, h: ids.reduce((s, i) => s + parts[i].h * parts[i].m2, 0) / m2, c: parts[big].c, parts: ids.map((i) => parts[i]) };
 }
 // grow regions: always join the pair with the smallest height difference first
-function regions(parts, ids, near) {
+function regions(parts, ids, near, step) {
   let regs = ids.map((i) => region(parts, [i]));
   const wall = (a, b) => { let w = 0, ov = 0, hit = false; for (const i of a.ids) for (const j of b.ids) { const c = near.get(i) && near.get(i).get(j); if (c) { hit = true; w += c.w; ov += c.ov; } } return hit ? { w, ov } : null; };
   for (;;) {
@@ -127,7 +128,7 @@ function regions(parts, ids, near) {
     for (let a = 0; a < regs.length; a++) for (let b = a + 1; b < regs.length; b++) {
       const w = wall(regs[a], regs[b]); if (!w) continue;
       const sm = regs[a].m2 < regs[b].m2 ? regs[a] : regs[b], per = sm.parts.reduce((s, p) => s + p.per, 0), d = Math.abs(regs[a].h - regs[b].h);
-      const inside = w.w / per >= ENCLOSED || w.ov / sm.m2 >= 0.5, cost = inside ? -1 : d; if (!inside && d > STEP) continue;
+      const inside = w.w / per >= ENCLOSED || w.ov / sm.m2 >= 0.5, cost = inside ? -1 : d; if (!inside && d > step(regs[a], regs[b])) continue;
       if (!best || cost < best.cost) best = { a, b, cost };
     }
     if (!best) return regs;

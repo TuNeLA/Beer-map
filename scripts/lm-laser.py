@@ -16,6 +16,7 @@ Output: --out DIR    <N>_<E>.pnl  = b"PNL1", u32 length of the JSON header, head
         steps above the ground), flag u8 (1 = last echo, 2 = more than one echo, 4 = ground class), ground u16 (500 x 500 cells of
         5 m, cm above header.z0, 65535 = not near a house).
 Usage:  python3 lm-laser.py --laser L --parts P --out O [--list roofs.json] [--jobs 2] [--only 66675_5100,...] [--first ...] [--watch 600] [--again]
+        --seconds 160: start no tile that could not be ready in this time (exit code 3 = run me again)
         --watch S: when everything is done, look for new files every 20 s, and stop after S seconds without a new one.
 Needs:  numpy, laspy, lazrs, pillow. About 20 s and 500 MB for a tile on one CPU.
 """
@@ -222,7 +223,7 @@ def main():
     ap = argparse.ArgumentParser()
     for k in ("--laser", "--parts", "--out"):
         ap.add_argument(k, required=True)
-    ap.add_argument("--list"); ap.add_argument("--jobs", type=int, default=2); ap.add_argument("--only"); ap.add_argument("--first", default=""); ap.add_argument("--watch", type=int, default=0); ap.add_argument("--again", action="store_true")
+    ap.add_argument("--list"); ap.add_argument("--jobs", type=int, default=2); ap.add_argument("--only"); ap.add_argument("--first", default=""); ap.add_argument("--watch", type=int, default=0); ap.add_argument("--again", action="store_true"); ap.add_argument("--seconds", type=int, default=0)
     a = ap.parse_args()
     a.only = set(a.only.split(",")) if a.only else None; a.first = a.first.split(",")
     os.makedirs(a.out, exist_ok=True)
@@ -234,21 +235,26 @@ def main():
         os.nice(10)
     except Exception:
         pass
-    tried, n, bad, last = set(), 0, 0, time.time()
+    tried, n, bad, last, start, longest, left = set(), 0, 0, time.time(), time.time(), 20, 0
     with Pool(a.jobs, maxtasksperchild=8) as pool:
+        run, jobs = [], []
         while True:
-            jobs = find(a, sizes, tried)
-            for j in jobs[a.jobs * 20:]:
-                tried.discard(next(t for t in tried if t[0] == "%d_%d" % (j[1], j[2])))
-            for r in pool.imap_unordered(one, jobs[:a.jobs * 20]):
-                n += 1; bad += r[2] != "ok"; last = time.time()
+            for r in [x for x in run if x.ready()]:
+                run.remove(r); r = r.get(); n += 1; bad += r[2] != "ok"; last = time.time(); longest = max(longest, r[5])
                 print("%s %d_%d %s%s" % (time.strftime("%H:%M:%S"), r[0], r[1], r[2], "" if r[2] != "ok" else "  %d points on houses, %.1f MB, %.0f s, %.1f points/m2 (%.1f on houses)" % (r[3], r[4] / 1e6, r[5], r[6], r[7])), flush=True)
-            if not a.watch or time.time() - last > a.watch:
-                break
-            if not jobs:
+            full = a.seconds and time.time() - start > a.seconds - longest * 1.3          # no new tile when it could not be ready in time
+            if not jobs and (not full or not run):
+                jobs = find(a, sizes, tried)
+            while jobs and len(run) < a.jobs and not full:
+                run.append(pool.apply_async(one, (jobs.pop(0),)))
+            if not run and (full or not jobs):
+                left = len(jobs)
+                if full or not a.watch or time.time() - last > a.watch:
+                    break
                 time.sleep(20)
-    print("laser: %d tiles done, %d of them without a result" % (n, bad), flush=True)
-    return 0
+            time.sleep(0.05)
+    print("laser: %d tiles done, %d of them without a result%s" % (n, bad, ", time is up, %d or more left" % left if left else ""), flush=True)
+    return 3 if left else 0
 
 
 if __name__ == "__main__":

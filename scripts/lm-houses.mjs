@@ -1,0 +1,83 @@
+// PintsNow: all outlines of a kommun -> finished houses for the map (scripts/lm-sweden.mjs build).
+// 1. The height of every part: from laser points, else from the height map (--heights), else a guess from kind and size.
+// 2. Parts of one house become one solid (lm-merge.mjs). With laser heights we see real steps: a garage stays lower than the villa. Big town
+//    houses that stand wall to wall stay houses of their own when their roofs differ (a street of houses, not one block).
+// 3. The roof: fitted to the points (lm-rooffit.mjs). Two levels in one outline are cut apart. No points = a guess that looks like the real
+//    ones (small roofs on small houses, not 3.5 m on everything), and the tile says that it is a guess.
+// 4. The house goes into the flat system of its map tile. Nothing else of it is kept.
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { sweref99tmToWgs84 } from "./lm-buildings.mjs";
+import { heightOf } from "./buildings-geo.mjs";
+import { mergeParts, clipToBox, ringArea } from "./lm-merge.mjs";
+import { open, blocks, turn } from "./lm-blocks.mjs";
+import { readPnl, partHeight, pointsIn, groundOf, fitHouse, levelCut, finish } from "./lm-rooffit.mjs";
+import { frame, keyOf, KY } from "./lm-tile.mjs";
+
+const box = (r) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of r) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (p[1] < b) b = p[1]; if (p[1] > d) d = p[1]; } return [a, b, c, d]; };
+/* ---------- laser files, the last 8 stay in memory ---------- */
+export function laserStore(dir) {
+  const have = new Map(), LT = 2500, get = (k) => { if (have.has(k)) { const t = have.get(k); have.delete(k); have.set(k, t); return t; } const f = dir && join(dir, k + ".pnl"); let t = null; if (f && existsSync(f)) try { t = readPnl(readFileSync(f)); } catch { t = null; } have.set(k, t); if (have.size > 8) have.delete(have.keys().next().value); return t; };
+  return (bb) => { const o = []; if (!dir) return o; for (let y = Math.floor((bb[1] - 4) / LT); y <= Math.floor((bb[3] + 4) / LT); y++) for (let x = Math.floor((bb[0] - 4) / LT); x <= Math.floor((bb[2] + 4) / LT); x++) { const t = get(y * 25 + "_" + x * 25); if (t) o.push(t); } return o; };
+}
+
+/* ---------- a roof without points ---------- */
+const hash = (x, y) => { const v = Math.abs(Math.sin(Math.round(x) * 12.9898 + Math.round(y) * 78.233) * 43758.5453); return v - Math.floor(v); };
+// slope of the roof (rise for one metre) and kind by what stands there; w = depth of the main block, top = height, r = steady number 0-1
+export function guessRoof(c, t, m2, w, top, r) {
+  if (t === "church" && m2 >= 40) return { k: 1, sl: 1 };
+  if (c === "k" || (c !== "b" && m2 < 60)) return m2 < 9 || w < 2 ? { k: 0 } : w > 11 ? { k: 1, sl: 0.25 } : { k: r < 0.14 ? 0 : 1, sl: 0.4 };
+  if (c === "b") return w > 16 || (top > 9.5 && r < 0.3) ? { k: 0 } : top > 9.5 ? { k: r < 0.45 ? 3 : 1, sl: 0.42 } : { k: r < 0.1 ? 3 : 1, sl: r > 0.8 ? 0.45 : 0.62 };
+  if (c === "e") return w > 30 ? { k: 0 } : { k: 1, sl: w > 14 ? 0.3 : 0.5 };
+  if (c === "i") return w > 22 || r < 0.5 ? { k: 0 } : { k: 1, sl: 0.2 };
+  return w > 16 || m2 > 1500 ? { k: 0 } : { k: r < 0.35 ? 3 : 1, sl: 0.42 };
+}
+function guess(ring, holes, s, B) {
+  const m2 = Math.abs(ringArea(ring)) - holes.reduce((q, h) => q + Math.abs(ringArea(h)), 0), m = B.list[0], w = m ? Math.min(m.u1 - m.u0, m.v1 - m.v0) : 99, r = hash(ring[0][0], ring[0][1]), g = m ? guessRoof(s.c, s.t, m2, w, s.h, r) : { k: 0 };
+  const rise = g.k ? (g.sl * w) / 2 : 0, low = s.c === "k" ? 2 : 2.5; let wall = s.k === "L" ? s.h - rise / 2 : s.h - rise; if (wall < low) wall = Math.min(Math.max(low, wall), Math.max(low, s.h)); const list = [];
+  if (g.k) for (const b of B.list) { const A = b.u1 - b.u0, H = b.v1 - b.v0, a = A >= H ? 1 : 0; list.push({ k: g.k === 3 ? (a ? 3 : 4) : a ? 1 : 2, var: 0, e: wall, t: wall + (g.sl * Math.min(A, H)) / 2, u0: b.u0, v0: b.v0, u1: b.u1, v1: b.v1, n: 0, s: 0, inl: 0 }); }
+  const h = list.length ? finish(list, B, [], []) : { th: B.th, o: B.o, wall: Math.max(low, s.h), top: Math.max(low, s.h), list: [], n: 0, err: 0, inl: 0 }; h.guess = true; return h;
+}
+
+/* ---------- one solid -> one or more houses in metres ---------- */
+export function cutAt(g, cut) {   // { outer, holes } -> the two sides of a straight cut
+  const T = { outer: turn(g.outer, cut.th, cut.o), holes: g.holes.map((h) => turn(h, cut.th, cut.o)) }, F = 1e5, c = Math.cos(cut.th), s = Math.sin(cut.th), back = (r) => r.map(([u, v]) => [cut.o[0] + u * c - v * s, cut.o[1] + u * s + v * c]);
+  const sides = cut.axis ? [[-F, -F, F, cut.at], [-F, cut.at, F, F]] : [[-F, -F, cut.at, F], [cut.at, -F, F, F]]; return sides.flatMap((b) => clipToBox(T, b)).map((x) => ({ outer: back(x.outer), holes: x.holes.map(back) }));
+}
+function shape(g, s, store, out, depth) {
+  const ring = ringArea(g.outer) > 0 ? g.outer : g.outer.slice().reverse(), bb = box(ring), T = store(bb); let f = null, P = null, gr = null;
+  if (T.length) { gr = groundOf(T, ring); if (gr !== null) { P = pointsIn(T, ring, bb); f = fitHouse(ring, g.holes, P, gr); } }
+  if (f && depth < 3) { const cut = levelCut(ring, g.holes, P, gr, f); if (cut) { const p = cutAt({ outer: ring, holes: g.holes }, cut).filter((x) => Math.abs(ringArea(x.outer)) > 6); if (p.length > 1) { for (const q of p) shape(q, s, store, out, depth + 1); return; } } }
+  if (!f || !f.sure) { const h = f ? { ...s, h: (f.wall + f.top) / 2, k: "L" } : s; f = guess(ring, g.holes, h, blocks(ring, g.holes)); f.half = h.k === "L"; }
+  out.push({ ring, holes: g.holes, f, c: s.c });
+}
+
+/* ---------- parts -> houses by map tile ---------- */
+const STEP = (a, b) => { const L = a.parts[0].k === "L" && b.parts[0].k === "L", big = Math.min(a.m2, b.m2) > 150 && Math.min(a.h, b.h) > 7; return L ? (big ? 0.8 : 1.5) : a.parts[0].k === "N" || b.parts[0].k === "N" ? 3 : big ? 2 : 3; };
+// The work is cut into units of one laser tile (2.5 km), so that a program that may only run for some minutes can stop between two units. A unit also
+// gets the parts up to MARGIN metres outside, so a house on its edge is whole; it gives only the houses with their middle inside.
+export const UNIT = 2500, MARGIN = 200;
+export function unitsOf(raw, keep) {   // -> Map "N_E" -> { own: [part], guest: [part] }
+  const U = new Map(), at = (k) => U.get(k) || U.set(k, { own: [], guest: [] }).get(k); let dropped = 0;
+  for (const p of raw) {
+    const r = open(p.m[0]), m2 = Math.abs(ringArea(r)); if (m2 < 5 || m2 > 250000) { dropped++; continue; } const bb = box(r), x = (bb[0] + bb[2]) / 2, y = (bb[1] + bb[3]) / 2, w = keep ? sweref99tmToWgs84(x, y) : null; if (keep && !keep(keyOf(w[0], w[1]))) { dropped++; continue; }
+    const q = { rings: p.m.map(open), bb, m2, c: p.c, t: p.t }, ux = Math.floor(x / UNIT), uy = Math.floor(y / UNIT); at(uy * 25 + "_" + ux * 25).own.push(q);
+    for (let j = Math.floor((y - MARGIN) / UNIT); j <= Math.floor((y + MARGIN) / UNIT); j++) for (let i = Math.floor((x - MARGIN) / UNIT); i <= Math.floor((x + MARGIN) / UNIT); i++) if (i !== ux || j !== uy) at(j * 25 + "_" + i * 25).guest.push(q);
+  }
+  for (const [k, u] of U) if (!u.own.length) U.delete(k); return { units: new Map([...U].sort((a, b) => (a[0] < b[0] ? -1 : 1))), dropped };
+}
+export function makeHouses(key, unit, env) {
+  const [N, E] = key.split("_").map((v) => +v * 100), t0 = Date.now(), parts = unit.own.concat(unit.guest), st = { parts: unit.own.length, laser: 0, solids: 0, houses: 0, fitted: 0, half: 0, guess: 0, kinds: {}, err: [], ms: [] };
+  for (const p of parts) { const T = env.store(p.bb), h = T.length ? partHeight(T, p.rings[0], p.bb) : null; if (h !== null) { p.h = Math.max(1.8, h); p.k = "L"; st.laser++; } else { const n = env.height ? env.height(p) : null; p.h = n || heightOf({ building: p.t }, p.m2); p.k = n ? "N" : "G"; } }
+  st.ms.push(Date.now() - t0); const { solids } = mergeParts(parts, { step: STEP }); st.ms.push(Date.now() - t0); const tiles = new Map();
+  for (const s of solids) {
+    s.bb = box(s.g.outer); const mx = (s.bb[0] + s.bb[2]) / 2, my = (s.bb[1] + s.bb[3]) / 2; if (mx < E || mx >= E + UNIT || my < N || my >= N + UNIT) continue; st.solids++;
+    const out = [], c = sweref99tmToWgs84(mx, my), k = keyOf(c[0], c[1]), F = frame(k), to = (p) => { const w = sweref99tmToWgs84(p[0], p[1]); return [(w[0] - F.w) * F.kx, (w[1] - F.s) * KY]; }; shape(s.g, s, env.store, out, 0);
+    for (const h of out) {
+      const f = h.f, o = to(f.o), e = to([f.o[0] + 30 * Math.cos(f.th), f.o[1] + 30 * Math.sin(f.th)]), th = Math.atan2(e[1] - o[1], e[0] - o[0]), m2 = Math.abs(ringArea(h.ring)), flat = !f.list.some((b) => b.k), rim = flat && !f.list.length && m2 > 250 && f.wall > 5.5;
+      (tiles.get(k) || tiles.set(k, []).get(k)).push({ ring: h.ring.map(to), holes: h.holes.map((r) => r.map(to)), wall: f.wall, top: f.top, guess: !!f.guess, roof: f.list.length ? { th, o, list: f.list } : rim ? "rim" : null });
+      st.houses++; if (!f.guess) { st.fitted++; st.err.push(+f.err.toFixed(2)); } else if (f.half) st.half++; else st.guess++; const kd = flat ? (rim ? "rim" : "flat") : String(f.list.find((b) => b.k).k); st.kinds[kd] = (st.kinds[kd] || 0) + 1;
+    }
+  }
+  st.ms.push(Date.now() - t0); return { tiles, st };
+}
