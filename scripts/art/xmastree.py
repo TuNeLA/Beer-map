@@ -4,7 +4,7 @@ import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import winter as Wn, hats as Hh
-BOX = [-45, -124, 90, 137]; BOXD = [-72, -66, 144, 77]   # BOXD: it lies in the street (Tjugondag Knut)
+BOX = [-45, -124, 90, 137]; BOXD = [-76, -68, 156, 92]   # BOXD: it lies in the street (Tjugondag Knut)
 H, RAD = 100.0, 36.0
 
 

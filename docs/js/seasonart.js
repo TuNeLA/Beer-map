@@ -1,5 +1,5 @@
 /* PintsNow — SEASON ART (lane seasons, I-117). window.PNArt. Small drawn pieces for the ÖL! tap effects, the calm mark and
-   the map decorations: canvas paths only (no emoji, no image files, no network). Each piece is drawn ONCE into an offscreen
+   the map decorations: canvas paths only (no emoji, no image files but the tree of the town). Each piece is drawn ONCE into an offscreen
    canvas at the phone's pixel ratio and kept (PNArt.get(name, size)); the effects only call drawImage. Every draw function
    draws centred on (0, 0) inside a box of s × s px. */
 (function () {
@@ -448,11 +448,31 @@
   };
   // a map piece as ImageData at pixel ratio 2 → { data, pixelRatio } for map.addImage (cached)
   var mcache = {};
+  // The tree of the town and the tree of 13 January are pictures of a real 3D tree (lane art, scripts/art/xmastree.py). PICS = its place in the box.
+  // The shadow on the street and the lamps are drawn here, so the lamps can twinkle. No picture (no net): the drawn tree above.
+  var PICS = { tree: [9.0, 8.3, 82, 120.7], treedown: [0, 0, 140, 74] }, pics = {};
+  var LAMPS = [[87,111],[14,108],[35,111],[19,104],[44,105],[73,101],[79,94],[63,99],[77,94],[21,89],[27,92],[46,93],[72,88],[78,83],[25,84],[38,84],[65,82],[75,76],[23,76],[38,77],[25,71],[29,72],[45,73],[65,70],[71,66],[29,66],[44,67],[63,64],[69,60],[30,59],[40,59],[54,58],[65,55],[32,52],[39,53],[50,52],[61,49],[54,48],[62,44],[37,42],[43,43],[52,41],[59,39],[40,36],[42,36],[50,35],[55,34],[55,31],[52,32],[54,30]];
+  function picture(g, name, im, w, h, o) {
+    var p = PICS[name], cx = w / 2, f = o.f || 0;
+    if (name === "tree") { g.fillStyle = rg(g, 0, 0, 1, [[0, "rgba(6,10,30,.5)"], [0.55, "rgba(6,10,30,.34)"], [1, "rgba(6,10,30,0)"]]); g.save(); g.translate(cx + 2, h - 10); g.scale(w * 0.49, 10); g.fillRect(-1, -1, 2, 2); g.restore(); }
+    g.drawImage(im, p[0], p[1], p[2], p[3]); if (name !== "tree") return;
+    var s = f === 1 ? 0.7 : 0.5, y = p[1] + 9; g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = rg(g, cx, y, 17, [[0, "rgba(255,214,120," + s + ")"], [1, "rgba(255,190,70,0)"]]); g.fillRect(cx - 17, y - 17, 34, 34);
+    LAMPS.forEach(function (q, i) { if ((i + f) % 3 === 0) return; var r = 2.5 + q[1] / 30; g.fillStyle = rg(g, q[0], q[1], r, [[0, "rgba(255,206,110,.8)"], [0.3, "rgba(255,180,70,.38)"], [1, "rgba(255,160,50,0)"]]); g.fillRect(q[0] - r, q[1] - r, r * 2, r * 2); }); g.restore();   // the top is narrow: smaller lights
+    LAMPS.forEach(function (q, i) { var on = (i + f) % 3 !== 0; g.fillStyle = on ? "#fff6d6" : "#b98235"; circ(g, q[0], q[1], on ? 1.5 : 1.3); g.fill(); });
+  }
+  function load(name, done) {
+    var p = pics[name] = pics[name] || { q: [] }, im; if (p.im || p.bad) return done();
+    p.q.push(done); if (p.q.length > 1) return;
+    var end = function (ok) { if (ok) p.im = im; else p.bad = 1; p.q.splice(0).forEach(function (f) { try { f(); } catch (e) {} }); };
+    im = new W.Image(); im.onload = function () { end(im.naturalWidth > 0); }; im.onerror = function () { end(false); }; im.src = "./season/art/" + name + ".webp";
+  }
   function mapImg(name, w, h, o) {
     o = o || {}; var k = name + "|" + w + "x" + h + "|" + JSON.stringify(o); if (mcache[k]) return mcache[k];
-    var f = MAP[name]; if (!f) return null;
+    var f = MAP[name], p = PICS[name] && (pics[name] || {}); if (!f) return null;
+    // the picture is not here yet: an empty image of the same size now, and the real one through later(cb) (js/seasonmap.js img)
+    if (p && !p.im && !p.bad) return { data: new W.ImageData(Math.ceil(w * 2), Math.ceil(h * 2)), pixelRatio: 2, later: function (cb) { load(name, function () { cb(mapImg(name, w, h, o)); }); } };
     var c = D.createElement("canvas"); c.width = Math.ceil(w * 2); c.height = Math.ceil(h * 2); var g = c.getContext("2d"); if (!g) return null;
-    g.scale(2, 2); try { f(g, w, h, o); } catch (e) {}
+    g.scale(2, 2); try { if (p && p.im) picture(g, name, p.im, w, h, o); else f(g, w, h, o); } catch (e) {}
     return (mcache[k] = { data: g.getImageData(0, 0, c.width, c.height), pixelRatio: 2 });
   }
 

@@ -8,7 +8,7 @@
 //         sound and the skål voice off at first run, no foam at my pin (O-1).
 //   T-23  loop budget (O-2): every endless loop plays 3 cycles then stands still, except the LIVE dot, one event pulse and the
 //         ticker; no weekend dusk blobs.
-//   T-63  snow 12 s (max 120 flakes, once a day), 7 bubbles inside ÖL! on a press; IC-11 a glögg glass on the GLÖGG button.
+//   T-63  snow 12 s (max 120 flakes, once a day), 7 bubbles inside ÖL! on a press; IC-11 no coffee cup on the GLÖGG button.
 //   T-42  surprise map events: 1 in 10 hour slots, the 4 drawn events only, no caption card (O-11).
 //   sweepC2: T-15 Ångra for the whole 2 min window on the button; T-19 "Skickar…" in a slow gap; T-01 care card = the fact +
 //         water / Följ mig hem / taxi; T-14 no strip with the care card.
@@ -128,9 +128,10 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
         const vis = (e) => !!e && !e.hidden && getComputedStyle(e).display !== "none";
         const rg = document.createRange(); rg.selectNodeContents(l); const lr = rg.getBoundingClientRect(), br = b.getBoundingClientRect(), sr = sub && sub.getBoundingClientRect();
         const hat = PNDress.rects(), hit = (r) => hat.some((h) => h.left < r.right && h.right > r.left && h.top < r.bottom && h.bottom > r.top);
+        const c = document.createElement("canvas").getContext("2d"), fs = getComputedStyle(l); c.font = fs.fontWeight + " " + fs.fontSize + " " + fs.fontFamily; const mt = c.measureText(l.textContent), ink = { left: lr.left, right: lr.right, bottom: lr.bottom, top: lr.top + (lr.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent - mt.actualBoundingBoxAscent };   // where the letters are painted (the line box is higher; lane art 2 Jan 2027)
         const cx = lr.left + lr.width / 2, cy = lr.top + lr.height / 2, at = document.elementFromPoint(cx, cy);
         return { label: l.textContent, sub: vis(sub) ? sub.textContent : "", mug: vis(mug), state: PNDress.state(), inBtn: !!sr && sr.top >= br.top && sr.bottom <= br.bottom && sr.left >= br.left && sr.right <= br.right,
-          under: !!sr && sr.top > lr.top + lr.height / 2 && sr.top + sr.height / 2 > lr.bottom - 2, hatOnText: hit(lr) || (!!sr && hit(sr)), at: at && (at.id || at.className || at.tagName), atHaptic: !!(at && at.hasAttribute && at.hasAttribute("data-haptic")), atBtn: at === b,
+          under: !!sr && sr.top > lr.top + lr.height / 2 && sr.top + sr.height / 2 > lr.bottom - 2, ink, hat, hatOnText: hit(ink) || (!!sr && hit(sr)), at: at && (at.id || at.className || at.tagName), atHaptic: !!(at && at.hasAttribute && at.hasAttribute("data-haptic")), atBtn: at === b,
           haptic: !!b.querySelector("[data-haptic]") };
       });
       ok("T-19 GLÖGG dress: the label says ÖL! (not GLÖGG)", g.label === "ÖL!" && g.state.label === "ÖL!", g);
@@ -242,12 +243,12 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
         FX.juice.press(b); out.parts = FX.juice.stats.particles;
         const cv = document.querySelector(".jc-cv"); out.cv = !!cv;
         await new Promise((res) => setTimeout(res, 700)); out.gone = !document.querySelector(".jc-cv");
-        const m = b.querySelector(".ss-mug svg"); out.glass = !!m && /M11 8h17/.test(m.innerHTML) && !/M8 9h24/.test(m.innerHTML);
+        out.cup = !!b.querySelector(".ss-mug"); out.hat = !!b.querySelector(".ss-p img");   // 2 Jan 2027 (I-199): the real hat sits where the mug was; the word GLÖGG stays
         return out;
       });
       ok("T-63 heavy snow lasts 12 s (was 30 s)", r.snowDur === 12, r);
       ok("T-63 ÖL! press: 7 bubbles (was up to 40 foam bits), gone after 400 ms", r.parts === 7 && r.cv && r.gone, r);
-      ok("IC-11 the GLÖGG sign is a glögg glass (not a coffee cup)", r.glass, r);
+      ok("IC-11 no coffee cup on the GLÖGG button (only the hat and the word)", !r.cup && r.hat, r);
       await crop(page, (WK ? "wk-" : "") + "ic11-glass");
       ok("T-63 no page errors", errs.length === 0, errs);
       await ctx.close();

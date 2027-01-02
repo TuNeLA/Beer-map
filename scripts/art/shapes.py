@@ -45,7 +45,7 @@ HATS = {
     "B2": dict(h=86, z0=43.5, r0=27.4, stand=.5, stand_k=.5, bend=.25, arch=.9, reach=11, belly=.25, power=1.2, lean=1.15, lp=2.0, tilt=16, nv=54, nu=60, puff=.08, sm=7, grav=(.13, -.05, -.15), way=10),
     "C2": dict(h=102, stand=.55, stand_k=.5, bend=.3, arch=.9, reach=10, belly=.3, power=1.2, lean=1.1, lp=2.1, tilt=8, z0=39, puff=.10, sm=8, grav=(.13, -.05, -.16), way=10),
     # FINAL (the judge of 2 January 2027: "one cloth, no line"): the cone is bent first, so the tip lies in front of the dome with a soft dimple
-    "santa": dict(h=98, over=(145, .38, .85), stand=.46, stand_k=.5, bend=.3, arch=.9, reach=14, belly=.3, power=1.2, tilt=8, z0=39.5, puff=.14, sm=6, grav=(.14, -.03, -.10), way=8),
+    "santa": dict(h=100, over=(125, .36, .85), stand=.44, stand_k=.55, bend=.25, arch=.9, reach=12, belly=.35, power=1.15, tilt=8, z0=39.5, puff=.12, sm=7, grav=(.15, -.03, -.13), way=6),
 }
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

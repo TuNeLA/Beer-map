@@ -37,7 +37,7 @@
   // when it snows and the look of the day has flakes: the same hat with snow on it (season/art/<name>-snow.webp, same place)
   var SNOWY = { santa: 1 };
   function pic(k) { return '<img class="ss-g" src="./season/art/' + k + '.webp" alt="" draggable="false">'; }
-  var BOX = { santa: [-39.3, -77.6, 107.9, 69.1], party: [-33.9, -120.8, 77.0, 98.8], cap: [-39.3, -67.7, 82.0, 46.8], leaves: [-46.9, -67.2, 93.8, 47.0],
+  var BOX = { santa: [-40, -77.2, 103.3, 64.7], party: [-33.9, -120.8, 77.0, 98.8], cap: [-39.3, -67.7, 82.0, 46.8], leaves: [-46.9, -67.2, 93.8, 47.0],
     crown: [-42.1, -63.3, 85.6, 41.8], star: [-43.7, -119.8, 87.1, 99.0], goat: [-58.0, -110.3, 115.8, 90.2], lion: [-43.5, -114.9, 87.1, 93.8], pouch: [-62, -112, 124, 90], semla: [-41.9, -83.8, 85.2, 62.9], hearts: [-40.0, -95.4, 80.1, 66.1], beanie: [-40.6, -101.9, 86.9, 81.6], frost: [-62, -62, 124, 124], fl: [-62, -130, 124, 112], easter: [-44.0, -101.2, 103.9, 81.0] };
   // a point on the circle of radius r, a degrees from the top (clockwise): [x, y]
   function pt(r, a) { var t = a * Math.PI / 180; return [+(r * Math.sin(t)).toFixed(1), +(-r * Math.cos(t)).toFixed(1)]; }

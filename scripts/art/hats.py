@@ -153,12 +153,18 @@ def C1(d, P, N=26, M=15, amp=1.9, ribs=17):
     c = P[-1].mean(0) + np.array([2, -2, -3.5]); pompom(c, 3.5, 8.8, hairmat("yp", "#fffaf0", glow=0.08), 1900, 0.56, clump=0.5, jitter=0.45, seg=5, tip=0.8, var=0.15, curl=0.12)
 
 def A2(d, P): A1(d, P)
+def tip(P, at=44, end=0.42):   # the last rings become a soft cone: no pinch and no line over the ball
+    Q = P.copy(); c = P.mean(1); n = len(P); S = P[at] - c[at]
+    for i in range(at, n):
+        t = (i - at) / (n - 1 - at); w = min(1, (i - at) / 6); w = w * w * (3 - 2 * w); Q[i] = c[i] + (P[i] - c[i]) * (1 - w) + S * (1 - (1 - end) * t) * w
+    return Q
 def one(d, P, fine=None):   # the final Santa hat: one smooth cloth; the fur is combed a little to the side and down, so nowhere it points straight at the eye (a bare white spot)
-    o = cloth_obj(finer(P, 2, 2), mat("felt", "#d2232f", 0.92, sheen=0.55, sheen_tint="#ff8a78", bump=(0.8, 0.05, 0.3), spec=0.22, sss=0.04), 1); w = white_fur()
+    P = tip(P); o = cloth_obj(finer(P, 2, 2), mat("felt", "#d2232f", 0.92, sheen=0.55, sheen_tint="#ff8a78", bump=(0.8, 0.05, 0.3), spec=0.22, sss=0.04), 1); w = white_fur()
     V, F = ring(d, 6.5, 1.06, lump=wavy(0.045, 5)); b = mesh("band", V, F, w); fur("fur", b, 52000, 4.5, 0.15, w, clump=0.95, clump_scale=0.46, jitter=0.42, lean=(0.34, 0, -0.42), curl=0.12)
-    c = P[-4].mean(0) + np.array([0.3, -2.2, -1.2]); pompom(c, 7.0, 4.6, w, 17000, 0.155, lean=(0.16, 0, -0.22), clump=0.95, clump_scale=0.46, jitter=0.45)
+    c = P[-2].mean(0) + np.array([0.4, -1.2, -2.0]); pompom(c, 6.9, 4.6, w, 17000, 0.155, lean=(0.16, 0, -0.22), clump=0.95, clump_scale=0.46, jitter=0.45)
 def ones(d, P):   # the same hat after a walk in the snow
-    one(d, P); O = bpy.data.objects; snow([(O["hat"], 0.35)], 4400, 0.62, up=0.28, clump=0.11, thr=0.0); snow([(O["band"], 3.6)], 1500, 0.55, up=0.45, clump=0.16, thr=0.05, seed=5)
+    one(d, P); O = bpy.data.objects
+    snow([(O["hat"], 0.2), (O["hat"], 1.0), (O["hat"], 1.8)], 5200, 0.95, up=0.30, clump=0.07, thr=-0.2, seed=11, soft=0.42); snow([(O["band"], 3.9)], 1900, 0.55, up=0.42, clump=0.14, thr=0.0, seed=5)
 def A2s(d, P):   # the same hat after a walk in the snow
     A2(d, P); O = bpy.data.objects; snow([(O["hat"], 0.5)], 4200, 0.62, up=0.28, clump=0.11, thr=0.0); snow([(O["band"], 3.6)], 1500, 0.55, up=0.45, clump=0.16, thr=0.05, seed=5)
 def B2(d, P): B1(d, P)
@@ -169,4 +175,4 @@ ELEV = {"s8": 24, "s2": 10, "s9": 8, "s4": 6}
 if __name__ == "__main__":
     src, out, px, smp = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4]); os.makedirs(out, exist_ok=True)
     for n in sys.argv[5:]:
-        t = time.time(); reset(smp); light(); camera(BOX, px, ELEV.get(n, 8)); ball(50.3); d = np.load(src + "/" + n.rstrip("s") + ".npz" if n.endswith("s") and len(n) > 2 else src + "/" + n + ".npz"); (globals().get(n) or (ones if n.endswith("s") else one))(d, d["P"]); render(out + "/" + n + ".png"); print("done", n, round(time.time() - t, 1), flush=True)
+        t = time.time(); reset(smp); light(); camera(BOX, px, ELEV.get(n, 8)); ball(50.3); d = np.load(src + "/" + (n if os.path.exists(src + "/" + n + ".npz") else n.rstrip("s")) + ".npz"); (globals().get(n) or (ones if n.endswith("s") else one))(d, d["P"]); render(out + "/" + n + ".png"); print("done", n, round(time.time() - t, 1), flush=True)
