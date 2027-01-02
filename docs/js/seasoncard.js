@@ -133,7 +133,7 @@
     A.openSheet(x.head, function (body) {
       var box = add(body, "div", "hol"); if (x.env) envelope(box); else if (x.pic) picture(box, x.pic);
       x.li.forEach(function (t) { add(box, "p", "hol-li", t); });
-      add(box, "p", "hol-h", x.hi.length > 1 ? L("Säg hej till en vän. Tryck på en hälsning för att skicka den.", "Say hi to a friend. Tap a greeting to send it.") : L("Säg hej till en vän. Tryck för att skicka.", "Say hi to a friend. Tap to send."));
+      add(box, "p", "hol-h", x.hi.length > 1 ? L("Säg hej till en vän. Tryck på en hälsning.", "Say hi to a friend. Tap a greeting.") : L("Säg hej till en vän. Tryck för att skicka.", "Say hi to a friend. Tap to send."));
       var ul = add(box, "ul", "ds-list hol-hi"), L0 = order(x.hi);
       L0.forEach(function (g) { var b = add(add(ul, "li"), "button", "ds-row"), m = add(b, "span", "hol-hi-t"), t = add(m, "b", "", hiText(g)); b.type = "button"; t.lang = g[0] === "zh" ? (hant() ? "zh-Hant" : "zh-Hans") : g[0]; if (g[0] === "ar") t.dir = "rtl"; add(m, "span", "", g[1].charAt(0).toUpperCase() + g[1].slice(1) + (g[4] ? L(". Låter så här: ", ". Sounds like: ") + g[4] : "")); if (W.PNI) { var i = add(b, "span", "hol-hi-i"); i.innerHTML = W.PNI.svg("share"); } b.addEventListener("click", function () { send(hiText(g)); }); });
       var at = x.sign && W.PNMapObj && W.PNMapObj.where(x.sign); if (at && A.btn) box.appendChild(A.btn(L("Visa på kartan", "Show on the map"), "btn-amber hol-go", function () { A.closeSheet(); A.map.setView([at[1], at[0]], x.sign === "lanterns" ? 17 : 15.4); }));
