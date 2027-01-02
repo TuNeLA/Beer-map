@@ -2,6 +2,7 @@
 // laser points) and by the guess for houses without laser. Metres in, metres out; rings = [[x, y]…], first point not repeated.
 // A Swedish house is a box, or some boxes at right angles (L, T, H). So: turn the outline to its own direction, cut it at all its
 // corners into cells, and take the largest rectangles that lie inside. They may overlap: where two gables meet, the higher one is seen.
+import { simplifyRing } from "./lm-merge.mjs";
 export const open = (r) => (r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.slice(0, -1) : r);
 export function area2(r) { let s = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += (r[j][0] - r[0][0]) * (r[i][1] - r[0][1]) - (r[i][0] - r[0][0]) * (r[j][1] - r[0][1]); return s / 2; }
 export function inside(x, y, r) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; }
@@ -31,10 +32,14 @@ export function box(ring) {
    coordinates of the list: turned by th around o. Largest first, at most MAX. An outline that is no set of boxes: one box when it nearly
    fills it, else an empty list (then the house gets a flat roof on its own outline). */
 const MAX = 6, MIN_OWN = 9;
+// An outline with many small corners (a church with its buttresses, a house with bays) hides its boxes: look again with a simpler outline.
 export function blocks(ring, holes = []) {
-  const r = open(ring), A = Math.abs(area2(r)) - holes.reduce((s, h) => s + Math.abs(area2(h)), 0), { th, sq } = direction(r), o = r[0], one = () => { const b = holes.length ? null : box(r); if (!b || b.fill < 0.78) return { th: b ? b.th : th, o, list: [], cover: 0 }; return { th: b.th, o, list: [{ u0: b.a0, v0: b.b0, u1: b.a1, v1: b.b1, m2: b.m2, own: b.m2 }], cover: b.fill }; };
+  const r = open(ring); let best = null; for (const [tol, merge] of [[0, 0.7], [1.2, 1.6], [2.2, 2.6]]) { if (tol && r.length < 9) break; const b = boxes(tol ? simplifyRing(r, tol) : r, holes, r, merge); if (!best || b.cover > best.cover + 0.04) best = b; if (best.list.length && best.cover > 0.9) break; } return best;
+}
+function boxes(r, holes, whole, merge) {
+  const A = Math.abs(area2(whole)) - holes.reduce((s, h) => s + Math.abs(area2(h)), 0), { th, sq } = direction(r), o = whole[0], one = () => { const b = holes.length ? null : box(whole); if (!b || b.fill < 0.78) return { th: b ? b.th : th, o, list: [], cover: 0 }; return { th: b.th, o, list: [{ u0: b.a0, v0: b.b0, u1: b.a1, v1: b.b1, m2: b.m2, own: b.m2 }], cover: b.fill * 0.95 }; };
   if (sq < 0.8 || r.length > 60) return one();
-  const R = turn(r, th, o), HO = holes.map((h) => turn(h, th, o)), all = R.concat(...HO), U = lines(all.map((p) => p[0]), 0.7), V = lines(all.map((p) => p[1]), 0.7), nu = U.length - 1, nv = V.length - 1; if (nu < 1 || nv < 1 || nu * nv > 900) return one();
+  const R = turn(r, th, o), HO = holes.map((h) => turn(h, th, o)), all = R.concat(...HO), U = lines(all.map((p) => p[0]), merge), V = lines(all.map((p) => p[1]), merge), nu = U.length - 1, nv = V.length - 1; if (nu < 1 || nv < 1 || nu * nv > 900) return one();
   const cell = []; for (let j = 0; j < nv; j++) { cell.push([]); for (let i = 0; i < nu; i++) { const x = (U[i] + U[i + 1]) / 2, y = (V[j] + V[j + 1]) / 2; cell[j].push(inside(x, y, R) && !HO.some((h) => inside(x, y, h)) ? 1 : 0); } }
   const got = cell.map((x) => x.map(() => 0)), list = [], m2 = (i, j) => (U[i + 1] - U[i]) * (V[j + 1] - V[j]); let covered = 0;
   for (let n = 0; n < MAX; n++) {
@@ -47,5 +52,5 @@ export function blocks(ring, holes = []) {
     list.push({ u0: U[best.i0], v0: V[best.j0], u1: U[best.i1 + 1], v1: V[best.j1 + 1], m2: best.full, own: best.own });
   }
   if (!list.length) return one();
-  return { th, o, list, cover: covered / A };
+  return { th, o, list, cover: Math.min(1, covered / A) };
 }
