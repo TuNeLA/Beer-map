@@ -133,6 +133,37 @@
       return { top: hr ? Math.max(0, hr.bottom - mr.top + g) : 0, left: rr && lh ? Math.max(0, rr.right - mr.left + g) : 0, bottom: dr ? Math.max(0, mr.bottom - dr.top + g) : 0, right: rr && !lh ? Math.max(0, mr.right - rr.left + g) : 0 };
     } catch (e) { return null; }
   }
+  /* lane crowd: all that is drawn near p (screen px) = the signs, numbers, faces and names of the bars, [x0, y0, x1, y1]. parts = glmap's parts, shown(id), pt([lat, lng]) → screen px, k = zoom scale */
+  function taken(parts, shown, pt, k, p) {
+    var out = [];
+    Object.keys(parts).forEach(function (id) {
+      var x = parts[id], q = pt(x.ll), kk = k * (x.sz || 1); if (Math.abs(q.x - p.x) > 170 || Math.abs(q.y - p.y) > 130 || !shown(id)) return;
+      x.im.parts.forEach(function (b) { out.push([q.x + b.bb[0] * kk, q.y + b.bb[1] * kk, q.x + b.bb[2] * kk, q.y + b.bb[3] * kk]); });
+      if (x.lw) out.push([q.x - x.lw * kk / 2, q.y + x.lt * kk, q.x + x.lw * kk / 2, q.y + (x.lt + x.lh) * kk]);
+    });
+    return out;
+  }
+  /* my own face (people-b "my own pin cuts the O of Oskar", polish-b "my own face covers the start of La Parma"): it stands on its point. Would it lie there on a name, a number, a sign or a
+     friend, then it steps to the free side and a small blue dot stays on the point (js/mapart.js meOps side). No free side: where it covers least. g = the point in GL px (the names that the
+     map has really drawn are asked there), p = the same in screen px, all = taken() */
+  var ASIDE = { "": [0, 0], r: [23, 0], l: [-23, 0], d: [0, 23], u: [0, -23] };
+  function aside(m, g, p, k, all, names) {
+    var best = "", bn = 1e9;
+    Object.keys(ASIDE).some(function (sd) {
+      var x = ASIDE[sd][0] * k, y = ASIDE[sd][1] * k, r = 18 * k, t = 10 * k, b = [x - r, y - r - (sd === "u" ? t : 0), x + r, y + r + (sd === "u" ? 0 : t)], n = all.filter(function (q) { return p.x + b[0] < q[2] && p.x + b[2] > q[0] && p.y + b[1] < q[3] && p.y + b[3] > q[1]; }).length;
+      try { if (m && m.getLayer(names)) n += m.queryRenderedFeatures([[g.x + b[0], g.y + b[1]], [g.x + b[2], g.y + b[3]]], { layers: [names] }).length; } catch (e) {}
+      if (n < bn) { bn = n; best = sd; } return !n;
+    });
+    return best;
+  }
+  // lane crowd (motion-a: "card open: friends hide behind the LIVE line or the card edge"): what lies over the map, as boxes in the map's px: the LIVE line, the chips under it,
+  // the buttons at the side, the dock and an open card. js/bordet.js place() counts them as taken room. Read from the page itself (no second copy of its sizes)
+  function uiBoxes(c) {
+    var o = c.getBoundingClientRect(), out = [];
+    [].forEach.call(document.querySelectorAll("#live-count, .ticker, .hud-left > *, .pn-rail, .dock, .leaflet-popup.olnu-sheet, #sheet:not([hidden])"), function (e) {
+      var r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden") out.push([r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]); });
+    return out;
+  }
   var PN = window.PN = window.PN || {};
-  PN.glhit = { MIN: MIN, HALF: HALF, pick: pick, bar: bar, partAt: partAt, crowdFace: crowdFace, initialFace: initialFace, ownHit: ownHit, box: box, uiPad: uiPad, _reachBox: reachBox, _reachDisc: reachDisc };
+  PN.glhit = { MIN: MIN, HALF: HALF, pick: pick, bar: bar, partAt: partAt, crowdFace: crowdFace, initialFace: initialFace, ownHit: ownHit, box: box, uiPad: uiPad, uiBoxes: uiBoxes, taken: taken, aside: aside, ASIDE: ASIDE, _reachBox: reachBox, _reachDisc: reachDisc };
 })();

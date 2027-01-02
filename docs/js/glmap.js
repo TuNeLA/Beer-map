@@ -244,7 +244,7 @@
     // mapart P1: the name is NOT on the bar image (the label is its own image) → not in the key, so bars with the same
     // state share one image (was one image per bar: 655 images, ~58 ms per sync)
     var str = JSON.stringify(Object.assign({}, s, { name: 0 })) + mode + (hi ? 1 : 0) + (extra && extra.sel ? "s" : "") +
-      (extra && extra.lv ? "L" + extra.lv : "") + (extra && extra.fk ? "F" + extra.fk : ""), h = 2166136261;   // maplight: lantern step, faces
+      (extra && extra.lv ? "L" + extra.lv : "") + (extra && extra.noMe && s.p && s.p.m ? "o" : "") + (extra && extra.fk ? "F" + extra.fk : ""), h = 2166136261;   // maplight: lantern step, faces
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
     return "gb" + (h >>> 0).toString(36) + str.length.toString(36);
   }
@@ -396,7 +396,7 @@
   }
 
   /* ---------- bars ---------- */
-  var peeking = false, byId = {}, lastSig = "", parts = {}, placeFeats = [], placeTap = null, placeById = {}, crowds = {}, crowdOf = {};
+  var peeking = false, meOn = false, byId = {}, lastSig = "", parts = {}, placeFeats = [], placeTap = null, placeById = {}, crowds = {}, crowdOf = {};
   function centred(im) {   // a dot image (canvas fallback when the sprite is not there) re-padded so the bar point is its centre
     if (im.cen) return im.cen;
     var W = im.data.width, H = im.data.height, ax = im.ox * R, ay = im.oy * R, hw = Math.ceil(Math.max(ax, W - ax)), hh = Math.ceil(Math.max(ay, H - ay));
@@ -417,11 +417,12 @@
   }
   // a1map I-08: the icon discs (70 % core, container px) a full pill may not cover: pins from DOT_Z, quiet dots where they are
   // single (no clusters, Leaflet z >= 15)
+  function szOf(x) { return x.sel && !x.row.length ? 1.25 : 1; }   // the bar whose card is open is bigger; with my friends it keeps its size (an amber outline), so that all of them fit over the card
   function icoDiscs(list, z, size) {
     var out = [], k = zk(z) * 16 * 0.7;
     list.forEach(function (x) {
       if (!(x.pin ? z >= DOT_Z : z >= CL_MAXZ + 2)) return;
-      var p = map.latLngToContainerPoint([+x.c.bar.lat, +x.c.bar.lng]), r = k * (x.sel ? 1.25 : 1);
+      var p = map.latLngToContainerPoint([+x.c.bar.lat, +x.c.bar.lng]), r = k * szOf(x);
       if (p.x < -40 || p.y < -40 || p.x > size.x + 40 || p.y > size.y + 40) return;
       out.push({ id: x.c.bar.id, w: x.row.length ? 10 : x.pin ? 3 : 1, 0: p.x - r, 1: p.y - r, 2: p.x + r, 3: p.y + r });   // w: how bad it is when a friends' row covers it
     });
@@ -447,11 +448,11 @@
     var img = faceImg(u) || (!faceBad && row && row.friend_name && GH() ? GH().initialFace(row.friend_name) : null); return { img: img, k: (u && faceImg(u) ? hash36(u) : row && row.friend_name && img ? "i" + hash36(String(row.friend_name).toLowerCase()) : u ? hash36(u) : "0") + (img ? 1 : 0) };
   }
   function BD() { return window.PN && PN.bordet; }   // lane people: who sits in the row at a bar, the order, the names and the time, the side = js/bordet.js
-  function ext(x, up) { var e = BD() && BD().extra(x.row, map.getZoom(), faceOf, up) || {}; e.sel = x.sel; e.lv = x.lv; return e; }
-  /* Town view ("it's hard to see where people are", owner 15 Nov): below Leaflet zoom 14.5 the bars with people whose
+  function ext(x, side) { var e = BD() && BD().extra(x.row, map.getZoom(), faceOf, side) || {}; e.sel = x.sel; e.lv = x.lv; e.noMe = meOn; return e; }   // noMe (live-c): my face is on the map: no blue dot on a number
+  /* Town view ("it's hard to see where people are", owner 15 Nov): below Leaflet zoom 14.9 (crowd: 14.5 before, there three signs lay on each other) the bars with people whose
      icons would sit on each other (centres closer than 36 px) become ONE lantern with the summed people count. A bar
      that stands alone keeps its own pin. Zoom-only rule (a pan never regroups); the open bar is never grouped. */
-  var CROWD_Z = 14.5, CROWD_PX = 36, PLACE_MINZ = 12, ZONE_Z = 10.5;   // zonesfix: below Leaflet 10.5 (zones.js Z_OFF) the zones view shows the people: no pill / name / lantern (a stale one hid the busy Stockholm chip). Food icons: from Leaflet 13 (js/places.js NM_Z) = GL 12; an old tile kept six of them in the country view, under my marker, and "Stockholm 15 ute" had no room (1 January, real map)
+  var CROWD_Z = 14.9, CROWD_PX = 36, PLACE_MINZ = 12, ZONE_Z = 10.5;   // zonesfix: below Leaflet 10.5 (zones.js Z_OFF) the zones view shows the people: no pill / name / lantern (a stale one hid the busy Stockholm chip). Food icons: from Leaflet 13 (js/places.js NM_Z) = GL 12; an old tile kept six of them in the country view, under my marker, and "Stockholm 15 ute" had no room (1 January, real map)
   function crowdGroups(list, z) {
     var out = [], b = BL(); if (!b || z >= CROWD_Z || z < ZONE_Z) return out;
     var cand = list.filter(function (x) { return !x.sel && x.n > 0; });
@@ -471,7 +472,7 @@
     return out;
   }
   function crowdImage(m, g) {
-    var P = art(), ex = BD() && BD().extra(g.fr, 0, faceOf) || {}, k = "cr|" + (g.n >= 3 ? g.n : 0) + "|" + g.lv + "|" + (ex.fk || ""), im = imgs[k];
+    var P = art(), ex = g.ex || {}, k = "cr|" + (g.n >= 3 ? g.n : 0) + "|" + g.lv + "|" + (ex.fk || ""), im = imgs[k];
     if (!im && P && P.crowdOps) {
       var mk = function (e) { var x = P.crowdOps(g.n, g.lv, e), r = P.raster(x.ops, R); return { data: r.canvas.getContext("2d").getImageData(0, 0, r.canvas.width, r.canvas.height), ox: r.ox, oy: r.oy, bottom: r.bottom, r: x.r, k: k,
         parts: [{ sel: ".bar-ico", bb: [-x.r, -x.r, x.r, x.r] }].concat(x.parts) }; };
@@ -486,7 +487,7 @@
     if (!on || !A) return;
     var m = gm; if (!m || !layersReady) return;
     var t0 = performance.now(), z = map.getZoom(), hi = z >= 16, xlo = z < 12.5, feats = [], cfeats = [], used = {}, n = 0, list = [], sun = season(), lt = BL();
-    byId = {}; parts = {}; meAt = null; meRow = "";
+    byId = {}; parts = {}; meAt = null; meRow = ""; meOn = false;
     (A.layers || []).forEach(function (ly) {
       if (!ly || !ly.eachLayer) return;
       ly.eachLayer(function (mk) {
@@ -500,17 +501,19 @@
     });
     var myP = meLL ? map.latLngToContainerPoint(meLL) : null, sat = !!BD() && BD().seat(list, "row", myP, function (x) { return map.latLngToContainerPoint([+x.c.bar.lat, +x.c.bar.lng]); }), groups = crowdGroups(list, z);   // lane people: my live position stands on a sign where my friends are: I sit in their row
     if (BD() && !sat) BD().seat(groups, "fr", myP, function (g) { return map.latLngToContainerPoint([g.lat, g.lng]); });   // maplight: town view
+    meOn = !!meLL || list.some(function (x) { return x.me || (x.row[0] && x.row[0].me); }); try { meOn = meOn || !!(window.PN && PN.meMerged && PN.meMerged()); } catch (e) {}   // is my face somewhere on the map?
     // mapart P3b: walk the full pills best first; a pill whose real image box (−2 px) touches one already placed shows as a dot.
     // The selected bar is never demoted. Only pills near the view count (off-screen ones keep their tier).
     var size = map.getSize(), placed = [], demoted = 0, discs = icoDiscs(list.filter(function (x) { return !x.cg; }), z, size), MF = window.MAPFADE; if (MF) MF.begin();   // maplabels: pill hysteresis
     var tone = function (x) { return !lt ? "" : x.lv >= 2 ? "w" : x.n < 1 && !x.s.p ? "q" : ""; }, name = function (x) { return x.s.name && !x.row.length ? label(m, x.s.name, attrsOf(x.c.bar, sun), tone(x)) : null; };   // maplight: a busy bar's name is warm, an empty bar's name is quiet
-    var boxOf = function (p, im, k, q) { var W = im.data.width / R, H = im.data.height / R; return [p.x - im.ox * k + q, p.y - im.oy * k + q, p.x + (W - im.ox) * k - q, p.y + (H - im.oy) * k - q]; };
-    groups.forEach(function (g) { g.im = crowdImage(m, g); if (!g.im) { g.mem.forEach(function (y) { y.cg = null; }); return; } placed.push(boxOf(map.latLngToContainerPoint([g.lat, g.lng]), g.im, zk(z), 2)); });
-    list.filter(function (x) { return x.full && !x.cg; }).sort(function (a, b) { return (b.sel ? 1 : 0) - (a.sel ? 1 : 0) || (b.row.length ? 1 : 0) - (a.row.length ? 1 : 0) || b.prio - a.prio; }).forEach(function (x) {
-      var p = map.latLngToContainerPoint([+x.c.bar.lat, +x.c.bar.lng]), k = (x.sel ? 1.25 : 1) * zk(z), id = String(x.c.bar.id), q = MF ? MF.inset(id) : 2, away = p.x < -150 || p.y < -150 || p.x > size.x + 150 || p.y > size.y + 150;   // map M2 · maplabels: a pill shown last pass keeps more room
-      // lane people: my friends' pill: below the sign, or the side that is free; the bar's name is a part of its picture (js/bordet.js place)
-      if (x.row.length) { var pl = BD().place({ id: id, p: p, k: k, s: x.s, mode: xlo ? "x" : "f", hi: hi, z: z, ex: function (o) { return Object.assign(ext(x, o.up), o); }, name: x.s.name, at: attrsOf(x.c.bar, sun), tone: tone(x), placed: away ? [] : placed, discs: away ? [] : discs });
-        x.ex = pl.ex; x.im = image(m, x.s, xlo ? "x" : "f", hi, x.ex); if (!away) pl.boxes.forEach(function (b) { placed.push(b); }); if (MF) MF.keep(id); return; }
+    var best = function (a, b) { return (b.sel ? 1 : 0) - (a.sel ? 1 : 0) || b.prio - a.prio; }, boxOf = function (p, im, k, q) { var W = im.data.width / R, H = im.data.height / R; return [p.x - im.ox * k + q, p.y - im.oy * k + q, p.x + (W - im.ox) * k - q, p.y + (H - im.oy) * k - q]; };
+    var at = function (b) { return map.latLngToContainerPoint([+b.lat, +b.lng]); }, farOff = function (p) { return p.x < -150 || p.y < -150 || p.x > size.x + 150 || p.y > size.y + 150; }, md = xlo ? "x" : "f", kz = zk(z);
+    // lane crowd: first the bars and the lanterns where my friends are, all together: the faces touch their sign, and nothing covers a number, a name or a place (js/bordet.js layAll)
+    var fb = BD() ? BD().layAll({ list: list, groups: groups, z: z, k: kz, mode: md, hi: hi, at: at, far: farOff, best: best, ext: ext, faceOf: faceOf, tone: tone, badges: function (x) { return attrsOf(x.c.bar, sun); } }) : [];
+    fb.forEach(function (o) { if (o.g) { o.g.ex = o.pl.ex; return; } o.x.ex = o.pl.ex; o.x.im = image(m, o.x.s, md, hi, o.pl.ex); if (!farOff(o.p)) o.pl.boxes.forEach(function (b) { placed.push(b); }); if (MF) MF.keep(o.id); });
+    groups.forEach(function (g) { g.im = crowdImage(m, g); if (!g.im) { g.mem.forEach(function (y) { y.cg = null; }); return; } placed.push(boxOf(at(g), g.im, kz, 2)); });
+    list.filter(function (x) { return x.full && !x.cg && !x.im; }).sort(best).forEach(function (x) {
+      var p = at(x.c.bar), k = (x.sel ? 1.25 : 1) * kz, id = String(x.c.bar.id), q = MF ? MF.inset(id) : 2, away = farOff(p);   // map M2 · maplabels: a pill shown last pass keeps more room
       x.im = image(m, x.s, xlo ? "x" : "f", hi, ext(x)); if (away) return;
       var bs = [boxOf(p, x.im, k, q)], free = function (b) { var hit = function (o) { return String(o.id) !== id && b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; }; return !placed.some(hit) && !discs.some(hit); };
       var room = free(bs[0]); if (!x.sel && (!room || (BD() && BD().numLeft(id)))) { var nr = BD() ? BD().numberSide({ id: id, s: x.s, mode: xlo ? "x" : "f", hi: hi, p: p, k: k, q: q, ex: function () { return ext(x); }, free: free }) : null; if (!nr && !room) { x.full = false; demoted++; return; } if (nr) { x.im = image(m, x.s, xlo ? "x" : "f", hi, nr.ex); bs = nr.boxes; } }   // a1map I-08: + another bar's icon · lane polish: its number may still have room
@@ -518,9 +521,7 @@
     });
     list.forEach(function (x) {
       var s = x.s, c = x.c, mk = x.mk, full = x.full, sel = x.sel, mode = full ? (xlo ? "x" : "f") : "d";
-      var id = String(c.bar.id);
-      byId[id] = mk;
-      if (x.cg) return;   // maplight: inside a town-crowd lantern (drawn below)
+      var id = String(c.bar.id); byId[id] = mk; if (x.cg) return;   // maplight: inside a town-crowd lantern (drawn below)
       var im = full ? (x.im || image(m, s, mode, hi, x.ex || ext(x))) : null, di = spr.ok ? dotName(s, x.lv, m) : "";
       if (!di) {   // no sprite (yet): the canvas dot, centred
         var dk = keyOf(s, "d", hi, { lv: x.lv }), dimg = image(m, s, "d", hi, { lv: x.lv }); used[dimg.k] = 1; di = dk + "c";
@@ -530,20 +531,18 @@
         var dr = 16;
         im = { k: di, ox: dr, oy: dr, bottom: dr, parts: [{ sel: ".bar-ico", bb: [-dr, -dr, dr, dr] }], data: { width: 2 * dr * R, height: 2 * dr * R } };
       }
-      used[im.k] = 1;
-      var empty = x.empty, pin = x.pin || !cl.on, rk = rankOf(c.bar, s);   // a1map I-08: + type / open rank (< 1)
+      used[im.k] = 1; var empty = x.empty, pin = x.pin || !cl.on, rk = rankOf(c.bar, s);   // a1map I-08: + type / open rank (< 1)
       var prio = x.prio + rk + (full ? 10000 : 0) + (sel ? 1e6 : 0), busy = !!(s.p || s.hot);
-      if (full && x.row[0] && x.row[0].me) meRow = id; else if (x.me) meAt = { id: id, ll: [+c.bar.lat, +c.bar.lng], r: 16, sz: sel ? 1.25 : 1 };   // lane people: I sit in the row · I-28: I am checked in here
+      if (full && x.row[0] && x.row[0].me) meRow = id; else if (x.me) meAt = { id: id, ll: [+c.bar.lat, +c.bar.lng], r: 16, sz: szOf(x) };   // lane people: I sit in the row · I-28: I am checked in here
       // the name sits 3 px under its own pill image: the pills are GL collision boxes (mapart P3b), a name that touched its own box was always hidden
       var lblTop = Math.max(18, Math.ceil(im.bottom) + 1);   // just clear of its own image box (GL collision); image px (M2)
-      parts[id] = { im: im, sz: sel ? 1.25 : 1, ll: [+c.bar.lat, +c.bar.lng], t: full ? 1 : 0, e: empty ? 1 : 0, s: s, sel: sel, dem: x.full !== (mk._olnuTier === "f"),
+      parts[id] = { im: im, sz: szOf(x), ll: [+c.bar.lat, +c.bar.lng], t: full ? 1 : 0, e: empty ? 1 : 0, s: s, sel: sel, dem: x.full !== (mk._olnuTier === "f"),
         lt: lblTop, lw: 0, lh: 0, pin: pin, lv: x.lv, n: x.n, nf: x.row.length, row: x.row };
       var at = full && s.name ? attrsOf(c.bar, sun) : "", lim = full ? name(x) : null, li = lim ? lim.k : "";
       if (lim) { parts[id].lw = lim.w; parts[id].lh = lim.h || 18; parts[id].at = at; }
-      if (li) used[li] = 1;
-      var g = { type: "Point", coordinates: [+c.bar.lng, +c.bar.lat] };
+      if (li) used[li] = 1; var g = { type: "Point", coordinates: [+c.bar.lng, +c.bar.lat] };
       if (pin || full) feats.push({ type: "Feature", id: ++n, geometry: g,
-        properties: { id: id, t: full ? 1 : 0, dh: pin ? 1 : 0, img: full ? im.k : "", di: di, oi: full ? offIndex(-im.ox, -im.oy) : 0, sz: sel ? 1.25 : 1, e: empty ? 1 : 0, sk: prio, skf: -prio,
+        properties: { id: id, t: full ? 1 : 0, dh: pin ? 1 : 0, img: full ? im.k : "", di: di, oi: full ? offIndex(-im.ox, -im.oy) : 0, sz: szOf(x), e: empty ? 1 : 0, sk: prio, skf: -prio,
           bf: s.p && s.p.f ? 1 : 0, bs: busy ? 1 : 0, b2: s.king && spr.ok && (!empty || z >= DOTE_Z) ? "badge-king" : "",
           li: li, lo: offIndex(0, lblTop), lv: x.lv, nf: full && x.row.length ? 1 : 0 } });
       // a1map I-27: the quiet bar's dot = zoom-free data (no tier, no zoom in it): a zoom never re-sends this source
@@ -561,15 +560,13 @@
         properties: { id: g.id, t: 3, dh: 0, img: im.k, di: "", oi: offIndex(-im.ox, -im.oy), sz: 1, e: 0, sk: 20000 + g.n, skf: -20000 - g.n, bf: 0, bs: 1, b2: "", li: "", lo: 0, lv: g.lv } });
     });
     if (peeking) return; placeFeats.forEach(function (f) { f.id = ++n; feats.push(f); used[f.properties.img] = 1; });
-    stats.demoted = demoted; stats.crowds = groups.length;
-    if (offsDirty) {   // a new offset: the layers' offset tables first (the label layer reads its own row "lo")
+    stats.demoted = demoted; stats.crowds = groups.length; if (offsDirty) {   // a new offset: the layers' offset tables first (the label layer reads its own row "lo")
       offsDirty = false; lastSig = "";
       try { var oe = offExpr(); m.setLayoutProperty(L_FULL, "icon-offset", oe); m.setLayoutProperty(L_PLACE, "icon-offset", oe); [L_CROWD, L_FRI, L_FRB].forEach(function (id) { if (m.getLayer(id)) m.setLayoutProperty(id, "icon-offset", oe); });
         m.setLayoutProperty(L_LBL, "icon-offset", JSON.parse(JSON.stringify(oe).replace('["get","oi"]', '["get","lo"]'))); } catch (e) {}
     }
     clSplit(m, cfeats);   // ds30 + a1map I-27
-    syncZ = z; try { if (!meAt && meLL) meCov = meCover(m); } catch (e) {}   // maplight: the icons just drawn decide where I stand
-    meDraw(m); meCheck();   // a1map I-28 + hotfix1 I-63 (re-check after this redraw)
+    syncZ = z; try { if (!meAt && meLL) meCov = meCover(m); } catch (e) {} meDraw(m); meCheck();   // maplight: the icons just drawn decide where I stand ·   // a1map I-28 + hotfix1 I-63 (re-check after this redraw)
     var sig = feats.map(function (f) { var p = f.properties; return p.id + p.img + p.di + p.t + p.sz + p.e + p.li + p.lo + p.bf + p.b2 + p.oi; }).join("|");
     if (sig !== lastSig) {
       lastSig = sig; send(m, SRC_B, feats);
@@ -579,8 +576,7 @@
     }
     var keys = Object.keys(imgs);
     if (keys.length > IMG_MAX) keys.forEach(function (k) { if (!used[k] && !used[k + "c"]) { try { if (m.hasImage(k)) m.removeImage(k); if (m.hasImage(k + "c")) m.removeImage(k + "c"); } catch (e) {} delete imgs[k]; } });
-    var ms = performance.now() - t0;
-    stats.syncs++; stats.ms += ms; stats.last = ms; stats.feats = feats.length; stats.imgs = Object.keys(imgs).length;
+    var ms = performance.now() - t0; stats.syncs++; stats.ms += ms; stats.last = ms; stats.feats = feats.length; stats.imgs = Object.keys(imgs).length;
   }
   /* ---------- restaurant dots (places.js) in GL ---------- */
   // list = [{id, lat, lng, type, name, lbl, nm}] (what places.js decided to show); tap(id) = places.js openPlace
@@ -812,17 +808,17 @@
      (never on the people count at the right, never on the friends row under it). No ring round the bar icon any more. History: a1map I-28 put the dot under the icons, hotfix1
      I-63 added the ring only when covered. app-map.js showMe() calls GLBARS.me(); the DOM me-dot is hidden while GL draws.
      meCheck(): after the bars redraw, on moveend and on a new position; one debounced check, no per-frame work. */
-  var seatT = 0, SRC_ME = "olnu-me", L_ME = "olnu-me-pin", meLL = null, meAt = null, meRow = "", meSig = "", meCov = null, meChkT = 0, meOffSig = "", meR = 22, meBot = 32, meVerT = 0, meTry = 0, syncZ = -1, meWhy = "";
+  var seatT = 0, SRC_ME = "olnu-me", L_ME = "olnu-me-pin", meLL = null, meAt = null, meRow = "", meSig = "", meCov = null, meChkT = 0, meOffSig = "", meR = 18, meBot = 28, meSd = "", meVerT = 0, meTry = 0, syncZ = -1, meWhy = "";
   function L1(sv, en) { return window.I18N && window.I18N.lang === "en" ? en : sv; }
-  function meImage(m, tag) {   // my marker image: "a" = my character, "d" = the dot; with or without the "Du" tag
+  function meImage(m, tag, sd) {   // my marker image: "a" = my character, "d" = the dot; with or without the "Du" tag; sd = beside its point (meAside)
     var P = art(); if (!P || !P.meOps) return "";
-    var f = faceOf({ is_mine: true }), t = tag || f.img ? L1("Du", "You") : "", k = "pn-me-" + (f.img ? "a" + f.k : "d") + (t ? "-" + t : "");
+    var f = faceOf({ is_mine: true }), t = tag || f.img ? L1("Du", "You") : "", k = "pn-me-" + (f.img ? "a" + f.k : "d") + (t ? "-" + t : "") + (f.img && sd ? "@" + sd : "");
     if (!m.hasImage(k)) {
-      var mk = function (img) { var x = P.meOps({ img: img, tag: t }), b = P.bboxOf(x.ops), e = Math.ceil(Math.max(-b[0], -b[1], b[2], b[3])), r = P.raster(x.ops, R, [-e, -e, e, e]);   // square, centred on the point
+      var mk = function (img) { var x = P.meOps({ img: img, tag: t, side: sd }), b = P.bboxOf(x.ops), e = Math.ceil(Math.max(-b[0], -b[1], b[2], b[3])), r = P.raster(x.ops, R, [-e, -e, e, e]);   // square, centred on the point
         m.addImage(k, r.canvas.getContext("2d").getImageData(0, 0, r.canvas.width, r.canvas.height), { pixelRatio: R }); return x.r; };
       try { mk(f.img); } catch (e) { faceBad = true; try { k = "pn-me-d" + (t ? "-" + t : ""); if (!m.hasImage(k)) mk(null); } catch (e2) { return ""; } }
     }
-    meR = /^pn-me-a/.test(k) ? 22 : 11; meBot = t ? meR + 10 : meR;   // (the tag hangs 10 px under the circle)
+    meR = /^pn-me-a/.test(k) ? 18 : 11; if (!f.img) meSd = ""; meBot = t ? meR + 10 : meR;   // (the tag hangs 10 px under the circle)
     return k;
   }
   function shownPart(id, z) { var x = parts[String(id)]; return !!x && (!!x.t || (x.pin ? z >= DOT_Z : clShown(id))); }
@@ -893,6 +889,9 @@
     if (!hit(L) && !name(L) && !own(L)) { meWhy = "left"; return L; } if (!hit(U) && !name(U) && !own(U)) { meWhy = "above"; return U; }
     if (!hit(L2) && !own(L2)) { meWhy = "left-up"; return L2; } meWhy = "both taken"; return !hit(L) ? L : !hit(U) ? U : L;   // both taken: never on an icon if one side is free of icons
   }
+  // lane crowd: all that is drawn near p (screen px), me = my own marker too (js/glhit.js taken) · does my face stand on its point, or beside it because a name, a number or a friend is there (js/glhit.js aside)?
+  function taken(p, z, me) { var q = me && window.GLBARS._me().px, out = GH() ? GH().taken(parts, function (id) { return shownPart(id, z); }, function (l) { return map.latLngToContainerPoint(l); }, zk(z), p) : []; if (q) out.push([q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r + 10]); return out; }
+  function meAside(m, ll, z) { var p = map.latLngToContainerPoint(ll); return GH() ? GH().aside(m, m.project([ll[1], ll[0]]), p, zk(z), taken(p, z), L_LBL) : ""; }
   function meDraw(m) {
     if (!m || !m.getSource || !m.getSource(SRC_ME)) return;
     var z = map.getZoom(), mrg = false; try { mrg = !!(window.PN && PN.meMerged && PN.meMerged()) || (!!meRow && z >= ZONE_Z && !!parts[meRow]); } catch (e) {}   // my own drink pin IS me (app-pins.js) · lane people: or I sit in a friends' row (js/bordet.js)
@@ -902,7 +901,7 @@
     }
     var mb = meAt && !(window.PN && PN.meAway && PN.meAway(meAt.ll)) ? meAt : null, at = mb && shownPart(mb.id, z) ? mb : meCov, ll = mrg ? null : at ? at.ll : meLL || (mb ? mb.ll : null), f = [], off = [0, 0];   // lane locate: meAway = checked in here, but I have left (js/locate.js)
     if (ll) {
-      var img = meImage(m, !!(at || mb));
+      meSd = at ? "" : meAside(m, ll, z); var img = meImage(m, !!(at || mb), meSd);
       // beside the icon: a PAINT translate in screen px (a layout offset made GL show the old feature with the new offset
       // for a frame: it reloads the tile with the new data). Set again on moveend (the icons scale with the zoom).
       if (at) off = mePlace(at, z);
@@ -1118,10 +1117,10 @@
     _me: function () {
       var o = { ll: meLL, at: meAt, cov: meCov, sig: meSig, layers: [L_ME], img: "", px: seatPx(), r: meR, why: meWhy, busy: meBusy, row: meRow };   // busy: a check waits for GL idle · row: I sit in the friends' row of this bar / lantern
       try { var f = JSON.parse(meSig || "[]")[0]; if (f && gm) { var p = gm.project(f.geometry.coordinates), k = zk(map.getZoom()) * (f.properties.sz || 1), off = meOffSig.split(",");   // the offset is screen px (paint translate)
-        o.img = f.properties.img; o.k = f.properties.k; o.px = { x: p.x + (+off[0] || 0), y: p.y + (+off[1] || 0), r: meR * k }; } } catch (e) {}
+        o.img = f.properties.img; o.k = f.properties.k; o.px = { x: p.x + (+off[0] || 0) + GH().ASIDE[meSd][0] * k, y: p.y + (+off[1] || 0) + GH().ASIDE[meSd][1] * k, r: meR * k }; o.side = meSd; } } catch (e) {}
       return o;
     },
-    zk: zk, _crowds: function () { return crowds; },
+    zk: zk, taken: function (p) { return on ? taken(p, map.getZoom(), true) : []; }, _crowds: function () { return crowds; },
     // townfix (A19): the places a people cluster / people pin must not cover, in container px: every town lantern (disc + the friends'
     // faces row under it) and my own marker (disc + "Du" tag). mypins.js moves such a cluster aside.
     keepOut: function () {
@@ -1146,6 +1145,7 @@
         var x = parts[id], im = x.im; if (!x.t && (x.pin ? z < DOT_Z : !clShown(id))) return;
         var p = map.latLngToContainerPoint(x.ll); if (p.x < -120 || p.y < -120 || p.x > size.x + 120 || p.y > size.y + 120) return;
         var k = x.sz * zk(z), W = im.data.width / R, H = im.data.height / R;   // map M2
+        if (x.nf) { im.parts.forEach(function (q) { out.push({ l: p.x + q.bb[0] * k, t: p.y + q.bb[1] * k, r: p.x + q.bb[2] * k, b: p.y + q.bb[3] * k, id: id, t1: x.t }); }); return; }   // lane crowd: the real parts, not the whole picture: a restaurant beside my friends keeps its place
         out.push({ l: p.x - im.ox * k, t: p.y - im.oy * k, r: p.x + (W - im.ox) * k, b: p.y + (H - im.oy) * k, id: id, t1: x.t });
         if (x.t && x.lw) out.push({ l: p.x - x.lw * k / 2, t: p.y + x.lt * k, r: p.x + x.lw * k / 2, b: p.y + (x.lt + (x.lh || 18)) * k, id: id, lbl: 1 });
       });

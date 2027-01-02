@@ -137,7 +137,7 @@
     var p = G.peek(); Object.keys(keep).forEach(function (h) { held[h] = 1; });
     var gid = p.crowdOf[id], q = p.parts[gid || id]; if (!q || !q.im) return null;
     var known = gid ? p.crowds[gid].known : q.row || [], i = -1; known.forEach(function (f, n) { if (f.key === k) i = gid ? n : f.fi; });   // (a lantern counts its people over all its bars)
-    var ps = q.im.parts, hit = ps.filter(function (a) { return a.pri === 1 && a.sel.indexOf('data-fi="' + i + '"') >= 0; })[0] || ps.filter(function (a) { return a.pri === 2; })[0]; if (!hit) return null;
+    var ps = q.im.parts, hit = ps.filter(function (a) { return a.pri === 1 && a.sel.indexOf('data-fi="' + i + '"') >= 0; })[0] || ps.filter(function (a) { return /cm-more/.test(a.sel); })[0]; if (!hit) return null;
     var z = G.zk(PN.map.getZoom()) * (q.sz || 1), b = hit.bb, all = ps.map(function (a) { return a.bb[1]; });
     return { ll: q.ll, x: (b[0] + b[2]) / 2 * z, y: (b[1] + b[3]) / 2 * z, d: (b[2] - b[0]) * z, top: Math.min.apply(null, all) * z, me: !gid && ps.some(function (a) { return a.sel === ".cm-me"; }), town: !!gid };   // (under a lantern I may sit at another bar: then the tag says the name of the bar)
   }

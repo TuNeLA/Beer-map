@@ -4,7 +4,7 @@
    a, b = [lat, lng]; opts.words = false: no words (a mini map that already shows the distance). No RPC, no button. */
 (function () {
   "use strict";
-  var W = window, PN = W.PN = W.PN || {}, cls = null;
+  var W = window, PN = W.PN = W.PN || {}, cls = null, NEAR_M = 60;
   var LOOK = { color: "#fff6e5", weight: 2, opacity: 0.9, dashArray: "5 6", lineCap: "butt", interactive: false };
   function en() { return W.I18N && W.I18N.lang === "en"; }
   function far(m) { return m < 995 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (m < 10000 ? (m / 1000).toFixed(1) : String(Math.round(m / 1000))).replace(".", en() ? "." : ",") + " km"; }
@@ -39,12 +39,12 @@
         var m = this._map; if (!m || this._o.words === false) return;
         var a = L.latLng(this._ab[0]), b = L.latLng(this._ab[1]), s = m.getSize(), q = spot(m.latLngToContainerPoint(a), m.latLngToContainerPoint(b), s.x, s.y);   // free of the top, the rail, a message over the dock, and both ends
         if (this._tx) { this.removeLayer(this._tx); this._tx = null; }
-        if (!q || q.len < 24) return;
+        if (!q || q.len < 24 || W.U.haversine(a.lat, a.lng, b.lat, b.lng) < NEAR_M) return;   // crowd (polish-b: "'Fågelvägen 30 m' covers a bar and a face"): so near one sees it
         this._tx = L.marker(m.containerPointToLatLng([q.x, q.y]), { interactive: false, keyboard: false, icon: L.divIcon({ className: "pn-air", html: "<b>" + words(W.U.haversine(a.lat, a.lng, b.lat, b.lng)) + "</b>", iconSize: [0, 0], iconAnchor: [0, 0] }) });
         this.addLayer(this._tx);
       }
     });
   }
   PN.airline = function (a, b, o) { cls = cls || make(); return new cls(a, b, o); };
-  PN.airline.words = words; PN.airline._middle = middle; PN.airline._spot = spot; PN.airline.LOOK = LOOK;
+  PN.airline.words = words; PN.airline._middle = middle; PN.airline._spot = spot; PN.airline.LOOK = LOOK; PN.airline.NEAR_M = NEAR_M;
 })();
