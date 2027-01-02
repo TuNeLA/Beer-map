@@ -244,7 +244,7 @@
     var e = base.streets[q.key] || (base.streets[q.key] = { key: q.key, seen: {}, tries: 0, wait: 0, score: 0, lan: !!q.lanterns }), O = base.O, C = base.C, t0 = W.performance.now();
     var P = function (p) { return [(k.mx(p[0]) - O[0]) * C, -(k.my(p[1]) - O[1]) * C]; }, all = function (l) { return l.map(P); }, H, sum, p, v;
     e.D = ours(m); e.again = false; e.len = points(q.lines); e.tree = String(q.tree); H = collect(m, P, q, e);
-    if (!H.length && !e.plan && ++e.tries < 6) { e.wait = t0 + 850; e.D = 0; return; }   // the houses come a little after the streets: no poles that turn into walls
+    if (!e.plan && (H.length ? !H.own && e.tries < 2 : e.tries < 5)) { e.tries++; e.wait = t0 + 850; e.D = 0; return; }   // the houses come a little after the streets, ours after the ones of Mapbox: no poles that turn into walls
     sum = [e.len, e.tree, H.own, H.length, Math.round(H.reduce(function (n, h) { return n + h.h; }, 0))].join("|"); if (sum === e.sum) return; e.sum = sum;
     p = plan({ lines: q.lines.map(all), houses: H, roads: q.roads.map(all), cross: want.slice(0, want.indexOf(q)).reduce(function (l, o) { return l.concat(o.lines.map(all)); }, []), bars: all(q.bars), tree: q.tree ? P(q.tree) : null, from: e.from });
     v = p.wires.length + p.walls; if (!e.plan || v >= e.score || (H.own && !e.own) || e.was !== e.tree) { e.plan = p; e.from = p.from; e.score = v; e.own = H.own; e.was = e.tree; e.houses = H.length; }   // a look from farther away knows less: the better plan stays
@@ -268,6 +268,7 @@
       if (!want || !base) return; order(m); var t = Date.now(), any = false; want.forEach(function (q) { var e = base.streets[q.key]; if (!e || !e.plan) return; if (e.D !== ours(m)) any = true; else if (!e.own && t - last > 2500 && (e.looks = (e.looks || 0) + 1) < 5) any = e.again = true; });
       if (any) { last = t; soon(60); }
     });
+    m.on("sourcedata", function (x) { if (want && base && x && x.sourceId === "olnu-houses" && x.isSourceLoaded && want.some(function (q) { var e = base.streets[q.key]; return e && e.plan && e.D !== ours(m); })) soon(80); });   // "idle" can wait 40 s while the tree twinkles
     m.on("style.load", function () { if (want) W.setTimeout(update, 600); }); m.on("webglcontextrestored", function () { G = null; });
   }
   function where() {   // [lng, lat] of the wire in the middle: js/seasoncard.js "Visa på kartan"

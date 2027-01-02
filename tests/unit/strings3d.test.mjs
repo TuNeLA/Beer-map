@@ -101,8 +101,12 @@ test("the houses come later than the streets: no poles that turn into walls", as
   const { m, S3, street, tick } = start({ feats: [] }); S3.show([street()]); await wait(80); assert.equal(S3._state().on, false, "it waits"); m.src["olnu-houses"]._data = { features: FEATS() }; tick(1000); await wait(1000); const s = S3._state(); assert.ok(s.on && s.walls > 10, JSON.stringify(s));
 });
 test("Mapbox's own houses are used where we have none; a house of 3 m gets a pole", async () => {
-  const H = FEATS().map((f) => ({ geometry: f.geometry, properties: { height: 12, min_height: 0, underground: "false" } })), a = start({ feats: [] }); a.S3.show([a.street({ tiles: (l) => (l === "building" ? H : []) })]); await wait(80); assert.ok(a.S3._state().walls > 10); assert.match(a.S3._state().streets[0], /mapbox$/);
-  const L3 = H.map((f) => ({ geometry: f.geometry, properties: { height: 3 } })), b = start({ feats: [] }); b.S3.show([b.street({ tiles: () => L3 })]); await wait(80); assert.equal(b.S3._state().walls, 0); assert.ok(b.S3._state().poles > 10);
+  const H = FEATS().map((f) => ({ geometry: f.geometry, properties: { height: 12, min_height: 0, underground: "false" } })), a = start({ feats: [] }); a.S3.show([a.street({ tiles: (l) => (l === "building" ? H : []) })]); await wait(80); assert.equal(a.S3._state().on, false, "ours may still come"); for (let i = 0; i < 2; i++) { a.tick(900); await wait(930); } assert.ok(a.S3._state().walls > 10); assert.match(a.S3._state().streets[0], /mapbox$/);
+  const L3 = H.map((f) => ({ geometry: f.geometry, properties: { height: 3 } })), b = start({ feats: [] }); b.S3.show([b.street({ tiles: () => L3 })]); await wait(80); for (let i = 0; i < 2; i++) { b.tick(900); await wait(930); } assert.equal(b.S3._state().walls, 0); assert.ok(b.S3._state().poles > 10);
+});
+test("our houses come after the ones of Mapbox: the wires go to the real walls at once, also when the map never gets idle", async () => {
+  const L3 = FEATS().map((f) => ({ geometry: f.geometry, properties: { height: 3 } })), { m, S3, street, tick } = start({ feats: [] }); S3.show([street({ tiles: () => L3 })]); await wait(60); for (let i = 0; i < 2; i++) { tick(900); await wait(930); } assert.equal(S3._state().walls, 0);
+  m.src["olnu-houses"]._data = { features: FEATS() }; (m.ev.sourcedata || []).forEach((f) => f({ sourceId: "olnu-houses", isSourceLoaded: true })); await wait(150); assert.ok(S3._state().walls > 10, JSON.stringify(S3._state()));
 });
 test("the layer stays the last one in its slot: houses or trees that come later do not hide the lights", async () => {
   const { m, S3, street } = start(); S3.show([street()]); await wait(60); m.addLayer({ id: "olnu-trees", slot: "middle" }); m.fire("idle"); assert.equal(m.style._order.at(-1), "olnu-strings"); const n = m.moved; m.fire("idle"); assert.equal(m.moved, n, "not moved again");
