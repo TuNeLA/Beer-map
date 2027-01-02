@@ -64,16 +64,22 @@ test("a long jump: the plain blocks come back at once; a normal move does not to
 
 // Found 1 Jan 2027 (houses-map-pw red in 2 of 6 full runs: {"lm":0,"mbHid":true}): mbHouses() hides Mapbox's houses. That change itself makes the style
 // "not loaded" until the next frame. flush() came 60 ms later, gave up and nobody called it again: no houses at all until the next poll (20-30 s).
-function flushRig(notLoaded) {
+function flushRig(notLoaded, style) {
   const q = [], sent = []; let id = 0, asks = 0;
-  const m = { isStyleLoaded: () => asks++ >= notLoaded, getSource: (k) => ({ setData: () => sent.push(k) }), once() {}, on() {} };
+  const m = { style: style || {}, isStyleLoaded: () => asks++ >= notLoaded, getSource: (k) => ({ setData: () => sent.push(k) }), once() {}, on() {} };
   const box = vm.createContext({ on: true, dirtyB: true, dirtyH: true, flushT: 0, flushN: 0, houseSig: "", syncT: 0, syncN: 0, hookedMap: m, gm: m, barHouses: [], bodies: [], console,
     setTimeout: (f) => { q.push({ id: ++id, f }); return id; }, clearTimeout: (i) => { const k = q.findIndex((x) => x.id === i); if (k >= 0) q.splice(k, 1); },
-    glMap: () => m, ensure: () => m.isStyleLoaded(), mbHouses() {}, roofs() {}, buildBars: () => ({}), buildHouses: () => ({ fc: {}, changed: false }), update() {} });
+    glMap: () => m, ensure: () => !!style || m.isStyleLoaded(), mbHouses() {}, roofs() {}, buildBars: () => ({}), buildHouses: () => ({ fc: {}, changed: false }), update() {} });
   const src = readFileSync(DOCS + "/js/map3d.js", "utf8");   // three names that other files have too: take them from this file
-  vm.runInContext("function setOn(v) { on = v; }\n" + ["soon", "flush", "sync"].map((n) => functionSource(src, n)).join("\n"), box);
+  vm.runInContext("function setOn(v) { on = v; }\n" + ["styled", "soon", "flush", "sync"].map((n) => functionSource(src, n)).join("\n"), box);
   return { q, sent, box, run(max) { let n = 0; while (q.length && n < max) { n++; q.shift().f(); } return n; } };
 }
+// 2 Jan 2027: the season lights twinkle for 40 s and a tile is always on its way: isStyleLoaded() says no all that time, and the houses waited for it
+test("tiles on their way or twinkling lights do not hold the houses back; only the style and its imported map do", () => {
+  const std = (own, imp) => ({ _loaded: own, stylesheet: { imports: [{}] }, fragments: imp === undefined ? [] : [{ style: { _loaded: imp } }] });
+  const r = flushRig(1e9, std(true, true)); r.box.soon(); assert.ok(r.run(1) === 1); assert.deepEqual(r.sent, ["olnu-houses", "olnu-bars3d"], "at the first try");
+  for (const s of [std(false), std(true), std(true, false)]) { const q = flushRig(1e9, s); q.box.soon(); q.run(5); assert.deepEqual(q.sent, [], "the style is not there yet"); Object.assign(s, std(true, true)); q.run(2); assert.equal(q.sent.length, 2, "then at once"); }
+});
 test("the style is 'not loaded' for a moment: our houses come as soon as it is loaded (old code: never, until the next poll)", () => {
   for (const busy of [0, 1, 5, 60]) { const r = flushRig(busy); r.box.soon(); r.run(500); assert.deepEqual(r.sent, ["olnu-houses", "olnu-bars3d"], busy + " times not loaded"); assert.equal(r.q.length, 0, "no timer stays"); }
 });

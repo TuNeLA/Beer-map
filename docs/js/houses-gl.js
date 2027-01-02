@@ -15,7 +15,7 @@
 (function () {
   "use strict";
   var W = window, RAD = Math.PI / 180, CIRC = 40075016.69, KY = 110540, ID = "olnu-houses-gl";
-  var CELL = [0.0025, 0.005], SLICE = 5, STEP = 24, NEAR = 380, KEEP = 110, KEEP_B = 16e6, MAX_TRI = 150000;
+  var CELL = [0.0025, 0.005], SLICE = 5, STEP = 12, NEAR = 380, KEEP = 110, KEEP_B = 16e6, MAX_TRI = 150000;
   var gm = null, G = null, bad = "", cells = {}, show = {}, next = null, keys = [], queue = [], timer = 0, look = null, tick = 0, fid = 0;
   var stats = { cells: 0, made: 0, ms: 0, max: 0, tri: 0, calls: 0, wait: 0, err: "" };
 

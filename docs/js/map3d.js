@@ -341,13 +341,19 @@
   function showBars(m, v) { if (!m.getLayer("olnu-bars-body")) return; barsOn = v; m.setLayerZoomRange("olnu-bars-body", HOUSE_Z - 1.5, v ? window.HOUSES3D.Z_MIN : 24); }
 
   /* ---------- GL layers ---------- */
+  // Is the style there, with the imported Standard map, so that layers can be added? Not isStyleLoaded(): that also waits for every tile and picture on its
+  // way, and while the season lights twinkle (40 s) it nearly always says no. The houses then came half a minute late (2 Jan 2027). Same flag as js/glmap.js.
+  function styled(m) {
+    var s = m && m.style; if (!s) return false; if (s._loaded === undefined) return !!(m.isStyleLoaded && m.isStyleLoaded()); if (!s._loaded) return false;
+    var f = s.fragments || [], n = (s.stylesheet && s.stylesheet.imports || []).length; return f.length >= n && f.every(function (x) { return !x.style || x.style._loaded !== false; });
+  }
   function firstSymbol(m) { var ls = (m.getStyle().layers || []); for (var i = 0; i < ls.length; i++) if (ls[i].type === "symbol") return ls[i].id; return undefined; }
   function addLayer(m, l, std, before) {
     if (m.getLayer(l.id)) return;
     if (std) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, before);
   }
   function ensure(m) {
-    if (!m || !m.isStyleLoaded || !m.style || !m.isStyleLoaded()) return false;
+    if (!styled(m)) return false;
     var id = cur(), sat = id === "mb-sat", dark = !!DARKISH[id], col = houseCol(), farC = farCol();
     try {
       var std = isStd(m), before = std ? undefined : firstSymbol(m);
@@ -398,10 +404,9 @@
   function soon() { flushN = 0; clearTimeout(flushT); flushT = setTimeout(flush, 60); }
   function flush() {
     var m = glMap(); if (!on || !m) return;
-    // "Style not loaded" is normal for a moment: after each change of the style (mbHouses below makes one) and while a map tile is on its way.
-    // The call was dropped then, and the next one came with the next poll, 20-30 s later: Mapbox's houses hidden and ours not drawn = a town
+    // "Style not loaded" is normal for a moment after a change of the map style. The call was dropped then, and the next one came with the next poll, 20-30 s later: Mapbox's houses hidden and ours not drawn = a town
     // without houses (found 1 Jan 2027 by houses-map-pw). So look again every 250 ms, 60 s at most.
-    if (!m.isStyleLoaded()) { clearTimeout(flushT); if (++flushN < 240) flushT = setTimeout(flush, 250); return; }
+    if (!styled(m)) { clearTimeout(flushT); if (++flushN < 240) flushT = setTimeout(flush, 250); return; }
     if (!ensure(m)) return;
     try {
       if (!dirtyB && !dirtyH) return;
@@ -536,7 +541,7 @@
       m.on("idle", function () { clearTimeout(idleT); idleT = setTimeout(onIdle, 250); });
     }
     gm = m;
-    if (!m.isStyleLoaded()) {   // not only "idle": it can wait 40 s while the season lights twinkle
+    if (!styled(m)) {   // not only "idle": it can wait 40 s while the season lights twinkle
       clearTimeout(syncT); if (++syncN < 200) syncT = setTimeout(sync, 300); else m.once("idle", sync); return;
     }
     syncN = 0;

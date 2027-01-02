@@ -3235,7 +3235,7 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
 - **Who draws what**: `js/map3d.js` owns the data and the plain blocks (`olnu-houses-3d` = no roof code, `olnu-houses-far` = has one, `olnu-bars-body` = the bars).
   `js/houses3d.js` (`window.HOUSES3D`, used by MAP3D only) decides who draws the solids near the middle of the view from GL zoom 14.3. Three ways, the next one takes over when one cannot:
   1. **mesh**: `js/houses-gl.js` (`window.HOUSESGL`, one custom WebGL 2 layer `olnu-houses-gl`) with the triangles of `js/housemesh.js` (`window.HOUSEMESH`, 24 bytes for a corner, true roofs).
-     The town is cut into cells of 0.0025 x 0.005 degrees; a cell is made once in steps of 24 houses (5 ms at most between two frames), kept (110 cells), and shown when all cells of
+     The town is cut into cells of 0.0025 x 0.005 degrees; a cell is made once in steps of 12 houses (5 ms at most between two frames), kept (110 cells), and shown when all cells of
      the view are ready. Limit 150 000 triangles (weak phones 60 000 and fewer details). Off: `localStorage pn_mesh = "0"` or `PN.CFG.housemesh === false`.
   2. **building**: mapbox-gl's `building` layer: `olnu-roofs-3d` on a stone foot `olnu-roofs-foot`, the bars in `olnu-bar-house`. Needs the WASM roof maker of Mapbox.
   3. **blocks**: the plain blocks. Also with `saveData` or `localStorage pn_roofs = "0"`.
