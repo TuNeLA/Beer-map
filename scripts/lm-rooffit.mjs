@@ -59,15 +59,18 @@ export function roofPoints(P, ground, m2) {
 // one number for a part of a house (for the merge): the middle height of its roof above the ground, or null
 export function partHeight(tiles, ring, bb) {
   const g = groundOf(tiles, ring); if (g === null) return null; const m2 = Math.abs(area2(ring)), P = pointsIn(tiles, ring, bb), { ix, low } = roofPoints(P, g, m2);
-  if (ix.length < 4 || ix.length < 0.12 * m2 || low > ix.length * 1.5) return null; return mid(ix.map((i) => P.z[i])) - g;
+  if (ix.length < 4 || ix.length < 0.12 * m2 || low > ix.length * 1.5) return null; return mid(dense(ix.map((i) => P.z[i]), 3)) - g;
 }
+// the values inside the window of w metres that holds the most of them (the lower one when two are nearly equal: a tree stands over a roof, never under it)
+function dense(a, w) { const s = Float64Array.from(a).sort(); let n = 0, at = 0; for (let i = 0, j = 0; j < s.length; j++) { while (s[j] - s[i] > w) i++; if (j - i + 1 > n * 1.1) { n = j - i + 1; at = i; } } return s.subarray(at, at + n); }
 
 /* ---------- robust line: z = t - d * q ---------- */
 const CUT = 0.7, tmpB = Array.from({ length: 6 }, () => []);
-function line(q, z, n, signed) {
+function line(q, z, n, signed) { const a = line1(q, z, n, signed, 0.5); if (a.s < 0.28) return a; const b = line1(q, z, n, signed, 0.2); return b.s < a.s - 0.01 ? b : a; }
+function line1(q, z, n, signed, part) {
   for (const b of tmpB) b.length = 0; for (let i = 0; i < n; i++) tmpB[Math.max(0, Math.min(5, Math.floor(q[i] * 6)))].push(i);
   let sw = 0, sq = 0, sz = 0, sqq = 0, sqz = 0; const add = (w, x, y) => { sw += w; sq += w * x; sz += w * y; sqq += w * x * x; sqz += w * x * y; };
-  for (const b of tmpB) { if (b.length < 2) continue; const Z = b.map((i) => z[i]).sort((x, y) => x - y), Q = b.map((i) => q[i]).sort((x, y) => x - y); add(Math.sqrt(b.length), Q[Q.length >> 1], Z[Z.length >> 1]); }
+  for (const b of tmpB) { if (b.length < 2) continue; const Z = b.map((i) => z[i]).sort((x, y) => x - y), Q = b.map((i) => q[i]).sort((x, y) => x - y); add(Math.sqrt(b.length), Q[Q.length >> 1], Z[Math.floor(Z.length * part)]); }
   let t = 0, d = 0; const solve = () => { const D = sw * sqq - sq * sq; if (Math.abs(D) < 1e-9 * Math.max(1, sw * sqq)) { t = sw ? sz / sw : 0; d = 0; return; } const k = (sw * sqz - sq * sz) / D; d = -k; t = (sz - k * sq) / sw; if (d < 0 && !signed) { d = 0; t = sz / sw; } }; solve();
   for (let it = 0; it < 4; it++) { sw = sq = sz = sqq = sqz = 0; const c = it < 2 ? 0.45 : 0.25; for (let i = 0; i < n; i++) { const r = (z[i] - t + d * q[i]) / c, w = 1 / ((1 + r * r) * (1 + r * r)); add(w, q[i], z[i]); } solve(); }
   let s = 0, inl = 0; for (let i = 0; i < n; i++) { const r = Math.abs(z[i] - t + d * q[i]); s += r < CUT ? r : CUT; if (r < 0.35) inl++; }
@@ -82,8 +85,8 @@ export const KIND = ["flat", "gable", "gable", "hip", "hip", "hip 1", "hip 1", "
 function fitBlock(u, v, z, n, A, B) {
   const step = Math.max(1, n / RANK), m = Math.min(n, RANK), ru = new Float64Array(m), rv = new Float64Array(m), rz = new Float64Array(m), q = new Float64Array(n); let best = null;
   for (let i = 0; i < m; i++) { const j = Math.floor(i * step); ru[i] = u[j]; rv[i] = v[j]; rz[i] = z[j]; }
-  const put = (k, va, du, dv, more) => { for (let i = 0; i < m; i++) q[i] = drop(k, va, ru[i] - du, rv[i] - dv, A, B); const f = line(q, rz, m), c = f.s + PEN[k] + (more || 0); if (!best || c < best.cost) best = { k, var: va, du, dv, cost: c, s: f.s, d: f.d }; return f; };
-  const flat = put(0, 0, 0, 0), ways = A >= B ? [1, 0] : [0, 1];
+  const put = (k, va, du, dv, more) => { for (let i = 0; i < m; i++) q[i] = drop(k, va, ru[i] - du, rv[i] - dv, A, B); const f = line(q, rz, m), c = f.s + PEN[k] + (more || 0); if (!best || (c < best.cost && !(k && tooSteep({ k, var: va, d: f.d })))) best = { k, var: va, du, dv, cost: c, s: f.s, d: f.d }; return f; };
+  const tooSteep = (x) => x.d / (x.k === 14 ? 2 * (x.var < 2 ? B : A) : Math.min(A, B)) > (x.k === 13 ? 4 : 1.9), flat = put(0, 0, 0, 0), ways = A >= B ? [1, 0] : [0, 1];
   for (const along of ways) {
     const a = along ? A : B, b = along ? B : A, more = b > a * 1.25 ? 0.03 : 0; if (b < 1.2 || (b > a * 1.9 && best.k && best.s < 0.14)) continue;   // a ridge along the short side is possible, but rare
     let g = null, w = 0; for (const w0 of b > 3 ? [0, -0.3, 0.3, -0.6, 0.6, -0.9, 0.9] : [0, -0.3, 0.3]) { const f = put(along ? 1 : 2, 0, along ? 0 : w0, along ? w0 : 0, more + Math.abs(w0) * 0.01); if (!g || f.s + Math.abs(w0) * 0.01 < g.s + Math.abs(w) * 0.01) { g = f; w = w0; } }
@@ -117,7 +120,7 @@ export function fitHouse(ring, holes, P, ground) {
     if (!f) continue; const o = Object.assign(f, { u0: b.u0, v0: b.v0, u1: b.u1, v1: b.v1, A, H }); list.push(o); if (!main) main = o;
   }
   if (!list.length) { const h = mid(z); list.push({ k: 0, var: 0, e: h, t: h, none: 1, n: z.length, s: 0, inl: 1 }); }
-  const sure = list.reduce((s, b) => s + b.inl * b.n, 0) / Math.max(1, list.reduce((s, b) => s + b.n, 0)), h = finish(list, B, Q, z); h.sure = z.length >= 12 && Math.max(sure, h.inl) > 0.45; return h;
+  const sure = list.reduce((s, b) => s + b.inl * b.n, 0) / Math.max(1, list.reduce((s, b) => s + b.n, 0)), h = finish(list, B, Q, z); h.sure = z.length >= 12 && Math.max(sure, h.inl) > 0.45 && !(h.wall < 1.9 && h.top > 7); h.mid = mid(dense(z, 3)); return h;
 }
 const same = (x, y, d) => Math.abs(x - y) < d;
 export function finish(list, B, Q, z) {   // also for a guessed roof (Q and z empty)

@@ -65,7 +65,8 @@
     var A = (b.u1 - b.u0) / 2, D = (b.v1 - b.v0) / 2, cu = (b.u0 + b.u1) / 2, cv = (b.v0 + b.v1) / 2, k = b.k, along = k === 14 ? b.va < 2 : [1, 3, 5, 6, 9, 11].indexOf(k) >= 0 || (k === 13 && A >= D), a = along ? A : D, w = along ? D : A, e = b.e, t = b.t, d = t - e, near = H.near, oe = near ? H.over : 0.12, og = near ? H.over * 0.8 : 0.1;
     var at = along ? function (l, x) { return H.at(cu + l, cv + x); } : function (l, x) { return H.at(cu - x, cv + l); };   // l along the ridge, x across; both frames counter-clockwise
     var P = function (l, x, z, s) { var q = at(l, x); return [q[0], q[1], z, 0, 0, s]; }, R = H.roof, G = H.blind, sl = d / w, dz = oe * sl, low = e - dz, sE = 214, sR = 255, lo = along ? [5, 3, 4, 7].indexOf(k) >= 0 : [7, 3, 4, 5].indexOf(k) >= 0, hi = along ? [6, 3, 4, 8].indexOf(k) >= 0 : [8, 3, 4, 6].indexOf(k) >= 0;
-    if (b.e > H.e + 0.05 || b.up) walls([H.at(b.u0, b.v0), H.at(b.u1, b.v0), H.at(b.u1, b.v1), H.at(b.u0, b.v1)], Math.min(H.e, b.e) - 0.3, b.e, H, false);
+    var hid = function (l, x) { var s = along ? [cu + l, cv + x] : [cu - x, cv + l], i; for (i = 0; i < H.list.length; i++) { var q = H.list[i]; if (q !== b && s[0] > q.u0 - 0.1 && s[0] < q.u1 + 0.1 && s[1] > q.v0 - 0.1 && s[1] < q.v1 + 0.1 && q.t > e + 0.3) return true; } return false; };   // does this end stand inside an other wing?
+    if (b.e > H.e + 0.05 || b.up) walls([H.at(b.u0, b.v0), H.at(b.u1, b.v0), H.at(b.u1, b.v1), H.at(b.u0, b.v1)], Math.min(H.e, b.e) - 0.3, b.e, H, b.e - H.e > 2.6 && H.wall.part === 0);
     if (!k) { face([P(-a, -w, e, 250), P(a, -w, e, 250), P(a, w, e, 250), P(-a, w, e, 250)], R); return; }
     if (k === 14) {   // one slope: across (va 0: high at +x, 1: high at -x), or the same along v
       var up = b.va === 0 || b.va === 3 ? 1 : -1, s2 = d / (2 * w), X = function (x) { return e + (up * x + w) * s2; };
@@ -87,7 +88,7 @@
     [[-1, hl], [1, hh]].forEach(function (E) {
       var s = E[0], h = E[1], x = s * a, o = s * (a + (h && !half ? oe * h / w : og)); if (h && !half) { face([P(o, -s * (w + oe), low, sE), P(o, s * (w + oe), low, sE), P(s * (a - h), 0, t, sR)], R); if (near && H.trim) face([P(o, -s * (w + oe), low - 0.2, 190), P(o, s * (w + oe), low - 0.2, 190), P(o, s * (w + oe), low, 230), P(o, -s * (w + oe), low, 230)], H.trim); return; }
       if (h) { face([P(x, -s * w, e, 196), P(x, s * w, e, 196), P(x, s * f * w, zf, 240), P(x, -s * f * w, zf, 240)], G); face([P(o, -s * f * w, zf, 236), P(o, s * f * w, zf, 236), P(s * (a - h), 0, t, sR)], R); } else face([P(x, -s * w, e, 196), P(x, s * w, e, 196), P(x, 0, t, 246)], G);
-      if (near && H.trim) [-1, 1].forEach(function (c) { var y0 = c * (w + oe), zt = h ? zf : t, yt = h ? c * f * w : 0, Q = [P(o, y0, low - 0.24, 225), P(o, yt, zt - 0.24, 235), P(o, yt, zt, 250), P(o, y0, low, 250)]; face(c * s > 0 ? Q.reverse() : Q, H.trim); });   // the white boards of a Swedish gable
+      if (near && H.trim && !hid(s * (a + 0.3), 0)) [-1, 1].forEach(function (c) { var y0 = c * (w + oe), zt = h ? zf : t, yt = h ? c * f * w : 0, Q = [P(o, y0, low - 0.24, 225), P(o, yt, zt - 0.24, 235), P(o, yt, zt, 250), P(o, y0, low, 250)]; face(c * s > 0 ? Q.reverse() : Q, H.trim); });   // the white boards of a Swedish gable
     });
     if (near && H.chimney && !H.chim && d > 0.8 && a > 2.5) { H.chim = 1; var cl = (H.seed % 2 ? 0.3 : -0.25) * a, cz = t + 0.95, hw = 0.38, c4 = [P(cl - 0.5, -hw, 0, 0), P(cl + 0.5, -hw, 0, 0), P(cl + 0.5, hw, 0, 0), P(cl - 0.5, hw, 0, 0)], i; for (i = 0; i < 4; i++) wall(c4[i], c4[(i + 1) % 4], t - hw * sl - 0.25, cz, H.small, 200, 240, 0, 0); face(c4.map(function (q) { return [q[0], q[1], cz, 0, 0, 255]; }), H.small); }
   }
