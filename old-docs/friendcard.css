@@ -1,0 +1,168 @@
+/* PintsNow — the friend card (js/friendcard.js, js/skalfx.js, js/friendlist.js; lane card, 1 Jan 2027; R4 6.1-6.5, R1 6.2).
+   Tokens only (DESIGN.md). The card: face 88, name, one line, then three answers that always stand at the same place. */
+
+/* ---------- a face: the character, else the letter on the person's colour ---------- */
+.fc-face{position:relative;display:block;width:88px;height:88px;border-radius:50%;background:var(--ds-raised)}
+.fc-face svg{display:block;width:100%;height:100%}
+.fc-ini{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--pnav-bg,var(--ds-raised));color:var(--pnav-ink,var(--ds-bg));
+  font:400 var(--fs-44,44px)/1 var(--ds-stencil,sans-serif);font-style:normal;text-transform:uppercase}
+
+/* ---------- the card ---------- */
+.pc-page>.fc-top{display:flex;flex-direction:column;align-items:center;gap:0}   /* only on a person's page: the camera has a .fc-top of its own (filmcam.css), and this rule put its close button under the words */
+.fc-stage{position:relative;width:100%;height:92px;display:flex;justify-content:center;align-items:flex-start;transition:transform var(--m-4) var(--e-std)}
+.fc-duo{position:relative;width:88px;height:88px}
+.fc-duo>.fc-face{position:absolute;left:0;top:0;--x:0;transform:translateX(calc(var(--x) * 1px));transform-origin:50% 90%}
+.fc-duo>.fc-her{box-shadow:0 0 0 3px var(--ds-border-2)}
+.fc-duo>.fc-her.on{box-shadow:0 0 0 3px var(--ds-green)}
+.fc-duo>.fc-me{box-shadow:0 0 0 3px var(--ds-amber)}
+.fc-duo.two>.fc-me{--x:-36;z-index:1}
+.fc-duo.two>.fc-her{--x:36}
+.fc-in{display:block;width:100%;height:100%}
+.fc-me .fc-in{transform:scaleX(-1)}           /* a mirror picture: my glass stands in the middle, beside the friend's glass */
+.fc-me .fc-in:has(.fc-ini){transform:none}
+/* the two hands with the glasses stand over both faces: no face hides a glass */
+.fc-arm{position:absolute;left:0;top:0;width:88px;height:88px;--x:-36;transform:translateX(calc(var(--x) * 1px));transform-origin:50% 90%;z-index:2}
+.fc-arm.her{--x:36}
+.fc-hand{position:absolute;inset:0;transform-origin:78% 100%}
+.fc-arm.her .fc-hand{transform-origin:22% 100%}
+.fc-arm:not(.her) .fc-hand svg{transform:scaleX(-1)}
+.fc-hand svg{display:block;width:100%;height:100%}
+.fc-hit{position:absolute;left:50%;top:54px;width:0;height:0;z-index:3}
+.fc-hit i{position:absolute;left:-2px;top:-6px;width:4px;height:12px;border-radius:var(--r-xs);background:var(--ds-amber-t);opacity:0}
+.fc-ok{position:absolute;left:-14px;top:-2px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ds-green);color:var(--ds-on-green);box-shadow:0 0 0 3px var(--ds-sheet)}
+.fc-ok .pi,.fc-ok svg{width:18px;height:18px}
+/* the friends before and after: a small face at each side */
+#sheet-body .fc-side{position:absolute;top:40px;width:56px;height:56px;min-height:56px;padding:6px;border:0;background:transparent;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fc-prev{left:0}.fc-next{right:0}
+.fc-side .fc-face{width:44px;height:44px;box-shadow:0 0 0 2px var(--ds-green);opacity:.78}
+.fc-side .fc-ini{font-size:var(--fs-22,22px)}
+.fc-side-c{position:absolute;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;display:grid;place-items:center;background:var(--ds-raised);color:var(--ds-text);box-shadow:0 0 0 2px var(--ds-sheet)}
+.fc-prev .fc-side-c{left:0}.fc-next .fc-side-c{right:0}
+.fc-side-c .pi,.fc-side-c svg{width:14px;height:14px}
+.fc-side:active .fc-face{opacity:1}
+#sheet-body .fc-side:focus-visible,#sheet-body .fc-b:focus-visible,#sheet-body .fc-more:focus-visible,#sheet-body button.fc-w:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+.fc-n{position:absolute;left:0;top:10px;font:600 var(--fs-12,12px)/16px var(--ds-sans,inherit);color:var(--ds-muted)}
+#sheet.pn-has-back .fc-n{left:52px}
+.fc-page-h,.pc-page.fc .fc-name{margin:var(--sp-1,4px) 0 0;text-align:center}
+.fc-line{min-height:24px;max-width:100%;margin-top:var(--sp-0,2px);display:flex;justify-content:center}
+#sheet-body .fc-w,.fc-w{position:relative;display:flex;align-items:center;gap:var(--sp-2,8px);max-width:100%;min-height:24px;padding:0 var(--sp-1,4px);border:0;background:transparent;text-align:left;
+  font:400 var(--fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-text-2)}
+#sheet-body .pc-page.fc button.fc-w{min-height:44px;margin:-10px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}   /* 44 px to hit, 24 px in the layout */
+.fc-w b{font-weight:600;color:var(--ds-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-w b+span{flex:0 0 auto}
+.fc-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--ds-green)}
+#sheet-body .fc-line.off .fc-w{color:var(--ds-muted)}
+#sheet-body .fc-line.say .fc-w{color:var(--ds-green-t);font-weight:600;animation:fcSay var(--m-4) var(--e-in)}
+#sheet-body .fc-line.say.bad .fc-w{color:var(--ds-amber-t)}
+.fc-say-i{display:inline-flex;flex:0 0 auto}.fc-say-i .pi,.fc-say-i svg{width:18px;height:18px}
+@keyframes fcFade{from{opacity:0}to{opacity:1}}
+@keyframes fcSay{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* three answers: Skål 56, the two others 48; the same place on every card (".pc-page.fc" beats the app's 44 px rule for all sheet buttons) */
+.fc-ans{width:100%;display:flex;flex-direction:column;gap:var(--sp-2,8px);margin-top:var(--sp-4,16px)}
+.fc-two{display:flex;gap:var(--sp-2,8px)}
+#sheet-body .pc-page.fc .fc-b{position:relative;flex:1 1 0;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px);padding:0 var(--sp-3,12px);border:1px solid var(--ds-border-2);border-radius:var(--r-lg,16px);
+  background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-16,16px)/22px var(--ds-sans,inherit);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--m-2) var(--e-std),background-color var(--m-4) var(--e-std),color var(--m-4) var(--e-std)}
+#sheet-body .fc-b:active,#sheet-body .fc-b.pn-press{transform:scale(.97)}
+.fc-b-i{display:inline-flex;flex:0 0 auto}.fc-b-i .pi,.fc-b-i svg{width:22px;height:22px}
+.fc-b-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet-body .pc-page.fc .fc-b.fc-skal{flex:0 0 auto;width:100%;min-height:56px;border-color:transparent;background:var(--ds-amber);color:var(--ds-on-amber);font-weight:700;font-size:var(--fs-18,18px)}
+.fc-skal .fc-b-i .pi,.fc-skal .fc-b-i svg{width:26px;height:26px}
+#sheet-body .pc-page.fc .fc-b.done{background:transparent;border-color:var(--ds-green);color:var(--ds-green-t);opacity:1;cursor:default}
+#sheet-body .pc-page.fc .fc-b.fc-skal.done{border-width:2px}
+#sheet-body .pc-page.fc .fc-b.wait{opacity:.75;cursor:default}
+#sheet-body .pc-page.fc .fc-b.fc-hint{border:2px solid var(--ds-amber)}
+/* with "Jag kollar läget" the two are as wide as their words: nothing is cut at 360 px, and on a smaller phone they stand on two lines */
+.fc-two:has(>.fc-care){flex-wrap:wrap}
+#sheet-body .pc-page.fc .fc-two:has(>.fc-care)>.fc-b{flex:1 1 auto;padding:0 var(--sp-2,8px);gap:var(--sp-1,4px)}
+
+/* under the answers: the whole profile, and "Lägg till" for a group mate who is not a friend yet */
+.fc-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2,8px);width:100%;min-height:44px}
+#sheet-body .fc-more{display:flex;align-items:center;gap:var(--sp-1,4px);min-height:44px;margin:0 auto;padding:0 var(--sp-3,12px);border:0;background:transparent;color:var(--ds-text-2);font:600 var(--fs-14,14px)/20px var(--ds-sans,inherit);cursor:pointer}
+.fc-more .pi,.fc-more svg{width:18px;height:18px;transition:transform var(--m-4) var(--e-std)}
+.fc-more[aria-expanded="true"] .pi,.fc-more[aria-expanded="true"] svg{transform:rotate(180deg)}
+.fc-foot>.pc-friend:not(:empty)~.fc-more,.fc-foot:has(>.pc-friend>button)>.fc-more{margin:0}
+.fc-foot>.pc-friend{flex:0 0 auto}
+#sheet-body .pc-page.pc-card .fc-foot>.pc-friend button.btn{width:auto;min-height:44px;padding:0 var(--sp-4,16px);border-radius:var(--r-pill,999px);background:var(--ds-amber-soft) !important;color:var(--ds-amber-t) !important;border:1px solid var(--ds-amber) !important;font:600 var(--fs-14,14px)/20px var(--ds-sans,inherit)}
+.fc-foot>.pc-friend .pc-chip{min-height:32px;padding:0 var(--sp-3,12px);border-radius:var(--r-pill,999px);font-size:var(--fs-14,14px)}
+.pc-page.fc{position:relative;gap:var(--sp-1,4px);padding-bottom:0}
+.pc-full{display:flex;flex-direction:column;gap:var(--sp-5,24px);padding:var(--sp-3,12px) 0 var(--sp-4,16px)}
+.pc-full[hidden]{display:none}
+.pc-page.fc .pc-hero{position:static;padding:0;justify-content:center;animation:fcFade var(--m-4) var(--e-in)}   /* "..." stands at the top right of the page */
+.pc-hero .pc-chip.ok{min-height:28px;padding:0 var(--sp-3,12px);border-radius:var(--r-pill,999px);font-size:var(--fs-14,14px)}
+.pc-hero .pc-chip.ok .pi{width:16px;height:16px}
+.pc-page.fc .pc-rank-n::before{content:none}   /* a long rank wraps: "· Grad 9" began the second line with a dot */
+/* one amber button on a page: a group mate who is not my friend yet has "Lägg till vän" */
+#sheet-body .pc-page.fc:has(.pc-full .pc-add) .fc-b.fc-talk{background:var(--ds-raised);color:var(--ds-text);border-color:var(--ds-border-2)}
+/* "Knuffa" from js/gw.js looks like the other rows here */
+.pc-acts .gw-fr{margin:0}.pc-acts .gw-fr-t{display:none}
+#sheet-body .pc-page.fc .pc-acts .gw-knuff{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp-3,12px);width:100%;min-height:48px;padding:0 var(--sp-4,16px);border:1px solid var(--ds-border-2);border-radius:var(--r-md,12px) !important;background:var(--ds-card);color:var(--ds-text);font:600 var(--fs-16,16px)/22px var(--ds-sans,inherit)}
+.pc-acts .gw-knuff .pi{width:20px;height:20px;color:var(--ds-amber-t)}
+/* a normal sheet (the whole profile, or a friend who is not out): the name stands in the sheet's own title, once */
+html:not(.fc-map) .pc-page.fc .fc-name{display:none}
+
+/* ---------- over the live map: no dark cover, no sheet title; the face stands between "back" and "close" ---------- */
+html.fc-map #backdrop{background:transparent !important;pointer-events:none}
+html.fc-map.fc-ras #backdrop{pointer-events:auto}   /* the picture map (no GL) has its own gestures: there a tap only closes */
+html.fc-map #sheet{box-shadow:0 -8px 32px rgba(0,0,0,.45);padding-bottom:calc(var(--sab,0px) + var(--sp-1,4px)) !important}
+html.fc-map #sheet .sheet-head{position:absolute !important;left:calc(var(--sal,0px) + var(--sp-4,16px));right:calc(var(--sar,0px) + var(--sp-4,16px));top:17px;min-height:0 !important;height:44px;padding:0 !important;border:0 !important;background:transparent !important;z-index:3;pointer-events:none}
+html.fc-map #sheet .sheet-head>button{pointer-events:auto}
+html.fc-map #sheet .sheet-head>h2{position:absolute !important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* still the name of the dialog for a screen reader */
+html.fc-map #sheet .sheet-body{padding-top:var(--sp-1,4px) !important;padding-bottom:0 !important;overflow:hidden;touch-action:none}
+html.fc-map .pc-page{touch-action:none}
+/* a toast (a chat line, a skål back) stands over the map, above the card: never over the three answers */
+html.fc-map.fc-map body #toasts{bottom:calc(var(--fc-h,380px) + var(--sp-3,12px)) !important}
+
+/* ---------- the chosen friend on the map: a big face that stands on the exact spot ---------- */
+.fc-mk{background:none;border:0}
+.leaflet-marker-icon.fc-hid>*{visibility:hidden}
+.fc-pin{position:absolute;left:0;top:0;width:64px;height:64px;margin:-76px 0 0 -32px;transform-origin:50% 100%;animation:fcPin var(--m-6) var(--e-pop) backwards}
+.fc-pin.bar{margin-top:-94px}                  /* over the sign of the bar */
+.fc-pin-f{position:absolute;inset:0;border-radius:50%;background:var(--ds-amber);box-shadow:0 2px 6px rgba(0,0,0,.5),0 10px 24px rgba(0,0,0,.4)}
+.fc-pin-f::after{content:"";position:absolute;left:50%;bottom:-7px;width:16px;height:16px;margin-left:-8px;background:var(--ds-amber);border-radius:0 0 var(--r-xs,4px) 0;transform:rotate(45deg);z-index:-1}
+.fc-pin .fc-face{position:absolute;left:4px;top:4px;width:56px;height:56px;box-shadow:none}
+.fc-pin .fc-ini{font-size:var(--fs-28,28px)}
+.fc-pin-r{position:absolute;inset:0;border-radius:50%;border:4px solid var(--ds-amber-t);opacity:0}
+.fc-pin.rough{margin:-32px 0 0 -32px}           /* only the town is known: no point that looks exact */
+.fc-pin.rough .fc-pin-f{background:transparent;box-shadow:0 0 0 2px var(--ds-amber),0 0 0 26px rgba(245,166,35,.14)}
+.fc-pin.rough .fc-pin-f::after{content:none}
+@keyframes fcPin{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- "Ute nu" and "Här nu": one row for one friend (js/friendlist.js) ---------- */
+.fl-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3,12px);min-height:44px}
+#sheet-body .fl-h h3{margin:0 !important}
+#sheet-body .fl-all{display:inline-flex;align-items:center;gap:var(--sp-2,8px);min-height:44px;padding:0 var(--sp-3,12px);border:0;border-radius:var(--r-md,12px);background:transparent;color:var(--ds-amber-t);font:600 var(--fs-14,14px)/20px var(--ds-sans,inherit);cursor:pointer}
+.fl-all .pi,.fl-all svg{width:18px;height:18px}
+.fl-list{display:flex;flex-direction:column;border-radius:var(--r-lg,16px);background:var(--ds-card);border:1px solid var(--ds-border);overflow:hidden}
+.fl-row{display:flex;align-items:center;gap:var(--sp-1,4px);min-height:64px;padding-right:var(--sp-2,8px)}
+.fl-row+.fl-row{border-top:1px solid var(--ds-border)}
+#sheet-body .fl .fl-list .fl-main{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:var(--sp-3,12px);min-height:64px;padding:0 0 0 var(--sp-3,12px);border:0;background:transparent;color:var(--ds-text);text-align:left;cursor:pointer;font:inherit}
+.fl-av{position:relative;flex:0 0 40px;width:40px;height:40px}
+.fl-av>.fc-face{width:40px;height:40px;box-shadow:0 0 0 2px var(--ds-green)}
+.fl-av .fc-ini{font-size:var(--fs-22,22px)}
+.fl-me{position:absolute;right:-7px;bottom:-5px;width:22px;height:22px;border-radius:50%;overflow:hidden;background:var(--ds-raised);box-shadow:0 0 0 2px var(--ds-amber)}
+.fl-me svg{display:block;width:100%;height:100%}.fl-me .fc-ini{font-size:var(--fs-12,12px)}
+.fl-t{min-width:0;display:flex;flex-direction:column}
+.fl-t b{font:600 var(--fs-16,16px)/22px var(--ds-sans,inherit);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-t small{display:flex;gap:var(--sp-1,4px);font:400 var(--fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-muted)}
+.fl-t small>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-t small>span+span{flex:0 0 auto}
+.fl-t small.bad{color:var(--ds-amber-t)}
+#sheet-body .fl-go{flex:0 0 auto;min-width:88px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1,4px);padding:0 var(--sp-3,12px);border:1px solid var(--ds-amber);border-radius:var(--r-pill,999px);background:var(--ds-amber-soft);color:var(--ds-amber-t);font:600 var(--fs-14,14px)/20px var(--ds-sans,inherit);cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform var(--m-2) var(--e-std),background-color var(--m-4) var(--e-std),color var(--m-4) var(--e-std)}
+#sheet-body .fl-go:active{transform:scale(.96)}
+.fl-go .pi,.fl-go svg{width:18px;height:18px}
+#sheet-body .fl-go.done{padding:0 var(--sp-1,4px);border-color:transparent;background:transparent;color:var(--ds-green-t);opacity:1;cursor:default}
+#sheet-body .fl-go.fl-plain{border-color:var(--ds-border-2);background:var(--ds-raised);color:var(--ds-text)}
+.fl-empty{margin:0;padding:var(--sp-4,16px);text-align:center;color:var(--ds-muted);font:400 var(--fs-16,16px)/24px var(--ds-sans,inherit)}
+
+/* "Erik skålar med dig": the face of the one who says it */
+html body #toasts>.toast.t-face>.pn-toast-i{display:none}
+html body #toasts>.toast.t-face>span.fc-face{flex:0 0 40px;width:40px;height:40px;box-shadow:0 0 0 2px var(--ds-amber)}
+.toast.t-face .fc-ini{font-size:var(--fs-22,22px)}
+
+@media (prefers-reduced-motion:reduce){
+  .fc-pin,#sheet-body .fc-line.say .fc-w,.pc-page.fc .pc-hero{animation:none}
+  .fc-stage,#sheet-body .fc-b,#sheet-body .fl-go,.fc-more .pi,.fc-more svg{transition:none}
+  #sheet-body .fc-b:active,#sheet-body .fl-go:active{transform:none}
+}

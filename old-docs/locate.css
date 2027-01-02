@@ -1,0 +1,57 @@
+/* PintsNow — the locate button and my place on the map (lane locate, 1 Jan 2027). Logic: js/locate.js. Same place and size as before. */
+
+/* ---------- the button: one drawing, five looks (data-lc) ---------- */
+#btn-locate{transition:background-color var(--m-2) var(--e-std),color var(--m-2) var(--e-std),opacity var(--m-4) var(--e-std)}
+#btn-locate .lc-dt,#btn-locate .lc-rg,#btn-locate .lc-tk,#btn-locate .lc-sl,#btn-locate .lc-tg,#btn-locate .lc-dr{transition:opacity var(--m-2) var(--e-std)}
+#btn-locate .lc-sl,#btn-locate .lc-dr{opacity:0}
+#btn-locate .lc-rg{transform-origin:12px 12px}
+#btn-locate.busy{background:var(--pn-float) !important;color:var(--ds-text) !important}   /* the quiet search at the start of the app: not amber (js/icons.js), amber is ÖL! */
+/* off: grey, a line through it */
+#btn-locate[data-lc="off"]{color:var(--ds-muted) !important}
+#btn-locate[data-lc="off"] .lc-sl{opacity:1}
+#btn-locate[data-lc="off"] .lc-dt{opacity:0}
+/* seek: a gap in the ring runs round (a spinner: it stops after 12 s at the latest) */
+#btn-locate[data-lc="seek"] .lc-rg,#btn-locate.busy .lc-rg{stroke-dasharray:32 12;animation:lcTurn 1.2s var(--e-lin) infinite}
+#btn-locate[data-lc="seek"] .lc-tk,#btn-locate.busy .lc-tk{opacity:.35}
+@keyframes lcTurn{to{transform:rotate(360deg)}}
+/* follow: blue. dir: blue, and the drawing is what the map shows: the dot with its cone */
+#btn-locate[data-lc="follow"],#btn-locate[data-lc="dir"]{background:var(--ds-blue) !important;color:var(--ds-on-blue) !important}
+#btn-locate[data-lc="follow"] .lc-dt{fill:currentColor}
+#btn-locate[data-lc="dir"] .lc-tg{opacity:0}
+#btn-locate[data-lc="dir"] .lc-dr{opacity:1}
+
+/* ---------- on the map ---------- */
+.lc-m,.lc-cone,.lc-ping{position:absolute;left:0;top:0;pointer-events:none}
+.lc-m b{position:absolute;left:0;transform:translateX(-50%);white-space:nowrap;padding:0 var(--sp-2);border-radius:var(--r-pill);
+  font:600 var(--fs-14)/22px var(--ds-sans,system-ui,sans-serif);background:var(--pn-float);color:var(--ds-text)}
+/* an old place: grey, and the words say how old */
+.lc-old i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:var(--ds-muted);border:3px solid var(--ds-text-2);
+  box-shadow:0 0 0 2px var(--pn-float)}
+.lc-old b{top:15px}
+.lc-old img{position:absolute;left:-17px;top:-17px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ds-text-2);background:var(--pn-float);box-shadow:0 0 0 2px var(--pn-float);filter:grayscale(1)}
+.lc-old img+b{top:22px}
+/* a rough place: the words hang on the edge of the circle, never in the middle (people read the middle as "I am here") */
+.lc-rough b{top:-11px;color:var(--ds-blue-t)}
+/* the direction: the cone starts outside my marker and fades out */
+.lc-cone{width:0;height:0;transition:transform var(--m-2) var(--e-lin)}
+.lc-cone svg{position:absolute;left:-72px;top:-72px;width:144px;height:144px;overflow:visible}
+.lc-g0{stop-color:var(--ds-blue);stop-opacity:.9}
+.lc-g1{stop-color:var(--ds-blue);stop-opacity:0}
+/* found: one ring runs out */
+.lc-ping{width:88px;height:88px;margin:-44px 0 0 -44px;border-radius:50%;border:3px solid var(--ds-blue);animation:lcPing var(--m-8) var(--e-in) both}
+@keyframes lcPing{from{transform:scale(.35);opacity:.95}to{transform:scale(1.25);opacity:0}}
+
+@media (prefers-reduced-motion:reduce){
+  #btn-locate[data-lc="seek"] .lc-rg,#btn-locate.busy .lc-rg{animation:none}
+  .lc-cone{transition:none}
+  .lc-ping{display:none}
+}
+
+/* ---------- a straight line (js/airline.js) ---------- */
+.pn-air b{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;padding:0 var(--sp-2);border-radius:var(--r-pill);font:600 var(--fs-14)/22px var(--ds-sans,system-ui,sans-serif);
+  background:var(--pn-float);color:var(--ds-text)}
+
+/* ---------- a finger moves the map: the buttons step back, ÖL! stays (js/maphand.js) ---------- */
+html.map-hand :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg){opacity:.4;transition:opacity var(--m-4) var(--e-std) var(--m-2)}
+html.map-back :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg){transition:opacity var(--m-4) var(--e-std)}
+@media (prefers-reduced-motion:reduce){html.map-hand :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg),html.map-back :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg){transition:none}}
