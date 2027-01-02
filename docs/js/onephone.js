@@ -319,8 +319,9 @@
     }
     function hide() { clearTimeout(t); clearTimeout(t2); t = t2 = null; if (!on) return; on = false; paint(); if (seen && o.seen) { var f = o.seen; o.seen = null; f(); } }
     function show() {
-      on = true; if (!b.classList.contains("broken")) { b.classList.add("broken"); tone([[2400, 0, 0.05, 0.4, "square", 700]]); if (o.broke) o.broke(); }
-      paint(); buzz(14); t2 = setTimeout(hide, ms); setTimeout(function () { if (on) seen = true; }, 250);
+      // on the screen = seen, also for a very short look. Before: only after 250 ms more, so a quick finger broke the seal and the button under it stayed grey (reader "smyg-grey")
+      on = seen = true; if (!b.classList.contains("broken")) { b.classList.add("broken"); tone([[2400, 0, 0.05, 0.4, "square", 700]]); if (o.broke) o.broke(); }
+      paint(); buzz(14); t2 = setTimeout(hide, ms);
     }
     function down(e) { if (e && e.cancelable) e.preventDefault(); if (on || t) return; t = setTimeout(function () { t = null; show(); }, 150); }
     b.addEventListener("pointerdown", down);
@@ -328,7 +329,7 @@
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     b.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); down(); } });
     b.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "Enter") hide(); });
-    b.addEventListener("click", function (e) { if (e.detail === 0 && !on) { show(); seen = true; } });   // VoiceOver / TalkBack: one press = a look
+    b.addEventListener("click", function (e) { if (e.detail === 0 && !on) show(); });   // VoiceOver / TalkBack: one press = a look
     b.addEventListener("blur", hide);
     b.hide = hide; paint();
     return b;
