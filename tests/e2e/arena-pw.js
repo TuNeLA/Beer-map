@@ -39,6 +39,14 @@ const ice = (page) => page.evaluate(() => new Promise((res) => { const m = BASEM
     await view(ll, 17, 50, town + "-17-3d"); await page.mouse.click(195, 430); await page.waitForSelector(".ap-sec", { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(700); await page.screenshot({ path: DIR + "arena-t-" + town + "-card.png" });
     const c = await page.evaluate(() => { const r = document.querySelector(".ap-in"); return { match: (document.querySelector(".ap-who b") || {}).textContent, head: r ? r.querySelector(".ap-h").textContent : "", bars: r ? r.querySelectorAll("li").length : 0, flag: /Ingen match/.test(document.body.textContent) }; });
     ok(!!c.match && !c.flag && (town === "Leksand" ? c.bars === 8 && /Barer här inne/.test(c.head) : c.bars === 0), town + ", 3D: a tap on the hall opens its card" + (town === "Leksand" ? " with the eight bars inside" : ""), c);
+    if (town === "Leksand") {   // I go there: a check-in in each row, one place at a time
+      await ctx.setGeolocation({ latitude: 60.7349, longitude: 14.9861, accuracy: 12 }); let n8 = 0;
+      for (let i = 0; i < 20 && n8 !== 8; i++) { await page.waitForTimeout(1000); n8 = await page.evaluate(() => { __map.closePopup(); ARENAPIN.open("a-tegera-arena"); return document.querySelectorAll(".ap-in .ci-btn").length; }); }
+      const rows = () => page.evaluate(() => { const g = document.querySelector(".pn-bs-act>.ci-btn"); return { out: [...document.querySelectorAll(".ap-in li")].map((l) => (l.querySelector("[data-ciout]") ? 1 : 0)).join(""), arena: g ? getComputedStyle(g).display : "gone", me: (JSON.parse(localStorage.getItem("olnu.checkin") || "{}")).id }; });
+      if (n8 === 8) { await page.locator(".ap-in .ci-btn").nth(0).click(); await page.waitForTimeout(700); } const r1 = await rows(); if (n8 === 8) { await page.locator(".ap-in .ci-btn").nth(1).click(); await page.waitForTimeout(700); } const r2 = await rows();
+      await page.screenshot({ path: DIR + "arena-t-Leksand-checkin.png" }); ok(n8 === 8 && r1.out === "10000000" && r1.me === "x-tegera-starbar" && r2.out === "00100000" && r2.me === "x-tegera-puckmunthe" && r2.arena === "none", "Leksand, at the arena: a check-in in each of the eight bars, only one row says Checka ut", { n8, r1, r2 });
+      await ctx.setGeolocation({ latitude: 60.1511, longitude: 15.1876 });
+    }
   }
   ok(errs.length === 0, "no page errors, no draw errors", errs.slice(0, 3)); await closeCounted(ctx, page, "arena");
   console.log("SUMMARY pass " + pass + " fail " + fail); await b.close(); process.exit(fail ? 1 : 0);
