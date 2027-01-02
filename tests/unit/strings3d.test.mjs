@@ -112,3 +112,11 @@ test("Lunar New Year: lanterns on the same wires; a tap on one opens the card on
   clicks[0](e()); assert.equal(cards.length, 0, "flat map: no lanterns, no card"); m.pitch = 40; frame(); const used = e(); used.originalEvent._olnuGl = 1; clicks[0](used); assert.equal(cards.length, 0, "a bar took this tap"); const q = e(); clicks[0](q); assert.deepEqual(cards, ["lanterns"]); assert.equal(q.originalEvent._olnuGl, 1); clicks[0](e()); assert.equal(cards.length, 1, "one text");
   const at = S3.where(); assert.ok(Math.abs(at[0] - 15.1865) < 0.004 && Math.abs(at[1] - 60.1505) < 0.003, "Visa på kartan: " + at); S3.show([street()]); await wait(60); assert.ok(!S3._state().lanterns && S3._state().on, "the next season: bulbs again");
 });
+
+/* ---------- which streets (js/seasonmap.js) ---------- */
+test("the shopping street: bars, restaurants and cafés count, a tram stop never, a piece that comes from two tiles counts once; the back street of an avenue gets no lights of its own", () => {
+  const w = loadScript("js/seasonmap.js", { Math, PNSeason: { now: () => ({}), on() {} } }), kx = 111320 * Math.cos(60 * D), L = (name, cls, pts, type) => ({ properties: { name, class: cls, type }, geometry: { type: "LineString", coordinates: pts.map((p) => [15 + p[0] / kx, 60 + p[1] / 110540]) } }), at = (x, y, id) => [15 + x / kx, 60 + y / 110540, id];
+  const bars = [at(50, 8, "b1"), at(150, 8, "b2")], eat = [20, 60, 90, 120, 170, 210].map((x, i) => at(x, -9, "e" + i)).concat([at(20, 420, "f1")]), ave = L("Storgatan", "street", [[0, 0], [300, 0]]), back = L("Bakgatan", "street", [[0, 35], [300, 35]]), far = L("Långa vägen", "street", [[0, 400], [900, 400]]), stop = L("A", "pedestrian", [[0, 3], [60, 3]], "platform");
+  const one = w.PNSeasonMap._streets([far, back, stop, stop, stop, ave], bars, eat), two = w.PNSeasonMap._streets([far, back, stop, ave, ave, ave], bars, eat); assert.equal(one[0].name, "Storgatan"); assert.ok(!one.some((o) => o.name === "A")); assert.equal(Math.round(one[0].score), Math.round(two[0].score)); assert.equal(one[0].score > 250, true);
+  const st = one[0]; st.key = "x"; assert.deepEqual([...w.PNSeasonMap._sides(one, st)].map((o) => o.name), [], "Bakgatan has only the bars of Storgatan");
+});

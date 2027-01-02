@@ -165,10 +165,16 @@
     if (!st || (o && o.score >= st.score)) return o || null;
     st.key = st.name + shops.length; shops.push(st); return st;
   }
-  // a city has more than one: up to three streets with at least a third of the life of the best one get strings of light too (they have no tree)
+  // a city has more than one: two more streets with at least a third of the life of the best one get strings of light too (they have no tree). A
+  // place counts for one street only, the better one: else the back street gets its lights from the bars of the avenue
   var others = [];
   function sides(best, st) {
-    return best.filter(function (o) { return o.name !== st.name && o.score >= 250 && o.score > st.score / 3; }).slice(0, 3).map(function (o) {
+    var used = {}, out = [], left = best.filter(function (o) { return o.name !== st.name; });
+    function take(o) { [o.bars, o.eat].forEach(function (k) { Object.keys(k).forEach(function (id) { used[id] = 1; }); }); }
+    function own(o) { var n = function (k) { return Object.keys(k).filter(function (id) { return !used[id]; }).length; }; return n(o.bars) * 60 + n(o.eat) * 25 + Math.min(o.ped, 700) * 0.4; }
+    best.forEach(function (o) { if (o.name === st.name) take(o); });
+    while (out.length < 2 && left.length) { left.sort(function (a, b) { return own(b) - own(a); }); var o = left.shift(); if (own(o) < Math.max(250, st.score / 3)) break; take(o); out.push(o); }
+    return out.map(function (o) {
       var x = others.filter(function (q) { return q.name === o.name && dist(q.ls[0][0], o.ls[0][0]) < 3000; })[0]; if (x) { more(x, o); return x; } o.key = o.name + "+" + others.length; others.push(o); return o; });
   }
   function pieceKey(l) { return l.length + "|" + l[0].join() + "|" + l[l.length - 1].join(); }   // the same piece comes from several tiles
@@ -408,7 +414,7 @@
     pins: function () { return gm ? pinRects(gm) : []; },
     feats: function () { return feats.map(function (x) { return { k: x.properties.k, h: x.properties.h || 0, p: x.geometry.coordinates }; }); },
     _build: function () { town = null; build(); return stats; },
-    _streets: streets, _pending: function () { return !!(pend || pinT); },   // tests: a build or a pin check still waits
+    _streets: streets, _sides: sides, _pending: function () { return !!(pend || pinT); },   // tests: a build or a pin check still waits
     _layers: function () { return [L_PARK, L_GLOW, L_SYM, L_MODEL, "pn-ss-beam"].filter(function (id) { return gm && gm.getLayer(id); }); }
   };
   if (W.PN && W.PN.mod) W.PN.mod("PNSeasonMap");
