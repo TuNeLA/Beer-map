@@ -77,11 +77,11 @@
 
   /* ---------- where ----------
      The ground round the bars as a picture of 12 m squares: 1 = free water or free grass. A summed table says at once if a rectangle is free; the best one has
-     the most points: log2(width / 100 m) + 0.5 on water + 2 when one sees all of it (in the free part of the screen; only 0.8 where the card "Inga pins här
-     just nu" comes: it is there in each town without friends) - 0.7 when the edge of the screen cuts it - (distance to the bars / 900 m) squared. So a small
-     sign that one sees wins against a large one that one must look for, and a lake in front of the town against both.
+     the most points: log2(width / 100 m) + 0.5 on water + 2 when one sees all of it (in the free part of the screen; not behind the card "Inga pins här just
+     nu" that comes in each town without friends) - 0.7 when the edge of the screen cuts it - (distance to the bars / 900 m) squared. So a small sign that one
+     sees wins against a large one that one must look for, and a lake in front of the town against both.
      Cost: once for each town, on a map that stands still: 3 to 40 ms on this machine for the real tiles of 22 towns. */
-  var NN = 2 * R / CELL, WATER = 0.5, SEEN = 2, CARD = 1.2, CUT = 0.7, FAR = 900;
+  var NN = 2 * R / CELL, WATER = 0.5, SEEN = 2, CUT = 0.7, FAR = 900;
   function polys(g) { return !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []; }
   function paths(g) { return !g ? [] : g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [].concat.apply([], polys(g)); }
   function grid(feats, c, M, v) {   // the squares inside the areas get the number v
@@ -109,7 +109,7 @@
       var s = w / o.box[0], h = o.box[1] * s, a = Math.ceil((w + 10) / CELL), b = Math.ceil((h + 10) / CELL), top = Math.log(w / 100) / Math.LN2 + bonus, W2 = Math.max(w, V && V.min || 0) / 2, H2 = W2 * h / w; if (best && top + SEEN <= best.sc) return best;
       for (j = 0; j + b <= n; j++) for (i = 0; i + a <= n; i++) { if (T[(j + b) * N + i + a] - T[j * N + i + a] - T[(j + b) * N + i] + T[j * N + i] !== a * b) continue;
         var x = (i + a / 2) * CELL - R, y = (j + b / 2) * CELL - R, sc = top - (x * x + y * y) / (FAR * FAR);
-        if (B) sc += x - W2 > B[0] && y - H2 > B[1] && x + W2 < B[2] && y + H2 < B[3] ? (hits(K, x, y, W2, H2) ? SEEN - CARD : SEEN) : hits(E, x, y, W2, H2) ? -CUT : 0;
+        if (B) sc += x - W2 > B[0] && y - H2 > B[1] && x + W2 < B[2] && y + H2 < B[3] ? (hits(K, x, y, W2, H2) ? 0 : SEEN) : hits(E, x, y, W2, H2) ? -CUT : 0;
         if (!best || sc > best.sc) best = { sc: sc, x: x, y: y, s: s, w: w, h: h }; }
     }
     return best;
@@ -138,6 +138,7 @@
     var L = spots[o.id] = spots[o.id] || [], near = L.filter(function (q) { return !away(q, m); })[0], c = m.getCenter(), k = o.id + Math.round(c.lat * 20) + "," + Math.round(c.lng * 10), t, q; if (near) return near;
     if ((tries[k] || 0) > 5 || !(t = town(m))) return null; tries[k] = (tries[k] || 0) + 1; q = place(o, t); if (q) L.push(q); return q;
   }
+  function nobody() { try { var b = A.map.getBounds(), q = W.PN.s, at = function (p) { return p && isFinite(p.lat) && isFinite(p.lng) && b.contains([+p.lat, +p.lng]); }; return !(q.beers || []).concat(q.checkins || []).some(at); } catch (e) { return false; } }   // then the card of js/mapempty.js comes
   // what one sees now, metres from the point c: the free part of the screen (no top bar, no button, no dock), the place of the card at the bottom, and the
   // smallest width of a sign. In the tilted view the narrow near edge counts
   function seenNow(m, c) {
@@ -145,7 +146,7 @@
       var map = A.map.getContainer(), pad = W.PN.glhit.uiPad(map) || {}, o = map.getBoundingClientRect(), X = kx(c[1]), chip = D.getElementById("pn-ikv2"), q = chip && chip.getBoundingClientRect(), mid = o.width / 2;
       var t = Math.max(pad.top || 0, q && q.height ? q.bottom - o.top : 0) + 8, b = o.height - (pad.bottom || 0) - 8, l = (pad.left || 0) + 8, r = o.width - (pad.right || 0) - 8, cw = Math.min(210, mid);
       var box = function (x0, y0, x1, y1) { var P = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(function (k) { var g = m.unproject(k); return [(g.lng - c[0]) * X, (g.lat - c[1]) * KY]; }); return [Math.max(P[0][0], P[2][0]), Math.max(P[2][1], P[3][1]), Math.min(P[1][0], P[3][0]), Math.min(P[0][1], P[1][1])]; };
-      return b - t < 60 ? null : { box: box(l, t, r, b), card: box(mid - cw, b - 150, mid + cw, b), edge: box(0, 0, o.width, o.height), min: MINPX * res(m, c[1]) };
+      return b - t < 60 ? null : { box: box(l, t, r, b), card: nobody() ? box(mid - cw, b - 150, mid + cw, b) : null, edge: box(0, 0, o.width, o.height), min: MINPX * res(m, c[1]) };
     } catch (e) { return null; }
   }
   var STREET = ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "street", "street_limited", "major_rail", "minor_rail"];
@@ -168,18 +169,19 @@
   function size(o, m) { var s = o.spot ? o.spot.s : o.scale || 1; if (o.spot) s = Math.max(s, MINPX * res(m, o.spot.p[1]) / o.box[0]); if (o.keepPx) s = Math.max(s, o.keepPx * res(m, o.at[1]) / (o.len || o.box[0])); return s; }
   // right under our own lowest layer that lies over the base map. The dark of a firework night comes under the signs (js/fwgl.js dark)
   var LOW = ["olnu-clouds", "olnu-heat", "pn-light-halo-a", "pn-light-halo-b", "pn-ss-glow", "pn-ss-wire", "pn-ss-bulb-bloom", "olnu-place", "olnu-bar-dote", "olnu-bar-dot", "olnu-bar-lbl", "olnu-bar-full"];
-  function under(m) { return LOW.filter(function (l) { return m.getLayer(l); })[0]; }
+  // (the library draws and places the names of the base map after the LAST 3D shape of all: so the empty pictures of hush() stand after every shape of ours)
+  function under(m, flat) { var k = flat ? [] : Object.keys(on).map(function (id) { return "pn-o-" + id + "-k"; }); return k.concat(LOW).filter(function (l) { return m.getLayer(l); })[0]; }
   // The map draws the names of lakes and streets over every 3D shape ("Tisken" was written across the year). An empty picture as large as the sign, one layer
   // under our bars, pushes them away: the map leaves out a name that would touch it, as it does under our bars
   function hush(o, m, at, w) {
     var id = "pn-o-" + o.id + "-k", h = Math.max(8, Math.round(64 * o.box[1] / o.box[0])), img = "pn-blank-" + h, k = w / (78271.517 * Math.cos(at[1] * PI / 180) / 256) / 64, z = ["interpolate", ["exponential", 2], ["zoom"], 8, k, 20, k * 4096], data = { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: at } };
     if (!o.spot || !m.hasImage) return; if (!m.hasImage(img)) m.addImage(img, { width: 64, height: h, data: new Uint8Array(256 * h) });
     if (m.getLayer(id)) { m.getSource(id).setData(data); m.setLayoutProperty(id, "icon-size", z); return; }
-    m.addSource(id, { type: "geojson", data: data, maxzoom: 14 }); m.addLayer({ id: id, type: "symbol", source: id, minzoom: 11, layout: { "icon-image": img, "icon-size": z, "icon-allow-overlap": true, "icon-ignore-placement": false, "icon-padding": 2, "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport" }, paint: { "icon-opacity": 0 } }, under(m));
+    m.addSource(id, { type: "geojson", data: data, maxzoom: 14 }); m.addLayer({ id: id, type: "symbol", source: id, minzoom: 11, layout: { "icon-image": img, "icon-size": z, "icon-allow-overlap": true, "icon-ignore-placement": false, "icon-padding": 2, "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport" }, paint: { "icon-opacity": 0 } }, under(m, true));
   }
   function paint(o, m) {
-    var I = ids(o.id), s = size(o, m), P = places(o), fc = geo(o, P, s), w = o.box[0] * s, lat = P[0].p[1]; o.s = s; o.built = W.performance.now(); try { hush(o, m, P[0].p, w); } catch (e) {}
-    if (m.getSource(I.src)) { m.getSource(I.src).setData(fc); return; }
+    var I = ids(o.id), s = size(o, m), P = places(o), fc = geo(o, P, s), w = o.box[0] * s, lat = P[0].p[1]; o.s = s; o.built = W.performance.now();
+    if (m.getSource(I.src)) { m.getSource(I.src).setData(fc); quiet(); return; }
     m.addSource(I.src, { type: "geojson", data: fc, tolerance: 0, buffer: 64, maxzoom: 17 });
     var mz = o.minz || (o.keepPx ? 10 : Math.max(9, Math.min(o.spot ? 12.2 : 16, Math.log(78271.517 * Math.cos(lat * PI / 180) * 22 / (o.box[0] * (o.spot ? o.spot.s : s))) / Math.LN2)));   // from 22 px wide
     // it comes once: in the tilted view it grows out of the water, in the flat view (where nobody sees a height) it gets light. At a twentieth of its height the
@@ -188,7 +190,8 @@
     [[I.a, ["==", ["get", "x"], 0]], [I.fx, [">", ["get", "x"], 0]]].forEach(function (l, k) { m.addLayer({ id: l[0], type: "fill-extrusion", source: I.src, minzoom: mz, filter: l[1], paint: { "fill-extrusion-color": ["to-color", ["get", "c"]], "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": old || tall ? 1 : 0, "fill-extrusion-opacity-transition": { duration: 500 },
       "fill-extrusion-emissive-strength": ["get", "e"], "fill-extrusion-vertical-scale": old || !tall ? 1 : 0.25, "fill-extrusion-vertical-scale-transition": { duration: 0 }, "fill-extrusion-flood-light-color": "#ffb347", "fill-extrusion-flood-light-intensity": k || o.keepPx ? 0 : 0.7,
       "fill-extrusion-flood-light-ground-radius": ["get", "fg"], "fill-extrusion-flood-light-wall-radius": ["get", "fw"] } }, under(m)); });
-    if (seen[o.id]) return; seen[o.id] = 1; if (still()) return;
+    quiet(); if (seen[o.id]) return; seen[o.id] = 1; if (still()) return;
+    function quiet() { try { hush(o, m, P[0].p, w); } catch (e) {} }
     W.setTimeout(function () { var mm = glm(); if (!mm || on[o.id] !== o) return; if (tall) run(o, 900, function (u, q) { setScale(q, o.id, back(u)); }, function () { idle(o); }); else { [I.a, I.fx].forEach(function (l) { try { mm.setPaintProperty(l, "fill-extrusion-opacity", 1); } catch (e) {} }); W.setTimeout(function () { idle(o); }, 600); } }, 400);
   }
   // blink: one of three groups is lighter. 40 s at most, then still
