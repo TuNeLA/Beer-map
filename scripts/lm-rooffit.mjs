@@ -65,14 +65,17 @@ export function partHeight(tiles, ring, bb) {
 function dense(a, w) { const s = Float64Array.from(a).sort(); let n = 0, at = 0; for (let i = 0, j = 0; j < s.length; j++) { while (s[j] - s[i] > w) i++; if (j - i + 1 > n * 1.1) { n = j - i + 1; at = i; } } return s.subarray(at, at + n); }
 
 /* ---------- robust line: z = t - d * q ---------- */
-const CUT = 0.7, tmpB = Array.from({ length: 6 }, () => []);
+// start: the middle height in six steps of q (a second start from the low side, for a tree over the roof); then four rounds in which far points lose weight
+const CUT = 0.7, BZ = Array.from({ length: 6 }, () => new Float64Array(800)), BN = new Int32Array(6), BQ = new Float64Array(6);
 function line(q, z, n, signed) { const a = line1(q, z, n, signed, 0.5); if (a.s < 0.28) return a; const b = line1(q, z, n, signed, 0.2); return b.s < a.s - 0.01 ? b : a; }
 function line1(q, z, n, signed, part) {
-  for (const b of tmpB) b.length = 0; for (let i = 0; i < n; i++) tmpB[Math.max(0, Math.min(5, Math.floor(q[i] * 6)))].push(i);
-  let sw = 0, sq = 0, sz = 0, sqq = 0, sqz = 0; const add = (w, x, y) => { sw += w; sq += w * x; sz += w * y; sqq += w * x * x; sqz += w * x * y; };
-  for (const b of tmpB) { if (b.length < 2) continue; const Z = b.map((i) => z[i]).sort((x, y) => x - y), Q = b.map((i) => q[i]).sort((x, y) => x - y); add(Math.sqrt(b.length), Q[Q.length >> 1], Z[Math.floor(Z.length * part)]); }
-  let t = 0, d = 0; const solve = () => { const D = sw * sqq - sq * sq; if (Math.abs(D) < 1e-9 * Math.max(1, sw * sqq)) { t = sw ? sz / sw : 0; d = 0; return; } const k = (sw * sqz - sq * sz) / D; d = -k; t = (sz - k * sq) / sw; if (d < 0 && !signed) { d = 0; t = sz / sw; } }; solve();
-  for (let it = 0; it < 4; it++) { sw = sq = sz = sqq = sqz = 0; const c = it < 2 ? 0.45 : 0.25; for (let i = 0; i < n; i++) { const r = (z[i] - t + d * q[i]) / c, w = 1 / ((1 + r * r) * (1 + r * r)); add(w, q[i], z[i]); } solve(); }
+  BN.fill(0); BQ.fill(0); for (let i = 0; i < n; i++) { const x = q[i], b = x <= 0 ? 0 : x >= 1 ? 5 : Math.floor(x * 6); BZ[b][BN[b]++] = z[i]; BQ[b] += x; }
+  let sw = 0, sq = 0, sz = 0, sqq = 0, sqz = 0, t = 0, d = 0;
+  for (let b = 0; b < 6; b++) { const m = BN[b]; if (m < 2) continue; const Z = BZ[b].subarray(0, m).sort(), x = BQ[b] / m, y = Z[Math.floor(m * part)], w = Math.sqrt(m); sw += w; sq += w * x; sz += w * y; sqq += w * x * x; sqz += w * x * y; }
+  for (let it = 0; ; it++) {
+    const D = sw * sqq - sq * sq; if (Math.abs(D) < 1e-9 * Math.max(1, sw * sqq)) { t = sw ? sz / sw : 0; d = 0; } else { const k = (sw * sqz - sq * sz) / D; d = -k; t = (sz - k * sq) / sw; if (d < 0 && !signed) { d = 0; t = sz / sw; } } if (it === 4) break;
+    sw = sq = sz = sqq = sqz = 0; const c = it < 2 ? 1 / 0.45 : 1 / 0.25; for (let i = 0; i < n; i++) { const x = q[i], y = z[i], r = (y - t + d * x) * c, e = 1 + r * r, w = 1 / (e * e), wx = w * x; sw += w; sq += wx; sz += w * y; sqq += wx * x; sqz += wx * y; }
+  }
   let s = 0, inl = 0; for (let i = 0; i < n; i++) { const r = Math.abs(z[i] - t + d * q[i]); s += r < CUT ? r : CUT; if (r < 0.35) inl++; }
   return { t, d, s: s / n, inl: inl / n };
 }
@@ -80,7 +83,7 @@ function line1(q, z, n, signed, part) {
 /* ---------- one block: which roof? ----------
    k and var = the kinds of scripts/lm-tile.mjs: 0 flat, gable 1 along u / 2 along v, hip 3 / 4, hip at one end 5-8, half hip 9 / 10, mansard 11 / 12,
    pyramid 13, shed 14. PEN = the price of a roof: a more complicated one must be better by so many metres of mean error. */
-const PEN = [0, 0.012, 0.012, 0.03, 0.03, 0.045, 0.045, 0.045, 0.045, 0.02, 0.02, 0.05, 0.05, 0.035, 0.03], RANK = 150;
+const PEN = [0, 0.012, 0.012, 0.03, 0.03, 0.045, 0.045, 0.045, 0.045, 0.02, 0.02, 0.05, 0.05, 0.035, 0.03], RANK = 130;
 export const KIND = ["flat", "gable", "gable", "hip", "hip", "hip 1", "hip 1", "hip 1", "hip 1", "half hip", "half hip", "mansard", "mansard", "pyramid", "shed"];
 const ALONG = [1, 3, 5, 6, 9, 11];   // kinds with the ridge along u
 function fitBlock(u, v, z, n, A, B) {
