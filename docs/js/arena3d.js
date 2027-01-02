@@ -290,7 +290,7 @@
   function load() {
     if (!askP) askP = W.fetch("./arena-models.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { models = (j && j.halls) || {}; }).catch(function () { models = {}; }).then(function () { cache = {}; update(); try { W.MAP3D._sync(); } catch (e) {} });   // the houses under the arenas step aside
   }
-  function ground0(a) { var S = spec(a), o = metres(a), k = K(), x0 = k.mx(a.lng), y0 = k.my(a.lat), C = k.CIRC * Math.cos(a.lat * RAD); void o; return function (r) { return r.map(function (p) { var q = back(p, S.c, S.a), x = x0 + q[0] / C, y = y0 - q[1] / C; return [(x - 0.5) * 360, (2 * Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) - Math.PI / 2) / RAD]; }); }; }   // frame -> [lng, lat]
+  function ground0(a) { var S = spec(a), k = K(), x0 = k.mx(a.lng), y0 = k.my(a.lat), C = k.CIRC * Math.cos(a.lat * RAD); return function (r) { return r.map(function (p) { var q = back(p, S.c, S.a), x = x0 + q[0] / C, y = y0 - q[1] / C; return [(x - 0.5) * 360, (2 * Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) - Math.PI / 2) / RAD]; }); }; }   // frame -> [lng, lat]
   function clips(as) { return { type: "FeatureCollection", features: [].concat.apply([], as.map(function (a) { var S = spec(a), f = ground0(a), r = S.hole ? [rectOf([S.hole[0] * 0.8, S.hole[1] * 0.8])] : []; return r.concat(S.clip || []).map(function (q) { var l = f(q); return { type: "Feature", properties: { id: a.id }, geometry: { type: "Polygon", coordinates: [l.concat([l[0]])] } }; }); })) }; }
   var sig = "";
   function update() {
@@ -313,8 +313,10 @@
     } catch (e) { stats.clip = String(e && e.message || e); }
   }
   // does this point [lng, lat] lie in an arena that is drawn here? (js/landmarks3d.js owns() asks: then our plain house steps aside)
+  var rows = null;   // 0.01 degrees of latitude -> the arenas there: about 6000 houses ask at each rebuild
+  function row(lat) { var l = list(); if (!rows || rows.n !== l.length) { rows = { n: l.length }; l.forEach(function (a) { var y = Math.floor(a.lat * 100); [y - 1, y, y + 1].forEach(function (k) { (rows[k] = rows[k] || []).push(a); }); }); } return rows[Math.floor(lat * 100)] || []; }
   function owns(c) {
-    if (!models || !able()) return false; return list().some(function (a) { if (Math.abs(a.lat - c[1]) > 0.0015 || Math.abs(a.lng - c[0]) > 0.003) return false; var S = spec(a); if (!S) return false; var p = turned([metres(a)(c)], S.c, S.a)[0]; return inside(p, S.ring) || edge(p, S.ring) < 1.5 || S.blocks.some(function (b) { return inside(p, clean(b.r)); }); });
+    if (!models || !able()) return false; return row(c[1]).some(function (a) { if (Math.abs(a.lat - c[1]) > 0.0015 || Math.abs(a.lng - c[0]) > 0.003) return false; var S = spec(a); if (!S) return false; var p = turned([metres(a)(c)], S.c, S.a)[0]; return inside(p, S.ring) || edge(p, S.ring) < 1.5 || S.blocks.some(function (b) { return inside(p, clean(b.r)); }); });
   }
   // the arena under a place on the screen: its outline on the ground and the same outline at the height of the roof
   function at(m, p) {

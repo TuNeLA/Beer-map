@@ -1,6 +1,6 @@
 // js/arena3d.js + docs/arenas.json + docs/arena-models.json + scripts/arena-hand.mjs (owner 2 Jan 2027, I-200: "in Leksand, the Tegera Arena
 // isn't like any color, and it's a flag instead of whatever we had in Ludvika. And you know, there are bars inside of Tegera Arena").
-// Real app code, no browser. Pictures of all of them: the lab in the DONE file of lane arena; the real map: tests/e2e/arena-pw.js.
+// Real app code, no browser. Pictures of all of them: the lab in the DONE file of lane arena; the real map: tests/e2e/arena-pw.js (GitHub).
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
