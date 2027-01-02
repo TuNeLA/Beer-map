@@ -127,4 +127,5 @@ release 0565   # blek (I-164 Wave B): Kvällens lekar: missions never need a dri
 release 0560   # bkort (I-164 Wave B): Skämskort judge reveal (pub.rv), reactions (pub.re), authors after the crown, own cards (spel_kort_cards + moderation + report) via NEW olnu_kort_info / olnu_kort_act; no shared function replaced; AFTER 0554 + 0557; additive
 release 0566   # coordinator Wave B hooks (I-164): shared game functions + one-line hooks of the lanes (bflock H1-H4, bgissa, bradar, bimp, bkort so far). After 0559-0565.
 release 0567   # lateadd (owner 26 Dec): forgotten drinks (hold OL!): beer_late, add_late_drinks / undo_late_drinks, my_night_log + late; AFTER 0551; additive
+release 0645   # horse turn (owner 2 Jan 2027, I-194): the golden Dala horse takes the bars of a town in turn; one 'order by' in olnu_gh_get; additive
 release 0436
