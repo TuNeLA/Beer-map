@@ -151,9 +151,9 @@
   // u_k = growth, metres for one pixel, snow (0-1), night (0-1). All lines are drawn in metres with soft edges; a pattern that gets
   // smaller than about three pixels fades to its middle colour, so nothing flickers far away.
   var VS = "#version 300 es\nprecision highp float;layout(location=0) in vec3 a_p;layout(location=1) in vec3 a_n;layout(location=2) in vec4 a_c;layout(location=3) in vec4 a_t;" +
-    "uniform mat4 u_m;uniform vec3 u_sun,u_amb,u_dir,u_ink;uniform vec4 u_k;out vec4 v_c;out vec3 v_b;out vec3 v_t;out vec2 v_w;flat out int v_m;" +
+    "uniform mat4 u_m;uniform vec3 u_sun,u_amb,u_dir,u_ink;uniform vec4 u_k;uniform float u_up;out vec4 v_c;out vec3 v_b;out vec3 v_t;out vec2 v_w;flat out int v_m;" +
     "void main(){vec3 p=a_p,n=a_n;v_m=int(a_t.z+.5);if(v_m==6||v_m==11){p.xy+=n.xy*2.*a_t.x*max(a_t.y,u_k.y*a_t.w);n=vec3(0,0,1);}float l=max(length(n),.01);n/=l;" +
-    "vec3 lit=pow(u_amb+u_dir*max(dot(n,u_sun),0.),vec3(1./2.2));v_b=(.42+.58*lit)*mix(.92,1.04,smoothstep(0.,14.,p.z));v_c=a_c;v_t=vec3(a_t.xy,a_t.w);v_w=vec2(smoothstep(.55,.8,n.z),p.z);gl_Position=u_m*vec4(p.xy,p.z*u_k.x,1.);}";
+    "vec3 lit=pow(u_amb+u_dir*max(dot(n,u_sun),0.),vec3(1./2.2));v_b=(.42+.58*lit)*mix(.92,1.04,smoothstep(0.,14.,p.z));v_c=a_c;v_t=vec3(a_t.xy,a_t.w);v_w=vec2(smoothstep(.55,.8,n.z),p.z);gl_Position=u_m*vec4(p.xy,p.z*u_k.x+u_up,1.);}";
   var FS = "#version 300 es\nprecision highp float;in vec4 v_c;in vec3 v_b;in vec3 v_t;in vec2 v_w;flat in int v_m;uniform vec3 u_ink,u_white;uniform vec4 u_k;out vec4 o;" +
     "float ln(float d,float w,float f){return (1.-smoothstep(max(0.,w-f),w+f,abs(d)))*min(1.,w/f+.15);}" +                                    // a line of half width w
     "float rep(float x,float p){return (fract(x/p+.5)-.5)*p;}float far(float f,float p){return smoothstep(.28,.5,f/p);}" +                     // distance to the next line of a row; 1 = too small to see
@@ -261,7 +261,7 @@
   function make(as, on, night) {   // all arenas of the view in one buffer, metres from the first one
     var k = K(), O = [k.mx(as[0].lng), k.my(as[0].lat)], C = k.CIRC * Math.cos(as[0].lat * RAD), M = new Mesh(), t = W.performance.now();
     as.forEach(function (a) { var S = spec(a), l = on[a.id] || 0.72; S.dx = (k.mx(a.lng) - O[0]) * C; S.dy = -(k.my(a.lat) - O[1]) * C; S.crowd = l >= 1 ? 0.42 : 0; draw(M, S, colours(l, night, a.s)); });
-    var p = pack(ORDER.map(function (x) { return M.l[x]; })); stats.n = as.length; stats.tri = Math.round(p.n / 3); stats.kb = Math.round(p.n * 36 / 102.4) / 10; stats.ms = Math.round((W.performance.now() - t) * 10) / 10; return { O: O, C: C, data: p.data, at: p.at, ids: as.map(function (a) { return a.id; }), fresh: true };
+    var p = pack(ORDER.map(function (x) { return M.l[x]; })); stats.n = as.length; stats.tri = Math.round(p.n / 3); stats.kb = Math.round(p.n * 36 / 102.4) / 10; stats.ms = Math.round((W.performance.now() - t) * 10) / 10; return { O: O, C: C, data: p.data, at: p.at, ids: as.map(function (a) { return a.id; }), ll: [as[0].lng, as[0].lat], fresh: true };
   }
 
   /* ---------- the layer ---------- */
@@ -269,12 +269,15 @@
     var g = { gl: gl, x: K().program(gl, VS, FS), h: K().program(gl, VS, FSH), buf: gl.createBuffer(), vao: gl.createVertexArray() }; gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.buf);
     [[3, gl.FLOAT, false, 0], [3, gl.BYTE, true, 12], [4, gl.UNSIGNED_BYTE, true, 16], [4, gl.FLOAT, false, 20]].forEach(function (a, i) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, a[0], a[1], a[2], 36, a[3]); }); gl.bindVertexArray(null); return g;
   }
+  // The base map lifts its ground (terrain) below zoom 14: without this the halls of a town 170 m over the sea stand under the ground there
+  // (seen on the real map on 2 Jan 2027: at zoom 13.6 only the highest roof came out).
+  function lift(m, ll) { try { return (m.queryTerrainElevation && m.queryTerrainElevation(ll)) || 0; } catch (e) { return 0; } }
   function render(gl, Mx) {
     var k = K(), m = k.map(), z = m ? m.getZoom() : 0; if (!geo || z <= Z0) return;
     if (!G || G.gl !== gl) { try { G = setup(gl); geo.fresh = true; } catch (e) { fail(e); return; } }
     if (geo.fresh) { gl.bindBuffer(gl.ARRAY_BUFFER, G.buf); gl.bufferData(gl.ARRAY_BUFFER, geo.data, gl.STATIC_DRAW); geo.fresh = false; }
-    var l = k.look(k.season()), t = Math.min(1, (z - Z0) / (Z1 - Z0)), M = k.local(Mx, geo.O, geo.C), px = geo.C / (512 * Math.pow(2, z)), A = geo.at;
-    var use = function (x) { var u = x.u; gl.useProgram(x.p); gl.uniformMatrix4fv(u.u_m, false, M); gl.uniform4f(u.u_k, t * t * (3 - 2 * t), px, l.snow ? 1 : 0, l.night ? 1 : 0); gl.uniform3fv(u.u_sun, k.SUN); gl.uniform3fv(u.u_amb, l.light[0]); gl.uniform3fv(u.u_dir, l.light[1]); if (u.u_white) gl.uniform3fv(u.u_white, l.white); };
+    var l = k.look(k.season()), t = Math.min(1, (z - Z0) / (Z1 - Z0)), M = k.local(Mx, geo.O, geo.C), px = geo.C / (512 * Math.pow(2, z)), A = geo.at, up = lift(m, geo.ll);
+    var use = function (x) { var u = x.u; gl.useProgram(x.p); gl.uniformMatrix4fv(u.u_m, false, M); gl.uniform4f(u.u_k, t * t * (3 - 2 * t), px, l.snow ? 1 : 0, l.night ? 1 : 0); gl.uniform1f(u.u_up, up); gl.uniform3fv(u.u_sun, k.SUN); gl.uniform3fv(u.u_amb, l.light[0]); gl.uniform3fv(u.u_dir, l.light[1]); if (u.u_white) gl.uniform3fv(u.u_white, l.white); };
     var go = function (i) { if (A[i][1]) gl.drawArrays(gl.TRIANGLES, A[i][0], A[i][1]); };
     gl.disable(gl.CULL_FACE); gl.bindVertexArray(G.vao); use(G.x); gl.depthMask(false); go(0); go(1); gl.depthMask(true); go(2);
     if (A[3][1]) { use(G.h); go(3); use(G.x); go(4); gl.depthMask(false); go(5); gl.depthMask(true); } gl.bindVertexArray(null);
@@ -318,11 +321,18 @@
     if (!geo || !m.getLayer(ID) || m.getZoom() < Z1) return null; var hit = null;
     list().filter(function (a) { return geo.ids.indexOf(a.id) >= 0; }).forEach(function (a) { var S = spec(a), f = ground0(a), pts = [], top = S.globe ? S.globe[0] + S.globe[1] : S.roof.z([0, 0]); S.blocks.map(function (b) { return [b.r, b.h]; }).concat([[S.ring, top]]).forEach(function (r) { f(r[0]).forEach(function (q) { [0, r[1]].forEach(function (z) { var s = m.project(q, z); pts.push([s.x, s.y]); }); }); }); if (inside([p.x, p.y], hull(pts))) hit = a.id; }); return hit;
   }
+  // the ground point that lies right behind the highest edge of a hall on the screen: there the sign of js/arenapin.js stands, never on the ice
+  function top(a) {
+    var k = K(), m = k && k.map(), S = m && able() && models ? spec(a) : null; if (!S || !m.getLayer(ID) || m.getZoom() < 13) return null;
+    var f = ground0(a), P = [], x, y = 1e9, i; f(S.ring).forEach(function (q, n) { var s = m.project(q, S.globe ? S.globe[0] + S.globe[1] : S.roof.z(S.ring[n])); P.push([s.x, s.y]); });
+    var b = span(P); x = (b[0] + b[1]) / 2; for (i = 0; i < P.length; i++) { var p = P[i], q = P[(i + 1) % P.length]; if ((p[0] <= x) !== (q[0] <= x)) y = Math.min(y, p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])); }
+    if (S.globe) y = b[2]; if (!(y < 1e9)) return null; var l = m.unproject([x, y]); return isFinite(l.lat) && Math.abs(l.lat - a.lat) < 0.01 ? [l.lat, l.lng] : null;
+  }
   W.ARENA3D = {
     init: function (api) { if (map || !api || !api.map) return; map = api.map; var n = 0, t = W.setInterval(function () { update(); var m = K() && K().map(); if ((m && m.getLayer(ID)) || ++n > 170) W.clearInterval(t); }, 700); W.document.addEventListener("basemap:change", function () { W.setTimeout(update, 50); }); try { W.BARS.onArenas(function () { cache = {}; update(); if (models) W.MAP3D._sync(); }); } catch (e) {} },
     onPoll: function () { update(); },
     draws: function (id) { if (!models || !able()) return false; var a = list().filter(function (x) { return x.id === id; })[0]; return !!(a && spec(a)); },
-    owns: owns, at: at, update: update, _spec: function (a, j) { if (j) { models = j; cache = {}; } return spec(a); }, _make: make, _state: function () { return Object.assign({ on: !!geo, ids: geo ? geo.ids : [] }, stats); }, _geo: { ears: ears, cut: cut, clean: clean, area: area, inside: inside, edge: edge, frame: frame, place: place, hull: hull }, _mesh: Mesh, _draw: draw, _colours: colours, MAT: MAT
+    owns: owns, at: at, top: top, update: update, _spec: function (a, j) { if (j) { models = j; cache = {}; } return spec(a); }, _make: make, _state: function () { return Object.assign({ on: !!geo, ids: geo ? geo.ids : [] }, stats); }, _geo: { ears: ears, cut: cut, clean: clean, area: area, inside: inside, edge: edge, frame: frame, place: place, hull: hull }, _mesh: Mesh, _draw: draw, _colours: colours, MAT: MAT
   };
   if (W.PN && W.PN.mod) W.PN.mod("ARENA3D");
 })();

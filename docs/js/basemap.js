@@ -292,6 +292,7 @@
       try {
         if (l.minzoom > BLD_Z) fr.setLayerZoomRange(id, BLD_Z, l.maxzoom || 24);
         if (id === "3d-building") fr.setPaintProperty(id, "fill-extrusion-opacity", ["interpolate", ["linear"], ["zoom"], BLD_Z, 0, BLD_Z + 0.8, 1]);
+        if (id === "building-underground") fr.setPaintProperty(id, "fill-color", ["config", "colorBuildings"]);   // the style has a fixed white here: the swimming hall beside Tegera Arena was a white hole in the night (2 Jan 2027)
       } catch (e) {}
     });
   }
