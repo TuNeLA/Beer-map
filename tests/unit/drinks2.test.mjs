@@ -139,7 +139,7 @@ test("no mission is for beer drinkers only: 'bara öl i loggen', 'Inga shots, in
   for (const m of M) assert.ok(pack.includes('"game.mission.' + m[0] + '": ' + JSON.stringify(m[3])), m[0] + " says the same in the neutral pack");
 });
 test("the auction is short: 10 kronor = 10 fingers, two things each; without names it says who is which animal", () => {
-  const s = rd("js/op-tjugan.js"); assert.match(s, /MONEY = 10, TOP = 10, THROWS = 2/); assert.match(s, /return n <= 2 \? 3 : 2;/); assert.match(functionSource(s, "sShow"), /first && !s\.names \? who\(\) : null/); assert.match(functionSource(s, "who"), /håller i telefonen\. Sedan runt bordet/);
+  const s = rd("js/op-tjugan.js"); assert.match(s, /MONEY = 10, TOP = 10, THROWS = 2/); assert.match(s, /return n <= 2 \? 3 : 2;/); assert.match(functionSource(s, "sShow"), /first && !s\.names \? who\(\) : null/); assert.match(functionSource(s, "who"), /håller i telefonen, sedan medurs/);
   const g = nu().S.game("tjugan"); assert.equal(g.name, "Auktionen", "a game with 10 kronor is not called Tjugan"); assert.doesNotMatch(rd("js/spelnu.js") + s.replace(/\/\*[\s\S]*?\*\//g, ""), /Tjugan|Tjugo|20 låtsas/);
 });
 test("the quiet hunt: one tap for each friend who is out (my own bar first, never a stranger), and it says on which phone the hunt lives", () => {

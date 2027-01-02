@@ -47,7 +47,7 @@
     function sub() { var g = K.s.g, t = g.n * need(g.n), d = g.got.reduce(function (a, x) { return a + x.length; }, 0); return F(L("{0} av {1} sålda", "{0} of {1} sold"), d, t); }
     function purse(i) { var g = K.s.g, left = need(g.n) - g.got[i].length; return left > 0 ? kr(g.money[i]) + " · " + g.got[i].length + "/" + need(g.n) : L("Klar", "Done"); }
     function bar() {   // everybody's money, always in sight
-      var g = K.s.g, row = el("div", { class: "op-purse", role: "list" });
+      var g = K.s.g, row = el("div", { class: "op-purse" + (g.n > 5 ? " six" : ""), role: "list" });
       for (var i = 0; i < g.n; i++) row.appendChild(el("div", { role: "listitem", class: open(g).indexOf(i) < 0 ? "full" : "" }, [K.av(i, "op-avs"), el("b", { text: kr(g.money[i]) }), el("span", { class: "op-dots", "aria-label": F(L("{0} av {1} saker", "{0} of {1} things"), g.got[i].length, need(g.n)) }, Array.apply(null, Array(need(g.n))).map(function (x, k) { return el("i", { class: k < g.got[i].length ? "on" : "" }); }))]));
       return row;
     }
@@ -60,8 +60,8 @@
       foot.push(g.at === 0 ? K.sec(L("Byt kategori", "Another category"), cats) : K.sec(g.throws ? F(L("Ingen vill ha den ({0} kast kvar)", "Nobody wants it ({0} throws left)"), g.throws) : L("Ingen vill ha den", "Nobody wants it"), nobody));
       K.screen({ cls: "op-auc", busy: g.at > 0, title: K.tx(cat().t), sub: sub(), main: [first ? p(F(L("Ni har 10 låtsaskronor var och köper {0} saker. Visa med fingrarna vad du bjuder.", "You have 10 pretend kronor each and buy {0} things. Show your bid with your fingers."), need(g.n)), "op-small") : s.told ? told() : null, card("op-in1"), bar(), first && !s.names ? who() : null], foot: foot });
     }
-    // no names: who is which animal (they go round the table from the one who holds the phone)
-    function who() { var l = []; for (var i = 1; i < K.s.n; i++) l.push(K.nm(i)); return p(F(L("{0} håller i telefonen. Sedan runt bordet: {1}.", "{0} holds the phone. Then round the table: {1}."), K.nm(0), l.join(", ")), "op-small op-whois"); }
+    // no names: who is which animal. The purses stand in the order round the table, from the one who holds the phone
+    function who() { return p(F(L("{0} håller i telefonen, sedan medurs.", "{0} holds the phone, then clockwise."), K.nm(0)), "op-small op-whois"); }
     function told() { return el("div", { class: "op-told" }, [el("span", { text: K.s.told }), K.s.last ? el("button", { type: "button", class: "op-link", text: L("Ångra", "Undo"), onclick: K.guard(undo) }) : null]); }
     function bid() { K.s.seen = 1; K.save(); K.count({ word: L("Visa!", "SHOW!"), sub: thing(K.s.g.deck[K.s.g.at]), step: 620, wait: 1100, on: function () { set("who"); } }); }
     function sWho() {
