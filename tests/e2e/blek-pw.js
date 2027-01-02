@@ -108,6 +108,7 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
       ok("T13-01 the agent event names nobody", !/Anton|Lisa|Oskar/.test(ev[3] || ""), ev[3]);
       const q = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .gm-tr-e")].map((li) => li.querySelectorAll(".gm-tr-cb").length));
       ok("T13-04 'Stämmer?' buttons only on the other's waiting tick (not on mine)", q[0] === 2 && q[1] === 0, q);
+      ok("a friend waits for my answer: the list with 'Stämmer?' stands over the cards (reader pages-g)", await page.evaluate(() => { const y = (q) => document.querySelector("#sheet-body " + q).getBoundingClientRect().top; return y(".gm-tr-ev") < y(".gm-tr-card"); }));
       const ms = await texts(page, "#sheet-body .gm-m .gm-m-t");
       ok("T13-02 no mission that needs a drink log (beer_type, skal_get hidden): 2 missions", ms.length === 2, ms);
       const chip = await page.evaluate(() => window.GAMES.hudChipsHTML());

@@ -37,13 +37,18 @@
   }
   // the look: body.mk-on + data-mk on the button (docs/drinks.css)
   function paint() {
-    var b = $("btn-beer"); if (!b) return;
-    var k = driving() ? "ol" : own(), on = k !== "ol";
-    if (D.body.classList.contains("mk-on") === on && (b.getAttribute("data-mk") || "ol") === k) return;
+    if (look()) try { PN.tickCooldown(); } catch (e) {}   // the word, its name for screen readers and the clock come with the look ("Jag kör ikväll" on / off)
+  }
+  function look() {   // true = it changed. js/app-beer.js tickCooldown asks each time: at the end of the pause my own colour comes back
+    var b = $("btn-beer"); if (!b) return false;
+    var k = driving() ? "ol" : own(), on = k !== "ol"; if (on && !SOFT[k] && clockLeft() > 0) k = poured() || k;
+    if (D.body.classList.contains("mk-on") === on && (b.getAttribute("data-mk") || "ol") === k) return false;
     D.body.classList.toggle("mk-on", on);
     if (on) b.setAttribute("data-mk", k); else b.removeAttribute("data-mk");
-    try { PN.tickCooldown(); } catch (e) {}   // the word, its name for screen readers and the clock come with the look ("Jag kör ikväll" on / off)
+    return true;
   }
+  // The glass of the pause keeps the colour of the drink that started it (reader drinks-d: I chose VIN! and my cider turned into wine). js/drinks.js start() writes it
+  function poured() { var p = U.ls.get("olnu.otherCdKind", ""); return !p ? "" : p === "cider" || p === "vin" ? p : "drink"; }
   function refresh() { paint(); try { PN.tickCooldown(); } catch (e) {} try { W.MYBEER.sync(); W.LASK.sync(); } catch (e) {} try { W.EXTRAS._other.paint(); } catch (e) {} }
   function choose(k) {
     if (KINDS.indexOf(k) < 0) return;
@@ -164,7 +169,7 @@
   function beer() { if (freeBeer()) { try { W.MYBEER.clear(); } catch (e) {} } if (PN.logBeer) PN.logBeer(); }
 
   W.MAINKIND = {
-    own: own, active: active, face: face, word: word, choose: choose, open: sheet, line: line, offerFree: offerFree, beer: beer, paint: paint,
+    own: own, active: active, face: face, word: word, choose: choose, open: sheet, line: line, offerFree: offerFree, beer: beer, paint: paint, look: look,
     owns: function () { return own() !== "ol"; },   // js/mybeer.js: my beer's name stays off the button
     is: function (k) { return !driving() && own() === k; },   // js/lask.js: the word LÄSK! is mine, do not put ÖL! back
     clock: function () { var f = face(); return !!(f && !SOFT[f.kind]); },   // the big button shows the clock of Annat

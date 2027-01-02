@@ -383,7 +383,7 @@
       if (A.sheetOpen()) {
         // Another morning card (Din kväll) is open: offer ours as a toast, never on top of it.
         whenSheetFree(function () {
-          A.toast(out ? L(DIALEKT.v("after.bakisrapporten_ar_klar", 0, {}, "Bakisrapporten är klar."), "Your morning report is ready.") : fill(pick((C().safeHome || {}).missing), { names: joinNames(miss) }),
+          A.toast(out ? window.PN.morningPaper.dry(d) ? L("Din morgon är klar.", "Your morning is ready.") : L(DIALEKT.v("after.bakisrapporten_ar_klar", 0, {}, "Bakisrapporten är klar."), "Your morning report is ready.") : fill(pick((C().safeHome || {}).missing), { names: joinNames(miss) }),
             { ms: 12000, action: { label: L("Visa", "Show"), fn: show } });
         }, 10 * 60000);
       } else show();

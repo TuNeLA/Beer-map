@@ -174,7 +174,7 @@
     var now = Date.now(), n = drinksNow(), w0 = waiting(), x = X(), was = use();
     h.on = 1; h.at = h.from = now; h.until = now + HOLD_MS; h.oc = othersNow(); h.cd = x.left() ? now + x.left() : 0; h.was = { last: was.last, at: was.at };
     used(h.kind); save();
-    x.set(now + HOLD_MS + OTHER_MS);
+    x.set(now + HOLD_MS + OTHER_MS); U.ls.set("olnu.otherCdKind", h.kind);   // the colour of the glass in the pause (js/mainkind.js)
     n = (n == null ? othersNow() : n) + w0;
     try { if (!store()) W.FX.sound.ok(); } catch (e) {}
     try { if (W.MYCOUNT && W.MYCOUNT.early) W.MYCOUNT.early(n + 1); } catch (e) {}

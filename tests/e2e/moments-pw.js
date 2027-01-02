@@ -184,7 +184,7 @@ const toastSpy = () => { window.__t = []; document.addEventListener("DOMContentL
       const m = await page.evaluate(() => { const st = window.AFTER2._st(); return st ? { aw: st.m.people.map((p) => p.name + ":" + p.aw.id), cards: st.m.cards.map((c) => c.type + ":" + (c.kick || "")) } : null; });
       ok("GM7 report: Lisa (right pick) is Oraklet, a 'Kvällens vad' card is in the report", m && m.aw.includes("Lisa:orakel") && m.cards.some((c) => /^list:Kvällens vad/.test(c)), m);
       const txt = await page.evaluate(async () => { const st = window.AFTER2._st(); st.i = st.m.cards.findIndex((c) => c.kick === "Kvällens vad") - 1; document.querySelector('.a2 [data-a2="next"]').click(); await new Promise((r) => setTimeout(r, 400)); return document.querySelector(".a2-card").innerText; });
-      ok("GM7 report card text: question, answer, who was right", /Vem går hem först\?/.test(txt) && /Svar: Lisa/.test(txt) && /Lisa hade rätt/.test(txt), txt);
+      ok("GM7 report card text: the answer and who was right, in two plain sentences", /Lisa gick hem först\./.test(txt) && /Lisa gissade rätt\./.test(txt), txt);
       await shot(page, "report-vad-390");
       await ctx.close();
     }

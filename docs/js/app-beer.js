@@ -64,6 +64,7 @@
   function deepAt(fill) { var p = parseFloat(fill); return (p < 41 ? Math.max(0, (p - 36) / 5) : Math.max(0.3, 1 - Math.max(0, p - 62) / 14)).toFixed(2); }
   function tickCooldown() {
     // MK (js/mainkind.js): my button is for cider, wine, a drink, 0,0 or soda: its own word, pause and "Ångra". null = beer.
+    if (window.MAINKIND) window.MAINKIND.look();   // the colour of the glass
     var MK = window.MAINKIND ? window.MAINKIND.face() : null, left = MK ? MK.left : cooldownLeft(), btnEl = $("btn-beer"), ring = $("cd-ring"), wrap = btnEl.parentNode;
     // d-beer: after an accepted beer the button is "Ångra" for 10 s (undoSt.on). uWait = the short time between the server's
     // yes and that state: the pressed ÖL! face stays (no 10:00 flash before "Ångra").

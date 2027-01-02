@@ -321,6 +321,7 @@
   function picHTML(c, m) {
     if (c.type === "intro") return rowOf(m.people.slice(0, 10).map(function (p, i, all) { return figure(p, m, { pose: poseAt(i, all.length), mood: i % 2 ? "glad" : undefined }); }));
     if (c.type === "we") return rowOf(gang(m));
+    var who = c.type === "list" && c.k ? m.people.filter(function (p) { return p.k === c.k; })[0] : null; if (who) return '<div class="a2-solo">' + figure(who, m, { pose: "vinka", mood: "glad" }) + "</div>";
     if (c.type === "hero") { var z = POSE[c.p.aw.id] || POSE.lugn; return '<div class="a2-solo">' + figure(c.p, m, { pose: z[0], mood: z[1], prop: z[2] }) + "</div>" + badge(c.icon); }
     return "";
   }
@@ -343,7 +344,7 @@
       h += tiles(c.stats) + (c.punch ? '<p class="a2-punch">' + esc(c.punch) + "</p>" : "") + (c.line ? '<p class="a2-note">' + esc(c.line) + "</p>" : "");
     } else if (c.type === "list") {
       var l = c.lines || [];
-      pic = badge(c.icon || "sparkle");
+      var med = !pic; if (med) pic = badge(c.icon || "sparkle");
       h += (c.sub ? '<div class="a2-sub">' + esc(c.sub) + "</div>" : "") + (l[0] ? '<h2 class="a2-name">' + esc(l[0]) + "</h2>" : "") + l.slice(1).map(function (x) { return '<p class="a2-line">' + esc(x) + "</p>"; }).join("");
     } else if (c.type === "end") {
       h += '<ul class="a2-aws">' + m.people.map(function (p) {
@@ -351,7 +352,7 @@
       }).join("") + "</ul>" + cerRow(m) +
         '<button type="button" class="a2-own" data-a2="own">' + pni("lock") + "<span>" + esc(T("after.r2.own")) + "<small>" + esc(T("after.r2.ownSub")) + "</small></span>" + pni("chev-right", "a2-chev") + "</button>";
     }
-    return (pic ? '<div class="a2-pic' + (c.type === "list" ? " a2-pic-i" : "") + '" aria-hidden="true">' + pic + "</div>" : "") + '<div class="a2-txt">' + h + "</div>";
+    return (pic ? '<div class="a2-pic' + (med ? " a2-pic-i" : "") + '" aria-hidden="true">' + pic + "</div>" : "") + '<div class="a2-txt">' + h + "</div>";
   }
   // the medal ceremony of this morning (js/ceremony.js): vote, or see who won. Only in the report of last night
   function cerDoor(m) { try { var d = window.CEREMONY.data(); return d && Date.parse(d.night) === Date.parse(m.night) ? window.CEREMONY.door(m.gid) : null; } catch (e) { return null; } }

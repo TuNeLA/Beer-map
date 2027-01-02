@@ -190,4 +190,24 @@ test("the second drink with that server: 'Ångra' never goes away while the drin
   D.take("cider", { via: "main" }); await w.go(1000); const a = D.undoOf("main"); assert.equal(a.end - a.at, 120000, "the ring and the time count to the real end"); await w.go(5000);
   assert.ok(D.undoOf("main"), "on its way: still Ångra, no 9:59 in between"); D.undo(); await w.go(50); assert.equal(w.n("undo_other"), 0); go(); await w.go(50); assert.equal(w.n("undo_other"), 1); assert.equal(w.toasts.at(-1), "Cidern togs bort."); assert.equal(D.undoOf("main"), null);
 });
+test("the glass of the pause keeps the colour of the drink that started it, also when I choose an other button; then the button has my colour again", async () => {
+  const w = world({ ls: { "olnu.mainkind": "cider" } }), b = w.btn; w.W.MAINKIND.choose("cider"); w.W.DRINKS.take("cider", { via: "main" }); await w.go(6000);
+  w.W.MAINKIND.choose("vin"); assert.equal(b.at["data-mk"], "cider", "my cider does not turn into wine"); await w.go(4 * 60e3); w.W.MAINKIND.look(); assert.equal(b.at["data-mk"], "cider");
+  await w.go(7 * 60e3); w.W.MAINKIND.look(); assert.equal(b.at["data-mk"], "vin", "the pause is over: VIN!"); w.W.DRINKS.take("shot"); await w.go(6000); w.W.MAINKIND.look(); assert.equal(b.at["data-mk"], "drink", "a shot has the colour of a drink");
+  w.W.MAINKIND.choose("ol0"); assert.equal(b.at["data-mk"], "ol0", "0,0! has no pause"); assert.match(functionSource(rd("js/app-beer.js"), "tickCooldown"), /MAINKIND\.look\(\)/);
+});
+test("a game of the night in the report: one plain sentence, and the friend stands on the page", () => {
+  const w = { localStorage: { getItem: () => null, setItem() {} }, location: { search: "", hash: "" }, navigator: {}, console, Intl, Date, Math, setTimeout, clearTimeout, setInterval() {}, document: { addEventListener() {}, documentElement: {} }, addEventListener() {} }; w.window = w; vm.runInContext(rd("js/moments.js"), vm.createContext(w));
+  const L1 = "aaaaaaaaaaaa", I1 = "bbbbbbbbbbbb", card = (q, v, picks = []) => JSON.parse(JSON.stringify(w.MOMENTS.reportCards({ d: { moments: [{ kind: "vad", q, answer: { v }, picks, opts: [{ v }], names: { [L1]: "Lisa", [I1]: "Ida" } }] } })[0]));
+  const c = card("first_home", L1, [{ k: I1, right: true }]); assert.deepEqual(c.lines, ["Lisa gick hem först.", "Ida gissade rätt."]); assert.equal(c.sub, ""); assert.equal(c.k, L1);
+  assert.deepEqual(card("bars", "3+").lines, ["Det blev 3 krogar eller fler.", "Ingen gissade rätt."]); assert.equal(card("skal_n", "10_25").lines[0], "Gänget fick 10–25 skål."); assert.match(functionSource(rd("js/after2.js"), "picHTML"), /c\.type === "list" && c\.k/);
+});
+test("a night without alcohol is 'Din morgon', never 'Bakisrapporten', with the calm lines", () => {
+  const w = { Intl, Date, Math, AFTER_CONTENT: { hangover: { headline: ["Bakisen är verklig."], tips: ["Resorb."] } } }; w.window = w; vm.runInContext(rd("js/morningpaper.js"), vm.createContext(w)); const p = (d) => JSON.stringify(w.PN.morningPaper.pages(Object.assign({ evening: "2027-01-15", bars: 1 }, d)));
+  assert.match(p({ beers: 0, others: 0 }), /"kick":"Din morgon"/); assert.doesNotMatch(p({ beers: 0, others: 0 }), /[Bb]akis|Resorb/); assert.match(p({ beers: 2 }), /"kick":"Bakisrapporten"/); assert.match(rd("js/after.js"), /morningPaper\.dry\(d\) \? L\("Din morgon är klar\."/);
+});
+test("'Kvällens spår': the list with 'Stämmer?' stands first when a friend waits, decided one time for each opening", () => {
+  const s = rd("js/games.js"), f = vm.runInNewContext("(function () { var feed = F; " + functionSource(s, "canCheck") + functionSource(s, "asked") + " return asked(); })", { F: { groups: [{ bingo: { claims: [{ state: "wait", is_me: false }] } }] } }); assert.equal(f(), true);
+  assert.match(functionSource(s, "renderMe"), /if \(v\.askFirst == null && feed\) v\.askFirst = asked\(\);[\s\S]*v\.askFirst \? \[trailEvents, trailCards\] : \[trailCards, trailEvents\]/); assert.match(functionSource(s, "trailEvents"), /b\.q - a\.q \|\|/);
+});
 
