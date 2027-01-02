@@ -777,6 +777,7 @@
     stats.outOpen = (stats.outOpen || 0) + 1;
     ask(false);
     var draw = function (body) {
+      var as = window.X8 && window.X8.asOf && window.X8.asOf(); if (as) body.appendChild(mk("p", "zn-asof", "Läget kl " + as + "." + (window.X8.off() ? " Inget nät just nu." : "")));   // lane safe: old data says its time
       var ar = areaNow(), FL = window.PN && window.PN.friendList, fr = FL ? FL.out() : [];   // lane card (R4 6.3): the friends first, each with Skål (js/friendlist.js); then the town
       if (fr.length) FL.fill(body, fr); else if (FL && A.authed && A.authed()) FL.empty(body);
       var list = mk("div", "ds-list pn-un-list zn-out");
