@@ -97,7 +97,7 @@
   // the picture as numbers: red = light, green = leaf (1) or stem (0), blue = snow, alpha = tree
   var FS = HEAD + "in vec2 v_uv;in float v_a;flat in vec3 v_0,v_1,v_2,v_3,v_4,v_5;uniform sampler2D u_t;uniform vec3 u_w[3];uniform float u_snow;out vec4 o;" +
     "vec3 ramp(vec3 a,vec3 b,vec3 c,float s){return s<.55?mix(a,b,s/.55):mix(b,c,(s-.55)/.45);}" +
-    "void main(){vec4 t=texture(u_t,v_uv,-.2);vec3 d=t.rgb/max(t.a,.004);vec3 c=mix(ramp(v_3,v_4,v_5,d.r),ramp(v_0,v_1,v_2,d.r),d.g);c=mix(c,ramp(u_w[0],u_w[1],u_w[2],d.r),u_snow*smoothstep(.1,.6,d.b));o=vec4(c,1.)*(t.a*v_a);}";
+    "void main(){vec4 t=texture(u_t,v_uv,-.2);vec3 d=t.rgb/max(t.a,.004);vec3 c=mix(ramp(v_3,v_4,v_5,d.r),ramp(v_0,v_1,v_2,d.r),d.g);c=mix(c,ramp(u_w[0],u_w[1],u_w[2],d.r),u_snow*smoothstep(.16,.7,d.b));o=vec4(c,1.)*(t.a*v_a);}";
   // the shadow: the same picture, soft, laid on the ground away from the sun
   var VSS = TREE + "uniform vec2 u_sh;void main(){int s=int(i_b.x+.5);vec4 f=u_f[s],e=u_e[s];vec2 q=hull(s);float k=grow();vec2 r=normalize(vec2(-u_sh.y,u_sh.x))*(-q.x*e.x*i_a.w/e.w);" +
     "v_uv=f.xy+vec2(q.x*.5+.5,1.-q.y)*f.zw;gl_Position=u_m*vec4(i_a.xy+(r+u_sh*clamp(i_a.z,0.,16.)*mix(e.y,e.z,q.y))*k,.12,1.);v_a=smoothstep(7.,18.,i_a.z*u_k.w/gl_Position.w);if(v_a<.04||i_b.y>1.5)gl_Position=vec4(2.,2.,2.,1.);}";
@@ -241,12 +241,14 @@
   /* ---------- life ---------- */
   function isStd(m) { try { return !!(m.style && m.style.getFragmentStyle && m.style.getFragmentStyle("basemap")); } catch (e) { return false; } }
   function firstSymbol(m) { var ls = m.getStyle().layers || []; for (var i = 0; i < ls.length; i++) if (ls[i].type === "symbol" || ls[i].type === "circle") return ls[i].id; return undefined; }
+  // The trees only look at the depth, so every solid thing must be drawn before them, also a layer of another module that comes later. Only the string lights come after them
+  function late(m) { var L = (m.style && (m.style._order || m.style.order)) || [], i = L.indexOf(ID); return i >= 0 && L.slice(i + 1).some(function (id) { var x = id === "olnu-strings" ? null : m.getLayer(id); return !!x && /^(custom|fill-extrusion|building|model)$/.test(x.type); }); }
   function ensure(m) {   // after the houses in slot "middle": under every bar, pin and name
     var std = isStd(m), sig = ["olnu-roofs-3d", "olnu-houses-far", "olnu-arena-3d", "pn-ss-park", "pn-ss-tree3d", "olnu-landmarks"].map(function (l) { return m.getLayer(l) ? 1 : 0; }).join("");
     if (!m.getLayer(ID)) {
       var l = { id: ID, type: "custom", renderingMode: "3d", render: render, onRemove: free };
       if (std) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, firstSymbol(m)); sigT = sig;
-    } else if (sig !== sigT) {   // the houses (or the flowers of js/seasonmap.js on the grass) came later: the landmarks and the soft edges of the trees must be drawn after them
+    } else if (sig !== sigT || (std && late(m))) {   // the houses (or the flowers of js/seasonmap.js on the grass) came later: the landmarks and the soft edges of the trees must be drawn after them
       sigT = sig; ["olnu-landmarks", ID].forEach(function (id) { try { if (m.getLayer(id)) m.moveLayer(id, std ? undefined : firstSymbol(m)); } catch (e) {} });
     }
   }

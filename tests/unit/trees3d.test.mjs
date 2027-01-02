@@ -155,3 +155,7 @@ test("moving the map a little does not pick again; a long way does; the houses t
   const r = await start(), n = r.T3._state().feeds; r.T3._update(); assert.equal(r.T3._state().feeds, n, "nothing moved"); r.m.getCenter = () => ({ lng: PIT[0] + 400 / kx, lat: PIT[1] }); r.T3._update(); assert.equal(r.T3._state().feeds, n + 1);
   r.m.layers["olnu-roofs-3d"] = {}; r.T3._update(true); assert.equal(r.m.moved, 1); r.T3._update(true); assert.equal(r.m.moved, 1, "only once");
 });
+test("a solid layer of another module that comes after the trees: the trees move behind it; the string lights may stay above them", async () => {
+  const r = await start(), m = r.m; m.style = { getFragmentStyle: () => ({}), _order: ["olnu-trees", "olnu-strings", "bars"] }; m.layers["olnu-strings"] = { type: "custom" }; m.layers.bars = { type: "symbol" }; r.T3._update(true); assert.equal(m.moved, 0, "strings and names stay above");
+  m.layers["olnu-arenas"] = { type: "custom" }; m.style._order = ["olnu-trees", "olnu-strings", "bars", "olnu-arenas"]; r.T3._update(true); assert.equal(m.moved, 1); m.style._order = ["olnu-arenas", "olnu-trees", "olnu-strings", "bars"]; r.T3._update(true); assert.equal(m.moved, 1, "then quiet");
+});
