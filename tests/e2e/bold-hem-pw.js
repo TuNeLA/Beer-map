@@ -69,6 +69,8 @@ const ovInfo = (page) => page.evaluate(() => {
     ok(i && !small.length, "tap targets: rows ≥ 56, buttons ≥ 44", small);
     const prim = await page.evaluate(() => { const b = document.querySelector("#bh-ov .bh-pri"); return b ? Math.round(b.getBoundingClientRect().top) : -1; });
     ok(prim > 844 / 3, "main button in the lower two thirds (thumb zone)", prim);
+    const lay = await page.evaluate(() => { const box = document.querySelector("#bh-ov .bh-box"), l = [...document.querySelectorAll("#bh-ov .bh-list > *")].map((e) => e.getBoundingClientRect()).filter((q) => q.height > 0).pop(), t = document.querySelector("#bh-ov .hs-b").getBoundingClientRect(); return { scroll: box.scrollHeight - box.clientHeight, last: Math.round(l.bottom), bar: Math.round(t.top), foot: Math.round(innerHeight - t.bottom) }; });
+    ok(lay.scroll > 0 || lay.last <= lay.bar, "112 and SOS do not lie on the last row when everything fits (lane safe)", lay);
     await shot(page, "1-open");
     await page.evaluate(() => { const b = document.querySelector("#bh-ov .bh-ask"); if (b) b.click(); }); await wait(page, 1500);
     ok(calls.includes("ride_ask"), "Skjuts? sends ride_ask");

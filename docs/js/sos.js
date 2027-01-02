@@ -235,19 +235,25 @@
     return "sms:?&body=" + encodeURIComponent(t);
   }
   // "Ring 112", and under it what to say. p = a place of this minute that is exact; without one only the number.
-  var c112 = function (cls, p) { var b = PN.alarm.call112(), t = p && p.kind === "now" ? words(p.lat, p.lng) : ""; b.cls = (cls || b.cls) + " say"; if (t) b.s = L("Säg: ", "Say: ") + t; return b; };
-  // The town list or the streets came later, or I have moved: the words go into the button that stands there. Its height is the same with and without them
-  function sayIt(S) {
-    var t = S.p && S.p.kind === "now" ? words(S.p.lat, S.p.lng) : "", b = S.card && S.card.querySelector(".al-say"); b = b && b.querySelector(".al-bt"); if (!b || me !== S) return;
-    var s = b.querySelector("small"); if (!s && t) b.appendChild(s = el("small")); if (s) s.textContent = t ? L("Säg: ", "Say: ") + t : "";
+  var c112 = function (cls, p) { var b = PN.alarm.call112(), t = told(p); b.cls = (cls || b.cls) + " say"; if (t) b.s = t; return b; };
+  function told(p) {
+    if (!p || p.kind !== "now" && p.kind !== "exact") return "";
+    var w = safe(function () { return PN.where.of(p.lat, p.lng); }, null) || {}, t = w.text || "";
+    return L("Säg: ", "Say: ") + (w.bar || w.street ? t : (t ? t + ". " : "") + numbers(p));   // only a town is no address: then the numbers, 112 can take them
   }
-  function listenPlace(S) { if (S.soon) S.soon(); S.soon = S.p && S.p.kind === "now" ? safe(function () { return PN.where.soon(S.p.lat, S.p.lng, function () { sayIt(S); }); }, null) : null; }
+  function numbers(p) { return p.lat.toFixed(5) + ", " + p.lng.toFixed(5); }
+  // The town list or the streets came later, or I have moved: the words go into the button that stands there. Its height is the same with and without them
+  function sayIt(c, p) {
+    var b = c && c.querySelector(".al-say"); b = b && b.querySelector(".al-bt"); if (!b) return;
+    var s = b.querySelector("small"), t = told(p); if (!s && t) b.appendChild(s = el("small")); if (s) s.textContent = t;
+  }
+  function listenPlace(S) { if (S.soon) S.soon(); S.soon = S.p && S.p.kind === "now" ? safe(function () { return PN.where.soon(S.p.lat, S.p.lng, function () { if (me === S) sayIt(S.card, S.p); }); }, null) : null; }
   function paintMe() {
     var S = me; if (!S || S.shut) return;
     var s = S.step, o = null, cancel = { t: L("Stäng", "Close"), cls: "txt", fn: closeMe };
     if (s === "ask" && S.all && !S.all.length) { S.step = s = "none"; S.why = "nogroup"; }
     if (s === "ask" && S.card) {   // only the words and the names change: the button is never replaced under a finger that is on it
-      S.card.querySelector(".al-s").textContent = who(S); drawPick(S); S.at1.lastElementChild.textContent = placeText(S.p); sayIt(S); return;
+      S.card.querySelector(".al-s").textContent = who(S); drawPick(S); S.at1.lastElementChild.textContent = placeText(S.p); sayIt(S.card, S.p); return;
     }
     if (s === "ask") {
       S.pick = el("div", "so-pick"); S.at1 = row("pin", placeText(S.p)); drawPick(S);
@@ -463,8 +469,7 @@
     var w = p.kind === "exact" ? safe(function () { return PN.where.of(p.lat, p.lng); }, null) : null, m = away(p), head = w && w.head;
     return head ? [head, [w.rest, m].filter(Boolean).join(" · ")] : [m || L("Platsen är på kartan.", "The place is on the map."), ""];
   }
-  function closer() { frs.forEach(function (f) { if (!f.row) return; var l = placeLines(f.p); f.row.lastElementChild.textContent = l[0]; f.row2.textContent = l[1]; f.row2.hidden = !l[1]; if (f.say) f.say.textContent = tell112(f.p); }); }   // my place came, or the street: only the words change, no button moves (the card stands on its foot)
-  function tell112(p) { var t = words(p.lat, p.lng); return (t ? t + ". " : "") + p.lat.toFixed(5) + ", " + p.lng.toFixed(5); }
+  function closer() { frs.forEach(function (f) { if (!f.row) return; var l = placeLines(f.p); f.row.lastElementChild.textContent = l[0]; f.row2.textContent = l[1]; f.row2.hidden = !l[1]; sayIt(f.card, f.p); }); }   // my place came, or the street: only the words change, no button moves (the card stands on its foot)
   function wayHref(p) { return "https://www.google.com/maps/dir/?api=1&destination=" + p.lat.toFixed(5) + "," + p.lng.toFixed(5) + "&travelmode=walking"; }
   function whenText(at) {
     if (!at) return "";
@@ -474,7 +479,7 @@
   function paintFr(f) {
     if (!alive(f)) return;
     var nm = f.name || L("En vän", "A friend"), body = [], btns = [], p = f.p, said = short(f.text).replace(/^(Jag behöver hjälp\.|I need help\.)\s*/, "").replace(/:\s+(Ring mig|Call me)/, ". $1"), close = function () { shutFr(f); };
-    f.row = f.box = f.say = null;
+    f.row = f.box = f.card = null;
     if (f.ok) {   // she is okay: under the alarm of an other friend that is still open
       var g = PN.alarm.card({ kind: "help", icon: "check", title: nm + L(" är okej nu", " is OK now"), sub: L("Skrev det i gruppen kl ", "Wrote it in the group at ") + hhmm(f.ok) + ".", btns: [{ t: L("Skönt", "Good"), icon: "check", cls: "green big", fn: close }] });
       g.classList.add("al-okay"); f.off = PN.alarm(g, { key: f.key, kind: "quiet" }); return;
@@ -486,17 +491,19 @@
     if (p.kind === "area") body.push(row("area", wrongBy(p.r), ""));
     if (said) { var q = el("p", "so-quote"); q.appendChild(el("b", "", nm + ":")); q.appendChild(el("span", "", " " + said)); body.push(q); }
     body.push(feed(f));
-    var pri = !f.tel;
+    var pri = !f.tel, way = null, go = null;
     if (f.tel) btns.push({ t: L("Ring ", "Call ") + nm, s: f.telText, icon: "phone", cls: "pri big", href: "tel:" + f.tel });
-    if (p.kind !== "none" || p.home) btns.push(f.going ? { t: L("Du är på väg", "You are on your way"), s: f.goSent ? nm + L(" och gruppen vet det.", " and the group know it.") : f.goSent === false ? L("Gruppen fick inte veta det. Ring eller skriv.", "The group did not hear it. Call or write.") : "", icon: "check", cls: "green", fn: function () {} }
-      : { t: L("Jag går dit", "I am going there"), s: f.gid ? nm + L(" och gruppen får veta.", " and the group are told.") : "", icon: "walk", cls: pri ? "pri big" : "", fn: function () { going(f); } });
-    if (p.kind !== "none") btns.push({ t: L("Visa vägen", "Show the way"), icon: "route-home", href: wayHref(p), ext: true });
-    else if (f.gid) btns.push({ t: L("Skriv till " + nm, "Write to " + nm), icon: "chat", cls: pri && !p.home ? "pri big" : "", fn: function () { var g = f.gid; shutFr(f); safe(function () { W.SOCIAL.openChatLink(g); }); } });
-    btns.push(c112());
+    if (p.kind !== "none" || p.home) go = f.going ? { t: L("Du är på väg", "You are on your way"), s: f.goSent ? nm + L(" och gruppen vet det.", " and the group know it.") : f.goSent === false ? L("Gruppen fick inte veta det. Ring eller skriv.", "The group did not hear it. Call or write.") : "", icon: "check", cls: "green", fn: function () {} }
+      : { t: L("Jag går dit", "I am going there"), s: f.gid ? nm + L(" och gruppen får veta.", " and the group are told.") : "", icon: "walk", cls: pri ? "pri big" : "", fn: function () { going(f); } };
+    if (p.kind !== "none") way = { t: L("Visa vägen", "Show the way"), icon: "route-home", href: wayHref(p), ext: true };
+    else if (f.gid) way = { t: L("Skriv till " + nm, "Write to " + nm), icon: "chat", cls: pri && !p.home ? "pri big" : "", fn: function () { var g = f.gid; shutFr(f); safe(function () { W.SOCIAL.openChatLink(g); }); } };
+    if (go && way && !pri) btns.push([go, way]); else btns.push(go, way);   // with "Ring Lisa" on top they stand side by side: "Ring 112" is in sight on a small phone too
+    btns.push(c112("", p));
     frs.forEach(function (o) { if (o !== f && !o.ok) btns.push({ t: L("Visa larmet från ", "Show the alarm from ") + (o.name || L("en annan vän", "an other friend")), icon: "sos", fn: function () { front(o); } }); });
     btns.push({ t: L("Stäng", "Close"), cls: "txt", fn: close });
     var c = PN.alarm.card({ kind: "help", icon: "sos", title: nm + L(" behöver hjälp", " needs help"), sub: whenText(f.at), body: body, btns: btns });
-    if (p.kind === "exact") { var t1 = el("p", "so-112"); t1.appendChild(el("span", "", L("Säg till 112: ", "Tell 112: "))); t1.appendChild(f.say = el("b", "", tell112(p))); c.appendChild(t1); }
+    if (p.kind === "exact") c.appendChild(el("p", "so-112", L("Koordinater: ", "Coordinates: ") + numbers(p)));   // the words to say stand in the button; the numbers last
+    f.card = c;
     f.off = PN.alarm(c, { key: f.key, kind: "help", tones: !f.shown, again: !f.rang, seen: f.shown ? null : function () { seenNow(f); } });
     f.rang = true;
   }

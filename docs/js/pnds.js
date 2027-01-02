@@ -290,19 +290,19 @@
     return n.slice(0, 2).join(", ") + " +" + (n.length - 2);   // ds23: short, fits one line at 360 px
   }
   function outCard() {
-    var o = outPeople(), all = o.live.concat(o.plan), cap = W("PNUI") && W("PNUI").capSVG;
+    var o = outPeople(), all = o.live.concat(o.plan), cap = W("PNUI") && W("PNUI").capSVG, as = safe(function () { return window.X8.asOf(); }, "");   // lane safe: as = "21:40" when the list is older than 2 minutes: then it says so, and nothing is green
     var faces = h("span", { class: "pn-out-faces", "aria-hidden": "true" });
     all.slice(0, 4).forEach(function (p) {
       var PV = window.PN && window.PN.pnav;   // sweepD T-33: the ONE person token (no bottle caps: IC-03 "six looks for one person")
       var img = window.ZONES && window.ZONES.avatarHTML ? window.ZONES.avatarHTML(p.name, 32) : "";   // the character (I-85) when known
-      var av = img || (PV ? PV.html({ name: p.name, out: o.live.indexOf(p) >= 0 ? true : undefined }, 32) : "");
+      var av = img || (PV ? PV.html({ name: p.name, out: !as && o.live.indexOf(p) >= 0 ? true : undefined }, 32) : "");
       faces.appendChild(h("span", { html: av || (cap ? cap(p.name, 32) : "") })); });   // nightmap I-85: the real character, the initial cap as fallback
     var t, s;
-    if (o.live.length) { t = o.live.length === 1 ? I18N.L("1 vän ute nu", "1 friend out now") : o.live.length + I18N.L(" vänner ute nu", " friends out now"); s = names(o.live) + (o.plan.length ? " · " + o.plan.length + I18N.L(" ska ut", " going out") : ""); }
+    if (o.live.length) { t = (o.live.length === 1 ? I18N.L("1 vän ute", "1 friend out") : o.live.length + I18N.L(" vänner ute", " friends out")) + (as ? I18N.L(" kl ", " at ") + as : I18N.L(" nu", " now")); s = names(o.live) + (o.plan.length ? " · " + o.plan.length + I18N.L(" ska ut", " going out") : ""); }
     else if (o.plan.length) { t = o.plan.length + I18N.L(" ska ut ikväll", " going out tonight"); s = names(o.plan); } else if (safe(function () { return window.PN.friendList.old(); }, "")) { t = I18N.L("Vi vet inte vilka som är ute", "We do not know who is out"); s = window.PN.friendList.old() === "off" ? I18N.L("Inget nät just nu", "No signal right now") : I18N.L("Letar …", "We are asking the server"); }
     else { t = I18N.L("Ingen ute än", "Nobody out yet"); s = evening() ? I18N.L("Säg om du ska ut ikväll", "Say if you are going out tonight") : I18N.L("Dina vänner syns här när de är ute", "Your friends show here when they are out"); }
     var me = o.mine === "ute" ? I18N.L("Du: Ute", "You: Out") : o.mine === "kanske" ? I18N.L("Du: Kanske", "You: Maybe") : o.mine === "hemma" ? I18N.L("Du: Hemma", "You: Home") : "";
-    var b = h("button", { type: "button", class: "pn-out" + (all.length ? "" : " pn-none"), "data-pnout": "1", "aria-label": t + ". " + s + I18N.L(". Ikväll?", ". Tonight?") }, [
+    var b = h("button", { type: "button", class: "pn-out" + (all.length && !as ? "" : " pn-none"), "data-pnout": "1", "aria-label": t + ". " + s + I18N.L(". Ikväll?", ". Tonight?") }, [
       h("span", { class: "pn-out-dot", "aria-hidden": "true" }),
       h("span", { class: "pn-out-t" }, [h("b", { text: t }), h("small", { text: me ? s + " · " + me : s })]),
       all.length ? faces : null,

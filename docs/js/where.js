@@ -12,7 +12,7 @@
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function safe(f, d) { try { var v = f(); return v === undefined ? d : v; } catch (e) { return d; } }
 
-  // Pure (tests/unit/where.test.mjs). lines = [{ n: name, c: [[lng, lat], …] }]. The nearest one with a name, at most STREET_M away, or "".
+  // Pure (tests/unit/safe-sos.test.mjs). lines = [{ n: name, c: [[lng, lat], …] }]. The nearest one with a name, at most STREET_M away, or "".
   function nearest(lines, lat, lng) {
     var kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540, best = STREET_M, name = "";
     lines.forEach(function (l) {

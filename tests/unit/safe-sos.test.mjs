@@ -91,8 +91,19 @@ test("a friend sees the place first and large, then the street and the metres, a
   const line = { id: 40, name: "Lisa", is_me: false, created_at: new Date(NOW - 3 * MIN).toISOString(), body: HEAD + "Jag behöver hjälp. Jag är här: https://maps.google.com/?q=60.1511,15.1876 Ring mig." };
   const see = async (o, roads) => { const p = phone({ fix: { lat: 60.1480, lng: 15.1850, acc: 15 }, rpc: { group_msgs: (b) => ({ data: b.p_group_id === "g1" && !b.p_after_id ? [line] : [] }) }, ...o }); p.PN.where._roads = () => roads || []; p.PN.sos.link(o.link || "60.15110,15.18760"); await p.run(1500); return p; };
   const p = await see({}, [{ n: "Engelbrektsgatan", c: [[15.1860, 60.1512], [15.1890, 60.1512]] }]), big = p.card().all().find((e) => e.cls.has("so-big")); assert.equal(big.textContent, "Vid La Parma"); assert.match(p.card().all().find((e) => e.cls.has("so-rest")).textContent, /^Engelbrektsgatan, Ludvika · 370 m från dig$/);
-  assert.match(text(p), /Säg till 112: La Parma, Engelbrektsgatan, Ludvika\. 60\.15110, 15\.18760$/);
+  assert.equal(p.btn(/^Ring 112/).textContent, "Ring 112Säg: La Parma, Engelbrektsgatan, Ludvika"); assert.match(text(p), /StängKoordinater: 60\.15110, 15\.18760$/);
   const q = await see({ link: "60.14301,15.17002" }, [{ n: "Kyrkogatan", c: [[15.1690, 60.1431], [15.1710, 60.1431]] }]); assert.equal(q.card().all().find((e) => e.cls.has("so-big")).textContent, "Kyrkogatan", "no bar there: the street");
+});
+test("with a number: 'Ring Lisa' first, then 'Jag går dit' and 'Visa vägen' side by side, then 'Ring 112', so that nothing is under the edge", async () => {
+  const line = { id: 40, name: "Lisa", is_me: false, created_at: new Date(NOW - 3 * MIN).toISOString(), body: HEAD + "Jag behöver hjälp. Jag är här: https://maps.google.com/?q=60.1511,15.1876 Ring mig." };
+  const see = async (swish) => { const p = phone({ fix: { lat: 60.1480, lng: 15.1850, acc: 15 }, rpc: { group_msgs: (b) => ({ data: b.p_group_id === "g1" && !b.p_after_id ? [line] : [] }), rnd_group: { data: { members: [{ name: "Lisa", swish }] } } } }); p.PN.sos.link("60.15110,15.18760"); await p.run(3000); return p; };
+  const p = await see("0701234567"), b = p.card().all().filter((e) => e.cls.has("al-b")).map((e) => e.textContent.slice(0, 11)); assert.deepEqual(b, ["Ring Lisa07", "Jag går dit", "Visa vägen", "Ring 112Säg", "Stäng"]);
+  assert.equal(p.btn(/^Jag går dit/).parentNode, p.btn(/^Visa vägen/).parentNode); assert.ok(p.btn(/^Jag går dit/).parentNode.cls.has("al-two")); assert.ok(!p.btn(/^Ring 112/).parentNode.cls.has("al-two"));
+  const q = await see(null); assert.ok(!q.btn(/^Jag går dit/).parentNode.cls.has("al-two"), "no number: 'Jag går dit' is the big one, over the whole width");
+});
+test("no bar and no street near: the numbers are in the words for 112, a town alone finds nobody", async () => {
+  const p = phone({ fix: { lat: 60.158, lng: 15.20001, acc: 12 }, ci: null, beer: null }); p.PN.where._roads = () => []; p.PN.sos.open(); await p.settle(); assert.match(p.btn(/^Ring 112/).textContent, /^Ring 112Säg: (.+\. )?60\.15800, 15\.20001$/);
+  p.PN.where._roads = () => [{ n: "Kyrkogatan", c: [[15.1990, 60.1580], [15.2010, 60.1580]] }]; await p.run(4000); assert.match(p.btn(/^Ring 112/).textContent, /^Ring 112Säg: Kyrkogatan/);
 });
 test("the street comes with the map tiles, a second later: only the words change", async () => {
   const p = phone({ fix: { lat: 60.1480, lng: 15.1850, acc: 15 } }); let on = false; p.PN.where._roads = () => (on ? [{ n: "Engelbrektsgatan", c: [[15.1860, 60.1512], [15.1890, 60.1512]] }] : []); p.PN.sos.link("60.15110,15.18760"); await p.run(1000); assert.doesNotMatch(text(p), /Engelbrektsgatan/); const b = p.btn(/^Jag går dit/);

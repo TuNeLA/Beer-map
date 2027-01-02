@@ -124,7 +124,7 @@ const friend = async (link, o = {}) => {
 test("the friend's card: who, when, how far, and clear buttons", async () => {
   const p = await friend("60.15110,15.18760"), t = p.card().textContent;
   assert.match(t, /Lisa behöver hjälp/); assert.match(t, /Larm kl 01:29/); assert.match(t, /370 m från dig|3[5-9]0 m från dig/); assert.match(t, /La Parma/);
-  for (const b of [/^Jag går dit/, /^Visa vägen/, /^Ring 112/]) assert.ok(p.btn(b), String(b)); assert.match(t, /Säg till 112: .*60\.15110, 15\.18760/); assert.equal(p.btn(/^Ring Lisa/), null, "no number known = no dead button");
+  for (const b of [/^Jag går dit/, /^Visa vägen/, /^Ring 112/]) assert.ok(p.btn(b), String(b)); assert.match(t, /Ring 112Säg: La Parma, Ludvika/); assert.match(t, /Koordinater: 60\.15110, 15\.18760$/); assert.equal(p.btn(/^Ring Lisa/), null, "no number known = no dead button");
 });
 test("Ring Lisa shows only with a number that the group already sees", async () => {
   const p = await friend("60.15110,15.18760", { tel: "0701234567" }); const b = p.btn(/^Ring Lisa/); assert.ok(b); assert.match(b.href, /^tel:\+?\d+$/); assert.doesNotMatch(b.href, /0701111111/);
@@ -179,7 +179,7 @@ test("Lisa is okay, Oskar is not: her green card does not lie over his alarm", a
 });
 test("her phone finds a better place after the alarm: the friend's card and 'Visa vägen' follow it; 'hemma hos mig' takes the wrong place away", async () => {
   const go = async (body) => { const p = await friend("60.15110,15.18760", { later: () => [{ id: 41, name: "Lisa", is_me: false, created_at: new Date(NOW).toISOString(), body: HEAD + body }] }); await p.run(7000); return p; };
-  const a = await go("Nu är jag här: https://maps.google.com/?q=60.158,15.20001 Ring mig."); assert.match(a.btn(/^Visa vägen/).href, /destination=60\.15800,15\.20001/); assert.match(top(a), /Ny plats kl 01:32/); assert.match(top(a), /Säg till 112: .*60\.15800, 15\.20001/);
+  const a = await go("Nu är jag här: https://maps.google.com/?q=60.158,15.20001 Ring mig."); assert.match(a.btn(/^Visa vägen/).href, /destination=60\.15800,15\.20001/); assert.match(top(a), /Ny plats kl 01:32/); assert.match(top(a), /Koordinater: 60\.15800, 15\.20001/);
   const b = await go("Jag behöver hjälp hemma hos mig, inte på La Parma. Ring mig."); assert.match(top(b), /Lisa skriver att hen är hemma hos sig/); assert.equal(b.btn(/^Visa vägen/), null, "the way to the bar is gone"); assert.ok(b.btn(/^Jag går dit/)); assert.doesNotMatch(top(b), /60\.15/);
 });
 test("her second alarm with the right place, 3 minutes later: the same card, with the new place and a new sound", async () => {

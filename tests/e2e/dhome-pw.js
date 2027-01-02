@@ -95,7 +95,7 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
     const q = await page.evaluate(() => { const c = document.querySelector("#pn-alarm .al-card:not([hidden])");
       return { q: !!c, t: c ? c.textContent.replace(/\s+/g, " ") : "", btn: c ? [...c.querySelectorAll("button, a")].map((b) => Math.round(b.getBoundingClientRect().height)) : [], hiddenBtn: getComputedStyle(document.querySelector("#sheet-body .hs-sos .sos-btn")).display };
     });
-    ok("SOS till gruppen: the row opens the question (no send on the first tap), buttons 44 px+, no emoji", q.q && /Skicka SOS\?/.test(q.t) && /grupp/.test(q.t) && q.btn.length === 3 && q.btn.every((h) => h >= 44) && q.hiddenBtn === "none" && !/\p{Extended_Pictographic}/u.test(q.t), q);
+    ok("SOS: the big button opens the question, with the names of the groups (no send on the first tap), buttons 44 px+, no emoji", q.q && /Skicka SOS\?/.test(q.t) && /Vi larmar alla i \S+/.test(q.t) && q.btn.length === 3 && q.btn.every((h) => h >= 44) && q.hiddenBtn === "none" && !/\p{Extended_Pictographic}/u.test(q.t), q);
     const sosReq = page.waitForRequest((r) => /functions\/v1\/notify-group/.test(r.url()) && /"sos"/.test(r.postData() || ""), { timeout: 15000 }).then(() => true, () => false);
     await page.evaluate(() => { const b = [...document.querySelectorAll("#pn-alarm .al-card:not([hidden]) button")].find((x) => /^Skicka SOS/.test(x.textContent)); if (b) b.click(); });
     ok("SOS: 'Skicka SOS' sends the sos event to the group (notify-group)", await sosReq);
@@ -206,8 +206,8 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
     ({ ctx, page, errs } = await open(browser));
     await page.evaluate(() => { Object.defineProperty(window.I18N, "lang", { configurable: true, get: () => "en" }); document.getElementById("btn-taxi").click(); }); await wait(page, 900);
     s = await snap(page);
-    ok("English: Call Ludvikataxi, English rows, no emoji", /^Call Ludvikataxi\s*0240-139 00$/.test(s.callText) && JSON.stringify(titles(s.rows)) === JSON.stringify(["Walk me home", "Split the taxi", "Save home address", "More taxi firms"]) &&
-      JSON.stringify(titles(s.safe)) === JSON.stringify(["Call 112", "SOS to my group"]) && s.safeH === "If something happens" && s.emoji === "", { t: s.callText, rows: titles(s.rows), safe: titles(s.safe), h: s.safeH, e: s.emoji });
+    ok("English: Call Ludvikataxi, English rows, no emoji", /^Call Ludvikataxi\s*0240-139 00$/.test(s.callText) && JSON.stringify(titles(s.rows)) === JSON.stringify(["Walk me home", "Split the taxi", "I am home", "Save home address", "More taxi firms"]) &&
+      JSON.stringify(titles(s.safe)) === JSON.stringify(["Call 112", "SOS"]) && s.emoji === "", { t: s.callText, rows: titles(s.rows), safe: titles(s.safe), e: s.emoji });
     await ctx.close();
   } catch (e) { fail++; console.log("FAIL exception", e && e.stack || e); }
   await browser.close();

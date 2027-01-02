@@ -241,7 +241,7 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     // lane messages (1 Jan 2027, T3): counted at once. Before: "Räkna ölen ändå?" for 9 s, and with no answer the beer was lost
     await p.evaluate(() => document.getElementById("btn-beer").click()); await p.waitForFunction(() => /Räknad utan plats/.test(document.getElementById("toasts").textContent), null, { timeout: 8000 }).catch(() => {});
     const tb = await p.evaluate(() => document.getElementById("toasts").textContent);
-    ok(/Räknad utan plats/.test(tb) && /Slå på plats/.test(tb), "ÖL! without GPS: it counts at once, one line says 'Räknad utan plats' with the help one tap away " + JSON.stringify(tb));
+    ok(/Räknad utan plats/.test(tb) && /Slå på/.test(tb), "ÖL! without GPS: it counts at once, one line says 'Räknad utan plats' with the help one tap away " + JSON.stringify(tb));
     const pb = calls(t.srv, "post_beer_v2").pop();
     ok(pb && pb.body.p_hidden === true, "ÖL! without GPS: posted with NO pin (p_hidden) " + JSON.stringify(pb && pb.body));
     await t.ctx.close();
