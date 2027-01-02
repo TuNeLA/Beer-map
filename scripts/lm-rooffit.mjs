@@ -102,7 +102,7 @@ function fitBlock(u, v, z, n, A, B) {
     if (b > 2.5 && e.every((x) => x.length > 2 && mid(x) > Math.max(0.22, 0.07 * f.d))) { best.k = al ? 9 : 10; best.var = 0; }
   }
   for (let i = 0; i < n; i++) q[i] = drop(best.k, best.var, u[i] - best.du, v[i] - best.dv, A, B); let f = line(q, z, n); const w = best.k === 14 ? 2 * (best.var < 2 ? B : A) : best.k === 13 ? Math.min(A, B) : ALONG.includes(best.k) ? B : A;
-  if (best.k && (f.d < 0.45 || f.d / w < 0.08 || flat.s - best.s < 0.03)) { for (let i = 0; i < n; i++) q[i] = 0; f = line(q, z, n); best.k = 0; best.var = 0; }
+  if (best.k && (f.d < 0.45 || f.d / w < 0.08 || flat.s - best.s < 0.03 || tooSteep({ k: best.k, var: best.var, d: f.d }))) { for (let i = 0; i < n; i++) q[i] = 0; f = line(q, z, n); best.k = 0; best.var = 0; }
   return { k: best.k, var: best.var, t: f.t, e: f.t - f.d, s: f.s, inl: f.inl, n };
 }
 

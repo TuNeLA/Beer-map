@@ -124,7 +124,7 @@ export function pntWrite(head, tiles) { const B = [], T = {}; let at = 0; for (c
 export function pntRead(b) { const n = b.readUInt32LE(4), h = JSON.parse(b.toString("utf8", 8, 8 + n)), at = 8 + n; return { head: h, tile: (k) => b.subarray(at + h.tiles[k][0], at + h.tiles[k][0] + h.tiles[k][1]) }; }
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), midv = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0);
 // A piece is made again when a laser file came since then (sig = the small laser files that touch it) or when the rules changed (ALGO).
-const ALGO = 3;
+const ALGO = 4;
 function sigOf(k, have) { const [N, E] = k.split("_").map(Number), l = []; for (let y = -25; y <= 25; y += 25) for (let x = -25; x <= 25; x += 25) if (have.has(N + y + "_" + (E + x))) l.push(y / 25 + 1 + "" + (x / 25 + 1)); return ALGO + ":" + l.join(","); }
 async function build(o) {
   let files = await houseFiles(o.hus, o.only, o.first); if (o.part) { const [i, n] = o.part.split("/").map(Number); files = files.filter((_, j) => j % n === i); }
