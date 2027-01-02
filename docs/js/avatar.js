@@ -1263,8 +1263,6 @@
     });
     return friends.data ? Promise.resolve(friends.data) : friends.p;
   }
-  // my friends with a name (js/after2.js, the year story): with a character first; who has none yet has a = undefined
-  function friendList() { var f = friends && friends.data, l = f ? Object.keys(f.n) : []; return l.map(function (n) { return f.byName[n] || { name: n }; }).filter(function (p) { return !p.is_me; }).sort(function (a, b) { return (b.a ? 1 : 0) - (a.a ? 1 : 0); }); }
   function caches() { var o = []; if (friends && friends.data) o.push(friends.data); Object.keys(groups || {}).forEach(function (g) { if (groups[g] && groups[g].data) o.push(groups[g].data); }); return o; }
   function lookup(avk) {   // avk: "me" | "g|<gid>|k|<k>" | "g|<gid>|n|<name>" | "f|<key>" | "n|<gid or nothing>|<name>" (the group itself when it is loaded, else by name)
     if (!avk) return null;
@@ -1898,7 +1896,7 @@
     gf: function () { return grandfathered(me && me.facts); }, PAL: { SKIN: SKIN, HAIRC: HAIRC, TOPC: TOPC, EYEC: EYEC, BGC: BGC },
     VB: { FACE: FACE_VB, EYE: EYE_VB, NECK: NECK_VB, HAND: HAND_VB }, rankTitle: rankTitle,
     chatSeen: chatSeen, chatDecorate: chatDecorate, statusRow: statusRow, friendRow: friendRow, faces: faces, profileAv: profileAv,
-    openEditor: openEditor, forGroup: forGroup, forFriends: forFriends, friends: friendList, repaint: repaint, paintEl: paintEl, lookup: lookup, focusSpec: focusSpec, focusPill: focusPill,
+    openEditor: openEditor, forGroup: forGroup, forFriends: forFriends, repaint: repaint, paintEl: paintEl, lookup: lookup, focusSpec: focusSpec, focusPill: focusPill,
     // avpins.js (map pins): the loaded caches {at, byName, byK, me}, friends first
     _caches: caches,
     init: function (api) { A = api; },

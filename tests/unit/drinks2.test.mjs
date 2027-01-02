@@ -34,7 +34,7 @@ function report(o = {}) {
   const w = { localStorage: { getItem: () => null, setItem() {} }, location: { search: "", href: "http://x/", pathname: "/", hash: "" }, navigator: {}, history: { state: null }, console, Intl, Date, setTimeout, clearTimeout, URL, URLSearchParams, document: { addEventListener() {}, documentElement: { lang: "sv" } }, addEventListener() {} };
   w.window = w; const names = o.names || ["Anton", "Oskar", "Ida", "Lisa"], spec = (n) => ({ who: n });
   w.PN = { mod() {}, pnav: { col: () => 0, html: () => "" }, figure: { svg: (a) => `<svg viewBox="0 -14 200 214">[${a.who || "shape"}]</svg>`, blank: (x) => `<svg viewBox="0 -14 200 214">[blank ${x.letter}]</svg>` } };
-  w.AVATAR = { me: () => ({ spec: spec("Anton") }), lookup: (k) => { const n = k.split("|")[3].replace("k-", ""); return n === "undefined" || (o.bare || []).includes(n) ? null : { a: spec(n) }; }, friends: () => (o.friends || []).map((n) => ({ name: n, a: (o.bare || []).includes(n) ? undefined : spec(n) })) };
+  w.AVATAR = { me: () => ({ spec: spec("Anton") }), lookup: (k) => { const n = k.split("|")[3].replace("k-", ""); return n === "undefined" || (o.bare || []).includes(n) ? null : { a: spec(n) }; } };
   const c = vm.createContext(w); let txt = rd("js/after-content.js"); txt = txt.slice(txt.indexOf("/* lane:after A2 (10 Nov)")); vm.runInContext(txt, c); ["js/wedid.js", "js/after2.js", "js/yearstory.js"].forEach((f) => vm.runInContext(rd(f), c, { filename: f }));
   const P = { lat: 60.15, lng: 15.18, bar_id: "l", name: "La Parma" }, night = { v: 1, night: at(4, 0), evening: "2027-01-15", group: { id: "g1", name: "Ludvika Lager" }, groups: [], ghost_me: !!o.ghost,
     people: names.filter((n) => !(o.ghost && n === "Anton")).map((n, i) => ({ k: "k-" + n, name: n, is_me: n === "Anton", first_at: at(21, i), last_at: at(0, 10), bars: 1, home_at: at(1, 0), skal: 1, out: true })), stops: names.map((n, i) => Object.assign({ k: "k-" + n, at: at(22, i) }, P)), homes: [], prev: null };
@@ -55,7 +55,8 @@ test("page 2 'Här var ni samlade': everybody who was out, as on the first page,
   assert.equal(l.length, 7); assert.deepEqual([...l].sort(), ["Anton", "Elin", "Ida", "Lisa", "Maja", "Oskar", "Robban"]); assert.equal(l.indexOf("Anton"), 5, "the middle of the front row"); assert.equal((html.match(/a2-figs/g) || []).length, 2, "two rows");
 });
 test("'Ditt 2026': my real friends stand beside me, two on each page; no friends = I stand alone; who has no character has the letter", () => {
-  const f = (o, at) => [...report(o).A.art.friends(at).matchAll(/\[(.*?)\]/g)].map((x) => x[1]);
+  const all = (l, bare = []) => ({ n: Object.fromEntries(l.map((n) => [n, 1])), byName: Object.fromEntries(l.filter((n) => !bare.includes(n)).map((n) => [n, { name: n, a: { who: n } }])) });   // = the answer of AVATAR.forFriends()
+  const f = (o, at) => [...(({ A }) => { A.art.know(all(o.friends, o.bare)); return A.art.friends(at); })(report(o)).matchAll(/\[(.*?)\]/g)].map((x) => x[1]);
   const four = { friends: ["Oskar", "Ida", "Lisa", "Maja"], bare: ["Maja"] }; assert.deepEqual([f(four, 0), f(four, 2)], [["Oskar", "Ida"], ["Lisa", "blank M"]]); assert.deepEqual(f({ friends: ["Oskar"] }, 2), ["Oskar"]); assert.deepEqual(f({ friends: [] }, 0), []);
   const w = report().year.pages({ kind: "year", from: "2026-01-01", nights: 9, skal_given: 3, skal_got: 1, fav_bar_id: "p", fav_bar_name: "Pitchers", fav_bar_nights: 4, bars: 2 }); assert.deepEqual(Array.from(w.cards, (c) => c.friends | 0).filter(Boolean), [1, 3]);
 });

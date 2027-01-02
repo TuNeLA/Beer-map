@@ -240,7 +240,7 @@
       try { if (window.PNLOG) window.PNLOG.event("after2.open", { n: m.nOut, c: m.cards.length }); } catch (e) {}
       try { if (window.AVATAR && window.AVATAR.forGroup && m.gid) window.AVATAR.forGroup(m.gid).then(function () { facesIn(m); }, function () {}); } catch (e) {}
     }
-    if (m.friends && window.AVATAR && window.AVATAR.forFriends) window.AVATAR.forFriends().then(function () { facesIn(m); }, function () {});
+    if (m.friends && window.AVATAR && window.AVATAR.forFriends) window.AVATAR.forFriends().then(function (d) { know(d); facesIn(m); }, function () {});
     paint();
   }
   // the characters of the group came after the page was drawn: only the picture changes, the page does not move
@@ -294,9 +294,11 @@
     return l;
   }
   // two of my friends, for my own pages (js/yearstory.js): one on each side of me, whole, a little behind. at = the first one. Who has no character yet = the person in
-  // the chat colour with the letter. No friends = nobody, never a stranger
+  // the chat colour with the letter. No friends = nobody, never a stranger. mates = the answer of AVATAR.forFriends(), a character first
+  var mates = [];
+  function know(d) { mates = d && d.n ? Object.keys(d.n).map(function (n) { return d.byName[n] || { name: n }; }).filter(function (p) { return !p.is_me; }).sort(function (a, b) { return (b.a ? 1 : 0) - (a.a ? 1 : 0); }) : mates; }
   function friends(at) {
-    var V = window.AVATAR, F = window.PN && window.PN.figure, l = F && V && V.friends ? V.friends() : []; if (l.length <= at) at = 0;
+    var F = window.PN && window.PN.figure, l = F ? mates : []; if (l.length <= at) at = 0;
     l = l.slice(at, at + 2).map(function (p, i) { return p.a ? F.svg(p.a, { r: p.r, pose: i ? "hoft" : "ficka", mood: i ? "jubel" : "glad", dry: 2, shadow: false }) : figure(p, { gid: "" }); });
     return l.length ? '<div class="a2-behind">' + l.map(function (h) { return '<span class="a2-fig">' + h.replace(/viewBox="[^"]*"/, 'viewBox="52 -14 96 214"') + "</span>"; }).join("") + "</div>" : "";
   }
@@ -667,7 +669,7 @@
     // test hooks
     when: clock,
     // the same full-screen pages for an other story (js/yearstory.js, js/morningpaper.js): open(m) above, and the drawing
-    story: open, closeStory: close, picture: paintPic, art: { mine: function (o) { return figure({ name: window.PN && PN.getName ? PN.getName() : "", me: true, k: "me" }, { gid: "" }, o); }, row: rowOf, friends: friends, medal: badge, tiles: tiles, ic: pni },
+    story: open, closeStory: close, picture: paintPic, art: { mine: function (o) { return figure({ name: window.PN && PN.getName ? PN.getName() : "", me: true, k: "me" }, { gid: "" }, o); }, row: rowOf, friends: friends, know: know, medal: badge, tiles: tiles, ic: pni },
     _model: model, _awards: function (ps) { return awards(people({ people: ps })).map(function (p) { return { k: p.k, id: p.aw.id, name: p.aw.name }; }); },
     _card: cardHTML, _picFor: picFor, _paint: paintPic, _st: function () { return st; }
   };
