@@ -175,12 +175,12 @@
   // the trees of this view, packed for the layer
   function pick(m, sea) {
     var c = m.getCenter(), z = m.getZoom(), weak = light(), R = reach(z, weak), O = [mx(c.lng), my(c.lat)], C = CIRC * Math.cos(c.lat * RAD), q = corners(m, O, C, R), wide = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), margin = Math.max(50, Math.min(160, wide * 0.25)), P = planes(q, margin), pitch = m.getPitch() * RAD;
-    var ppm = 512 * Math.pow(2, z) / C, sp = Math.sin(pitch) / (1.5 * m.getContainer().clientHeight / ppm), B = m.getBearing() * RAD, sb = Math.sin(B), cb = Math.cos(B), pts = spots(c, R + 200, O, C), g = grid(pts), cand = [], seen = 0, R2 = R * R;
+    var ppm = 512 * Math.pow(2, z) / C, sp = Math.sin(pitch) / (1.5 * m.getContainer().clientHeight / ppm), B = m.getBearing() * RAD, sb = Math.sin(B), cb = Math.cos(B), pts = spots(c, R + 200, O, C), g = grid(pts), cand = [], seen = 0, R2 = R * R, above = m.getPitch() < 12;
     Object.keys(tiles).forEach(function (key) {
       var t = tiles[key]; if (!t.a) return; var k = key.split("_"), y0 = k[0] * D[0], x0 = k[1] * D[1];
       var ox = (mx(x0) - O[0]) * C, sx = D[1] / 360 * C / 2048, oy = -(my(y0) - O[1]) * C, sy = (my(y0) - my(y0 + D[0])) * C / 2048, a = t.a, far = ox > R || oy > R || ox + 2048 * sx < -R || oy + 2048 * sy < -R; if (far) return;
       for (var i = 0; i < a.length; i++) { var v = a[i], x = ox + ((v & 2047) + 0.5) * sx, y = oy + (((v >>> 11) & 2047) + 0.5) * sy; if (x * x + y * y > R2 || !inside(P, x, y)) continue; seen++;
-        var h = H0 + ((v >>> 22) & 63) * HS, r = CROWN[v >>> 30]; if (h * ppm < 4.5 * (1 + (x * sb + y * cb) * sp) || atBar(g, x, y, h, r)) continue;   // smaller than 4.5 pixels = a speck, not a tree
+        var h = H0 + ((v >>> 22) & 63) * HS, r = CROWN[v >>> 30]; if (h * ppm < 4.5 * (1 + (x * sb + y * cb) * sp) || (above && 2 * r * ppm < 4.6) || atBar(g, x, y, h, r)) continue;   // smaller than that = a speck, not a tree; from above the crown counts
         cand.push([x, y, h, r, v, t.t]); }
     });
     stats.seen = seen; return group(cand, { O: O, C: C, R: R, z: z, at0: { lat: c.lat, lng: c.lng }, bars: pts.length, pitch: m.getPitch(), turn: m.getBearing(), P: P, weak: weak, sea: sea, sb: sb, cb: cb, view: m.getContainer().clientWidth * m.getContainer().clientHeight }, function (x, y, h) { return h * ppm / Math.max(0.3, 1 + (x * sb + y * cb) * sp); });

@@ -142,6 +142,8 @@ test("a wood is not painted many times over: no shadows inside it, some trees go
 });
 test("a speck is not a tree: under 4.5 pixels nothing is drawn", async () => {
   const list = [[...at(0, 30), 3, "l", 1.5], [...at(20, 30), 14, "l", 3.5]], far = await start({ tiles: one(list), z: 14.5 }), near = await start({ tiles: one(list), z: 17 }); assert.equal(far.trees.length, 1); assert.ok(far.trees[0][2] > 10); assert.equal(near.trees.length, 2);
+  // the flat summer map (reader trees-b: "more dots on a map that is read for 10 seconds"): at town zoom only the wide crowns, closer all of them
+  const yard = [[...at(0, 30), 9, "l", 1.5], [...at(20, 30), 9, "l", 2.4], [...at(40, 30), 14, "l", 5]], town = await start({ tiles: one(yard), z: 15, pitch: 0, date: [7, 10] }), close = await start({ tiles: one(yard), z: 16.5, pitch: 0, date: [7, 10] }), tilt = await start({ tiles: one(yard), z: 15, date: [7, 10] }); assert.deepEqual([town.st.n, close.st.n, tilt.st.n], [1, 3, 3]);
 });
 test("the far trees are drawn first, also when the map is turned; a turned map picks again", async () => {
   for (const turn of [0, 120]) { const { trees, T3, m } = await start({ turn, still: true }), a = (turn * Math.PI) / 180, far = (t) => (t[0] - PIT[0]) * kx * Math.sin(a) + (t[1] - PIT[1]) * KY * Math.cos(a); for (let i = 1; i < trees.length; i++) assert.ok(far(trees[i]) <= far(trees[i - 1]) + 0.05, turn + " degrees, tree " + i); const n = T3._state().feeds; m.getBearing = () => turn + 30; T3._update(); assert.equal(T3._state().feeds, n + 1); }
