@@ -210,3 +210,103 @@ test("lie 7: 'Ute nu' that stands open is built again when a poll says that some
   p.poll([]); assert.match(p.text(), /Ingen av dina vänner är ute just nu/); p.PN.openSheet("Annat", (b) => { n++; b.appendChild(p.w.document.createElement("p")); }); p.poll([pin(14, "Maja")]); assert.doesNotMatch(p.text(), /Maja/, "an other sheet is left alone"); assert.equal(n, 1);
   assert.match(read("js/zones.js"), /FL\.keep\(body, FL\.out, draw/, "the sheet of the town pill uses it");
 });
+
+/* ---------- the page of a person ---------- */
+const goneErr = { error: { message: "invalid_target" } };
+test("stuck 6: a push about a friend who has gone home ends in a card with words and a button, whatever answer comes first; 'Skriv' works", async () => {
+  for (const first of ["poll", "profile"]) {
+    const q = ntfQuick({ url: "/?focus=81", tag: "olnu-81-f1", dg: "Lisa på Pitchers", body: "Sedan 21:04." }); let answer;
+    const p = phone({ page: true, loaded: false, caches: quickCache(q), rpc: { friend_list: list(PEOPLE), person_profile: () => new Promise((ok) => { answer = ok; }) } });
+    p.PN.s.pendingFocus = 81; p.F.boot(); await tick(10); assert.match(p.text(), /Pitchers/);
+    if (first === "poll") { p.poll([]); answer(goneErr); } else { answer(goneErr); await tick(5); p.poll([]); }
+    await tick(5); assert.match(p.line(), /Lisa är inte ute längre/, first); assert.match(p.text(), /Skriv till Lisa/, first);
+    p.btn(".fc-talk").click(); await tick(5); assert.deepEqual(JSON.parse(JSON.stringify(p.chats[0][0])), { p_key: "kL" }, first);
+  }
+});
+test("stuck 6b: a person whom the server does not show any more: the small card opens and says so, with no Skål", async () => {
+  const p = phone({ page: true, beers: [pin(9, "Nisse")], rpc: { friend_list: list([]), person_profile: goneErr } }); p.w.PROFCARD.open({ fid: 9, name: "Nisse", live: true }); assert.match(p.text(), /Skåla med Nisse/); await tick(5); assert.doesNotMatch(p.text(), /Skåla/);
+  assert.match(p.text(), /Den här profilen går inte att visa/); assert.equal(p.btn(".pc-full").hidden, false);
+});
+test("wrong 12: after 'Blockera' the old buttons are gone; after 'Ta bort vän' nothing stands there twice", async () => {
+  let d = { known: true, name: "Nisse", key: "kN", fr: "friend", fid: 7, dm: true, groups: [G], find_key: "f7" };
+  const p = phone({ page: true, rpc: { friend_list: list([]), person_profile: () => ({ data: d }), friend_remove: { data: {} } } }); Object.assign(p.w, { INVITE: { openCreate() {} }, HITTA: { where() {} }, SAFETY: { block: (t) => t.onDone(), report() {} } });
+  const n = (rx) => (p.text().match(rx) || []).length, go = (s) => p.btn(s).click();
+  p.w.PROFCARD.open({ g: G, k: "m9", name: "Nisse" }); await tick(5); assert.equal(n(/Ni delar/g), 1); assert.equal(n(/Bjud in/g), 1);
+  go(".pc-rm"); d = { ...d, fr: "none", add: { g: "g1", k: "m9" } }; go(".pc-rm-yes"); await tick(5); assert.equal(n(/Ni delar/g), 1, "'Ni delar' once"); assert.equal(n(/Lägg till vän/g), 1);
+  d = { blocked: true, name: "Nisse", bid: "b1" }; go(".pc-block"); await tick(5);
+  assert.match(p.text(), /Du har blockerat Nisse/); assert.match(p.text(), /Häv blockering/); assert.doesNotMatch(p.text(), /Lägg till vän|Bjud in|Hitta|Ni delar|Anmäl|Skriv/);
+});
+
+/* ---------- my own place ---------- */
+// run one big function of an app part with a stand-in for everything that it calls
+function whole(file, name, have) {
+  const no = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === "then" ? undefined : no), apply: () => no });
+  const env = new Proxy(have, { has: (t, k) => typeof k === "string", get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : k in globalThis ? globalThis[k] : no) });
+  return new Function("env", "with (env) { " + functionSource(read(file), name) + "\nreturn " + name + "; }")(env);
+}
+const U0 = loadScript("js/util.js").U;
+function locate() {
+  const clock = { t: Date.now() }, on = {}, D = class extends Date { constructor(...a) { if (a.length) super(...a); else super(clock.t); } static now() { return clock.t; } };
+  const map = { on() {}, getZoom: () => 15, getPane: () => ({ style: {} }), latLngToContainerPoint: () => ({ x: 195, y: 400 }), getSize: () => ({ x: 390, y: 844 }) };
+  const PN = { s: { authed: true }, map, mod() {}, idle: { every() {} } }, icon = { addTo: () => ({ remove() {} }) };
+  const w = loadScript("js/locate.js", { PN, U: U0, Date: D, FASTPOS: { last: null }, L: { marker: () => icon, divIcon: () => ({}) }, navigator: {}, setTimeout() {}, clearTimeout() {}, setInterval() {},
+    document: { addEventListener(n, f) { (on[n] ||= []).push(f); }, getElementById: () => null, documentElement: { classList: { contains: () => false } }, hidden: false } });
+  PN.showMe = (lat, lng, acc, at) => { PN.s.lastLoc = { lat, lng, acc, at }; w.LOCATE.mark(lat, lng, acc, at); }; w.LOCATE.init();
+  return { w, PN, clock, on, fix: (p) => w.FASTPOS.onfix({ coords: { latitude: p.lat, longitude: p.lng, accuracy: 15 }, timestamp: clock.t }), cur: () => w.LOCATE._st.cur };
+}
+const HOME = { lat: 60.1474, lng: 15.1845 }, GRID = { lat: 60.145, lng: 15.18 };   // the server's grid point for an area pin
+test("lie 8: after an ÖL! or Annat that is stored as an area my own marker follows me and gets old", () => {
+  for (const [file, name, run] of [["js/app-beer.js", "beerDone", (f) => f({ ...GRID, beer_count: 1 }, { v2: true }, { ...HOME, precise: false }, false, 0, null)], ["js/drinks.js", "accepted", (f) => f({ ...HOME, precise: false, oc: 0 }, { ...GRID, other_count: 1 })]]) {
+    const p = locate(); p.fix(HOME); assert.equal(p.cur().lat, HOME.lat);
+    const api = { setLastLoc: (la, ln) => { p.PN.s.lastLoc = p.PN.placeOf(la, ln); } }, PN = new Proxy(p.PN, { get: (t, k) => (k in t ? t[k] : () => null) });
+    run(whole(file, name, { PN, api: () => api, spoke: () => false, ghostNow: () => false, rpc: () => Promise.resolve({}) }));
+    p.clock.t += 60 * 6e4; p.fix(PARMA); assert.equal(p.cur().lat, PARMA.lat, name + ": the next fix moves it"); p.clock.t += 120 * 6e4; p.w.LOCATE._beat(); assert.equal(p.cur().k, "none", name + ": two hours later it is not 'now'");
+  }
+});
+test("wrong 16: 'Fortsätt med nytt konto' (no reload): my marker follows me again", () => {
+  const p = locate(); p.fix(HOME); p.on["pn:forget-place"].forEach((f) => f()); assert.equal(p.cur(), null); p.fix(HOME); assert.equal(p.cur(), null, "signed out: nothing is kept");
+  if (p.w.LOCATE.onAuthed) p.w.LOCATE.onAuthed(); p.PN.s.lastLoc = null; p.fix(PARMA); assert.equal(p.cur() && p.cur().lat, PARMA.lat);
+});
+test("lie 18: a drink at no bar, far from my check-in, ends the check-in (my friends saw me there until 05:00)", () => {
+  const ran = (file, name, run) => { let n = 0; const PN = new Proxy({ s: {}, leftCheckin: () => { n++; return true; } }, { get: (t, k) => (k in t ? t[k] : () => null) }); run(whole(file, name, { PN, api: () => null, spoke: () => false, ghostNow: () => false, rpc: () => Promise.resolve({}) })); return n; };
+  const beer = (spot, ghost) => ran("js/app-beer.js", "beerDone", (f) => f({ beer_count: 2 }, { v2: true }, spot, ghost, 1, null)), other = (h) => ran("js/drinks.js", "accepted", (f) => f(Object.assign({ oc: 0 }, h), { other_count: 1 }));
+  assert.equal(beer({ ...FAR, precise: true }, false), 1); assert.equal(beer({ ...PARMA, _ciBar: { id: "x" } }, false), 0, "at a bar: the check-in goes there"); assert.equal(beer({ ...FAR }, true), 0, "Spökläge tells nobody");
+  assert.equal(other({ ...FAR, precise: true }), 1); assert.equal(other({ ...PARMA, bar: { id: "x" } }), 0);
+});
+test("lie 18b: … only when the phone is sure: an exact place under 2 min old, more than 150 m away", () => {
+  const go = (here) => { const sent = [], ls = { "olnu.checkin": { id: "x", ...PARMA, until: Date.now() + 1e7 } };
+    const env = { PN: { s: { authed: true }, herePlace: () => here }, U: { haversine: U0.haversine, ls: { getJSON: (k) => ls[k] || null, del: (k) => { delete ls[k]; } } }, CI_KEY: "olnu.checkin", LIVE: true, ciGone: null, ciRedraw() {}, updateCounts() {}, refresh() {}, rpc: (f) => { sent.push(f); return Promise.resolve({}); } };
+    fns("js/app-checkin.js", ["leftCheckin", "myCheckin"], env).leftCheckin(); return [sent.join(), !!ls["olnu.checkin"]]; };
+  assert.deepEqual(go({ ...FAR, acc: 20 }), ["check_out", false]); assert.deepEqual(go(null), ["", true], "no exact place: nothing happens"); assert.deepEqual(go({ ...PITCH, acc: 20 }), ["", true], "160 m with an error of 20 m is not sure");
+});
+
+/* ---------- the rest ---------- */
+test("battery 5: the QR reader does not load: the camera is shut when the phone gives it later; a second tap leaves no first camera running", async () => {
+  const cams = [], toasts = [], node = () => ({ hidden: false, innerHTML: "", appendChild() {}, play() {}, setAttribute() {} }); let reader = () => Promise.reject(new Error("offline")); const give = [];
+  const env = { A: { el: node, toast: (t) => toasts.push(t) }, U: {}, L: (s) => s, document: { body: { contains: () => true }, getElementById: () => ({ hidden: false }) }, qrReader: () => reader(), setTimeout: () => 1, clearTimeout() {},
+    navigator: { mediaDevices: { getUserMedia: () => new Promise((ok) => give.push(() => { const t = { on: true, stop() { this.on = false; } }; cams.push(t); ok({ getTracks: () => [t] }); })) } } };
+  const S = new Function(...Object.keys(env), "var scan = null, scanNo = 0;\n" + ["codeFrom", "stopScan", "startScan"].map((n) => functionSource(read("js/near.js"), n)).join("\n") + "\nreturn { startScan, stopScan };")(...Object.values(env));
+  S.startScan(node(), () => {}); await tick(2); give.shift()(); await tick(2); assert.equal(cams[0].on, false, "the box is hidden, so the camera is off"); assert.equal(toasts.length, 1);
+  reader = () => new Promise(() => {}); S.startScan(node(), () => {}); S.startScan(node(), () => {}); give.shift()(); give.shift()(); await tick(2); assert.deepEqual(cams.slice(1).map((c) => c.on), [false, true]); S.stopScan(); assert.equal(cams[2].on, false);
+});
+test("wrong 17: a photo that did not come is asked for again at the next draw; a collage with a hole is not offered to share", async () => {
+  let drawn = [], net = "bad", asked = [], share = 0; const wait = () => tick(25);
+  const ctx = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === "measureText" ? () => ({ width: 50 }) : k === "createLinearGradient" ? () => ({ addColorStop() {} }) : k === "drawImage" ? (i) => drawn.push(i.src) : () => {}), set: (t, k, v) => ((t[k] = v), true) });
+  const node = (tag) => ({ tag, children: [], style: {}, classList: { add() {}, toggle() {} }, setAttribute() {}, appendChild(c) { if (c.tag === "button") share++; this.children.push(c); return c; }, insertBefore(c) { this.children.splice(1, 0, c); }, addEventListener() {}, getContext: ctx, toBlob(f) { f({ size: 1 }); } });
+  class Im { constructor() { this.width = this.height = 10; } set src(v) { this._s = v; setTimeout(() => this.onload(), 1); } get src() { return this._s; } }
+  const w = loadScript("js/bold-skal.js", { U: U0, BOLD: { on: () => true, add() {} }, document: { createElement: node, addEventListener() {} }, Image: Im, File: class {}, navigator: {} });
+  const h = { id: 1, mine: true, group_name: "Ludvika Lager", posts: ["Anna", "Erik", "Ida"].map((name, i) => ({ photo_id: i + 1, name, in_time: true, rank: i + 1, sec: 20 })) };
+  const photo = (id) => { asked.push(id); return net === "bad" && id === 2 ? Promise.reject(new Error("timeout")) : Promise.resolve("blob:" + id); };
+  w.BOLD_SKAL.collage(node("div"), h, photo); await wait(); assert.equal(share, 0, "not with a hole"); net = "good"; asked = []; drawn = [];
+  w.BOLD_SKAL.collage(node("div"), h, photo); await wait(); assert.deepEqual(drawn, ["blob:1", "blob:2", "blob:3"]); assert.equal(share, 1); asked = []; w.BOLD_SKAL.collage(node("div"), h, photo); await wait(); assert.deepEqual(asked, [], "all are there: the same collage stays");
+  net = "bad"; h.id = 2; for (let i = 0; i < 9; i++) { w.BOLD_SKAL.collage(node("div"), h, photo); await wait(); } assert.equal(asked.length, 21, "a photo that never comes: 1 + 6 tries, then the collage stays"); assert.equal(share, 2);
+});
+test("wrong 15: my own row never says that I was 'sist sedd'", () => {
+  const S = loadScript("js/sincewhen.js", { PN: { U: { ...U0, timeHM: () => "18:20" }, s: { checkins: [] } }, I18N: { lang: "sv" } }).PN.since, b = { id: 5, precise: true, beer_count: 1, other_count: 0, created_at: ago(200) };
+  assert.equal(S.line({ ...b, is_mine: true }), "ute sedan 18:20"); assert.equal(S.line({ ...b, friend_name: "Ida" }), "sist sedd 18:20", "a friend: as before");
+});
+test("lie map3d-5: our database stops a call after 8 s: the list says that the fault is ours, not 'Dåligt nät'", () => {
+  const w = makeWin({ PN: {} }); loadScript("js/pnfill.js", w); const k = w.PN.fill.kind;
+  assert.equal(k({ error: { code: "57014", message: "canceling statement due to statement timeout" }, status: 500 }), "busy"); assert.equal(k({ error: { code: "55P03", message: "canceling statement due to lock timeout" }, status: 500 }), "busy"); assert.equal(k({ error: { code: "53300", message: "too many connections" }, status: 500 }), "busy");
+  assert.equal(k({ error: { message: "timeout" } }), "slow", "no answer in 15 s: the net"); assert.equal(k({ error: { message: "Failed to fetch" }, status: 0 }), "slow");
+});

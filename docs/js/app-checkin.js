@@ -234,13 +234,14 @@
   }
   /* hunt-people-18: a drink that belongs to no bar, and the phone knows for sure (an exact place, under 2 min old) that I stand more than 150 m from the bar where I am
      checked in: I have left it. Before, my friends and my own map saw me at that bar until 05:00. Quiet: the map shows it */
-  PN.leftCheckin = function () {
+  function leftCheckin() {
     var ci = myCheckin(), p = PN.herePlace ? PN.herePlace() : null;
     if (!ci || !p || !LIVE || !PN.s.authed || U.haversine(p.lat, p.lng, +ci.lat, +ci.lng) <= 150 + p.acc) return false;
     U.ls.del(CI_KEY); ciGone = { id: ci.id, t: Date.now() + 15000 }; ciRedraw(); updateCounts();
     rpc("check_out").then(function () { refresh(); }, function () {});
     return true;
-  };
+  }
+  PN.leftCheckin = leftCheckin;   // js/app-beer.js, js/drinks.js
   // fixJ I-158: an open bar card follows a check-in that did not come from its own button (the "Var dricker du?" pick, the
   // "Är du på X?" answer in js/autoci.js: event "pn-checkin"): the same checked-in state as a tap (status + Checka ut).
   // The card's "Checka in" button is taken out but kept (it keeps its tap handler; the card CSS shows it even when hidden),

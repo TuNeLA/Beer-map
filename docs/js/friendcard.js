@@ -784,7 +784,7 @@
   // a button of the push ("Skål", "Jag kommer") = a tap on the same button of the card, once; the answer stands in the card
   function act(a, id) {
     var c = cur, k = a + id; if (!c || !alive(c) || c.id !== String(id) || did[k]) return;
-    did[k] = a === "skal" ? c.skB || c.plan.care : c.coB || c.b;   // not yet possible ("Erik är ute": the push has no place): focus() asks again after the first poll
+    did[k] = !!(a === "skal" ? c.skB || c.plan.care : c.coB || c.b);   // not yet possible ("Erik är ute": the push has no place): focus() asks again after the first poll
     if (a === "skal" && c.skB && !c.skB.classList.contains("fc-talk")) { if (c.skB.disabled) say(c, T("Du har redan skålat med {n}", "You already said cheers to {n}", c.name), "good"); else skal(c); }
     else if (a === "skal" && c.plan.care) say(c, L("Skriv och fråga hur det är.", "Write and ask how it is going."));
     if (a === "coming" && c.coB) coming(c); else if (a === "coming" && !c.coB && c.b) say(c, L("Platsen är inte exakt. Skriv i stället.", "The place is not exact. Write instead."), "bad");
