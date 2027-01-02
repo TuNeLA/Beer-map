@@ -138,7 +138,7 @@ const nLoads = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem("
 async function idleWorkers(ctx, page) { try { const c = await ctx.newCDPSession(page); await c.send("ServiceWorker.enable"); await c.send("ServiceWorker.stopAllWorkers"); await c.detach(); return true; } catch (e) { console.log("  (stopAllWorkers: " + String(e.message || e).slice(0, 80) + ")"); return false; } }
 const buildIs = (page, tag, ms) => until(page, (tag) => (document.querySelector('meta[name="pn-build"]') || {}).content === tag && !!(window.PN && PN.s && PN.s.firstLoadDone), tag, ms);
 // polish2 (owner I-195): a version that waits comes in by itself when nobody has a hand on the app. "In use" = a touch every 2 s (a reload ends it)
-const inUse = (page, on) => page.evaluate((on) => { clearInterval(window.__use); if (on) window.__use = setInterval(() => document.dispatchEvent(new Event("pointerdown")), 2000); }, on !== false);
+const inUse = (page, on) => page.evaluate((on) => { clearInterval(window.__use); const hand = () => document.dispatchEvent(new Event("pointerdown")); if (on) { hand(); window.__use = setInterval(hand, 2000); } }, on !== false);
 const waitingNow = (page) => until(page, () => navigator.serviceWorker.getRegistration().then((r) => !!(r && r.waiting && !r.installing)));
 const firstLoad = (page, ms) => page.waitForFunction(() => window.PN && PN.s && PN.s.firstLoadDone, null, { timeout: ms || 40000 }).then(() => true, () => false);
 // the active worker's VERSION + the caches on the phone
@@ -365,7 +365,8 @@ const mapState = (page) => page.evaluate(() => {
       await page.reload(); await firstLoad(page); await wait(page, 500);
 
       // --- the update is found while the app is open and in use
-      srv.sw = null; await inUse(page);
+      await page.waitForFunction(() => !document.getElementById("pn-splash"), null, { timeout: 20000 }).catch(() => {});   // a version that is found under the splash comes at once (U14): here the app is open
+      await inUse(page); srv.sw = null;
       const boot0 = (await swInfo(page)).boot, loads0 = await nLoads(page);
       await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
       const found = await waitingNow(page);
