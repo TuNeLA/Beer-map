@@ -62,11 +62,11 @@
 
   /* ---------- the roof of one block. L(u, v) = place in metres; A, B = half length along u and v from the middle ---------- */
   function roof(b, H) {
-    var A = (b.u1 - b.u0) / 2, D = (b.v1 - b.v0) / 2, cu = (b.u0 + b.u1) / 2, cv = (b.v0 + b.v1) / 2, k = b.k, along = k === 14 ? b.va < 2 : [1, 3, 5, 6, 9, 11].indexOf(k) >= 0 || (k === 13 && A >= D), a = along ? A : D, w = along ? D : A, e = b.e, t = b.t, d = t - e, near = H.near, oe = near ? H.over : 0.12, og = near ? H.over * 0.8 : 0.1;
+    var A = (b.u1 - b.u0) / 2, D = (b.v1 - b.v0) / 2, cu = (b.u0 + b.u1) / 2, cv = (b.v0 + b.v1) / 2, k = b.k, along = k === 14 ? b.va < 2 : [1, 3, 5, 6, 9, 11].indexOf(k) >= 0 || (k === 13 && A >= D), a = along ? A : D, w = along ? D : A, t = b.t, e = k ? b.e : t, d = t - e, near = H.near, oe = near ? H.over : 0.12, og = near ? H.over * 0.8 : 0.1;
     var at = along ? function (l, x) { return H.at(cu + l, cv + x); } : function (l, x) { return H.at(cu - x, cv + l); };   // l along the ridge, x across; both frames counter-clockwise
     var P = function (l, x, z, s) { var q = at(l, x); return [q[0], q[1], z, 0, 0, s]; }, R = H.roof, G = H.blind, sl = d / w, dz = oe * sl, low = e - dz, sE = 214, sR = 255, lo = along ? [5, 3, 4, 7].indexOf(k) >= 0 : [7, 3, 4, 5].indexOf(k) >= 0, hi = along ? [6, 3, 4, 8].indexOf(k) >= 0 : [8, 3, 4, 6].indexOf(k) >= 0;
     var hid = function (l, x) { var s = along ? [cu + l, cv + x] : [cu - x, cv + l], i; for (i = 0; i < H.list.length; i++) { var q = H.list[i]; if (q !== b && s[0] > q.u0 - 0.1 && s[0] < q.u1 + 0.1 && s[1] > q.v0 - 0.1 && s[1] < q.v1 + 0.1 && q.t > e + 0.3) return true; } return false; };   // does this end stand inside an other wing?
-    if (b.e > H.e + 0.05 || b.up) walls([H.at(b.u0, b.v0), H.at(b.u1, b.v0), H.at(b.u1, b.v1), H.at(b.u0, b.v1)], Math.min(H.e, b.e) - 0.3, b.e, H, b.e - H.e > 2.6 && H.wall.part === 0);
+    if (e > H.e + 0.05) walls([H.at(b.u0, b.v0), H.at(b.u1, b.v0), H.at(b.u1, b.v1), H.at(b.u0, b.v1)], Math.min(H.e, e) - 0.3, e, H, e - H.e > 2.6 && H.wall.part === 0);
     if (!k) { face([P(-a, -w, e, 250), P(a, -w, e, 250), P(a, w, e, 250), P(-a, w, e, 250)], R); return; }
     if (k === 14) {   // one slope: across (va 0: high at +x, 1: high at -x), or the same along v
       var up = b.va === 0 || b.va === 3 ? 1 : -1, s2 = d / (2 * w), X = function (x) { return e + (up * x + w) * s2; };
