@@ -153,7 +153,7 @@
   function seenNow(m, c) {
     try {
       var map = A.map.getContainer(), pad = W.PN.glhit.uiPad(map) || {}, o = map.getBoundingClientRect(), X = kx(c[1]), chip = D.getElementById("pn-ikv2"), q = chip && chip.getBoundingClientRect(), mid = o.width / 2;
-      var t = Math.max(pad.top || 0, q && q.height ? q.bottom - o.top : 0) + 8, b = o.height - (pad.bottom || 0) - 8, l = (pad.left || 0) + 8, r = o.width - (pad.right || 0) - 8, cw = Math.min(210, mid), low = o.height - (parseFloat(D.documentElement.style.getPropertyValue("--pn-ban-b")) || (pad.bottom || 0) + 68);   // low = the foot of the card (js/pnds.js sets it)
+      var t = Math.max(pad.top || 0, q && q.height ? q.bottom - o.top : 0) + 8, b = o.height - (pad.bottom || 0) - 30, l = (pad.left || 0) + 8, r = o.width - (pad.right || 0) - 8, cw = Math.min(210, mid), low = o.height - (parseFloat(D.documentElement.style.getPropertyValue("--pn-ban-b")) || (pad.bottom || 0) + 68);   // 30: the hat of a feast day and "Annat" stand over the dock · low = the foot of the card (js/pnds.js sets it)
       var box = function (x0, y0, x1, y1) { var P = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(function (k) { var g = m.unproject(k); return [(g.lng - c[0]) * X, (g.lat - c[1]) * KY]; }); return [Math.max(P[0][0], P[2][0]), Math.max(P[2][1], P[3][1]), Math.min(P[1][0], P[3][0]), Math.min(P[0][1], P[1][1])]; };
       return b - t < 60 ? null : { box: box(l, t, r, b), card: nobody() ? box(mid - cw, low - 146, mid + cw, low + 4) : null, edge: box(0, 0, o.width, o.height), min: minPx() * res(m, c[1]) };
     } catch (e) { return null; }
