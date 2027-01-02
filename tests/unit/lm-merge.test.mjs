@@ -59,7 +59,7 @@ test("roofs: a villa gets a gable, a shed and a bar box stay flat, a mall gets a
   assert.ok(boxFill(wgs(box(0, 0, 10, 20)), 200).fill > 0.98);
 });
 test("the top of the roof is the measured height (the generator adds 3.5 m to low walls, 0.5 m to high ones, 1 m for a rim), same rule in the app", () => {
-  const app = loadFunctions(["wallH", "barH"], {});
+  const app = loadFunctions(["wallH"], {});
   for (const r of [1, 2, 3, 4]) for (const h of [3, 6, 7, 7.5, 9, 12, 27]) assert.equal(wallH(h, r), app.wallH(h, r), h + "/" + r);
   const top = (b, r) => (r === 1 || r === 2 ? (b < 6.5 ? b + 3.5 : b + 0.5) : r === 4 ? b + 1 : b);
   for (const r of [1, 2, 3, 4]) for (const h of [6, 7, 7.5, 9, 12, 27]) assert.ok(Math.abs(top(wallH(h, r), r) - h) < 0.01, h + "/" + r + " -> " + top(wallH(h, r), r));
