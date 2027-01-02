@@ -34,9 +34,11 @@ const rest = (page) => page.evaluate(() => { const m = JSON.parse(localStorage.g
 const dress = (page) => page.evaluate(() => {
   const d = document.querySelector(".ss-dress"), vis = (sel) => [...document.querySelectorAll(".ss-dress " + sel)].filter((e) => getComputedStyle(e).display !== "none" && e.getClientRects().length).length;
   return { st: PNDress.state(), shown: !!d && !d.hidden, hair: document.querySelectorAll(".ss-hair").length, frost: vis(".ss-frost"), beanie: vis(".ss-d-beanie"),
-    hat: (document.querySelector(".ss-dress .ss-d") || { className: "" }).className.replace(/ss-p |ss-d /g, ""), flHat: vis(".ss-fl-hat"), flRim: vis(".ss-fl-rim") };
+    hat: (document.querySelector(".ss-dress .ss-d") || { className: "" }).className.replace(/ss-p |ss-d /g, ""), flHat: vis(".ss-fl-hat"), flRim: vis(".ss-fl-rim"), pic: ((document.querySelector(".ss-dress .ss-d img") || {}).src || "").split("/").pop() };
 });
 
+// on a hat day js/seasonclock.js turns "beanie" into "flakes" (the hat stays)
+const force_ = (look) => look.replace("beanie", "flakes");
 async function i144(b) {
   const { ctx, page, errs } = await open(b);
   // the daily pick (no forced look): the same at 00:05 and 23:55 Stockholm time, from PNSeason._snowLook; the next day another
@@ -45,7 +47,7 @@ async function i144(b) {
   const want = await page.evaluate(() => typeof PNSeason._snowLook === "function" ? [PNSeason._snowLook(2027, 2, 11, false), PNSeason._snowLook(2027, 2, 12, false)] : null);
   ok(!!want && a.s.snow === want[0] && c.s.snow === want[0] && n.s.snow === want[1] && want[0] !== want[1], "B4: one snow look per Stockholm day, the same all day, another one the next day", { a, c, n, want });
   // every look on a no-hat day, and the hat-day looks at Christmas
-  const W = { clean: [0, 0, 0, 0], frost: [1, 0, 0, 0], beanie: [0, 1, 1, 1], "frost+beanie": [1, 1, 1, 1] };
+  const W = { clean: [0, 0, 0, 0], frost: [1, 0, 0, 0], beanie: [0, 1, 0, 0], "frost+beanie": [1, 1, 0, 0] };   // 2 Jan 2027 (I-199): no drawn flakes on a real hat
   for (const look of Object.keys(W)) {
     await force(page, { season: "winter", wx: "snow", snow: look }); await rest(page); await wait(page, 200);
     const d = await dress(page), w = W[look];
@@ -55,7 +57,8 @@ async function i144(b) {
   for (const look of ["clean", "frost", "flakes", "frost+flakes", "frost+beanie"]) {
     await force(page, { season: "xmas", wx: "snow", snow: look }); await wait(page, 150);
     const d = await dress(page), fr = /frost/.test(look) ? 1 : 0, fl = /flakes|beanie/.test(look) ? 1 : 0;
-    ok(d.hair === 0 && /ss-d-santa/.test(d.hat) && d.beanie === 0 && d.frost === fr && d.flHat === fl && d.flRim === fl, `Christmas snow "${look}": the Santa hat stays, never a beanie, frost ${fr}, flakes ${fl}`, d);
+    const sn = /flakes/.test(force_(look)) ? "santa-snow.webp" : "santa.webp";
+    ok(d.hair === 0 && /ss-d-santa/.test(d.hat) && d.beanie === 0 && d.frost === fr && d.flHat === 0 && d.flRim === 0 && d.pic === sn, `Christmas snow "${look}": the Santa hat stays (${fl ? "with snow on it" : "clean"}), never a beanie, frost ${fr}`, d);
   }
   // no snow: no snow look
   await force(page, { season: "winter", wx: "clear", snow: "" }); let d = await dress(page);
@@ -66,13 +69,13 @@ async function i144(b) {
   d = await dress(page); const cls = await page.evaluate(() => document.getElementById("btn-beer").className);
   // sweepC T-19 (13 Dec, FX-10): the whole dress (beanie too) now lifts away in Ångra and the wait (opacity 0); it is kept in the DOM
   const lift = () => page.evaluate(() => getComputedStyle(document.querySelector(".ss-dress")).opacity);
-  ok(/undo/.test(cls) && d.frost === 0 && d.flRim === 0 && d.beanie === 1 && d.flHat === 1 && await lift() === "0", "Ångra: no frost and no rim flakes on the 10 s ring; the beanie lifts away (T-19)", { cls, d });
+  ok(/undo/.test(cls) && d.frost === 0 && d.flRim === 0 && d.beanie === 1 && await lift() === "0", "Ångra: no frost on the 10 s ring; the beanie lifts away (T-19)", { cls, d });
   await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = Date.now() - (window.U.COOLDOWN_MS - 300000); localStorage.setItem("olnu.night", JSON.stringify(m)); try { PN.s.meState && (PN.s.meState.undo_until = null); } catch (e) {} PN.tickCooldown(); });
   await wait(page, 13000);
   d = await dress(page); const w2 = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent }));
   ok(/cooldown/.test(w2.cls) && !/undo/.test(w2.cls) && d.frost === 0 && d.flRim === 0 && d.beanie === 1 && await lift() === "0", "the wait (" + w2.label + "): no frost on the ring; the beanie lifts away (T-19)", { w2, d });
   await rest(page); await wait(page, 300); d = await dress(page);
-  ok(d.frost === 1 && d.flRim === 1 && await lift() === "1", "back at rest: the frost, the rim flakes and the beanie come back", d);
+  ok(d.frost === 1 && d.beanie === 1 && await lift() === "1", "back at rest: the frost and the beanie come back", d);
   ok(errs.length === 0, "i144: no page error", errs);
   await ctx.close();
 }
@@ -86,7 +89,8 @@ async function a2(b) {
     await force(page, { date: iso, wx: "none", snow: "" }); await rest(page); await wait(page, 200);
     const l = await look(page);
     // sweepC T-19 (O-4, 13 Dec): the label says ÖL! in every dress; GLÖGG is the small sub-line (was: the label said GLÖGG)
-    ok(l.text === "ÖL!" && l.mug === (word === "GLÖGG") && l.sub === (word === "GLÖGG" ? "GLÖGG" : ""), `${iso}: the button says ÖL!${word === "GLÖGG" ? " + the GLÖGG line with the mug" : ""}`, l);
+    // 2 Jan 2027 (I-199): the small mug above ÖL! went away, the real Santa hat sits there
+    ok(l.text === "ÖL!" && !l.mug && l.sub === (word === "GLÖGG" ? "GLÖGG" : ""), `${iso}: the button says ÖL!${word === "GLÖGG" ? " + the GLÖGG line, no mug under the hat" : ""}`, l);
   }
   // LÄSK! ("Jag kör ikväll"): the same soda can on a normal day and on a GLÖGG day; no glögg mug on the driver's button
   await page.evaluate(() => { window.__drv = SKJUTS.driving; SKJUTS.driving = () => true; });
@@ -103,7 +107,7 @@ async function a2(b) {
   }
   await page.evaluate(() => { SKJUTS.driving = window.__drv; LASK.sync(); }); await wait(page, 200);
   await force(page, { season: "xmas", wx: "none", snow: "" }); await rest(page);
-  const back = await look(page); ok(back.text === "ÖL!" && back.sub === "GLÖGG" && back.mug, "driving off: ÖL! with the GLÖGG line and the mug come back", back);
+  const back = await look(page); ok(back.text === "ÖL!" && back.sub === "GLÖGG" && !back.mug, "driving off: ÖL! with the GLÖGG line comes back", back);
   ok(errs.length === 0, "a2: no page error", errs);
   await ctx.close();
 }

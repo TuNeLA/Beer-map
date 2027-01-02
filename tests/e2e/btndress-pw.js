@@ -73,14 +73,25 @@ async function mask(page, sel, g) {
   const colTop = (x) => { for (let y = y0; y < y1; y++) if (at(x, y)) return y; return null; };
   return { n, top, bot, l, r, at, inRect, inCircle, row, colTop, edgeL: l <= 0, edgeR: r >= W - 1, edgeT: top <= 0 };
 }
-// the hat checks for one dress (m = mask of the hat only)
-function hatChecks(m, g, name) {
-  const cx = (g.btn.l + g.btn.r) / 2, bw = g.btn.w, t = g.btn.t, rw = m.row(t + 3);
+// 2 Jan 2027 (I-199, the hats are pictures of real 3D things): "not on the label" looks at the drawn LETTERS + 2 px of air, pixel by pixel.
+// Before, it used the line box of the text, which is 20 px taller than the letters.
+const letters = (page, g) => mask(page, "#btn-beer #beer-label", g);
+function onLetters(m, t) { if (!t) return 0; let c = 0; for (let y = t.top - 2; y <= t.bot + 2; y++) for (let x = t.l - 2; x <= t.r + 2; x++) if (m.at(x, y) && [-2, 0, 2].some((a) => [-2, 0, 2].some((b) => t.at(x + a, y + b)))) c++; return c; }
+// where the hat touches the edge of the button: degrees from the top, to the left and to the right (one run through the top, holes up to 5 degrees)
+function rimArc(m, g) { const cx = (g.btn.l + g.btn.r) / 2, cy = (g.btn.t + g.btn.b) / 2, R = g.btn.w / 2 - 2, on = (a) => m.at(cx + R * Math.sin(a * Math.PI / 180), cy - R * Math.cos(a * Math.PI / 180));
+  const go = (s) => { let last = 0, hole = 0; for (let a = 0; a <= 100 && hole <= 5; a++) if (on(s * a)) { last = a; hole = 0; } else hole++; return last; }; return { l: go(-1), r: go(1) }; }
+// the lowest drawn px over the word ÖL! (the ball of the Santa hat hangs beside the button, lower)
+function lowOver(m, g) { const cx = (g.btn.l + g.btn.r) / 2, k = g.btn.w * 0.36; let b = -1; for (let x = Math.ceil(cx - k); x <= cx + k; x++) for (let y = Math.floor(g.btn.b); y > b; y--) if (m.at(x, y)) { b = y; break; } return b; }
+// the hat checks for one dress (m = mask of the hat only, t = mask of the letters)
+function hatChecks(m, g, name, t_) {
+  const bw = g.btn.w, t = g.btn.t, arc = rimArc(m, g), low = lowOver(m, g);
   ok(m.n > 300, `${name}: the hat is drawn (${m.n} px)`, m.n);
-  ok(!!rw && Math.abs((rw.l + rw.r) / 2 - cx) <= 3 && rw.r - rw.l > bw * 0.3, `${name}: CENTRED where it meets the top of the button (row top+3: ${rw && rw.l}..${rw && rw.r}, button centre ${cx.toFixed(0)})`, { rw, cx, bw });
+  // I-134 "like they're actually sitting on the button, like the button is a head". A real hat sits a little askew: the middle of the part that
+  // touches the rim is at most 14 degrees from the top, and it holds on both sides (before 2 Jan 2027: the middle of one row, +-3 px)
+  ok(arc.l >= 17 && arc.r >= 17 && Math.abs(arc.r - arc.l) / 2 <= 14, `${name}: it SITS on the head (on the rim from ${arc.l} degrees left to ${arc.r} right of the top)`, arc);
   ok(m.top < t - 8, `${name}: it sits ON the button (top ${m.top} is above the button top ${t.toFixed(0)})`, { top: m.top, t });
-  ok(m.bot >= t + 4 && m.bot <= t + bw * 0.3, `${name}: a little overlap on the rim (lowest px ${m.bot}, button top ${t.toFixed(0)})`, { bot: m.bot, t, bw });
-  ok(m.inRect(g.label) === 0, `${name}: not on the label`, m.inRect(g.label));
+  ok(low >= t + 4 && low <= t + bw * 0.3, `${name}: a little overlap on the rim (lowest px over the word ${low}, button top ${t.toFixed(0)})`, { low, t, bw });
+  ok(t_.n > 300 && onLetters(m, t_) === 0, `${name}: not on the letters of the label, 2 px of air (${t_.n} px of letters)`, { on: onLetters(m, t_), n: t_.n });
   ok(!g.mug || m.inRect(g.mug) === 0, `${name}: not on the GLÖGG mug`, g.mug && m.inRect(g.mug));
   ok(!g.annat || m.inCircle(g.annat, 2) === 0, `${name}: not on the Annat circle`, g.annat && m.inCircle(g.annat, 2));
   ok(!m.edgeL && !m.edgeR && !m.edgeT && m.l > 0 && m.r < g.vw - 1, `${name}: inside the screen (${m.l}..${m.r} of ${g.vw})`, { l: m.l, r: m.r, top: m.top });
@@ -94,16 +105,17 @@ async function fit(b, vp) {
     const g = await geo(page);
     const st = await page.evaluate(() => PNDress.state());
     ok(st.dress === kind && st.shown, `${tag} ${season}: dress ${kind}`, st);
-    hatChecks(await mask(page, ".ss-dress .ss-d", g), g, `${tag} ${kind}`);
+    hatChecks(await mask(page, ".ss-dress .ss-d", g), g, `${tag} ${kind}`, await letters(page, g));
   }
   // I-144 snow looks: winter (no hat) gets the beanie, Christmas keeps the Santa hat (flakes only). No white hair any more.
   for (const [season, look, hat] of [["winter", "frost+beanie", "beanie"], ["xmas", "frost+flakes", "santa"]]) {
     await force(page, season, "snow", look);
     const g = await geo(page), st = await page.evaluate(() => ({ s: PNDress.state(), hair: document.querySelectorAll(".ss-hair").length,
-      frost: document.querySelectorAll(".ss-dress .ss-frost").length, fl: document.querySelectorAll(".ss-dress .ss-fl").length, hat: (document.querySelector(".ss-dress .ss-d") || {}).className || "" }));
-    ok(st.hair === 0 && st.frost === 1 && st.fl === 2 && new RegExp("ss-d-" + hat).test(st.hat) && st.s.snow === look, `${tag} ${season} snow ${look}: frost + ${hat} + flakes, no white hair`, st);
-    hatChecks(await mask(page, ".ss-dress .ss-d", g), g, `${tag} ${season} snow: the ${hat}`);
-    for (const [sel, name] of [[".ss-dress .ss-frost", "frost rim"], [".ss-dress .ss-fl", "flakes"]]) {
+      frost: document.querySelectorAll(".ss-dress .ss-frost").length, fl: document.querySelectorAll(".ss-dress .ss-fl").length, pic: ((document.querySelector(".ss-dress .ss-d img") || {}).currentSrc || "").split("/").pop(), hat: (document.querySelector(".ss-dress .ss-d") || {}).className || "" }));
+    // 2 Jan 2027: no drawn flakes on a real hat. The Santa hat has real snow on it (its own picture), the knitted hat stays clean
+    ok(st.hair === 0 && st.frost === 1 && st.fl === 0 && st.pic === (hat === "santa" ? "santa-snow.webp" : "beanie.webp") && new RegExp("ss-d-" + hat).test(st.hat) && st.s.snow === look, `${tag} ${season} snow ${look}: frost + ${hat}, no drawn flakes, no white hair`, st);
+    hatChecks(await mask(page, ".ss-dress .ss-d", g), g, `${tag} ${season} snow: the ${hat}`, await letters(page, g));
+    for (const [sel, name] of [[".ss-dress .ss-frost", "frost rim"]]) {
       const m = await mask(page, sel, g), cx = (g.btn.l + g.btn.r) / 2;
       ok(m.n > 40, `${tag} ${season} ${name}: drawn (${m.n} px)`, m.n);
       ok(m.inRect(g.label) === 0 && (!g.mug || m.inRect(g.mug) === 0), `${tag} ${season} ${name}: not on the label or the mug`, { label: m.inRect(g.label), mug: g.mug && m.inRect(g.mug) });
@@ -161,10 +173,10 @@ async function flip(b) {
     const L = (b.width - (r.left - b.left) - r.width) + "px", hold = () => { o.style.setProperty("left", L, "important"); PNDress.place(); };
     hold(); window.__annatHold = setInterval(hold, 25); return document.querySelector(".ss-dress").classList.contains("ss-flip"); });
   await wait(page, 200);
-  const g1 = await geo(page), m1 = await mask(page, ".ss-dress .ss-d", g1), rw = m1.row(g1.btn.t + 3);
+  const g1 = await geo(page), m1 = await mask(page, ".ss-dress .ss-d", g1), arc = rimArc(m1, g1);
   await page.evaluate(() => { clearInterval(window.__annatHold); });
   ok(moved && g1.annat && g1.annat.l + g1.annat.w / 2 > cx && cx - m1.l > m1.r - cx, "Annat up-right: the hat flops to the left (away from Annat)", { moved, annat: g1.annat, l: m1.l, r: m1.r });
-  ok(!!rw && Math.abs((rw.l + rw.r) / 2 - cx) <= 3 && m1.inCircle(g1.annat, 2) === 0, "Annat up-right: still centred, not on Annat", { rw, cx, hit: m1.inCircle(g1.annat, 2) });
+  ok(arc.l >= 17 && arc.r >= 17 && Math.abs(arc.r - arc.l) / 2 <= 14 && m1.inCircle(g1.annat, 2) === 0, "Annat up-right: still on the head, not on Annat", { arc, hit: m1.inCircle(g1.annat, 2) });
   ok(errs.length === 0, "flip: no page error", errs);
   await ctx.close();
 }
@@ -179,9 +191,9 @@ async function still(b) {
   const o2 = await open(b, { width: 390, height: 844 });
   await force(o2.page, "xmas", "snow", "frost+flakes"); await rest(o2.page); await wait(o2.page, 300);
   await o2.page.click("#btn-beer"); await wait(o2.page, 250);
-  const h = await o2.page.evaluate(() => ({ hat: document.querySelector(".ss-dress .ss-d").getAnimations().length, flakes: document.querySelector(".ss-dress .ss-fl-hat").getAnimations().length,
+  const h = await o2.page.evaluate(() => ({ hat: document.querySelector(".ss-dress .ss-d").getAnimations().length, flakes: document.querySelectorAll(".ss-dress .ss-fl").length,
     frost: document.querySelector(".ss-dress .ss-frost").getAnimations({ subtree: true }).length }));
-  ok(h.hat >= 1 && h.flakes >= 1 && h.frost === 0, "normal motion: the hat hops once after the tap (with its flakes), the frost stays still", h);
+  ok(h.hat >= 1 && h.flakes === 0 && h.frost === 0, "normal motion: the hat hops once after the tap (the snow lies on it), the frost stays still", h);
   ok(errs.length === 0 && o2.errs.length === 0, "still: no page error", errs.concat(o2.errs));
   await o2.ctx.close();
 }

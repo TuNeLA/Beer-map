@@ -11,7 +11,7 @@
 (function () {
   "use strict";
   var U = window.U, I = window.I18N, esc = U.esc;
-  var A = null, off = false, st = null, at = 0, busy = false, marker = null, lastCi = "", toastUp = false, SEEN = "olnu.ghSeen";
+  var A = null, off = false, st = null, at = 0, busy = false, marker = null, lastCi = "", toastUp = false, SEEN = "olnu.ghSeen", PIN = [56, 55];
   function sv() { return !I || I.lang !== "en"; }
   function L(s, e) { return sv() ? s : e; }
   function fill(s, o) { return String(s || "").replace(/\{(\w+)\}/g, function (m, k) { return o && o[k] != null ? String(o[k]) : m; }); }
@@ -51,10 +51,10 @@
   };
   function two(k) { return L(T[k][0], T[k][1]); }
 
-  var HORSE = '<svg viewBox="0 0 100 80" aria-hidden="true"><defs><linearGradient id="ghg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".45" stop-color="#f2c23c"/><stop offset="1" stop-color="#a8740c"/></linearGradient></defs>' +
-    '<path fill="url(#ghg)" stroke="#6b4a00" stroke-width="2" d="M20 30Q20 22 30 22L62 22 66 8Q68 2 74 4L85 10Q89 12 86 17L80 18 76 30Q78 40 72 44L70 72 61 72 61 47 37 47 35 72 26 72 26 44Q17 40 20 30Z"/>' +
-    '<path fill="url(#ghg)" stroke="#6b4a00" stroke-width="2" d="M21 28Q7 28 9 48Q13 38 21 36Z"/><path fill="#c8102e" d="M34 23H58Q60 34 46 35Q33 34 34 23Z"/>' +
-    '<path fill="none" stroke="#fffbe0" stroke-width="2.2" stroke-linecap="round" d="M36 26Q46 33 56 26M41 40Q46 44 51 40"/><circle cx="76" cy="9" r="1.6" fill="#3b2a00"/></svg>';
+  // I-194 (owner 2 Jan 2027: "it looks terrible ... it looks like a camel"): a picture of a real 3D Dala horse: sawn, rounded and painted like
+  // the wooden one (scripts/art/horse.py, horsepaint.py, horse3d.py; our own kurbits pattern), gold that mirrors a small room. WebP, 3x.
+  // It looks left, into the light. pin = on the map (fewer, larger strokes), card = the large one.
+  function horse(k) { return '<img src="./season/art/horse-' + k + '.webp" alt="" draggable="false">'; }
 
   function where() {
     var p = null;
@@ -111,7 +111,7 @@
     var wrap = document.createElement("div");
     wrap.className = "gh-win" + (reduced() ? " gh-still" : "");
     wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-label", two("head"));
-    wrap.innerHTML = '<div class="gh-win-card"><div class="gh-win-horse">' + HORSE + '</div><div class="gh-win-h">' + esc(L("GULDHÄSTEN Ä DIN!", "THE GOLDEN HORSE IS YOURS!")) + "</div>" +
+    wrap.innerHTML = '<div class="gh-win-card"><div class="gh-win-horse">' + horse("card") + '</div><div class="gh-win-h">' + esc(L("GULDHÄSTEN Ä DIN!", "THE GOLDEN HORSE IS YOURS!")) + "</div>" +
       '<div class="gh-win-t">' + esc(sv() ? pick(T.mine) : T.mineEn[0]) + '</div><div class="gh-win-m">🎖️ ' + esc(L("Ny medalj: Den gyllene dalahästen · 🐴 i 7 dagar", "New medal: The golden Dala horse · 🐴 for 7 days")) +
       '</div><button type="button" class="btn btn-green">' + esc(L("Gnägg! 🐴", "Neigh! 🐴")) + "</button></div>";
     var close = function () { wrap.remove(); };
@@ -126,7 +126,7 @@
     var b = null; try { b = window.BARS.byId(st.bar_id); } catch (e) {}
     if (A.openBar) A.openBar(b || { id: st.bar_id, name: st.bar_name, lat: st.lat, lng: st.lng, type: "bar" });
   }
-  function zoomVis() { if (!marker) return; var el = marker.getElement(); if (el) el.style.display = A.map.getZoom() >= 11 ? "" : "none"; }
+  function zoomVis() { if (!marker) return; var el = marker.getElement(), z = A.map.getZoom(); if (el) { el.style.display = z >= 11 ? "" : "none"; el.classList.toggle("gh-far", z < 14.6); } }   // far out the bars are one circle with a number in the middle: the horse goes up
   function draw() {
     if (!A || !A.map || !window.L) return;
     var want = !off && st && st.state === "live" && isFinite(st.lat);
@@ -134,7 +134,7 @@
     if (!A.map.getPane("goldhorse")) { A.map.createPane("goldhorse"); A.map.getPane("goldhorse").style.zIndex = 655; }
     var ll = [st.lat, st.lng];
     if (marker) { marker.setLatLng(ll); return; }
-    var icon = window.L.divIcon({ className: "gh-pin" + (reduced() ? " gh-still" : ""), html: '<span class="gh-glow"></span><span class="gh-svg">' + HORSE + "</span>", iconSize: [54, 46], iconAnchor: [27, 52] });
+    var icon = window.L.divIcon({ className: "gh-pin" + (reduced() ? " gh-still" : ""), html: '<span class="gh-glow"></span><span class="gh-svg">' + horse("pin") + '</span><span class="gh-glint" style="-webkit-mask-image:url(./season/art/horse-pin.webp);mask-image:url(./season/art/horse-pin.webp)"></span>', iconSize: PIN, iconAnchor: [PIN[0] / 2 + 4, PIN[1] + 21] });   // over the sign of its bar: the hooves (not the nose and tail) stand over its middle, and the feet stay free of the number of people (top edge 21 px over the point)
     marker = window.L.marker(ll, { icon: icon, pane: "goldhorse", keyboard: false, zIndexOffset: 1200, title: two("head") });
     marker.on("click", openHorse);
     marker.addTo(A.map);
@@ -217,6 +217,6 @@
       return [];
     },
     // tests
-    state: function () { return st; }, _set: function (d) { var p = st; st = d; react(p, d); draw(); }, _celebrate: celebrate, HORSE: HORSE
+    state: function () { return st; }, _set: function (d) { var p = st; st = d; react(p, d); draw(); }, _celebrate: celebrate, horse: horse
   };
 })();

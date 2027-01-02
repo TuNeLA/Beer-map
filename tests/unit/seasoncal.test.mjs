@@ -90,3 +90,8 @@ test("the four new button colours: the label reads (4.5:1 or more)", () => {
   const css = fs.readFileSync(DOCS + "/season.css", "utf8"), v = (n) => new RegExp("--ss-" + n + ": ?(#[0-9a-f]{6})").exec(css)[1], lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
   for (const k of ["ep", "ln", "se", "he"]) { const a = lum(v(k + "-ink")), b = lum(v(k + "-2")), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); assert.ok(r >= 4.5, k + " " + r.toFixed(2)); }
 });
+
+test("Easter (I-199, 2 January 2027): the nest hat from Maundy Thursday 15:00 to the end of Easter Monday; not on a Greek phone, which has its Easter later", () => {
+  assert.equal(look("2027-03-25T14:00"), "/"); assert.equal(look("2027-03-25T16:00"), "easter/"); assert.equal(look("2027-03-28T20:00"), "easter/"); assert.equal(look("2027-03-29T23:00"), "easter/"); assert.equal(look("2027-03-30T08:00"), "/");
+  assert.equal(look("2027-03-28T20:00", "Europe/Athens", ["el"]), "/"); assert.equal(at("2027-04-02T20:00").dress, "", "in 2026 Easter was in April: the day moves with the year"); assert.equal(look("2026-04-05T20:00"), "easter/");
+});

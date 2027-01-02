@@ -84,7 +84,9 @@
 
   /* ---------- 1. Rare map events ---------- */
   // t: tier, a: animation, s: sprite html, m: [fromMonth, toMonth] (wraps), h: [fromHour, toHour] (wraps, inclusive), date: [m1, d1, m2, d2]
-  var DALA_SVG = '<svg viewBox="0 0 100 80" class="dl-svg" aria-hidden="true"><path fill="#c8102e" stroke="#5a0610" stroke-width="2" d="M20 30Q20 22 30 22L62 22 66 8Q68 2 74 4L85 10Q89 12 86 17L80 18 76 30Q78 40 72 44L70 72 61 72 61 47 37 47 35 72 26 72 26 44Q17 40 20 30Z"/><path fill="#c8102e" stroke="#5a0610" stroke-width="2" d="M21 28Q7 28 9 48Q13 38 21 36Z"/><path fill="#1d5fa8" d="M34 23H58Q60 34 46 35Q33 34 34 23Z"/><path fill="none" stroke="#ffe08a" stroke-width="2.2" stroke-linecap="round" d="M36 26Q46 33 56 26M41 40Q46 44 51 40M64 12L70 18"/><circle cx="46" cy="29" r="2.6" fill="#ffe08a"/><circle cx="31" cy="38" r="2.2" fill="#2e7d32"/><circle cx="62" cy="38" r="2.2" fill="#2e7d32"/><circle cx="76" cy="9" r="1.6" fill="#fff"/></svg>';
+  // lane art (2 Jan 2027, I-194): the red wooden horse as a picture of the real 3D one (scripts/art/horse3d.py). It looks left, the way it
+  // runs: the old drawing looked right, so it ran backwards
+  var DALA_PIC = '<img class="dl-svg" src="./season/art/horse-red.webp" alt="" draggable="false">';
   var EV = {
     alg: { t: "c", a: "cross", s: "🫎", sz: 72, dur: 6000, bob: "walk" },
     ufo: { t: "r", a: "ufo", h: [20, 4] },
@@ -103,7 +105,7 @@
     korv: { t: "c", a: "cross", s: "🌭<b class=\"dl-sign\">KORV!</b>", sz: 50, dur: 5600, bob: "rumble", h: [19, 4] },
     spoke: { t: "c", a: "float", s: "👻", date: [10, 24, 11, 2] },
     tomte: { t: "c", a: "cross", s: "🎅<i>🛵</i>", sz: 50, dur: 4600, bob: "bounce", date: [12, 1, 12, 26] },
-    dalahast: { t: "r", a: "cross", s: DALA_SVG, sz: 110, dur: 3800, bob: "gallop", svg: 1 },
+    dalahast: { t: "r", a: "cross", s: DALA_PIC, sz: 110, dur: 3800, bob: "gallop", svg: 1 },
     olguden: { t: "r", a: "gud" },
     mygg: { t: "c", a: "swarm", s: "🦟", m: [6, 8] },
     troll: { t: "u", a: "cross", s: "🧌", sz: 64, dur: 6000, bob: "walk", h: [0, 4] },

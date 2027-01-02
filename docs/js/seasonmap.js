@@ -75,6 +75,7 @@
     if (m.hasImage(name)) return name;
     var a = W.PNArt && W.PNArt.map(kind, w, h, o); if (!a) return "";
     try { m.addImage(name, a.data, { pixelRatio: a.pixelRatio }); made[name] = 1; } catch (e) { return ""; }
+    if (a.later) a.later(function (b) { try { if (b && m.hasImage(name)) m.updateImage(name, b.data); } catch (e) {} });   // a picture (the tree) comes a moment later
     return name;
   }
   function pattern(m, name, kind) {

@@ -190,8 +190,8 @@ const pinState = (page) => page.evaluate(() => {
     const g0 = await btn(page);
     await pickBeer(page, BLANC); await wait(page, 500);
     const g = await btn(page), d = await page.evaluate(() => PNDress.state());
-    ok("I-147 Christmas: ÖL! + the GLÖGG line before the pick (sweepC T-19: the label stays ÖL!)", g0.text === "ÖL!" && g0.sub === "GLÖGG" && g0.mug, g0);
-    ok("I-147 Christmas + beer: the hat stays, the GLÖGG mug steps back, BLANC fits, the beer colour wins", d.shown && d.dress && !g.mug && !g.sub && g.text === "BLANC" && g.on &&
+    ok("I-147 Christmas: ÖL! + the GLÖGG line before the pick (sweepC T-19: the label stays ÖL!)", g0.text === "ÖL!" && g0.sub === "GLÖGG" && !g0.mug, g0);   // no mug since 2 Jan 2027 (I-199): the real hat sits there
+    ok("I-147 Christmas + beer: the hat stays, the GLÖGG line steps back, BLANC fits, the beer colour wins", d.shown && d.dress && !g.mug && !g.sub && g.text === "BLANC" && g.on &&
       /rgb\(255, 202, 90\)|rgb\(255, 191, 66\)/.test(g.bg) && g.textW <= g.bw * 0.88, { d, g: Object.assign({}, g, { bg: g.bg.slice(-160) }) });
     await shot(page, "5-olbutton-xmas-blanc");
     await page.evaluate(() => MYBEER.clear()); await wait(page, 300);
