@@ -161,7 +161,7 @@
   function ids(id) { return { src: "pn-o-" + id, a: "pn-o-" + id, fx: "pn-o-" + id + "-fx" }; }
   function setScale(m, id, v) { var I = ids(id); [I.a, I.fx].forEach(function (l) { try { if (m.getLayer(l)) m.setPaintProperty(l, "fill-extrusion-vertical-scale", v); } catch (e) {} }); }
   function run(o, ms, f, done) { W.cancelAnimationFrame(o.raf); var t0 = W.performance.now(); o.raf = W.requestAnimationFrame(function step(t) { var m = glm(), u = Math.min(1, Math.max(0, (t - t0) / ms)); stats.frames++; if (!m || !on[o.id]) return; f(u, m); if (u < 1) o.raf = W.requestAnimationFrame(step); else if (done) done(m); }); }
-  function back(t) { var c = 1.25; t -= 1; return Math.max(0.05, 1 + (c + 1) * t * t * t + c * t * t); }
+  function back(t) { var c = 1.25; t -= 1; return Math.max(0.25, 1 + (c + 1) * t * t * t + c * t * t); }
   function places(o) { if (o.many) return o.many; var p = o.spot ? o.spot.p : o.at; return [{ p: [p[0], p[1] + (o.north || 0) / KY], a: o.turn || 0 }]; }
   // keepPx: a car (one place). A sign is never smaller than MINPX on the screen: a small park in the middle of Malmö gave a "2027" of 23 px at the first zoom.
   // So it is a pin in the town view, and it gets its real size when one comes near
@@ -182,11 +182,14 @@
     if (m.getSource(I.src)) { m.getSource(I.src).setData(fc); return; }
     m.addSource(I.src, { type: "geojson", data: fc, tolerance: 0, buffer: 64, maxzoom: 17 });
     var mz = o.minz || (o.keepPx ? 10 : Math.max(9, Math.min(o.spot ? 12.2 : 16, Math.log(78271.517 * Math.cos(lat * PI / 180) * 22 / (o.box[0] * (o.spot ? o.spot.s : s))) / Math.LN2)));   // from 22 px wide
-    [[I.a, ["==", ["get", "x"], 0]], [I.fx, [">", ["get", "x"], 0]]].forEach(function (l, k) { m.addLayer({ id: l[0], type: "fill-extrusion", source: I.src, minzoom: mz, filter: l[1], paint: { "fill-extrusion-color": ["to-color", ["get", "c"]], "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": 1,
-      "fill-extrusion-emissive-strength": ["get", "e"], "fill-extrusion-vertical-scale": seen[o.id] || still() ? 1 : 0.05, "fill-extrusion-vertical-scale-transition": { duration: 0 }, "fill-extrusion-flood-light-color": "#ffb347", "fill-extrusion-flood-light-intensity": k || o.keepPx ? 0 : 0.7,
+    // it comes once: in the tilted view it grows out of the water, in the flat view (where nobody sees a height) it gets light. At a twentieth of its height the
+    // gold rim, the plate and the digits fought for the same pixels: a golden brick (Umeå, 2 Jan 2027)
+    var old = seen[o.id] || still(), tall = !!m.getPitch && m.getPitch() > 15;
+    [[I.a, ["==", ["get", "x"], 0]], [I.fx, [">", ["get", "x"], 0]]].forEach(function (l, k) { m.addLayer({ id: l[0], type: "fill-extrusion", source: I.src, minzoom: mz, filter: l[1], paint: { "fill-extrusion-color": ["to-color", ["get", "c"]], "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": old || tall ? 1 : 0, "fill-extrusion-opacity-transition": { duration: 500 },
+      "fill-extrusion-emissive-strength": ["get", "e"], "fill-extrusion-vertical-scale": old || !tall ? 1 : 0.25, "fill-extrusion-vertical-scale-transition": { duration: 0 }, "fill-extrusion-flood-light-color": "#ffb347", "fill-extrusion-flood-light-intensity": k || o.keepPx ? 0 : 0.7,
       "fill-extrusion-flood-light-ground-radius": ["get", "fg"], "fill-extrusion-flood-light-wall-radius": ["get", "fw"] } }, under(m)); });
     if (seen[o.id]) return; seen[o.id] = 1; if (still()) return;
-    W.setTimeout(function () { run(o, 900, function (u, mm) { setScale(mm, o.id, back(u)); }, function () { idle(o); }); }, 400);
+    W.setTimeout(function () { var mm = glm(); if (!mm || on[o.id] !== o) return; if (tall) run(o, 900, function (u, q) { setScale(q, o.id, back(u)); }, function () { idle(o); }); else { [I.a, I.fx].forEach(function (l) { try { mm.setPaintProperty(l, "fill-extrusion-opacity", 1); } catch (e) {} }); W.setTimeout(function () { idle(o); }, 600); } }, 400);
   }
   // blink: one of three groups is lighter. 40 s at most, then still
   function idle(o) {
