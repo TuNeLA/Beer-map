@@ -18,7 +18,7 @@
 # Live-server tests are NOT in this list on purpose (they create real users): beta-pw.js, games3, move-pw, zones-live.
 D=$(cd "$(dirname "$0")" && pwd)
 # relgreen 13 Dec: every test runs on a fixed clock (12 Nov 2026 20:00 Stockholm, runs on), never on today's date: fixed-clock.js
-export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require $D/fixed-clock.js"
+export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require $D/fixed-clock.js --require $D/slow-net.js"; export PN_NET=300-1000
 A=${1:-8793}; B=${2:-8871}; FILTER=${3:-.}; REPO=${REPO:-$(cd "$D/../.." && pwd)}; TO=${TO:-900}
 OUT=${TEST_OUT:-$D/out}; LOG=$OUT/logs; mkdir -p $LOG
 for p in $A $B; do
