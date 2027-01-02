@@ -1,0 +1,17 @@
+{"v":1,"note":"js/landmarks3d.js. t = [sides, radius at the foot, radius at the top, z0, z1, colour] (4 sides: half the width), b = [x, y, half width, half depth, z0, z1, colour, times round]. Metres.","items":[
+{"id":"klockstapel","town":"ludvika","at":[15.187684,60.152942],"turn":1.1,"own":5,
+"src":"Place and width 10.5 m: Lantmäteriet outline (parish building). Height 17.5 m: NMD height class 15-20 m. Red walls and a copper top: research/night-1jan/R2-buildings.md. Guess: the form between foot and top (a common bell tower of Dalarna)",
+"t":[[4,4.75,4.6,0,0.9,"#6d6878"],[4,4.45,3.95,0.9,5.2,"#9c3f36"],[4,5.25,3.3,5.2,7,"#43655e"],[4,3.15,2.85,6.9,10.9,"#9c3f36"],[4,3.3,3.3,10.9,11.25,"#d8d2e0"],[4,3.05,3.05,11.25,13.5,"#a8473c"],[4,3.3,3.3,13.3,13.6,"#d8d2e0"],[4,3.95,2.1,13.6,14.9,"#4f7a70"],[4,2.1,0.95,14.9,16,"#4f7a70"],[8,0.75,0.75,16,16.7,"#8a3a33"],[8,1,0,16.7,17.7,"#4f7a70"],[4,0.07,0.07,17.6,18.9,"#e6c26a"],[4,0.35,0.35,18.35,18.48,"#e6c26a"]],
+"b":[[-1.15,-3.06,0.75,0.05,11.5,13.15,"#241f3a",4],[1.15,-3.06,0.75,0.05,11.5,13.15,"#241f3a",4],[0,-4.3,0.75,0.16,0.9,3.1,"#3a2732",1],[0,-3.02,0.42,0.06,8.3,9.5,"#d8d2e0",4],[0,-3.07,0.3,0.06,8.42,9.38,"#2b2846",4]]},
+{"id":"vattentorn","town":"ludvika","at":[15.183812,60.152648],"turn":20,"own":3,
+"src":"Place and form (eight sides, 6.5 m wide): Lantmäteriet outline. Height: NMD height class 10-15 m. Brick and a pointed roof: research/night-1jan/R2-buildings.md. Guess: the wider top floor",
+"t":[[8,2.95,2.95,0,0.8,"#6d6878"],[8,2.7,2.5,0.8,8.4,"#9a5745"],[8,2.5,3.15,8.4,9.3,"#b07a62"],[8,3.15,3.15,9.3,11.7,"#a4614d"],[8,3.5,3.5,11.7,11.95,"#d8d2e0"],[8,3.5,0,11.95,14,"#454863"]],
+"b":[[0,-2.62,0.45,0.1,2.6,4.4,"#2b2846",4],[0,-2.48,0.4,0.1,5.9,7.3,"#2b2846",4],[0,-2.98,0.55,0.06,10,11.1,"#2b2846",4]]},
+{"id":"varmetank","town":"ludvika","at":[15.167017,60.143551],"turn":0,"own":4,
+"src":"Place and width 10.9 m (round): Lantmäteriet outline. Height: NMD height class over 30 m, drawn 33 m",
+"t":[[20,5.45,5.45,0,31.6,"#aaaec4"],[20,5.5,5.5,10.4,10.8,"#8f93ab"],[20,5.5,5.5,20.9,21.3,"#8f93ab"],[20,5.6,5.6,31.2,31.7,"#c9cce0"],[20,5.45,2.6,31.7,32.7,"#bfc3d8"],[20,2.6,0,32.7,33,"#c9cce0"]],
+"b":[[4.2,-4.2,0.55,0.55,0,32.4,"#7d8199",1]]},
+{"id":"skorsten","town":"ludvika","at":[15.166545,60.143402],"turn":0,"own":2,
+"src":"Place and width 2.1 m (round): Lantmäteriet outline at the heating plant. GUESS: the height (drawn as high as the tank next to it; too thin for the 10 m height map)",
+"t":[[12,1.25,1.2,0,2,"#7d8199"],[12,1.05,0.95,2,30.6,"#a3a7bd"],[12,1,1,30.6,31.2,"#5a5d78"],[12,0.95,0.92,31.2,34,"#a3a7bd"],[12,1,0.98,34,34.5,"#4a4d68"]]}
+]}
