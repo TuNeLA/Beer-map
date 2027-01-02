@@ -102,6 +102,9 @@ run1() {   # seq name port file [args…]
 echo "=== suite start $(date '+%F %T')  HEAD $HEAD  ports $A/$B  supabase $TARGET" | tee -a $LOG/summary.txt
 # --- map (Mapbox GL, mocked Supabase). OPTIONAL: need MAPBOX_TEST_TOKEN, else skipped ---
 run c1menus     $A c1menus-pw.js
+NEEDS_MAPBOX=1 PN_TEST_NOW=2027-01-15T20:40:00Z run crowd-face $A crowd-face-pw.js
+NEEDS_MAPBOX=1 PN_TEST_NOW=2027-01-15T20:40:00Z run crowd-new $A crowd-shots-pw.js new fri phone,pc '^z(13|15|16|17)'
+NEEDS_MAPBOX=1 PN_TEST_NOW=2027-01-15T20:40:00Z run crowd-new2 $A crowd-shots-pw.js new two,full phone '^z(14|15|16|17)-flat|^z16-3d'
 NEEDS_MAPBOX=1 run glmap      $A glmap-pw.js mbx
 NEEDS_MAPBOX=1 run tiers2     $A tiers2-pw.js mbx
 NEEDS_MAPBOX=1 run tiers3     $A tiers3-pw.js mbx
