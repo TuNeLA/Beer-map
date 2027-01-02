@@ -71,11 +71,11 @@
   var SUN = [Math.sin(222 * RAD) * Math.sin(34 * RAD), Math.cos(222 * RAD) * Math.sin(34 * RAD), Math.cos(34 * RAD)], SHADE = [-SUN[0] / SUN[2], -SUN[1] / SUN[2]];
   var LIGHT = { dusk: [[0.03, 0.03, 0.06], [0.6, 0.53, 0.55]], night: [[0.02, 0.026, 0.06], [0.36, 0.42, 0.56]] };
   // leaves, needles, twigs: [in the dark, middle, in the light] of two trees; each tree stands somewhere between the two. Birch and leaf tree by season: bare, fresh, summer, autumn.
-  // Quiet on purpose: amber is for the bars, and a bare tree is grey-brown, never pink (owner 2 Jan 2027)
+  // Quiet on purpose: amber is for the bars, and a bare tree is grey with a hair of brown: more brown looks like straw on a small screen, less turns pink on our ground (owner 2 Jan 2027)
   var COL = {
     spruce: ["#0d1f2a #235143 #4f8b6d", "#0f2228 #2a5b4a #629a70"], pine: ["#15262c #3a674f #7ba778", "#18282b #447150 #8cb37d"],
-    birch: [["#2a252d #706769 #b0a6a4", "#2a252a #776b69 #b5a9a2"], ["#22362f #73a35a #bddc8f", "#24382c #82b05c #cce294"], ["#1b3236 #568653 #a0c47e", "#1e332f #689156 #b4ce84"], ["#2b2d2a #7d8347 #b4b070", "#30292a #9a8145 #cbb06c"]],
-    leaf: [["#231f2a #665f60 #a79d99", "#241f28 #6c6360 #afa39b"], ["#1a322f #5a9150 #a6cd80", "#1c332c #6a9f52 #b6d888"], ["#13282f #376d4d #7cad72", "#172b2c #46794e #8fb877"], ["#27292a #6f7645 #a8a668", "#30242a #8f5a40 #c58a60"]],
+    birch: [["#272330 #686366 #a9a2a5", "#28242d #6d6567 #aca4a3"], ["#22362f #73a35a #bddc8f", "#24382c #82b05c #cce294"], ["#1b3236 #568653 #a0c47e", "#1e332f #689156 #b4ce84"], ["#2b2d2a #7d8347 #b4b070", "#30292a #9a8145 #cbb06c"]],
+    leaf: [["#211d2a #605b5d #9e9798", "#221e28 #655d5e #a39b98"], ["#1a322f #5a9150 #a6cd80", "#1c332c #6a9f52 #b6d888"], ["#13282f #376d4d #7cad72", "#172b2c #46794e #8fb877"], ["#27292a #6f7645 #a8a668", "#30242a #8f5a40 #c58a60"]],
     stem: ["#1a1620 #55474a #8a7874", "#241a24 #8a5646 #d09a78", "#45415c #aca8c0 #efecf6", "#1d1824 #5f5558 #a39488"], snow: "#616ca2 #bec8e8 #f7f9ff", white: "#f1f5ff", ink: "#101632" };
   function day() { try { return W.BASEMAP.sun ? W.BASEMAP.sun() : 0; } catch (e) { return 0; } }   // js/basemap.js: the ground is lighter from sunrise to sunset, the trees a little too
   function look(sea) {
