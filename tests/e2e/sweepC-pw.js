@@ -124,7 +124,7 @@ async function step(page, name, f) {
       const bs = document.querySelector(".leaflet-popup .bs.pn-bs7"), sp = bs && bs.querySelector(".pn-bs-info .bi-line > span");
       return { first: sp ? sp.className + ": " + sp.textContent.trim() : null, none: !!bs.querySelector(".oh-none"), fel: !!bs.querySelector("[data-bia='close']") };
     });
-    ok("P-06 with hours: Info, first row = 'Öppet till …' / 'Stängt …'; 'Fel tider?' is there", h.first && /^oh-(open|shut|soon): (Öppet|Stängt|Stänger)/.test(h.first) && !h.none && h.fel, h);
+    ok("P-06 with hours: Info, first row = 'Öppet till …' / 'Stängt …'; ONE question about the hours, no second 'Fel tider?' (bars-d)", h.first && /^oh-(open|shut|soon): (Öppet|Stängt|Stänger)/.test(h.first) && !h.none && !h.fel, h);
     });
 
     await step(page, "P-25 La Parma", async () => {

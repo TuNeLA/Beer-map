@@ -55,7 +55,7 @@
 .ga-k .pi{display:block;width:18px;height:18px}
 
 /* start-f: the small question after the first ÖL! or skål (js/install1.js askCard); over the map, above ÖL! */
-.i1-ask{position:fixed;left:var(--sp-4);right:var(--sp-4);bottom:calc(env(safe-area-inset-bottom,0px) + 136px);z-index:2600;max-width:420px;margin:0 auto;display:grid;grid-template-columns:40px 1fr;gap:var(--sp-3);
+.i1-ask{position:fixed;left:var(--sp-4);right:var(--sp-4);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);z-index:2600;max-width:420px;margin:0 auto;display:grid;grid-template-columns:40px 1fr;gap:var(--sp-3);
   padding:var(--sp-4);border:1px solid var(--ds-border-2);border-radius:var(--r-l);background:var(--ds-sheet);box-shadow:var(--ds-sh-2);color:var(--ds-text)}
 .i1-i{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-md);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
 .i1-i .pi{width:22px;height:22px}

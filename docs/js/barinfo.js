@@ -98,8 +98,9 @@
       L("Rapporterat ikväll: stänger ", "Reported tonight: closes ") + o.hhmm(d.close.min)) + ' <span class="muted">(' + esc(L(d.close.n + " rapport" + (d.close.n === 1 ? "" : "er"), d.close.n + " report" + (d.close.n === 1 ? "" : "s"))) + ")</span></div>";
     var known = !!hh || st != null;   // fixC P-06: "Fel tider?" only when there are hours to be wrong (no hours = Lägg till)
     if (!known) hh = '<div class="bi-r muted">' + esc(L("Inga öppettider i kartdatan.", "No opening hours in the map data.")) + "</div>";
-    if (live && known && !off.report_bar_close) hh += '<button type="button" class="bi-btn" data-bia="close">🕐 ' + esc(L("Fel tider?", "Wrong hours?")) + "</button>";
-    hh += hvHTML(bar);   // E4: "Stämmer öppettiderna?" (js/hoursvote.js, SQL 0532)
+    var hv = hvHTML(bar);   // E4: "Stämmer öppettiderna?" (js/hoursvote.js, SQL 0532). bars-d (2 Jan 2027): ONE question about the hours. "Fel tider?" (tonight only) stands behind its "Nej"
+    if (live && known && !hv && !off.report_bar_close) hh += '<button type="button" class="bi-btn" data-bia="close">🕐 ' + esc(L("Fel tider?", "Wrong hours?")) + "</button>";
+    hh += hv;
     h += '<div class="bi-sec"><div class="bi-h">' + esc(L("🕐 Öppettider", "🕐 Opening hours")) + "</div>" + hh + "</div>";
     // prices (bars only)
     if (isDrink(bar) && !off.bar_extra) {

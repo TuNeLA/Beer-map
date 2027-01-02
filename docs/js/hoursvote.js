@@ -49,7 +49,8 @@
       (s.last_yes ? L(" · senast ", " · last ") + dateTxt(s.last_yes) : "")) + "</div>";
     if (s && s.mine) {
       h += '<div class="hv-q"><span class="hv-t muted">' + esc(L("Tack för ditt svar.", "Thanks for your answer.")) + "</span>" +
-        '<span class="hv-bs"><button type="button" class="hv-b" data-hva="fix">' + esc(L("Rätta tiderna", "Fix the hours")) + "</button></span></div>";
+        '<span class="hv-bs">' + (s.mine === "no" && has ? '<button type="button" class="hv-b" data-bia="close">' + esc(L("Fel bara ikväll", "Wrong only tonight")) + "</button>" : "") +   // js/barinfo.js timeSheet: tonight's real closing time
+        '<button type="button" class="hv-b" data-hva="fix">' + esc(L("Rätta tiderna", "Fix the hours")) + "</button></span></div>";
     } else if (has) {
       h += '<div class="hv-q"><span class="hv-t">' + esc(L("Stämmer öppettiderna?", "Are these hours right?")) + "</span>" +
         '<span class="hv-bs"><button type="button" class="hv-b" data-hva="yes">' + esc(L("Ja", "Yes")) + "</button>" +
