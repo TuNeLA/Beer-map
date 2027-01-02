@@ -4,7 +4,7 @@
    - js/seasonmap.js says WHICH street and when: Christmas and New Year = warm white bulbs, Lunar New Year = red lanterns. This file
      finds WHERE the wires hang and draws them.
    - plan() is pure maths. The pieces of the street become one line. From it we look to the left and to the right for the wall of a house
-     (our own houses, else the ones of Mapbox). A wire goes from wall to wall, zigzag, 4 to 6.6 m up, never higher than the wall and
+     (our own houses, else the ones of Mapbox). A wire goes from wall to wall, zigzag, 3.4 to 6.6 m up, never higher than the wall and
      never through a house. No house there = a thin pole. A side street = nothing, so no pole stands on a road.
    - Drawing: ONE custom layer in slot "middle" with the depth of the houses, so a house in front hides the wire, and every bar, name and
      face lies above it. 10 numbers for a wire: the curve, the bulbs and how many of them one sees at this zoom are made on the
@@ -14,7 +14,7 @@
 (function () {
   "use strict";
   var W = window, PI = Math.PI, RAD = PI / 180, ID = "olnu-strings";
-  var TOP = 6.6, LOW = 4, POLE = 6, OUT = 7.5, CAP = 520, FAR = 32;   // metres
+  var TOP = 6.6, LOW = 3.4, POLE = 6, OUT = 7.5, CAP = 560, FAR = 32;   // metres
   function K() { return W.TREES3D && W.TREES3D.kit; }
 
   /* ---------- lines: [[x, y], ...] in metres, x = east, y = north ---------- */
@@ -75,9 +75,13 @@
   /* ---------- plan: the street + the houses + the other streets + the bars -> wires and poles ---------- */
   // I = { lines, houses, roads, cross: the better streets (their wires go on, ours stop there), bars, tree: [x, y] or null, from: [x, y] or null (where the first hook was: the wires stay where they are when more map comes) }
   function plan(I) {
-    var out = { wires: [], poles: [], walls: 0, from: I.from || null }, best = null;
-    join(I.lines).forEach(function (c) { var e = c[c.length - 1], w; if (e[0] - c[0][0] + (e[1] - c[0][1]) * 0.3 < 0) c.reverse(); w = stretch(ruler(c), I); if (w && (!best || w.v > best.v)) best = w; });   // always from west to east: the same sides each time
-    if (best) hang(best, { houses: close(I.houses, best, function (o) { return o.b; }), roads: close(I.roads, best, box), lanes: close(I.lines, best, box), cross: close(I.cross || [], best, box), bars: I.bars, tree: I.tree, from: I.from, wide: best.wide, reach: best.reach, step: Math.max(12, Math.min(18, best.wide * 0.45)), long: Math.max(30, best.wide + 12), top: TOP + Math.max(0, best.wide - 20) * 0.12 }, out); out.walls = out.wires.filter(function (x) { return !x.pa && !x.pb; }).length; return out;
+    var out = { wires: [], poles: [], walls: 0, from: I.from || null }, used = 0;
+    join(I.lines).map(function (c) { var e = c[c.length - 1]; if (e[0] - c[0][0] + (e[1] - c[0][1]) * 0.3 < 0) c.reverse(); return stretch(ruler(c), I); })   // always from west to east: the same sides each time
+      .filter(Boolean).sort(function (a, b) { return b.v - a.v; }).forEach(function (w, i, L) {   // a street can have a gap (a square): then its other parts hang too, if there is something beside them
+        if (i && (w.v < 2 || w.v < L[0].v * 0.15 || used + w.b - w.a > CAP * 1.3)) return; used += w.b - w.a;
+        hang(w, { houses: close(I.houses, w, function (o) { return o.b; }), roads: close(I.roads, w, box), lanes: close(I.lines, w, box), cross: close(I.cross || [], w, box), bars: I.bars, tree: I.tree, from: i ? null : I.from, wide: w.wide, reach: w.reach, step: Math.max(12, Math.min(18, w.wide * 0.45)), long: Math.max(30, w.wide + 12), top: TOP + Math.max(0, w.wide - 20) * 0.12 }, out);
+      });
+    out.walls = out.wires.filter(function (x) { return !x.pa && !x.pb; }).length; return out;
   }
   function box(l) { var b = [1e9, 1e9, -1e9, -1e9]; l.forEach(function (p) { b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])]; }); return b; }
   function close(L, w, f) { var p = [], s, b, e = FAR + 3; for (s = w.a; s < w.b + 9; s += 9) p.push(at(w.R, s)); b = box(p); return L.filter(function (x) { var q = f(x); return q[0] < b[2] + e && q[2] > b[0] - e && q[1] < b[3] + e && q[3] > b[1] - e; }); }   // only what stands near this part
@@ -90,25 +94,25 @@
     for (i = 0; i <= n; i++) for (j = i, s = 0; j <= n && (j - i) * D <= CAP; j++) { s += v[j]; if (j > i && (!best || s > best.v)) best = { v: s, a: i * D, b: j * D }; }
     if (best) { best.R = R; best.half = half; best.wide = half[0] + half[1]; best.reach = { 1: reach[0], "-1": reach[1] }; } return best;
   }
-  function open(I, p, m) { return !I.roads.some(function (l) { return near(l, p).d < m; }) && !I.lanes.some(function (l) { return near(l, p).d < 2.8; }) && !I.bars.some(function (b) { return hyp(b[0] - p[0], b[1] - p[1]) < 5; }); }
+  function open(I, p, m) { return !I.roads.some(function (l) { return near(l, p).d < m; }) && !I.lanes.some(function (l) { return near(l, p).d < 2.2; }) && !I.bars.some(function (b) { return hyp(b[0] - p[0], b[1] - p[1]) < 5; }); }
   // the places for one hook at s metres, the best first: on a wall, and last a pole. half = metres from the middle of the street to the hooks before
   function hooks(R, s, side, I, half) {
     var o = [], low = null, n = 0, k;
     [0, 1.5, -1.5, 3, -3, 4.5, -4.5].forEach(function (x) {
       if (s + x < 0 || s + x > R.len) return; var p = at(R, s + x), t = dir(R, s + x, 6), q = [-t[1] * side, t[0] * side], w = wall(I.houses, p, q, I.reach[side], 0); if (!w) return; n++; low = Math.max(low || 0, w.h);
-      if (w.d >= 2.5 && w.h >= LOW + 0.5 && w.f > 0.6) o.push({ p: [p[0] + q[0] * w.d, p[1] + q[1] * w.d, Math.min(I.top, w.h - 0.5)], s: s + x, d: w.d, k: Math.abs(x) * 0.2 + (w.c < 0.8 ? 1 : 0) + (w.h < 5.5 ? 0.8 : 0) + Math.abs(w.d - half) * 0.12 });
+      if (w.d >= 2.5 && w.h >= LOW + 0.4 && w.f > 0.6) o.push({ p: [p[0] + q[0] * w.d, p[1] + q[1] * w.d, Math.min(I.top, w.h - 0.4)], s: s + x, d: w.d, k: Math.abs(x) * 0.2 + (w.c < 0.8 ? 1 : 0) + (w.h < 5.5 ? 0.8 : 0) + Math.abs(w.d - half) * 0.12 });
     });
     o.sort(function (a, b) { return a.k - b.k; });
     for (k = 0; k < 5; k++) {   // a pole stands in front of a low house, never in a house or on a road
-      var z = s + [0, 2, -2, 4, -4][k]; if (z < 0 || z > R.len) continue; var p = at(R, z), t = dir(R, z, 6), q = [-t[1] * side, t[0] * side], w = wall(I.houses, p, q, I.reach[side], 0), d = Math.max(5, Math.min(OUT, half)); if (w) d = Math.min(d, w.d - 0.7);
-      var e = [p[0] + q[0] * d, p[1] + q[1] * d, n > 3 && low < 4.5 ? Math.max(4.4, low + 1) : POLE]; if (d >= 3 && !inside(I.houses, e) && open(I, e, 4.5)) { o.push({ p: e, s: z, d: d, pole: 1 }); break; }
+      var z = s + [0, 2, -2, 4, -4][k]; if (z < 0 || z > R.len) continue; var p = at(R, z), t = dir(R, z, 6), q = [-t[1] * side, t[0] * side], w = wall(I.houses, p, q, I.reach[side], 0), d = Math.max(5, Math.min(OUT, half)); if (w) d = Math.min(d, w.d - 0.5);
+      var e = [p[0] + q[0] * d, p[1] + q[1] * d, n > 3 && low < 4.5 ? Math.max(4.4, low + 1) : POLE]; if (d >= 2.3 && !inside(I.houses, e) && open(I, e, 4.5)) { o.push({ p: e, s: z, d: d, pole: 1 }); break; }
     }
     return o;
   }
   // from the middle of the best part to both ends: wall, other side, wall ... Over a side street the wire is longer
   function hang(w, I, out) {
     var R = w.R, mid = I.from ? along(R, I.from) : (w.a + w.b) / 2, start = null, i, x;
-    for (i = 0; i < 16 && !start; i++) { x = mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 3; if (x >= w.a && x <= w.b) start = hooks(R, x, 1, I, I.wide / 2)[0]; } if (!start) return; out.from = at(R, start.s);
+    for (i = 0; i < 16 && !start; i++) { x = mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 3; if (x >= w.a && x <= w.b) start = hooks(R, x, 1, I, I.wide / 2)[0]; } if (!start) return; out.from = out.from || at(R, start.s);
     [1, -1].forEach(function (g) {
       var s = start.s, last = start, side = -1, half = start.d, n = 0;
       while (n++ < 90) {
@@ -121,7 +125,7 @@
   }
   function along(R, p) { for (var b = null, i = 1; i < R.c.length; i++) { var q = near([R.c[i - 1], R.c[i]], p); if (!b || q.d < b.d) b = { d: q.d, s: R.s[i - 1] + hyp(q.q[0] - R.c[i - 1][0], q.q[1] - R.c[i - 1][1]) }; } return b.s; }
   function wire(out, a, b, u) {
-    var d = hyp(b.p[0] - a.p[0], b.p[1] - a.p[1]), lo = Math.min(a.p[2], b.p[2]); out.wires.push({ a: a.p, b: b.p, sag: Math.max(0.5, Math.min(0.12 * d, 3.6, lo - 3.2)), u: u, pa: a.pole, pb: b.pole });
+    var d = hyp(b.p[0] - a.p[0], b.p[1] - a.p[1]), lo = Math.min(a.p[2], b.p[2]); out.wires.push({ a: a.p, b: b.p, sag: Math.max(0.5, Math.min(0.12 * d, 3.6, lo - 2.9)), u: u, pa: a.pole, pb: b.pole });
     [a, b].forEach(function (h) { if (h.pole && !h.done) { h.done = 1; out.poles.push({ p: h.p, u: u }); } });
   }
 
