@@ -1746,12 +1746,12 @@ sw.js `buildings3d/*.json` = data, stamp-version.yml), 02 (basemap.js), 03 (this
   - `html[data-bm3d]` while active: the `barlit` and `arenaglow` panes are hidden (not in the ✏️ BAREA editor, `body.ba-edit`).
   - Own GeoJSON sources + `fill-extrusion` layers in the ONE Mapbox map (Standard: `slot: "middle"`, under the labels; classic
     styles: before the first symbol layer). Re-added after every `setStyle` (`style.load`); kept across `setConfig`.
-    `olnu-houses-3d` (all houses, fade in from Leaflet zoom 13.5), `olnu-bars-3d` (bar house), `olnu-bars-cap` (bright roof slab
-    on the bar's part of a big house: BAREA lit "part" or a drawn ✏️ area), `olnu-arena-3d`, classic styles also `olnu-mb3d`
+    `olnu-houses-3d` (all houses, fade in from Leaflet zoom 13.5), `olnu-bars-3d` (the normal house of a bar that no other set draws), `olnu-bars-body` (the warm house of a bar as a
+    plain block, far away; near: HOUSES below; no slab `olnu-bars-cap` since 2 Jan 2027), `olnu-arena-3d`, classic styles also `olnu-mb3d`
     (Mapbox's own composite `building` layer extruded, feature-state `hl` / `sel`).
-  - Bars: house = docs/buildings (same ids / pick rules as barlit.js), ≥ 8 m (or the real house height when taller), warm amber
-    with flood light; state from `BARLIT._state()`: quiet amber, 1–4 brighter, ≥ 5 orange-red, friend / me green. Places only
-    while someone is there. No pulse in 3D (battery).
+  - Bars: the house is the Lantmäteriet solid at the bar (15 m at most), else docs/buildings (same ids / pick rules as barlit.js). Strength `s` from the
+    kind and `BARLIT._state()`: 0 restaurant, 1 restaurant with people, 2 bar, 3 bar with people, 4 five or more. One hue. Places only while
+    someone is there. No pulse in 3D (battery).
   - Mapbox's own 3D house under a bar (point or house centre; Standard `buildings` featureset, `group: building-3d`) →
     feature-state `highlight` (config `colorBuildingHighlight #ffb020`), our copy of that bar is left out; an arena →
     `select` (`colorBuildingSelect #8fd8ff`). Our plain houses are left out where a Mapbox 3D house covers their centre.
@@ -2332,10 +2332,9 @@ No new map buttons. A missing RPC (old server) = that part hides.
   fact from `docs/js/town-facts.js` (`window.TOWN_FACTS = { <town>: { name, lat, lng, r, sv: [...], en: [...] } }`,
   every line true and sourced in the file header; no repeat until all are seen). Add a town = add a key.
   Storage (phone only): `olnu.calm = { night, radar, day, town, mem: {place: ms}, seen: {town: [i]} }`.
-- **3D bars on Mapbox styles** (map3d.js; owner: "missing buildings added, but not yellow; only the bar part yellow"):
-  the bar's house (docs/buildings) is drawn in the NORMAL house colour, unless Mapbox's own 3D house CONTAINS the bar
-  point (a neighbour never counts). Only the bar's part glows, as a slab on that roof: a drawn ✏️ area, else the strip of
-  the house along the wall nearest the bar point (≈ 18 × 14 m, clipped to the house), or the whole house when ≤ 300 m².
+- **3D bars on Mapbox styles** (map3d.js, `HOUSES3D.own()`; owner 2 Jan 2027: no box, the building itself in orange): a house up to 450 m² is warm as a
+  whole (one compact block: up to 900 m²; with a ridge and no measured roof: up to 1 000 m²). A bigger one: a drawn ✏️ area cut to the house, else a piece of
+  about 350 m² from the wall at the bar straight through, cut at real corners; a rest of less than 6 m goes with it. The rest of the house has its normal colour.
   Bar point > 15 m from its house = only a soft ground glow under the pin (layer `olnu-bars-glow`). No Mapbox highlight
   for bars (arenas unchanged). The 2D barlit pane never shows on a Mapbox style (`html[data-bmmb]`), except in ✏️ BAREA.
 - **Closed places**: sw.js fetches `bars-closed.json` network first (a newly closed place goes at the next start).
@@ -3233,10 +3232,19 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
 - **Data**: `docs/buildings3d/lm-*.json` (made by `scripts/lm-buildings.mjs`; solids from `scripts/lm-merge.mjs`, roof codes from `scripts/lm-roofs.mjs`). One feature = one
   solid: `h` = top of the roof in metres (0.5 m steps), `c` = use class (b home, i industry, s public, v shop/office, k small house, e farm/other), `r` = roof
   (1 gabled, 2 hipped, 3 flat, 4 flat with a rim; missing = the roof generator cannot make it: a plain block).
-- **Who draws what**: `js/map3d.js` owns the data and the plain blocks (`olnu-houses-3d` = no roof code, `olnu-houses-far` = has one). `js/houses3d.js`
-  (`window.HOUSES3D`, used by MAP3D only) draws the solids near the middle of the view from GL zoom 14.3 with mapbox-gl's `building` layer: `olnu-roofs-3d`,
-  on a stone foot `olnu-roofs-foot`, with a ground shadow `olnu-roofs-shadow`; behind 700-1 150 m the same houses are plain blocks (`olnu-roofs-rest`). The plain blocks stay until a roof is really seen (`verify()`); no WASM, `saveData`, or
-  `localStorage pn_roofs = "0"` = plain blocks. Rule: a house is always drawn by exactly one of them (tests: roofs-pw, houses-map-pw).
+- **Who draws what**: `js/map3d.js` owns the data and the plain blocks (`olnu-houses-3d` = no roof code, `olnu-houses-far` = has one, `olnu-bars-body` = the bars).
+  `js/houses3d.js` (`window.HOUSES3D`, used by MAP3D only) decides who draws the solids near the middle of the view from GL zoom 14.3. Three ways, the next one takes over when one cannot:
+  1. **mesh**: `js/houses-gl.js` (`window.HOUSESGL`, one custom WebGL 2 layer `olnu-houses-gl`) with the triangles of `js/housemesh.js` (`window.HOUSEMESH`, 24 bytes for a corner, true roofs).
+     The town is cut into cells of 0.0025 x 0.005 degrees; a cell is made once in steps of 12 houses (5 ms at most between two frames), kept (110 cells), and shown when all cells of
+     the view are ready. Limit 150 000 triangles (weak phones 60 000 and fewer details). Off: `localStorage pn_mesh = "0"` or `PN.CFG.housemesh === false`.
+  2. **building**: mapbox-gl's `building` layer: `olnu-roofs-3d` on a stone foot `olnu-roofs-foot`, the bars in `olnu-bar-house`. Needs the WASM roof maker of Mapbox.
+  3. **blocks**: the plain blocks. Also with `saveData` or `localStorage pn_roofs = "0"`.
+  All ways: ground shadow `olnu-roofs-shadow`; behind the radius (700-1 700 m) the same houses are plain blocks `olnu-roofs-rest`. The plain blocks stay until the new ones are really there (`verify()`).
+  Rule: a house is always drawn by exactly one of them (tests: roofs-pw, houses-map-pw; `MAP3D._has([lng, lat])` = the house with this first corner is drawn by way 1).
+- **A failure is a pause** (20 s, 40 s ... 5 min, one line in the log), never "off for this visit". Only houses that got a roof and stand in the picture count (owner 2 Jan 2027: roofs and
+  windows were gone after a trip to Leksand and back: with only the edge of the town in the picture the app saw no roof near the middle and switched them off).
+- **Colours** are one pure function: `HOUSES3D.look(f)` puts `cw` (wall), `cr` (roof), `cb` (white boards) on a house, by kind and place, never random; `skin(f, o)` gives the colours for the
+  light of now. `blocks()` gives the plain blocks the same roof colours. The light of the day comes from `BASEMAP.sun()`, `BASEMAP.tone()` and the event `basemap:light`.
 - **Light**: the app's map has no Mapbox 3D light (basemap.js `look()`), so HOUSES3D gives only its own layer a sun (`painter.uploadCommonLightUniforms`, an inner name of
   the pinned mapbox-gl version). When MB_VER changes: run `houses-map` and look at its pictures.
 - **CSP**: `script-src` has `'wasm-unsafe-eval'` (WebAssembly only, no eval of text) for the roof generator in the map's worker.

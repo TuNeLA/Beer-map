@@ -70,7 +70,8 @@ async function shots(page, tag) {
   const hl = await page.evaluate((ids) => { const m = BASEMAP.mapbox().getMapboxMap(); return ids.map((id) => { const c = MAP3D._cand(id); const p = m.project(c.c);
     const f = m.queryRenderedFeatures([[p.x - 2, p.y - 2], [p.x + 2, p.y + 2]], { target: { featuresetId: "buildings", importId: "basemap" } })[0]; return f ? id + ":" + JSON.stringify(m.getFeatureState(f)) : id + ":none"; }); }, s.mbHas);
   ok(hl.every((x) => /highlight":true/.test(x)), "Mapbox houses under bars: feature-state highlight " + hl.join(" "));
-  ok(s.bars.some((x) => /^cap:/.test(x)) && s.bars.every((x) => +x.split(":")[3] >= 8), "big houses: dim house + glowing roof slab, every bar house ≥ 8 m");
+  // owner 2 Jan 2027 (I-197): "instead of adding like a box ... have it so that the building where this bar is, is actually coloured": no slab ("cap") any more, the house itself, with its real height
+  ok(s.bars.some((x) => /^bar:/.test(x)) && !s.bars.some((x) => /^cap:/.test(x)) && s.bars.filter((x) => /^bar:/.test(x)).every((x) => +x.split(":")[3] >= 2.5), "the house of a bar is warm (its own part of a big one), no slab on top " + s.bars.filter((x) => /^bar:/.test(x)).length);
   ok(s.bars.some((x) => /:f:/.test(x)) && s.bars.some((x) => /:(l|h):/.test(x)), "bar states from the poll (friend / busy) " + s.bars.filter((x) => !/:q:/.test(x)).length);
   const panes = await page.evaluate(() => [getComputedStyle(document.querySelector(".leaflet-barlit-pane")).display, (document.querySelector(".leaflet-arenaglow-pane") ? getComputedStyle(document.querySelector(".leaflet-arenaglow-pane")).display : "none"), document.documentElement.hasAttribute("data-bm3d")]);
   ok(panes[0] === "none" && panes[1] === "none" && panes[2], "2D barlit outlines + arena glow hidden on Mapbox " + panes.join(","));
