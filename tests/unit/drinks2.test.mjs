@@ -99,3 +99,19 @@ test("Min kväll: my evening stands right under my answer and over the games; on
   const s = rd("js/spelnu.js"), b = functionSource(s, "box"); assert.match(b, /if \(o && o\.hub\) kids\.push\(el\("div", \{ class: "sn-chips"/); assert.match(b, /sn-more[^}]*"Fler spel"[^}]*playRoom\(\)/); assert.match(functionSource(s, "tile"), /else r\.remove\(\)/);
   const u = rd("js/spel-ui.js"); assert.match(functionSource(u, "renderHub"), /gm\.id === "imposter"\) return/); assert.match(functionSource(u, "twoWays"), /"En telefon"[\s\S]*"Allas telefoner"/); assert.match(functionSource(u, "whichGroup"), /"Vilken grupp spelar\?"/); assert.match(rd("js/spel.js"), /open: function \(g, o\) \{ go\(g, null, o\); \}/, "the groups reach the page (before: thrown away)");
 });
+
+/* ---------- 0,0! and LÄSK!: the friend who does not drink can be seen (reader drinks-c) ---------- */
+test("0,0! asks one time 'Visa att du är ute?' after the line of the log. Yes = checked in at my bar, no drink is told; the next press does it without a question", async () => {
+  const mk = (o = {}) => { const w = world({ now: "2026-11-13T20:00:00Z", ...o }); w.W.PRIVACY = { inHome: () => false }; w.spot = { lat: 60.15, lng: 15.19, precise: true, _ciBar: { id: "p", name: "Pitchers", lat: 60.15, lng: 15.19 }, _ciPick: true }; return w; };
+  const w = mk(); w.W.MAINKIND.choose("ol0"); await w.press(); assert.equal(w.toasts[0], "Alkoholfri öl loggad · 1 ikväll"); assert.equal(w.sheet, undefined, "one box at a time"); assert.equal(w.checkins.length, 0); await w.go(6000);
+  assert.equal(w.title, "Visa att du är ute?"); assert.match(w.sheet.textContent, /De ser inte vad du dricker/); assert.equal(w.checkins.length, 0, "nothing before the answer"); w.sheet.querySelector(".mk-out-y").click(); await w.go(1000);
+  assert.deepEqual(w.checkins.map((b) => b.id), ["p"]); assert.equal(w.toasts.at(-1), "Nu ser dina vänner att du är på Pitchers."); assert.equal(w.n("post_beer_v2") + w.n("post_other_v2"), 0);
+  w.title = ""; await w.go(60000); await w.press(); await w.go(9000); assert.equal(w.title, "", "asked one time"); assert.equal(w.checkins.length, 2); w.checkedIn = { id: "p" }; await w.go(60000); await w.press(); await w.go(9000); assert.equal(w.checkins.length, 2, "checked in already");
+});
+test("'Nej' and no answer: nothing is read and nothing is sent; no question at lunch, at home or in Spökläge; the switch stands in 'Stora knappen'", async () => {
+  const run = async (f, now = "2026-11-13T20:00:00Z") => { const w = world({ now }); let read = 0; w.W.PRIVACY = { inHome: () => !!w.home }; const gp = w.PN.getPosition; w.PN.getPosition = () => { read++; return gp(); }; w.PN.s.lastLoc = { lat: 1, lng: 1 }; if (f) f(w); w.W.MAINKIND.choose("lask"); await w.press(); await w.go(7000); return { w, read: () => read }; };
+  const a = await run(); a.w.sheet.querySelector(".mk-out-n").click(); await a.w.go(60000); await a.w.press(); await a.w.go(9000); assert.equal(a.read(), 0); assert.equal(a.w.checkins.length, 0); assert.equal(a.w.ls["olnu.mainkind.out"], "0");
+  const q = (x) => x.w.title; assert.equal(q(await run((w) => { w.home = 1; })), undefined); assert.equal(q(await run((w) => { w.ghost = true; })), undefined);
+  const s = world(); s.W.MAINKIND.choose("ol0"); s.W.MAINKIND.open(); const b = s.sheet.querySelector(".mk-out"); assert.equal(b.hidden, false); assert.equal(b.getAttribute("aria-checked"), "false"); b.click(); assert.equal(s.ls["olnu.mainkind.out"], "1"); assert.equal(b.getAttribute("aria-checked"), "true");
+  const o = world(); o.W.MAINKIND.choose("vin"); o.W.MAINKIND.open(); assert.equal(o.sheet.querySelector(".mk-out").hidden, true, "VIN! puts a pin as ÖL! does: no switch");
+});

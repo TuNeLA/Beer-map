@@ -112,6 +112,12 @@ html body #toasts>.toast.dk-w>.pn-toast-i,body>.toast.pn-toast-out.dk-w>.pn-toas
 .mk-o[aria-checked="true"]{border-color:var(--ds-amber-t);background:var(--ds-amber-soft)}
 .mk-n{max-width:100%;text-align:center;font:600 var(--fs-14)/18px var(--ds-sans)}
 .mk-foot{text-wrap:balance}
+.mk-outl{margin-top:var(--sp-4);overflow:hidden}
+.mk-outl:has(>.mk-out[hidden]){display:none}
+.mk-out{width:100%}
+.mk-out .switch{flex:0 0 auto;pointer-events:none}
+.mk-outp{margin:0 0 var(--sp-4);font:400 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
+.mk-outb{display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-3)}
 .mk-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3);margin-top:var(--sp-2);padding:var(--sp-3);border:1px solid var(--ds-border-2);border-radius:var(--r-lg);background:var(--ds-card)}
 .mk-card .mk-face{width:64px;height:64px}
 .mk-card .mk-face b{font-size:calc(var(--mk-fs) * .58)}
