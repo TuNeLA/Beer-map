@@ -27,7 +27,7 @@
   var W = window, RAD = Math.PI / 180, KY = 110540;
   var SRC = "olnu-roofs", SHD = "olnu-roofs-shade", L_SHADE = "olnu-roofs-shadow", L_FOOT = "olnu-roofs-foot", L_ROOF = "olnu-roofs-3d", RST = "olnu-roofs-rest", L_REST = "olnu-roofs-rest", BRS = "olnu-bar-house", L_BAR = "olnu-bar-house";
   var Z_MIN = 14.3;                          // GL zoom (= Leaflet zoom - 1): below it the plain blocks, from here the roofs (a hard swap: an opacity below 1 draws the layer twice)
-  var FOOT = 0.5, WALL_MIN = 4, COAT = 0.12, COAT_H = 0.15;
+  var FOOT = 0.5, WALL_MIN = 4, COAT = 0.12;
   var ROOF = { 1: "gabled", 2: "hipped", 3: "flat", 4: "parapet" };
   var EMPTY = { type: "FeatureCollection", features: [] };
   var state = "", url = "", fed = null, fedAt = 0, misses = 0, fails = 0, pausedTo = 0, stats = { houses: 0, walls: 0, ms: 0, feeds: 0, bars: 0 };
@@ -132,7 +132,7 @@
     };
     list.forEach(function (x) {
       var p = x.f.properties, ring = x.f.geometry.coordinates[0], d = far(ring[0]); if (x.bar) { if (d < RW * 1.25) dark.push(shade(ring, p.h, kx)); return; }
-      if (d > R) { rest.push(x.f); return; } at.push(ring[0]);
+      if (d > R || p.no) { rest.push(x.f); return; } at.push(ring[0]);   // no = only the true mesh can draw this roof (many corners, a courtyard): here a plain block, the roof maker would lose the house without a word
       var r = p.r, L = look(x.f), shed = p.c === "k" || p.c === "e", win = d < RW && !shed;
       if (d < RW * 1.25) dark.push(shade(ring, p.h, kx));
       var s = house(ring, { c: p.c, cw: L.cw, cr: L.cr, w: hash([ring[0][1], ring[0][0]]), r: ROOF[r] || "flat", h: wallH(p.h, r), b: shed ? 0 : FOOT });
@@ -176,6 +176,19 @@
     });
     return out;
   }
+  // q = the piece of P that stays after a cut along the line (o, d). The line runs along a wall of the house and on through it: a step or a bay on the
+  // other side of that wall is no other part of the building, so what is smaller than BAY m2 between the line and the next place where the outline touches it comes back
+  var BAY = 15;
+  function bays(P, q, o, d) {
+    var dl = Math.hypot(d[0], d[1]) || 1, off = function (p) { return Math.abs(d[0] * (p[1] - o[1]) - d[1] * (p[0] - o[0])) / dl; }, n = P.length, out = [];
+    var edge = function (p) { for (var i = 0; i < n; i++) { var a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l && Math.abs(Math.hypot(p[0] - a[0], p[1] - a[1]) + Math.hypot(p[0] - b[0], p[1] - b[1]) - l) < 1e-6) return i; } return -1; };
+    q.forEach(function (a, k) {
+      out.push(a); var b = q[(k + 1) % q.length], i, j, S, from; if (off(a) > 1e-6 || off(b) > 1e-6) return; i = edge(a); j = edge(b); if (i < 0 || j < 0 || i === j) return;
+      S = [a]; for (var v = (i + 1) % n, left = n; left-- > 0; v = (v + 1) % n) { S.push(P[v]); if (v === j) break; } S.push(b); from = 0;
+      for (v = 1; v < S.length; v++) { if (v < S.length - 1 && off(S[v]) > 0.08) continue; if (Math.abs(area2(S.slice(from, v + 1))) < BAY) for (left = from + 1; left < v; left++) out.push(S[left]); if (v < S.length - 1) out.push(S[v]); from = v; }
+    });
+    return out;
+  }
   // the way from p in direction d to the first wall: { t: metres, a, u: the wall's line }
   function ray(P, p, d) {
     var best = { t: 1e9 };
@@ -185,11 +198,23 @@
     });
     return best;
   }
+  // the wing in which the bar is, when the house has measured wings (f.x of js/housetiles.js): a real part of the building with a roof of its own
+  function wing(ring, pt, x) {
+    var X = (pt[0] - x.w) * x.kx - x.o[0], Y = (pt[1] - x.s) * KY - x.o[1], co = Math.cos(x.th), si = Math.sin(x.th), u = X * co + Y * si, v = Y * co - X * si, best = null;
+    x.list.forEach(function (b) {
+      var m2 = (b.u1 - b.u0) * (b.v1 - b.v0), d = Math.hypot(Math.max(b.u0 - u, 0, u - b.u1), Math.max(b.v0 - v, 0, v - b.v1)); if (m2 < 70 || m2 > WHOLE * 1.3 || d > 3) return;
+      if (!best || d < best.d - 0.3 || (d < best.d + 0.3 && m2 > best.m2)) best = { d: d, m2: m2, b: b };
+    });
+    if (!best) return null; var b = best.b, e = 0.1, at = function (p, q) { return [x.w + (x.o[0] + p * co - q * si) / x.kx, x.s + (x.o[1] + p * si + q * co) / KY]; }, R = [at(b.u0 - e, b.v0 - e), at(b.u1 + e, b.v0 - e), at(b.u1 + e, b.v1 + e), at(b.u0 - e, b.v1 + e)];
+    R.push(R[0].slice()); var W2 = within(ring, R); return W2 === R ? null : W2;
+  }
   // ring (closed, lng lat) + the bar's point -> { ring, m2, whole, through }. pitched: the house has a ridge, so a piece always goes through it.
-  function own(ring, pt, pitched) {
+  // x = the measured roof (js/houses-gl.js draws it): a piece is then cut out of the true roof, so a house with a ridge needs no rule of its own
+  function own(ring, pt, pitched, x) {
     var kx = 111320 * Math.cos(pt[1] * RAD), P = tidy(ring.slice(0, -1).map(function (q) { return [(q[0] - pt[0]) * kx, (q[1] - pt[1]) * KY]; })), A = area2(P), w = null;
-    if (A < 0) { P.reverse(); A = -A; }
+    if (A < 0) { P.reverse(); A = -A; } if (x) pitched = false;
     var all = { ring: ring, m2: A, whole: true, through: true, lines: [] }, lines = []; if (A <= (pitched ? WHOLE_R : WHOLE) || P.length < 3) return all;
+    if (x) { var wg = wing(ring, pt, x), wa = wg ? Math.abs(area2(wg.map(function (q) { return [(q[0] - pt[0]) * kx, (q[1] - pt[1]) * KY]; }))) : 0; if (wa > 60 && wa < A * 0.85) return { ring: wg, m2: wa, whole: false, through: true, lines: [] }; }
     P.forEach(function (a, i) {
       var b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1.5) return;
       var t = Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / L / L)), q = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(q[0], q[1]); if (!w || d < w.d - 0.01) w = { d: d, q: q, u: [dx / L, dy / L] };
@@ -203,10 +228,11 @@
     if (hi - lo > W + 8) {
       var c = Math.max(lo + W / 2, Math.min(hi - W / 2, 0)), near = function (v, ok) { var b = null; V.forEach(function (x) { if (Math.abs(x - v) <= 6 && ok(x) && (b === null || Math.abs(x - v) < Math.abs(b - v))) b = x; }); return b === null ? v : b; };
       a0 = near(c - W / 2, function (x) { return x >= lo - 0.01 && x <= s - 3; }); a1 = near(c + W / 2, function (x) { return x <= hi + 0.01 && x >= s + 3; });
+      if (a0 - lo < 6) a0 = lo; if (hi - a1 < 6) a1 = hi;   // what is left at the end of the house is too narrow to be another part of it
     }
     var back2 = function (q) { var x = w.q[0] + q[0] * u[0] - q[1] * u[1], y = w.q[1] + q[0] * u[1] + q[1] * u[0]; return [pt[0] + x / kx, pt[1] + y / KY]; };
     // 5 cm inside the line: a neck of no width (the cut runs along another wall of the house) then falls away
-    var take = function (o, d) { var dl = Math.hypot(d[0], d[1]) || 1; o = [o[0] - d[1] / dl * 0.05, o[1] + d[0] / dl * 0.05]; var p = cut(Q, o, d), q = p.filter(function (r) { return inside([s, 0.4], r); })[0]; if (!q) return; if (Math.abs(area2(q)) < Math.abs(area2(Q)) - 0.5) lines.push([back2(o), back2([o[0] + d[0], o[1] + d[1]])]); Q = q; };
+    var take = function (o, d) { var dl = Math.hypot(d[0], d[1]) || 1; o = [o[0] - d[1] / dl * 0.05, o[1] + d[0] / dl * 0.05]; var p = cut(Q, o, d), q = p.filter(function (r) { return inside([s, 0.4], r); })[0]; if (!q) return; if (Math.abs(area2(q)) < Math.abs(area2(Q)) - 0.5) lines.push([back2(o), back2([o[0] + d[0], o[1] + d[1]])]); Q = bays(Q, q, o, d); };
     // no cut on a side = along the house's own wall there, made longer: a wing behind it is another part of the building
     if (a0 > lo + 0.3) take([a0, 0], [0, -1]); else take(L.a, L.u); if (a1 < hi - 0.3) take([a1, 0], [0, 1]); else take(R.a, R.u);
     if (through) take(back.a, back.u); else take([0, dep], [-1, 0]);
@@ -257,7 +283,7 @@
   // same quarter look alike more often (one builder), and a garage has the colours of its house. All colours are mixed into the evening (shown()),
   // so that a warm bar house is always the strongest thing; ochre is pale: a strong yellow is always a bar.
   var WALL = ["#8e3024", "#d0ad72", "#ece6da", "#a3b4c4", "#9bb092", "#4a4c57", "#99563f", "#d8cdb9", "#c4c0ba", "#cb9f8b", "#a39c93", "#9aa6b6", "#5d463d"];
-  var TILE = ["#a64e36", "#3a3b46", "#6e4a3d", "#83838f", "#58ac8a"], FLAT = ["#8a8a98", "#74747f", "#9a98a2", "#7f7d8c", "#8c8580"];   // red tiles, black sheet, brown tiles, grey sheet, copper; then 5 kinds of a flat roof: felt, sheet, gravel
+  var TILE = ["#a64e36", "#3a3b46", "#6e4a3d", "#83838f", "#58ac8a"], FLAT = ["#63646f", "#8f95a1", "#8f867c", "#777883", "#84948d"];   // red tiles, black sheet, brown tiles, grey sheet, copper; then 5 kinds of a flat roof: felt, light sheet, gravel, grey sheet, weathered green sheet
   // [share, wall, roofs (TILE, one is picked), white boards]
   var HOME = [[30, 0, "01102", 1], [17, 1, "0012", 1], [21, 2, "01130", 0], [8, 3, "11", 1], [6, 4, "01", 1], [5, 5, "11", 1], [8, 6, "2120", 0], [5, 7, "01", 0]], FLATS = [[24, 1, "0032"], [23, 6, "0122"], [17, 8, "031"], [13, 2, "031"], [8, 4, "03"], [9, 9, "0"], [6, 10, "3"]];
   var SHED = [[50, 0, "112", 1], [14, 12, "1"], [16, 8, "3"], [11, 2, "1"], [9, 5, "1"]], CITY = [[25, 8, "13"], [24, 6, "012"], [17, 1, "01"], [14, 2, "13"], [12, 10, "3"], [8, 9, "0"]], WORKS = [[42, 11, "3"], [24, 8, "3"], [18, 6, "1"], [16, 10, "3"]];
@@ -274,7 +300,7 @@
   // a real colour in the light of this map: a part of the map's own house colour in it (dusk 40 %, night 50 %; by day less: day 0-1 from BASEMAP.sun())
   function shown(c, base, dark, day) { return mix(mix(c, base, !dark ? 0.15 : (dark === "night" ? 0.5 : 0.4) * (1 - 0.45 * (day || 0))), C.ink, !dark ? 0 : (dark === "night" ? 0.16 : 0.1) * (1 - (day || 0))); }
   // the roof as one sees it from above: a pitched one has its tiles, a flat one is a shade of the map's house colour; snow on the ground = snow on it
-  function roofSeen(i, base, dark, day) { var top = dark ? blockTop(base) : base, c = i < 5 ? shown(TILE[i], base, dark, day) : mix(mix(FLAT[i - 5], base, dark ? 0.55 : 0.3), C.ink, dark ? 0.05 : 0); return snowNow() ? mix(i < 5 ? mix(c, top, 0.62) : c, C.snow, dark ? 0.52 : 0.8) : c; }   // under the snow nearly nothing of the tiles is seen (red tiles made pink snow)
+  function roofSeen(i, base, dark, day) { var top = dark ? blockTop(base) : base, c = i < 5 ? shown(TILE[i], base, dark, day) : mix(mix(FLAT[i - 5], base, dark ? 0.32 : 0.25), C.ink, dark ? 0.05 : 0); return snowNow() ? mix(i < 5 ? mix(c, top, 0.62) : c, C.snow, dark ? 0.52 : 0.8) : c; }   // under the snow nearly nothing of the tiles is seen (red tiles made pink snow)
   function byKey(key, n, f, other) { var e = ["match", ["get", key]]; for (var i = 0; i < n; i++) e.push(i, f(i)); e.push(other); return e; }
   // snow on the ground = snow on the roofs: a calm grey white, near (here) and far (the plain blocks of js/map3d.js use tint() and blocks() too)
   function tint(base, dark) { return snowNow() ? mix(base, C.snow, dark ? 0.4 : 0.8) : base; }
@@ -369,10 +395,12 @@
   // A piece has windows only on its real outer walls (not on a cut). Base 0 = real shop windows, cut into the wall: only for a house that is all
   // bar; in a coat one would see the normal house behind them. So a coat has a foot of its own (base 0, no window lines: the light on the ground
   // comes from it, the library gives that only to a base of 0) and above it normal windows on each floor.
+  // how much higher a coat is than its house. A house that Mapbox draws (e = 0.35) can have a rim of up to 1 m round its roof, which is not in its data
+  function coatH(e) { return e > 0.2 ? 1.1 : e ? 0.15 : 0; }
   function barSet(list) {
     var out = [], id = 0;
     list.forEach(function (x) {
-      var kx = 111320 * Math.cos(x.ring[0][1] * RAD), ring = x.e ? outset(x.ring, x.e) : x.ring, h = x.h + (x.e ? COAT_H : 0), sid = ++id;
+      var kx = 111320 * Math.cos(x.ring[0][1] * RAD), ring = x.e ? outset(x.ring, x.e) : x.ring, h = x.h + coatH(x.e), sid = ++id;
       if (x.e) { out.push({ type: "Feature", id: sid, properties: { source_id: sid, id: x.id, s: x.s, r: "flat", h: FOOT, b: 0 }, geometry: { type: "Polygon", coordinates: [ring] } }); sid = ++id; }
       out.push({ type: "Feature", id: sid, properties: { source_id: sid, id: x.id, s: x.s, r: ROOF[x.r] || "flat", h: wallH(h, x.r), b: x.e ? FOOT - 0.02 : 0 }, geometry: { type: "Polygon", coordinates: [ring] } });
       for (var i = 0; i + 1 < ring.length; i++) {
@@ -389,7 +417,8 @@
     var sig = list.map(function (x) { return [x.id, x.s, x.h, x.r, x.e, x.ring.length, x.ring[0]].join(); }).join("|"); if (sig === barSig) return false;
     barSig = sig; barN = list.length; stats.bars = barN;
     // for the mesh: the whole house with its true roof, and the piece of it that is the bar; a house of another data set gets a plain shape of the same height
-    if (g) { warm = list.map(function (x) { var f = x.solid || { properties: { h: x.h, r: x.r, c: "v" }, geometry: { type: "Polygon", coordinates: [x.e > 0.2 ? outset(x.whole || x.ring, x.e - COAT) : x.whole || x.ring] } }, w = { type: "Feature", properties: f.properties, geometry: f.geometry, _s: x.s }; if (f.x) w.x = f.x; return { f: w, bar: x.s, part: x.whole ? outset(x.ring, 0.25) : undefined }; }); later(); return true; }   // 25 cm wider: the walls on the edge of the piece belong to it m.getSource(BRS).setData({ type: "FeatureCollection", features: barSet(list) }); return true;
+    if (g) { warm = list.map(function (x) { var f = x.solid || { properties: { h: x.h + (x.e > 0.2 ? 1 : 0), r: x.r, c: "v" }, geometry: { type: "Polygon", coordinates: [x.e > 0.2 ? outset(x.whole || x.ring, x.e - COAT) : x.whole || x.ring] } }, w = { type: "Feature", properties: f.properties, geometry: f.geometry, _s: x.s }; if (f.x) w.x = f.x; return { f: w, bar: x.s, part: x.whole ? outset(x.ring, 0.25) : undefined }; }); later(); return true; }
+    m.getSource(BRS).setData({ type: "FeatureCollection", features: barSet(list) }); return true;
   }
   // are the warm houses drawn? true = yes, null = none in the picture (or wait), false = a pause
   function barsSeen(m) {
@@ -449,7 +478,7 @@
   }
 
   W.HOUSES3D = {
-    SRC: SRC, ROOFS: L_ROOF, BARS: L_BAR, BAR_SRC: BRS, Z_MIN: Z_MIN, own: own, outset: outset, within: within, bars: bars, barsSeen: barsSeen, warmRoof: warmRoof, COAT: COAT, COAT_H: COAT_H,
+    SRC: SRC, ROOFS: L_ROOF, BARS: L_BAR, BAR_SRC: BRS, Z_MIN: Z_MIN, own: own, outset: outset, within: within, bars: bars, barsSeen: barsSeen, warmRoof: warmRoof, COAT: COAT, coatH: coatH,
     check: check, ok: function () { return live(); }, layer: function (m) { return mesh(m) ? W.HOUSESGL.LAYER : L_ROOF; }, wait: wait, ensure: ensure, feed: feed, verify: verify, expect: expect, tint: tint, blocks: blocks, look: look, skin: skin,
     reset: function () { fed = null; misses = 0; barSig = ""; hsId++; },   // a new style: the source is gone
     _state: function () { return Object.assign({ state: mesh() ? "ok" : state, way: mesh() ? "mesh" : state === "ok" ? "building" : "blocks", fed: fed && { c: fed.c, R: fed.R }, mesh: W.HOUSESGL ? W.HOUSESGL._state() : null }, stats); }

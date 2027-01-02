@@ -25,11 +25,17 @@
     B.i8[b + 8] = n[0] * 127; B.i8[b + 9] = n[1] * 127; B.i8[b + 10] = n[2] * 127; B.i8[b + 11] = 0; B.u16[a + 6] = Math.min(65535, p[3] * 256); B.u16[a + 7] = Math.min(65535, p[4] * 256);
     B.u8[b + 16] = m.c[0]; B.u8[b + 17] = m.c[1]; B.u8[b + 18] = m.c[2]; B.u8[b + 19] = p[5]; B.u8[b + 20] = m.seed; B.u8[b + 21] = m.lit; B.u8[b + 22] = m.glow; B.u8[b + 23] = m.kind;
   }
+  // The coat of a bar house lies COAT outside the house. Pushed only along its normal, two faces leave an open gap at the edge between them, and the
+  // house below shows in it as a dark line. So a face of a coat also grows by the same distance in its own plane (the coat is closed then)
+  function grow(P, n, e) {
+    var k = P.length, N = P.map(function (a, i) { var b = P[(i + 1) % k], x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], X = y * n[2] - z * n[1], Y = z * n[0] - x * n[2], Z = x * n[1] - y * n[0], l = Math.sqrt(X * X + Y * Y + Z * Z) || 1; return [X / l, Y / l, Z / l]; });
+    return P.map(function (p, i) { var a = N[(i + k - 1) % k], b = N[i], q = e / Math.max(0.35, 1 + a[0] * b[0] + a[1] * b[1] + a[2] * b[2]); return [p[0] + (a[0] + b[0]) * q, p[1] + (a[1] + b[1]) * q, p[2] + (a[2] + b[2]) * q, p[3], p[4], p[5]]; });
+  }
   // a flat face with 3 or more corners (convex, counter-clockwise from outside)
   function face(P, m) {
     var a = P[0], b = P[1], c = P[2], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]), i, t; if (l < 1e-6) return;
-    n = [n[0] / l, n[1] / l, n[2] / l]; if (!clip) { room((P.length - 2) * 3); for (i = 1; i + 1 < P.length; i++) { put(P[0], n, m); put(P[i], n, m); put(P[i + 1], n, m); } return; }
-    for (t = 0; t < clip.length; t++) { var Q = cut(P, clip[t]); if (Q.length < 3) continue; room((Q.length - 2) * 3); for (i = 1; i + 1 < Q.length; i++) { put(Q[0], n, m); put(Q[i], n, m); put(Q[i + 1], n, m); } }
+    n = [n[0] / l, n[1] / l, n[2] / l]; if (push === COAT) P = grow(P, n, COAT); if (!clip) { room((P.length - 2) * 3); for (i = 1; i + 1 < P.length; i++) { put(P[0], n, m); put(P[i], n, m); put(P[i + 1], n, m); } return; }
+    for (t = 0; t < clip.length; t++) { var Q = cut(P, clip[t]); if (Q.length < 3) continue; Q = grow(Q, n, 0.03); room((Q.length - 2) * 3); for (i = 1; i + 1 < Q.length; i++) { put(Q[0], n, m); put(Q[i], n, m); put(Q[i + 1], n, m); } }
   }
   function cut(P, T) {   // the piece of a face above the triangle T (counter-clockwise, on the ground)
     for (var e = 0; e < 3 && P.length; e++) {
@@ -113,7 +119,7 @@
   function seedOf(p) { var x = Math.abs(Math.sin(p[0] * 12989.8 + p[1] * 78233) * 43758.5453); return Math.floor((x - Math.floor(x)) * 256); }
   function house(it, skin, o, M, dist) {
     var f = it.f, x = f.x, p = f.properties, near = dist < (o.near || 420), ll = function (q) { return [(M.x(q[0]) - M.X) * M.C, -(M.y(q[1]) - M.Y) * M.C]; }, rings = f.geometry.coordinates.map(function (r) { var q = r.slice(0, -1).map(ll); return q; }), r = rings[0], holes = rings.slice(1), S = skin(f, o.skin) || {}, H; if (r.length < 3) return; if (area(r) < 0) r.reverse(); holes.forEach(function (h) { if (area(h) > 0) h.reverse(); });
-    if (x) { var g = function (u, v) { var X = x.o[0] + u * Math.cos(x.th) - v * Math.sin(x.th), Y = x.o[1] + u * Math.sin(x.th) + v * Math.cos(x.th); return ll([x.w + X / x.kx, x.s + Y / KY]); }, z = g(0, 0), a = g(50, 0), b = g(0, 50), ax = (a[0] - z[0]) / 50, ay = (a[1] - z[1]) / 50, bx = (b[0] - z[0]) / 50, by = (b[1] - z[1]) / 50; H = { e: p.e, rim: x.rim, list: x.list, at: function (u, v) { return [z[0] + u * ax + v * bx, z[1] + u * ay + v * by]; } }; } else H = plain(f, r);
+    if (x) { var g = function (u, v) { var X = x.o[0] + u * Math.cos(x.th) - v * Math.sin(x.th), Y = x.o[1] + u * Math.sin(x.th) + v * Math.cos(x.th); return ll([x.w + X / x.kx, x.s + Y / KY]); }, z = g(0, 0), a = g(50, 0), b = g(0, 50), ax = (a[0] - z[0]) / 50, ay = (a[1] - z[1]) / 50, bx = (b[0] - z[0]) / 50, by = (b[1] - z[1]) / 50; H = { e: p.e, rim: x.rim && !it.bar, list: x.list, at: function (u, v) { return [z[0] + u * ax + v * bx, z[1] + u * ay + v * by]; } }; } else { H = plain(f, r); H.rim = H.rim && !it.bar; }   // a coat has no sunken roof: its flat top lies over the rim of the house
     var seed = seedOf(f.geometry.coordinates[0][0]), shed = p.c === "k", mat = function (part, c) { return { part: part, c: c || [128, 128, 140], seed: seed, lit: Math.round((S.lit || 0) * 255), glow: Math.round((S.glow || 0) * 255), kind: (S.lamp || 0) + (it.bar ? 16 : 0) }; }, pit = H.list.some(function (b) { return b.k; });
     H.wall = mat(shed ? 3 : 0, S.wall); H.blind = mat(3, S.wall); H.roof = mat(1, S.roof); H.small = mat(4, S.foot); H.foot = mat(2, S.foot); H.trim = S.trim ? mat(4, S.trim) : null; H.near = near; H.ring = r; H.seed = seed; H.unit = p.c === "v" ? 5.5 : p.c === "s" ? 3.6 : 3.1; H.over = shed ? 0.22 : 0.42; H.chimney = p.c === "b" && pit && p.h < 11 && seed < 150 && !it.bar;
     clip = it.part ? ears(it.part.slice(0, -1).map(ll)) : null; if (clip && !clip.length) clip = ears(it.part.slice(0, -1).map(ll).reverse()); push = it.bar ? COAT : 0;

@@ -96,14 +96,25 @@
 
   /* ---------- the light on the ground: a band round the outline, r metres wide. At an outer corner it is round, at an inner corner the two bands
      meet on the line between the walls (they made a bright ray there when they lay on each other) ---------- */
+  function area(P) { for (var a = 0, i = 0, n = P.length; i < n; i++) { var p = P[i], q = P[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
+  // the outline without its small steps and bays (short walls threw thin rays on the ground): the hull when the house nearly fills it, else no corner
+  // that is less than 2.4 m out of line. Between that line and the real wall the light is full (the strip of FILL metres inside, in band())
+  var FILL = 3;
+  function calm(P) {
+    if (area(P) < 0) P = P.slice().reverse(); var S = P.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }), half = function (L) { var h = []; L.forEach(function (p) { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (p[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (p[0] - h[h.length - 2][0]) <= 0) h.pop(); h.push(p); }); h.pop(); return h; }, H = half(S).concat(half(S.reverse()));
+    var A = area(P), tol = Math.min(2.4, 0.1 * Math.sqrt(Math.abs(A))), out = area(H) < A * 1.28 ? H : P.slice();
+    while (out.length > 4) { var n = out.length, best = -1, d0 = tol; for (var i = 0; i < n; i++) { var a = out[(i + n - 1) % n], p = out[i], b = out[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / l; if (d < d0) { d0 = d; best = i; } } if (best < 0) break; out.splice(best, 1); }
+    return out;
+  }
   function band(P, r, k, out) {
-    var n = P.length, a2 = 0, i; for (i = 0; i < n; i++) { var p = P[i], q = P[(i + 1) % n]; a2 += p[0] * q[1] - q[0] * p[1]; } if (a2 < 0) P = P.slice().reverse();
+    var n = P.length, i; if (area(P) < 0) P = P.slice().reverse();
     var N = P.map(function (p, j) { var q = P[(j + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; }), put = function (x, y, d) { out.push(x, y, d, k); };
     var turn = P.map(function (p, j) { var m = N[(j + n - 1) % n], e = N[j]; return Math.atan2(m[0] * e[1] - m[1] * e[0], m[0] * e[0] + m[1] * e[1]); }), L = P.map(function (p, j) { var q = P[(j + 1) % n]; return Math.hypot(q[0] - p[0], q[1] - p[1]); });
     for (i = 0; i < n; i++) {
       var a = P[i], k2 = (i + 1) % n, b = P[k2], m = N[i], len = L[i], dx = -m[1], dy = m[0], in0 = turn[i] < 0 ? r * Math.tan(Math.min(2.6, -turn[i]) / 2) : 0, in1 = turn[k2] < 0 ? r * Math.tan(Math.min(2.6, -turn[k2]) / 2) : 0, q = in0 + in1 > len ? len / (in0 + in1) : 1;
       var A = [a[0] + m[0] * r * q + dx * in0 * q, a[1] + m[1] * r * q + dy * in0 * q], E = [b[0] + m[0] * r * q - dx * in1 * q, b[1] + m[1] * r * q - dy * in1 * q];   // dx, dy = along the wall; q < 1: a short wall in a notch, its light ends where the two lines meet
       put(a[0], a[1], 0); put(b[0], b[1], 0); put(E[0], E[1], q); put(a[0], a[1], 0); put(E[0], E[1], q); put(A[0], A[1], q);
+      put(a[0], a[1], 0); put(a[0] - m[0] * FILL, a[1] - m[1] * FILL, 0); put(b[0] - m[0] * FILL, b[1] - m[1] * FILL, 0); put(a[0], a[1], 0); put(b[0] - m[0] * FILL, b[1] - m[1] * FILL, 0); put(b[0], b[1], 0);
       var dt = turn[k2]; if (dt < 0.05) continue; var t0 = Math.atan2(m[1], m[0]), s = Math.max(1, Math.ceil(dt / 0.5));
       for (var j = 0; j < s; j++) { var t1 = t0 + dt * j / s, t2 = t0 + dt * (j + 1) / s; put(b[0], b[1], 0); put(b[0] + Math.cos(t1) * r, b[1] + Math.sin(t1) * r, 1); put(b[0] + Math.cos(t2) * r, b[1] + Math.sin(t2) * r, 1); }
     }
@@ -128,7 +139,7 @@
     if (x.at < n) { stats.ms += ms; stats.max = Math.max(stats.max, ms); return false; }
     var size = x.bufs.reduce(function (a, r) { return a + r.n; }, 0), all = new Uint8Array(size * 24), o = 0; x.bufs.forEach(function (r) { all.set(new Uint8Array(r.buf), o); o += r.n * 24; });
     var c = { n: size, data: all, O: [mx(q[0]), my(q[1])], C: C, sig: x.sig, lod: x.lod, up: false, vao: null, hx: CELL[1] / 720 * C + 90, hy: CELL[0] / 2 * KY + 90, at: ++tick, warm: warm, glow: null }; x.bufs = null; x.at = 0;
-    if (warm) { var out = []; x.items.forEach(function (i) { var ring = (i.part || i.f.geometry.coordinates[0]).slice(0, -1).map(function (p) { return [(mx(p[0]) - c.O[0]) * C, -(my(p[1]) - c.O[1]) * C]; }); band(ring, [4, 6, 9, 12, 15][i.bar], [0.3, 0.4, 0.62, 0.76, 0.9][i.bar], out); }); c.glow = new Float32Array(out); }
+    if (warm) { var out = []; x.items.forEach(function (i) { var ring = (i.part || i.f.geometry.coordinates[0]).slice(0, -1).map(function (p) { return [(mx(p[0]) - c.O[0]) * C, -(my(p[1]) - c.O[1]) * C]; }); band(calm(ring), [4, 6, 9, 12, 15][i.bar], [0.3, 0.4, 0.62, 0.76, 0.9][i.bar], out); }); c.glow = new Float32Array(out); }
     free(cells[k]); cells[k] = c; ms = now() - t0; stats.made++; stats.ms += ms; stats.max = Math.max(stats.max, ms); return true;
   }
   function work() {
@@ -161,7 +172,7 @@
 
   W.HOUSESGL = {
     LAYER: ID, ok: ok, ensure: ensure, plan: plan, feed: feed, commit: commit, drop: drop, drawn: function () { return Object.keys(show).length > 0; }, busy: function () { return !!next; }, key: keyOf, has: function (p) { var k = keyOf(p); return !!(show[k] && cells[k] && cells[k].n); },   // is the house with this first corner drawn here? (tests)
-    why: function () { return bad; }, sig: function () { return look ? look.sig : ""; }, _state: function () { return Object.assign({ shown: Object.keys(show).length, kept: Object.keys(cells).length, houses: Object.keys(show).reduce(function (n, k) { return n + show[k].items.length; }, 0) }, stats); }, _band: band, _group: group, _reset: function () { bad = ""; }
+    why: function () { return bad; }, sig: function () { return look ? look.sig : ""; }, _state: function () { return Object.assign({ shown: Object.keys(show).length, kept: Object.keys(cells).length, houses: Object.keys(show).reduce(function (n, k) { return n + show[k].items.length; }, 0) }, stats); }, _band: band, _calm: calm, _group: group, _reset: function () { bad = ""; }
   };
   if (W.PN && W.PN.mod) W.PN.mod("HOUSESGL");
 })();

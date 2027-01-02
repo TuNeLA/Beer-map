@@ -9,7 +9,7 @@
    - Format: scripts/lm-tile.mjs ("PNH1", about 15 bytes for a house). Made on the owner's computer from Lantmäteriet's files: outline, height,
      shape of the roof. No id, no address, no use of the house. Credit line: js/map3d.js lmCredit().
    - decode() gives the same GeoJSON features as docs/buildings3d had: properties h = top of the roof, r = roof code for Mapbox's layer, c = how to
-     draw it (from its size and height, not from a register), and new: e = height of the walls, g = 1 when the roof is a guess. f.x = the blocks of
+     draw it (from its size and height, not from a register), and new: e = height of the walls, g = 1 when the roof is a guess, no = 1 when only js/housemesh.js can draw its roof (not Mapbox's layer). f.x = the blocks of
      the roof for js/housemesh.js: { s, w, kx (the flat system of the tile), th, o, list, of }.
      f.x.of = the large house that this small one belongs to (a garage, a low shop against it): js/houses3d.js skin() gives both the same colours.
    - No address (OLNU_CONFIG.HOUSES_URL empty), no answer, or no Cache: index() gives null and js/map3d.js uses the old files. */
@@ -48,7 +48,7 @@
     var ll = function (r) { var q = r.map(function (p) { return [F.w + p[0] / F.kx, F.s + p[1] / KY]; }); q.push(q[0].slice()); return q; }, g = ll(ring), m2 = area(ring), i, pit = null;
     for (i = 0; i < holes.length; i++) m2 -= area(holes[i]); for (i = 0; i < list.length; i++) if (list[i].k) { pit = list[i]; break; }
     var wide = pit ? Math.min(pit.u1 - pit.u0, pit.v1 - pit.v0) : Math.min(25, Math.sqrt(m2)), pr = { h: top, e: wall, c: look(m2, top, wide, !!pit) }, r = pit ? (pit.k > 12 ? (pit.k === 13 ? 2 : 3) : pit.k > 2 && pit.k < 9 ? 2 : 1) : rim ? 4 : 3;
-    if (guess) pr.g = 1; if (!holes.length && ring.length <= 8 && oneTile(g)) pr.r = r;   // r only where Mapbox's own layer can surely draw it: a house must never vanish
+    pr.r = r; if (guess) pr.g = 1; if (holes.length || ring.length > 8 || !oneTile(g)) pr.no = 1;   // no = Mapbox's own layer can perhaps not draw it (then it stays a plain block there): a house must never vanish
     return { type: "Feature", properties: pr, geometry: { type: "Polygon", coordinates: [g].concat(holes.map(ll)) }, x: { s: F.s, w: F.w, kx: F.kx, th: th, o: o, rim: rim, list: list } };
   }
   function area(r) { var s = 0, i, j; for (i = 0, j = r.length - 1; i < r.length; j = i++) s += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return Math.abs(s / 2); }

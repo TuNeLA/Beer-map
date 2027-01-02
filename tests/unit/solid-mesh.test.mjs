@@ -49,8 +49,25 @@ test("an error while making or no WebGL 2 or the switch: the old way takes over 
 test("Ludvika -> Leksand -> Ludvika with the true roofs: back at once, from what the phone kept", () => {
   const v = world(), L = town(600, 600); v.go(300, 300); v.feed(L); v.run(4000); const made = v.G._state().made; v.go(-9000, 64000); assert.equal(v.feed(L), "far"); v.run(4000); v.go(300, 300); assert.equal(v.feed(L), "far"); v.run(1500); assert.equal(v.H.verify(v.m), true); assert.equal(v.G._state().made, made, "nothing is made a second time");
 });
-test("the light on the ground follows the walls: outside the house only, and no two bands lie on each other in an inner corner", () => {
+test("the light on the ground follows the walls: no two bands lie on each other outside the house, and inside it only a strip under the walls", () => {
   const B = world().G._band, L = [[0, 0], [30, 0], [30, 10], [12, 10], [12, 30], [0, 30]], v = B(L, 6, 0.5, []), T = []; for (let i = 0; i < v.length; i += 12) T.push([0, 1, 2].map((k) => [v[i + k * 4], v[i + k * 4 + 1], v[i + k * 4 + 2]]));
   const inT = (p, t) => { const s = [0, 1, 2].map((i) => { const a = t[i], b = t[(i + 1) % 3]; return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]); }); return s.every((x) => x > 1e-6) || s.every((x) => x < -1e-6); }, hit = (p) => T.filter((t) => inT(p, t)).length;
-  const insideL = (p) => p[0] > 0 && p[1] > 0 && ((p[0] < 30 && p[1] < 10) || (p[0] < 12 && p[1] < 30)); let n = 0; for (let x = -8.03; x < 40; x += 0.71) for (let y = -8.07; y < 40; y += 0.73) { const h = hit([x, y]); assert.ok(h <= 1, "two bands at " + x + "," + y); if (insideL([x, y])) assert.equal(h, 0, "light inside the house"); n += h; } assert.ok(n > 500, String(n)); assert.ok(hit([14, 11.5]) === 1 && hit([13.5, 12]) === 1, "the inner corner has light too");
+  const insideL = (p, e = 0) => p[0] > e && p[1] > e && ((p[0] < 30 - e && p[1] < 10 - e) || (p[0] < 12 - e && p[1] < 30 - e)); let n = 0; for (let x = -8.03; x < 40; x += 0.71) for (let y = -8.07; y < 40; y += 0.73) { const h = hit([x, y]); if (!insideL([x, y])) assert.ok(h <= 1, "two bands at " + x + "," + y); if (insideL([x, y], 3.1)) assert.equal(h, 0, "light deep inside the house"); n += h; } assert.ok(n > 500, String(n)); assert.ok(hit([14, 11.5]) === 1, "the inner corner has light");
+});
+test("the light does not follow small steps of the wall: they threw thin bright rays on the street", () => {
+  const C = world().G._calm, box4 = [[0, 0], [20, 0], [20, 15], [0, 15]], steps = [[0, 0], [8, 0], [8, 1.2], [11, 1.2], [11, 0], [20, 0], [20, 15], [6, 15], [6, 14], [0, 14]]; assert.equal(C(box4).length, 4); assert.equal(C(steps).length, 4); assert.equal(C(steps.slice().reverse()).length, 4);
+  const L = C([[0, 0], [30, 0], [30, 10], [12, 10], [12, 30], [0, 30]]); assert.equal(L.length, 6, "a real L stays an L"); assert.ok(C([[0, 0], [3, 0], [3, 2], [0, 2]]).length === 4, "a kiosk keeps its corners");
+});
+test("the warm coat is closed: at every edge its faces meet outside the house below (dark lines were seen in the gaps), and it has no sunken roof", () => {
+  const v = world(), M = v.w.HOUSEMESH, f = { properties: { h: 7, c: "v", r: 4, cw: 0, cr: 5, cb: 0 }, geometry: { coordinates: [box(0, 0, 12, 10)] } }, skin = () => ({ wall: [200, 120, 30], roof: [250, 160, 50], foot: [1, 1, 1], lamp: 4, lit: 1, glow: 1 }), o = { lng: 15.19, lat: LAT, near: 1e9 };
+  const read = (r) => { const i = new Int16Array(r.buf), b = new Int8Array(r.buf), out = []; for (let k = 0; k < r.n; k++) out.push({ p: [i[k * 12] / 16, i[k * 12 + 1] / 16, i[k * 12 + 2] / 16], n: [b[k * 24 + 8], b[k * 24 + 9], b[k * 24 + 10]] }); return out; };
+  const V = read(M.build([{ f, bar: 3 }], skin, o)), near = (a, b, e = 0.1) => Math.abs(a - b) < e, at3 = (x, y, z) => V.filter((q) => near(q.p[0], x) && near(q.p[1], y) && near(q.p[2], z)), dirs = (L) => new Set(L.map((q) => q.n.map((c) => Math.round(c / 127)).join())).size;
+  for (const [x, y] of [[-0.12, -0.12], [12.12, -0.12], [12.12, 10.12], [-0.12, 10.12]]) { assert.equal(dirs(at3(x, y, 7.12).filter((q) => q.n[2] < 9)), 2, "two walls meet at " + x + "," + y); assert.ok(V.some((q) => q.n[2] > 100 && near(q.p[2], 7.12) && near(q.p[0], x, 0.2) && near(q.p[1], y, 0.25)), "and the roof comes to them"); } assert.ok(!V.some((q) => q.n[2] > 100 && q.p[2] < 7), "a flat top over the rim of the house");
+  const N = read(M.build([{ f }], skin, o)); assert.ok(N.some((q) => q.n[2] > 100 && near(q.p[2], 6.55)), "the normal house has its sunken roof behind the rim");
+});
+test("the second way (Mapbox's building layer) gets its warm houses and leaves out the roofs that it cannot make", () => {
+  const v = world({ off: true }); v.H.check(() => {}, v.m); return Promise.resolve().then(() => new Promise((ok) => setTimeout(ok, 5))).then(() => {
+    const L = town(200, 200), ring = L[3].f.geometry.coordinates[0], lost = house(90, 90, { no: 1 }); L.push(lost); assert.equal(v.feed(L, [{ id: "pub", ring, h: 7, r: 1, s: 3, whole: null, e: 0, f: L[3].f, solid: L[3].f }]), true); assert.equal(v.H._state().way, "building");
+    const B = v.src["olnu-bar-house"].data.features; assert.ok(B.length >= 1 && B[0].properties.s === 3, "the warm house is there"); const n = v.src["olnu-roofs"].data.features.filter((f) => f.geometry.type === "Polygon").length; assert.equal(n, L.length - 1); assert.ok(v.src["olnu-roofs-rest"].data.features.includes(lost.f), "a plain block");
+  });
 });
