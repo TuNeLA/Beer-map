@@ -80,7 +80,7 @@ async function taps(b) {
   const order = async (id) => page.evaluate((id) => { const g = Object.keys(GLBARS._crowds()).find((k) => GLBARS._crowds()[k].ids.includes(id)); return (g ? GLBARS._crowds()[g].known : GLBARS._parts(id).row).filter((f) => !f.me).map((f) => f.name); }, id);
   for (const [z, nm] of [[14, "town lantern"], [16.4, "bar"]]) {
     await view(page, [60.1502, 15.1871], z); const o = await order(PIT), out = [];
-    for (const s of ['data-fi="0"', 'data-fi="1"', 'data-fi="2"', "cm-more"]) { const q = await at(page, PIT, s); if (!q) { out.push("none"); continue; } await page.mouse.click(q.x + (s === "cm-more" ? 2 : 1), q.y - 3); await wait(page, 500); out.push((await page.evaluate(() => __tap.splice(0))).join("+")); if (s === 'data-fi="1"') ok(q.w >= 28, nm + " z" + z + ": a face is at least 28 px on the screen (17 before): " + Math.round(q.w)); }
+    for (const s of ['data-fi="0"', 'data-fi="1"', 'data-fi="2"', "cm-more"]) { const q = await at(page, PIT, s); if (!q) { out.push("none"); continue; } await page.mouse.click(q.x + (s === "cm-more" ? 2 : 1), q.y - 3); await wait(page, 500); out.push((await page.evaluate(() => __tap.splice(0))).join("+")); if (s === 'data-fi="1"') ok(q.w >= 25, nm + " z" + z + ": a face is at least 25 px on the screen (17 before 1 January; 37 was too big for the owner): " + Math.round(q.w)); }
     ok(out[0] === o[0] && out[1] === o[1] && out[2] === o[2] && /^list [78]$/.test(out[3]), nm + " z" + z + ": a tap on face 1, 2, 3 = friend 1, 2, 3; '+N' = the list", { out, o });
     await shot(page, "2-seven-z" + Math.round(z));
   }

@@ -279,8 +279,8 @@ async function runGL(b) {
     ok(tw.drawn >= 1 && tw.own.length === 0 && tw.mp === true, "town view: the lantern is in the GL bar data (layer olnu-bar-crowd); its bars have no pin of their own (and count as drawn for mypins)", tw);
     ok(tw.grek, "town view: a bar that stands alone keeps its own pin (Grekiska)", tw);
     await page.screenshot({ path: require("./env.js").OUT + "maplight-town-z13.png" }).catch(() => {});
-    await view(page, LUD, 14.6, 2000);
-    ok(await page.evaluate(() => Object.keys(GLBARS._crowds ? GLBARS._crowds() : {}).length === 0), "street zoom (z14.6): no merged lantern");
+    await view(page, LUD, 15.1, 2000);   // (lane crowd, 2 Jan 2027: until zoom 14.9; at 14.6 three signs lay on each other)
+    ok(await page.evaluate(() => Object.keys(GLBARS._crowds ? GLBARS._crowds() : {}).length === 0), "street zoom (z15.1): no merged lantern");
     ok(errs.length === 0, "foam/heat/town: no page error", errs);
     await ctx.close();
   }

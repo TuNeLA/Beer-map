@@ -148,24 +148,27 @@
   // No free place at all (many bars with friends on a few metres): then fewer faces and "+N", then no name (the sign stays; a tap says it), then both
   var VARY = [[0, 0, 0], [1, 0, 2.5], [0, 1, 3.5], [1, 1, 5]];
   function place(o) {
-    var was = sides[o.id] | 0, best = null, nm = o.name ? shortName(o.name) : "", mem = o.mem || {}, j, i;   // mem = what each candidate looks like: drawn (listed) once for all rounds
+    var was = sides[o.id] | 0, best = null, nm = o.name ? shortName(o.name) : "", mem = o.mem || {}, j, i;   // mem = what each candidate looks like and what it covers: worked out once for all rounds
     var shape = function (i, few, bare, cl) {
       var q = PLACES[i], k = i + "." + few + bare + cl, x = mem[k]; if (x) return x;
-      var e = Object.assign({}, mem[q[0] + few] || (mem[q[0] + few] = o.ex(q[0], few))); e.sh = q[1]; e.name = nm && !bare ? { t: nm, at: o.at, tone: o.tone, pos: q[2], dx: q[3] } : null; if (cl) e.cl = 1;
-      return (mem[k] = { ex: e, ps: o.draw(e).map(function (y) { var b = y.bb, d = y.sel === ".pill" ? 2 : 0;   // (the tap box of the number is 2 px bigger than the number)
-        return { small: y.small | 0, nm: y.sel === ".cm-lbl", r: Math.abs(b[2] - b[0] - b[3] + b[1]) < 0.5, 0: o.p.x + (b[0] + d) * o.k, 1: o.p.y + (b[1] + d) * o.k, 2: o.p.x + (b[2] - d) * o.k, 3: o.p.y + (b[3] - d) * o.k }; }) });
+      var e = Object.assign({}, mem["e" + few] || (mem["e" + few] = o.ex("b", few)), { side: q[0], sh: q[1], name: nm && !bare ? { t: nm, at: o.at, tone: o.tone, pos: q[2], dx: q[3] } : null }), H = [1e9, 1e9, -1e9, -1e9]; if (cl) e.cl = 1;
+      var ps = o.draw(e).map(function (y) { var b = y.bb, d = y.sel === ".pill" ? 2 : 0,   // (the tap box of the number is 2 px bigger than the number)
+        r = { small: y.small | 0, nm: y.sel === ".cm-lbl", r: Math.abs(b[2] - b[0] - b[3] + b[1]) < 0.5, 0: o.p.x + (b[0] + d) * o.k, 1: o.p.y + (b[1] + d) * o.k, 2: o.p.x + (b[2] - d) * o.k, 3: o.p.y + (b[3] - d) * o.k };
+        H = [Math.min(H[0], r[0]), Math.min(H[1], r[1]), Math.max(H[2], r[2]), Math.max(H[3], r[3])]; return r; });
+      x = mem[k] = { ex: e, ps: ps, hull: H }; x.st = under(x, o.things, o.id); return x;
     };
+    var load = function (h) { var a = h.st, d = o.others ? under(h, o.others, o.id) : null; return d ? a.map(function (v, n) { return v + d[n]; }) : a; };
     var look = function (i, few, bare, plus) {
       var q = PLACES[i], name = nm && !bare, cost = q[4] + plus - (i && i === was ? 0.6 : 0); if (!name && (q[2] !== "b" || q[3])) return;   // the place it has costs less: no jumping on a small zoom
       if (best && cost >= best.cost) return;
-      var h = shape(i, few, bare, 0), main = under(h.ps, 0, o), who, cnt;
-      if (main[0] > 0.3 && o.num && (q[0] === "b" || q[0] === "u")) {   // is it the number that stands in the way? Then it goes to the other corner of the sign
-        var h2 = shape(i, few, bare, 1), m2 = under(h2.ps, 0, o); if (m2[0] + 0.3 < main[0]) { h = h2; main = m2; cost += 0.3; }
+      var h = shape(i, few, bare, 0), c = load(h), h2, c2;
+      if (c[0] > 0.3 && o.num && (q[0] === "b" || q[0] === "u")) {   // is it the number that stands in the way? Then it goes to the other corner of the sign
+        h2 = shape(i, few, bare, 1); c2 = load(h2); if (c2[0] + 0.3 < c[0]) { h = h2; c = c2; cost += 0.3; }
       }
-      who = under(h.ps, 1, o)[0]; cnt = under(h.ps, 2, o)[0]; cost += main[0] + Math.min(3.5, main[1]) + (who > 1 ? 0.7 : who) + (cnt > 1 ? 0.2 : cnt);
+      cost += c[0] + Math.min(3.5, c[1]) + (c[2] > 1 ? 0.7 : c[2]) + (c[3] > 1 ? 0.2 : c[3]);
       if (best && cost >= best.cost) return;
-      var e = Object.assign({}, h.ex); if (who > 1) e.lines = []; if (cnt > 1) e.counts = false;
-      best = { cost: cost, i: i, ex: e, boxes: h.ps.filter(function (b) { return !(b.small === 1 && who > 1) && !(b.small === 2 && cnt > 1); }) };
+      var e = Object.assign({}, h.ex); if (c[2] > 1) e.lines = []; if (c[3] > 1) e.counts = false;
+      best = { cost: cost, i: i, ex: e, boxes: h.ps.filter(function (b) { return !(b.small === 1 && c[2] > 1) && !(b.small === 2 && c[3] > 1); }) };
     };
     for (j = 0; j < (o.first ? 1 : VARY.length) && !(best && best.cost < 6); j++) for (i = 0; i < PLACES.length && !(best && best.cost < 0.3); i++) look(i, VARY[j][0], VARY[j][1], VARY[j][2]);
     if (o.first) return best;
@@ -179,34 +182,38 @@
     if (q.r) { dx = (q[0] + q[2]) / 2 - x; dy = (q[1] + q[3]) / 2 - y; return Math.min(box, R + (q[2] - q[0]) / 2 - Math.sqrt(dx * dx + dy * dy)); }
     dx = Math.max(q[0] - x, 0, x - q[2]); dy = Math.max(q[1] - y, 0, y - q[3]); return Math.min(box, R - Math.sqrt(dx * dx + dy * dy));
   }
-  // what lies under these parts of my picture (small 0 = the faces, the number, the name · 1 = the line with the names · 2 = the counts) → [hard things, soft things]. Each thing
-  // counts once: its whole weight when its middle (or a quarter of it) is hidden, a small part when it is only touched
-  function under(ps, small, o) {
-    var c = [0, 0];
-    o.things.forEach(function (t) {
-      if (t.id != null && String(t.id) === o.id) return; var most = 0;
-      ps.forEach(function (b) {
-        if (b.small !== small || most === 1) return;
-        var d = deep(b, t); if (d <= (b.nm ? -2 : -1)) return;
-        if (d <= 1.5) { most = Math.max(most, 0.04); return; }   // side by side: fine, a little more room is better (each box has an empty edge)
-        var w = Math.min(b[2], t[2]) - Math.max(b[0], t[0]), h = Math.min(b[3], t[3]) - Math.max(b[1], t[1]);
-        var mx = (t[0] + t[2]) / 2, my = (t[1] + t[3]) / 2; most = t.hard || (mx > b[0] && mx < b[2] && my > b[1] && my < b[3]) || w * h > 0.25 * (t[2] - t[0]) * (t[3] - t[1]) ? 1 : 0.25;
-      });
-      c[t.soft ? 1 : 0] += t.w * most;
-    });
+  // what lies under a picture (h = { ps: its parts, hull: the box round all of them }) → [hard things under the faces, the number and the name · soft things there · hard things under the
+  // line with the names (small 1) · under the counts (small 2)]. Each thing counts once: its whole weight when its middle (or a quarter of it) is hidden, a small part when it is only touched
+  function under(h, things, id) {
+    var c = [0, 0, 0, 0], B = h.hull, ps = h.ps, most = [0, 0, 0];
+    for (var n = 0; n < things.length; n++) {
+      var t = things[n], x0 = t[0], y0 = t[1], x1 = t[2], y1 = t[3]; if (x0 > B[2] + 2 || x1 < B[0] - 2 || y0 > B[3] + 2 || y1 < B[1] - 2 || t.id === id) continue;
+      most[0] = most[1] = most[2] = 0;
+      for (var j = 0; j < ps.length; j++) {
+        var b = ps[j], k = b.small; if (b[0] - 2 > x1 || b[2] + 2 < x0 || b[1] - 2 > y1 || b[3] + 2 < y0 || most[k] === 1 || (k && t.soft)) continue;
+        var d = deep(b, t); if (d <= (b.nm ? -2 : -1)) continue;
+        if (d <= 1.5) { if (most[k] < 0.04) most[k] = 0.04; continue; }   // side by side: fine, a little more room is better (each box has an empty edge)
+        var mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = Math.min(b[2], x1) - Math.max(b[0], x0), g = Math.min(b[3], y1) - Math.max(b[1], y0);
+        if (t.hard || (mx > b[0] && mx < b[2] && my > b[1] && my < b[3]) || w * g > 0.25 * (x1 - x0) * (y1 - y0)) most[k] = 1; else if (most[k] < 0.25) most[k] = 0.25;
+      }
+      if (t.soft) c[1] += t.w * most[0]; else { c[0] += t.w * most[0]; c[2] += t.w * most[1]; c[3] += t.w * most[2]; }
+    }
     return c;
   }
   /* All of them together (js/glmap.js sync). items = [{ id, p, k, draw, ex, name, at, tone }], the most important first; each gets .pl. Everybody starts at the normal place;
      then each one makes room for the others, the most important bar first. Two rounds: the second one knows where the others stand now. */
   function placeAll(items, things) {
-    items.forEach(function (it) { it.mem = {}; it.pl = place(Object.assign({ first: 1 }, it, { things: [] })); });
-    var run = function () { items.forEach(function (it, i) { it.pl = place(Object.assign({}, it, { things: things.concat(others(items, i)) })); }); };
+    items.forEach(function (it) {
+      it.pl = place(Object.assign({ first: 1 }, it, { things: [] })); it.mem = {};
+      it.near = things.filter(function (t) { return t[2] > it.p.x - 295 && t[0] < it.p.x + 295 && t[3] > it.p.y - 65 && t[1] < it.p.y + 130; });   // as far as a row with its names can reach
+    });
+    var run = function () { items.forEach(function (it, i) { it.pl = place(Object.assign({}, it, { things: it.near, others: others(items, i) })); }); };
     var left = function (min) { return items.length > 1 && items.some(function (it) { return it.pl.cost > min; }); };
-    run(); if (left(0)) run(); for (var i = 0; i < 3 && left(8); i++) run();
+    run(); if (left(0)) run(); for (var i = 0; i < (items.length > 5 ? 1 : 3) && left(8); i++) run();
   }
   function others(items, i) {
     var out = [];
-    items.forEach(function (it, j) { if (j !== i) it.pl.boxes.forEach(function (b) { out.push({ id: it.id, w: b.small ? 2 : 9, hard: 1, r: b.r, 0: b[0], 1: b[1], 2: b[2], 3: b[3] }); }); });
+    items.forEach(function (it, j) { if (j !== i) it.pl.boxes.forEach(function (b) { out.push({ id: it.id, w: b.small ? 2 : 9, hard: true, soft: false, r: b.r, 0: b[0], 1: b[1], 2: b[2], 3: b[3] }); }); });
     return out;
   }
   /* Town view ("it's hard to see where people are", owner 15 Nov): bars with people whose signs would lie on each other (closer than 36 px) are ONE lantern with the summed number (42 px when
@@ -238,7 +245,7 @@
       .concat(c.list.filter(function (x) { return x.full && !x.cg && x.row.length; }).sort(c.best).map(function (x) { return { id: String(x.c.bar.id), x: x, p: c.at(x.c.bar), k: c.k, draw: function (e) { return P.barOps(x.s, c.mode, c.hi, e).parts; }, ex: function (sd, few) { return c.ext(x, sd, few); }, num: !!(x.s.p && !x.s.p.q), name: x.s.name, at: c.badges(x), tone: c.tone(x) }; }));
     if (!out.length) return out;
     var near = out.filter(function (o) { return !c.far(o.p); });
-    placeAll(near, things(c.list, near, c.z, c.k, function (l) { return c.at({ lat: l[0], lng: l[1] }); }).concat(c.groups.filter(function (g) { return !g.fr.length; }).map(function (g) { var q = c.at(g), r = 22 * c.k; return { id: g.id, w: 9, hard: 1, r: 1, 0: q.x - r, 1: q.y - r, 2: q.x + r, 3: q.y + r }; })));
+    placeAll(near, things(c.list, near, c.z, c.k, function (l) { return c.at({ lat: l[0], lng: l[1] }); }).concat(c.groups.filter(function (g) { return !g.fr.length; }).map(function (g) { var q = c.at(g), r = 22 * c.k; return { id: g.id, w: 9, hard: true, soft: false, r: true, 0: q.x - r, 1: q.y - r, 2: q.x + r, 3: q.y + r }; })));
     placeAll(out.filter(function (o) { return c.far(o.p); }), []);
     return out;
   }
@@ -247,7 +254,7 @@
      the buttons: js/glhit.js uiBoxes) 5. */
   function things(list, items, z, k, pt) {
     var P = W.PNPINS, out = [], close = function (p) { return items.some(function (q) { return Math.abs(q.p.x - p.x) < 170 && Math.abs(q.p.y - p.y) < 130; }); };
-    var put = function (id, w, x0, y0, x1, y1, o) { out.push(Object.assign({ id: id, w: w, 0: x0, 1: y0, 2: x1, 3: y1 }, o)); };
+    var put = function (id, w, x0, y0, x1, y1, o) { out.push({ id: String(id), w: w, hard: !!o.hard, soft: !!o.soft, r: !!o.r, 0: x0, 1: y0, 2: x1, 3: y1 }); };
     if (!items.length) return out;
     var signs = list.filter(function (x) { return !x.cg && (x.pin || x.row.length ? z >= 12.5 : z >= 15); }).map(function (x) { var p = pt([+x.c.bar.lat, +x.c.bar.lng]); return { x: x, p: p, r: 16 * k * (x.sel && !x.row.length ? 1.25 : 1) }; }).filter(function (q) { return close(q.p); });
     var onSign = function (b, me) { return signs.some(function (q) { return q !== me && q.p.x - q.r < b[2] && q.p.x + q.r > b[0] && q.p.y - q.r < b[3] && q.p.y + q.r > b[1]; }); };
@@ -259,7 +266,7 @@
         var n = [0, 1].map(function (l) { var g = P.numGeo(s.p, l ? -12.48 : 12.48, !!l); return [p.x + (g.x - 1) * k, p.y - 23.5 * k, p.x + (g.x + g.w + 1) * k, p.y - 1.5 * k]; }), b = onSign(n[0], q) && !onSign(n[1], q) ? n[1] : n[0];
         put(id, 9, b[0], b[1], b[2], b[3], { hard: 1 });
       }
-      if (s.name) { var L = P.labelOps(s.name).bbox; put(id, 1.5, p.x + L[0] * k, p.y + 19 * k, p.x + L[2] * k, p.y + (19 + L[3]) * k, { hard: 1 }); }
+      if (s.name) { var L = nameBox(s.name); put(id, 1.5, p.x + L[0] * k, p.y + 19 * k, p.x + L[2] * k, p.y + (19 + L[3]) * k, { hard: 1 }); }
     });
     try {
       if (z >= 14 && W.PLACES && W.PLACES._on && W.PLACES._on() && W.BARS.placesInBounds) W.BARS.placesInBounds(PN.map.getBounds(), 900).forEach(function (b) { var p = pt([+b.lat, +b.lng]); if (close(p)) put(b.id, 3.5, p.x - 9, p.y - 9, p.x + 9, p.y + 9, { soft: 1, r: 1 }); });
@@ -267,6 +274,8 @@
     } catch (e) {}
     return out;
   }
+  var boxOf = {}, boxN = 0;
+  function nameBox(n) { if (!boxOf[n]) { if (++boxN > 600) { boxOf = {}; boxN = 1; } boxOf[n] = W.PNPINS.labelOps(n).bbox; } return boxOf[n]; }   // (measured once)
   function side(id) { return PLACES[sides[id] | 0][0]; }   // js/alive.js: where do the faces of this bar stand?
 
   /* lane polish (1 Jan 2027): a bar next to a bar with my friends lost its number: the box round its whole picture touched the row of faces, and

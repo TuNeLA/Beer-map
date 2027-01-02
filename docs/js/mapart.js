@@ -411,8 +411,10 @@
     if (o.name || (o.lines && o.lines.length)) caption(ops, parts, o, faces, { side: side, R: R, x0: x0, x1: x1, y1: y1, mid: at.length ? (at[0][0] + at[at.length - 1][0]) / 2 : 0, cy: at.length ? at[0][1] : 0, tag: !!(n && faces[n - 1].me && faces[n - 1].tag && side === "b") });
   }
   // the caption: the name of the bar, under it who is there. pos "b" = under all of it (dx = a little to one side), "r" / "l" = beside it
+  var capN = 0, capMemo = {};   // the place finder asks for the same name up to 20 times: measured once
+  function nameOps(nm) { var k = nm.t + "|" + (nm.at || "") + "|" + (nm.tone || ""); if (!capMemo[k]) { if (++capN > 300) { capMemo = {}; capN = 1; } capMemo[k] = labelOps(nm.t, false, nm.at, nm.tone); } return capMemo[k]; }
   function caption(ops, parts, o, faces, g) {
-    var nm = o.name, L = nm ? labelOps(nm.t, false, nm.at, nm.tone) : null, ls = o.lines || [], px = o.near ? 13 : 14, lh = px + 3, w = L ? L.bbox[2] : 0, h = L ? L.bbox[3] : 0, pos = nm ? nm.pos : "b";
+    var nm = o.name, L = nm ? nameOps(nm) : null, ls = o.lines || [], px = o.near ? 13 : 14, lh = px + 3, w = L ? L.bbox[2] : 0, h = L ? L.bbox[3] : 0, pos = nm ? nm.pos : "b";
     var ms = ls.map(function (l) { var a = String(l[0] || ""), t = l[1] ? (a ? " · " : "") + l[1] : "", wa = tw(a, px, 600), wt = t ? tw(t, px, 600) : 0; w = Math.max(w, (wa + wt) / 2 + 3); return [a, t, wa, wt]; }), all = h + ls.length * lh, beside = g.side === "u" && o.num ? Math.max(g.R, o.num) : g.R;
     var cy = g.side === "u" ? 0 : g.cy, cx = pos === "r" ? (g.side === "u" ? beside : g.x1) + 5 + w : pos === "l" ? (g.side === "u" ? -g.R : g.x0) - 5 - w : (g.side === "r" || g.side === "l" ? (g.x0 + g.x1) / 2 : g.side === "b" ? g.mid : 0) + (nm && nm.dx || 0);
     var y = pos === "b" ? g.y1 + (g.side === "u" && o.num ? 8 : 4) + (g.tag ? 3 : 0) : Math.round(cy - all / 2);
