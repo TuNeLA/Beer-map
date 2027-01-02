@@ -137,7 +137,7 @@
   function taken(parts, shown, pt, k, p) {
     var out = [];
     Object.keys(parts).forEach(function (id) {
-      var x = parts[id], q = pt(x.ll), kk = k * (x.sz || 1); if (Math.abs(q.x - p.x) > 170 || Math.abs(q.y - p.y) > 130 || !shown(id)) return;
+      var x = parts[id], q = pt(x.ll), kk = k * (x.sz || 1); if ((p && (Math.abs(q.x - p.x) > 170 || Math.abs(q.y - p.y) > 130)) || !shown(id)) return;   // p = only near this point
       x.im.parts.forEach(function (b) { out.push([q.x + b.bb[0] * kk, q.y + b.bb[1] * kk, q.x + b.bb[2] * kk, q.y + b.bb[3] * kk]); });
       if (x.lw) out.push([q.x - x.lw * kk / 2, q.y + x.lt * kk, q.x + x.lw * kk / 2, q.y + (x.lt + x.lh) * kk]);
     });

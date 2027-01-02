@@ -113,6 +113,11 @@ test("motion-a: the LIVE line and an open card are taken room: the friends of a 
 });
 
 /* ---------- my own face, and the straight line ---------- */
+test("I-191: a person in the street may not cover any sign, number, name or face that the map draws (js/mypins.js asks for the list)", () => {
+  const H = loadScript("js/glhit.js", { PN: {} }).PN.glhit, part = (sel, ...bb) => ({ sel, bb }), parts = { busy: { ll: [0, 0], sz: 1, lw: 60, lh: 18, lt: 20, im: { parts: [part(".bar-ico", -16, -16, 16, 16), part(".pill", 0, -26, 30, 0)] } }, away: { ll: [5, 5], sz: 1, im: { parts: [part(".bar-ico", -16, -16, 16, 16)] } }, hidden: { ll: [0, 0], sz: 1, im: { parts: [part(".bar-ico", -16, -16, 16, 16)] } } };
+  const all = H.taken(parts, (id) => id !== "hidden", (l) => ({ x: l[0] * 1000, y: l[1] * 1000 }), 1), near = H.taken(parts, (id) => id !== "hidden", (l) => ({ x: l[0] * 1000, y: l[1] * 1000 }), 1, { x: 0, y: 0 });
+  assert.equal(all.length, 4, "the sign, the number and the name of the busy bar, and the sign far away"); assert.deepEqual(Array.from(all[1]), [0, -26, 30, 0]); assert.deepEqual(Array.from(all[2]), [-30, 20, 30, 38]); assert.equal(near.length, 3);
+});
 test("people-b, polish-b: my face stands on its point; would it lie on a name or a friend there, it steps beside it, and never on a name that the map has drawn", () => {
   const H = loadScript("js/glhit.js", { PN: {} }).PN.glhit, p = { x: 100, y: 100 }, none = { getLayer: () => null };
   assert.equal(H.aside(none, p, p, 1, [], "n"), ""); const name = [90, 88, 190, 106], sd = H.aside(none, p, p, 1, [name], "n"), d = H.ASIDE[sd]; assert.ok(sd, "not on the name");

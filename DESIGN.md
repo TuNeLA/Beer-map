@@ -337,21 +337,32 @@ Rules:
 <!-- ds30 barcl END -->
 
 <!-- ds31 friendtot START -->
-## People on the map: friends first (lane people, 1 Jan 2027; takes the place of ds31)
+## People on the map: friends first (lane people, 1 Jan 2027; the look of lane crowd, 2 Jan 2027, owner I-190, I-191, I-193)
 
 The main thing on the map is where my friends are. Code: `js/bordet.js` (who, order, place), `js/mapart.js` (`faceGeo`, `friendRow`, look),
 `js/sincewhen.js` (the time), `js/landing.js` (comes, moves, goes), `js/glhit.js` (taps). Research: R1-snapmap 6.1, 6.3, 6.4.
 
-- **Size = how many friends are here** (image px, 100 % from zoom 16, 83 % at zoom 14, 75 % at zoom 12 and less): 1 friend 44, 2 = 38, 3 = 34,
-  4 = 30. From 5 friends: three faces of 34 and a "+N" badge. Never "+1" (then the face stands there). One table: `PNPINS.faceGeo(n)`.
-- The faces sit in a row UNDER the sign, the bar's name under them. Another thing stands there = the row goes above, or the name goes
-  beside it (`PN.bordet.place`). Nothing covers the name of the bar.
-- From 3 people: a table edge (amber line) under the row and a light cone from the sign. From then on it is "a table".
-- Name tag (ink, green ring): from zoom 14.5, for 1 or 2 friends. From zoom 16 also since when ("20 min", "ute sen 19:10").
-- A friend's own number of drinks: only from zoom 16, only for 1 or 2 friends, a small mug + number. No sum for a table.
-- Order: me, friends from my groups, then the newest. The order changes only when somebody comes or goes.
+- **Nothing covers a number or a name.** First rule of the map. Each new thing on the map asks `GLBARS.taken(p)` what is drawn there, and stays away when
+  there is no free place.
+- **One size for a face: 31 px** (100 % from zoom 16, 87 % at zoom 15, 79 % at zoom 13), as big as the sign. Step 24: each face shows 80 % and more.
+  Up to 4 faces, from zoom 16 up to 6. More people = one face less and a last disc "+N", never "+1". One table: `PNPINS.faceGeo(n, near)`.
+- **The faces touch the sign of their bar**: 5 px over its edge, one dark outline round both. So one sees at once where a friend is. No line, no box.
+- **One place: under the sign**, the name of the bar under the faces, then the names of my friends (mint). Only when something would be covered there, the
+  cheapest of these (`PLACES` in `js/bordet.js`): the name a little to one side, the row hangs by its first or last face, the name beside the faces, the faces beside
+  the sign, over the sign. Then fewer faces, then no name. The names of friends and their counts go first.
+- The number stands at the top right of the sign. It goes to the other corner when something stands there.
+- Two bars with friends closer than 42 px are one town lantern until there is room for two rows. Below zoom 14.9 (tilted map 15.7) all busy bars closer than 36 px.
+- Not there any more: the amber line under three friends, the light cone, the name box, the check-in chip where faces say it.
+- Names of friends: from zoom 14.5 for 1 or 2 people ("Oskar & du"), from zoom 16 also since when ("20 min", "ute sen 19:10"), from zoom 16.5 for 3 and more
+  ("Ida, Lisa +3").
+- A friend's own number of drinks: only from zoom 17, only for 1 or 2 friends, a small mug + number. No sum for a table.
+- Order: friends from my groups, then the newest, and I am the last one, behind them. The order changes only when somebody comes or goes.
 - I sit in the row ("Du", blue ring) when I am there with a friend. So there is one of me. Alone I stand beside the sign. My check-in decides
   where I am, until it ends (owner 15 Nov, I-115); then my live position, or my last drink while I am still there.
+- My own face on the map: 36 px. Would it lie on a name, a number or a friend, it steps 27 px aside and a small blue dot stays on the point. The blue dot on a
+  bar's number comes only when nothing else on the map shows me.
+- Two small glasses come up beside a bar for 2.6 s when somebody says skål now. Nothing stands on the map for an old skål. Never in the store build.
+- A restaurant whose icon has no room is a small dot (zoom 15 and up). No distance on a line of less than 60 m.
 - Friends and I group only within 44 px, and then as the same row of faces. A friend never melts into a number.
 - A stranger is a dot, 18 px, 44 px to tap. No face, no name, no number. Strangers group within 80 px.
 - No sign from a friend for 3 hours (and we are sure): a pale face.

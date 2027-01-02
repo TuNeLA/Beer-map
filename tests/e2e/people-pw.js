@@ -53,7 +53,7 @@ const landed = (page) => page.waitForFunction(() => !Object.keys(PN.bordet._held
 const ready = async (page) => { await page.waitForFunction(() => performance.now() > 10500 && !document.documentElement.classList.contains("map-moving"), null, { timeout: 30000 }).catch(() => {}); await page.evaluate(() => { PN.popq._reset(); const s = __ld; s.face = s.lamp = s.out = s.drop = s.say = s.max = 0; s.tag = []; }); };
 
 async function sizes(b) {
-  const { ctx, page, errs } = await open(b, { beers: [P(1, [60.1478, 15.1840], "Oskar"), P(2, [60.1492, 15.1888], "Lisa"), P(3, [60.1462, 15.1801]), P(4, [60.1482, 15.1842], "Ida", { precise: false, m: 30 })] });
+  const { ctx, page, errs, S } = await open(b, { beers: [P(1, [60.1478, 15.1840], "Oskar"), P(2, [60.1492, 15.1888], "Lisa"), P(3, [60.1462, 15.1801]), P(4, [60.1482, 15.1842], "Ida", { precise: false, m: 30 })] });
   await view(page, [60.1490, 15.1868], 14);
   const r = await page.evaluate(() => ({ f: [...document.querySelectorAll(".pn-p.pn-f")].map((e) => Math.round(e.getBoundingClientRect().width)), s: [...document.querySelectorAll(".pn-p.pn-s")].map((e) => Math.round(e.getBoundingClientRect().width)),
     rows: [...document.querySelectorAll(".pn-mates")].map((e) => e.querySelectorAll(".pn-rf").length), num: [...document.querySelectorAll(".pn-cl:not(.pn-mates)")].map((e) => e.textContent), hit: [...document.querySelectorAll(".pn-p.pn-s")].map((e) => parseFloat(getComputedStyle(e, "::after").width)) }));
@@ -65,6 +65,14 @@ async function sizes(b) {
   await shot(page, "1-free-z14");
   await view(page, [60.1490, 15.1868], 16.2); const n = await page.evaluate(() => [...document.querySelectorAll(".pn-p.pn-f")].map((e) => e.querySelector(".pn-nm").textContent + " | " + (e.querySelector(".pn-tm") || { dataset: {} }).dataset.t + " | " + getComputedStyle(e.querySelector(".pn-tag")).display));
   ok(n.some((x) => /^Lisa \| ute sen \d\d:\d\d \| block/.test(x)) && n.some((x) => /^Ida \| ungefär här/.test(x)), "zoom 16: the name and since when: only the night is known = 'ute sen', a rough place = 'ungefär här'", n);
+  // lane crowd (owner 2 Jan 2027, I-191 "nothing covers a number or a name"): Nils stands in the street 40 m from Pitchers, on the screen exactly on its number of people: he steps aside
+  S.beers = [...folk(PIT, 6, 100), P(9, [60.15022, 15.18729], "Nils")]; await poll(page, S); await view(page, [60.1502, 15.1871], 15.2); await page.waitForFunction(() => document.querySelectorAll(".pn-p.pn-f").length === 1, null, { timeout: 6000 }).catch(() => {}); await wait(page, 1900);
+  const nx = await page.evaluate((id) => { const o = __map.getContainer().getBoundingClientRect(), e = document.querySelector(".pn-p.pn-f"), r = e && e.getBoundingClientRect(), v = GLBARS._parts(id), n = v && v.parts.find((q) => q.sel === ".pill"); if (!r || !n) return null;
+    const f = [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top].map(Math.round), b = [n.l, n.t, n.r, n.b].map(Math.round); return { f, b, on: Math.min(f[2], b[2]) - Math.max(f[0], b[0]) > 1 && Math.min(f[3], b[3]) - Math.max(f[1], b[1]) > 1, seen: getComputedStyle(e.parentNode).visibility !== "hidden", far: Math.hypot(+e.getAttribute("data-tf-dx") || 0, +e.getAttribute("data-tf-dy") || 0) }; }, PIT);
+  ok(nx && !nx.on && nx.seen && nx.far > 0 && nx.far <= 60, "a friend in the street does not lie on the number of the bar beside him, he stands a little aside", nx); await shot(page, "1-beside-number");
+  // a reader: "a restaurant is missing": what has no room for its icon is a small dot
+  const pd = await page.evaluate(() => { const g = __gm(), q = (l) => (g.getLayer(l) ? new Set(g.queryRenderedFeatures({ layers: [l] }).map((f) => f.properties.id)).size : -1); return { dots: q("olnu-pdot"), icons: q("olnu-place"), places: (GLBARS.stats || {}).places }; });
+  ok(pd.dots >= 0 && pd.dots >= pd.icons, "every restaurant in view is on the map: an icon, or a small dot", pd);
   ok(errs.length === 0, "size: no page error", errs); await ctx.close();
 }
 async function taps(b) {

@@ -25,7 +25,7 @@
   "use strict";
   var A = null, map = null, on = false, gm = null, hooked = null, layersReady = false;
   var SRC_B = "olnu-bars", SRC_H = "olnu-heat", SRC_C = "olnu-clouds";
-  var L_PLACE = "olnu-place", L_DOTB1 = "olnu-bar-dotb1", L_DOTB2 = "olnu-bar-dotb2", L_DOT = "olnu-bar-dot", L_DOTE = "olnu-bar-dote", L_LBL = "olnu-bar-lbl", L_FULL = "olnu-bar-full", L_HEAT = "olnu-heat", L_CLOUD = "olnu-clouds";
+  var L_PLACE = "olnu-place", L_PDOT = "olnu-pdot", L_DOTB1 = "olnu-bar-dotb1", L_DOTB2 = "olnu-bar-dotb2", L_DOT = "olnu-bar-dot", L_DOTE = "olnu-bar-dote", L_LBL = "olnu-bar-lbl", L_FULL = "olnu-bar-full", L_HEAT = "olnu-heat", L_CLOUD = "olnu-clouds";
   var L_CROWD = "olnu-bar-crowd", L_FRI = "olnu-bar-fri", L_FRB = "olnu-bar-frb";   // maplight: the town-view "town crowd" lanterns (bars with people that would sit on each other) · lane people: the full pill of a bar where a friend is, above every other bar layer
   // maplight (I-115): is the map light on (js/barlight.js; kill switch PN.CFG.barlight / ?barlight=0)? Off = the look before it.
   function BL() { var b = window.BARLIGHT; return b && b.on && b.on() ? b : null; }
@@ -372,6 +372,9 @@
         layout: { "icon-image": ["get", "img"], "icon-anchor": "top-left", "icon-offset": offExpr(), "icon-allow-overlap": false, "icon-ignore-placement": false,
           "icon-padding": 0, "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport",
           "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 14, 0.8, 15, 1] }, paint: { "icon-emissive-strength": 1 } }, L_DOTE);   // c2speed I-50: small from Leaflet 14, full size from 16
+      // crowd (2 Jan 2027, a reader: "a restaurant is missing"): an icon that has no room is still a small dot. It lies under the icons, so one sees it only then
+      if (!m.getLayer(L_PDOT)) m.addLayer({ id: L_PDOT, type: "circle", source: SRC_B, minzoom: 14, filter: ["==", ["get", "t"], 2],
+        paint: { "circle-radius": 2.8, "circle-color": "rgb(201,208,230)", "circle-stroke-width": 1.4, "circle-stroke-color": "rgb(10,15,36)", "circle-emissive-strength": 1, "circle-pitch-alignment": "viewport" } }, L_PLACE);
       // names: placed after the full pills (layer above = placed first), so a name that would touch a pill or a
       // higher-priority name is left out (the old placeLabels rule); dots never block a name (they ignore placement)
       if (!m.getLayer(L_LBL)) m.addLayer({ id: L_LBL, type: "symbol", source: SRC_B, minzoom: ZONE_Z - 1, filter: ["all", ["==", ["get", "t"], 1], ["!=", ["get", "li"], ""]],
@@ -667,7 +670,7 @@
   var L_BLK = "olnu-bar-blk";   // a1map I-08: invisible pin discs (collision only)
   var CL_IDS = [L_CDOTE, L_CDOT, L_CB1, L_CB2, L_CL, L_BLK];   // cifix3: L_CDOTF is no layer any more (a1map I-27): only real ids here
   // cifix3: ONE list of every GL venue layer: the BAREA editor hide/restore (editVis) and _layers() use it
-  function venueIds() { return [L_PLACE, L_DOT, L_DOTE, L_DOTB1, L_DOTB2, L_LBL, L_FULL, L_FRB, L_FRI, L_CROWD].concat(CL_IDS); }
+  function venueIds() { return [L_PLACE, L_PDOT, L_DOT, L_DOTE, L_DOTB1, L_DOTB2, L_LBL, L_FULL, L_FRB, L_FRI, L_CROWD].concat(CL_IDS); }
   // c12fix: CL_MAXZ 13 = clusters up to Leaflet 14 (c2speed had 12): at 12 the overlapping quiet dots at Leaflet 14 hid by collision
   // with no cluster badge, so bars vanished (the owner's I-08). CL_R 30 (c2speed I-51) stays: only overlapping pins merge.
   var CL_MAXZ = 13, CL_MINZ = 9, CL_R = 30;   // c2speed I-51 (was 13 / 52): clusters up to Leaflet 13, one dot per bar from 14; only overlapping pins merge. Was:   // GL zooms (Leaflet = GL + 1): clusters up to Leaflet 14, one dot per bar from Leaflet 15
@@ -1105,14 +1108,11 @@
       return o;
     },
     zk: zk, taken: function (p) { return on ? taken(p, map.getZoom(), true) : []; }, _crowds: function () { return crowds; },
-    // townfix (A19): the places a people cluster / people pin must not cover, in container px: every town lantern (disc + the friends'
-    // faces row under it) and my own marker (disc + "Du" tag). mypins.js moves such a cluster aside.
+    // townfix (A19): what a person or a group of people (DOM markers) must not cover, in container px: every town lantern, every sign with its number, its name and my friends' faces (the real
+    // parts: lane crowd, I-191 "nothing covers a number or a name"), and my own marker (disc + "Du" tag). mypins.js moves such a marker a few px aside
     keepOut: function () {
-      var out = [], z = map.getZoom(), k = zk(z);
-      Object.keys(parts).forEach(function (id) { var x = parts[id], im = x.im; if (!x.crowd && !(x.t && x.nf)) return;   // lane people: also a friend's bar (sign, faces, name)
-        var p = map.latLngToContainerPoint(x.ll), kk = k * (x.sz || 1), W = im.data.width / R - im.ox, H = Math.max(im.data.height / R - im.oy, x.lw ? x.lt + x.lh : 0), lw = (x.lw || 0) / 2;
-        out.push({ what: x.crowd ? "lantern" : "friends", box: [p.x - Math.max(im.ox, lw) * kk, p.y - im.oy * kk, p.x + Math.max(W, lw) * kk, p.y + H * kk] }); });
-      try { var m = this._me(); if (m && m.px && m.ll) { var q = m.px, rr = m.r + 2; out.push({ what: "me", box: [q.x - rr, q.y - rr, q.x + rr, q.y + rr + 10] }); } } catch (e) {}
+      var z = map.getZoom(), m = null, out = GH() ? GH().taken(parts, function (id) { return !!parts[id].t && shownPart(id, z); }, function (l) { return map.latLngToContainerPoint(l); }, zk(z)).map(function (b) { return { box: b }; }) : [];
+      try { m = this._me(); if (m && m.px && m.ll) { var q = m.px, rr = m.r + 2; out.push({ what: "me", box: [q.x - rr, q.y - rr, q.x + rr, q.y + rr + 10] }); } } catch (e) {}
       return out;
     },
     // app.js renderHeat: pts = [[lat, lng, w]…] or null (heat off). true = drawn in GL (leaflet.heat stays off the map).
