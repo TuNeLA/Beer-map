@@ -115,9 +115,9 @@ const parts = {
       const see = () => page.evaluate(() => { const v = (q) => { const e = document.querySelector("#sheet " + q), r = e && e.getBoundingClientRect(); return e && r.height > 0 ? [Math.round(r.top), Math.round(r.height)] : null; }; return { kind: document.querySelector(".pc-page").getAttribute("data-fc"), fig: v(".fig-page"), face: v(".fc-her"), line: v(".fc-line"), rank: v(".pc-rank") }; });
       const to = async (key, name) => { await js(page, "#sheet-close"); await wait(page, 600); await page.evaluate((o) => PROFCARD.open(o), { key: "ik-" + key, name }); await settle(page, 1800); };
       await to(K.Lisa, "Lisa"); const a = await see(); await js(page, ".fc-more"); await settle(page, 1300); const c = await see(); await shot(page, "03c-friend-card-full");
-      ok("friend card, out now: the round face first, the whole person in 'Visa hela profilen'", a.face && !a.fig && c.face && c.fig && c.fig[1] >= 168, { a, c });
+      ok("friend card, out now: the round face first, the whole person in 'Visa hela profilen'", a.face && !a.fig && c.face && c.fig && c.fig[1] >= 112, { a, c });
       await to("berit", "Berit"); const d = await see(); await shot(page, "03d-friend-card-not-out");
-      ok("friend card, not out: one picture, the whole person at the top, then the rank and the line", d.fig && d.fig[1] >= 168 && !d.face && d.fig[0] < d.rank[0] && d.rank[0] < d.line[0], d);
+      ok("friend card, not out: one picture, the whole person at the top, then the rank and the line", d.fig && d.fig[1] >= 112 && !d.face && d.fig[0] < d.rank[0] && d.rank[0] < d.line[0], d);
     }
     noErr(page, "friend"); await ctx.close();
   },

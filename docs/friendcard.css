@@ -166,3 +166,4 @@ html body #toasts>.toast.t-face>span.fc-face{flex:0 0 40px;width:40px;height:40p
   .fc-stage,#sheet-body .fc-b,#sheet-body .fl-go,.fc-more .pi,.fc-more svg{transition:none}
   #sheet-body .fc-b:active,#sheet-body .fl-go:active{transform:none}
 }
+.fl+.pn-un-ikvl{margin-top:var(--sp-5)}   /* polish2: "Ikväll?" under the list in Grupper: a card of its own, not the last row of my friends */

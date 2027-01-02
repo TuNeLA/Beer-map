@@ -45,14 +45,14 @@
 #sheet-body .fig-pick img{display:block;width:118px;height:126px;max-width:none;margin:0 -17px -2px}
 .fig-pick:active{transform:scale(.97)}
 /* a friend's page */
-.fig-page.fig{--fh:212px;width:176px;height:180px;margin:30px auto 0}
+.fig-page.fig{--fh:142px;width:148px;height:120px;margin:20px auto 0}   /* figure-d (2 Jan 2027): one third lower, so that the buttons and the medals stay on the first screen */
 .fig-page+.pc-av[hidden]{display:none}
 /* the friend page of js/friendcard.js. Out now: the small card with the round face first, the person below in "Visa hela profilen".
    Not out: one picture, not two: the whole person stands at the top in the place of the round face, the rank under the person */
 .pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) :is(.pc-full:not([hidden]),.pc-hero){display:contents}
 .pc-page.has-fig:is([data-fc="away"],[data-fc="home"]):has(.pc-full:not([hidden])) .fc-stage{display:none}   /* a small card (the friend went home while I looked) keeps the round face */
 .pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .pc-hero>:is(.fig-page,.pc-rank,.pc-chip){order:-1;align-self:center;margin-top:var(--sp-2)}
-.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .pc-hero>.fig-page{margin-top:34px}
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .pc-hero>.fig-page{margin-top:24px}
 .pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .pc-full>:not(.pc-hero){margin-top:20px}
 @media (prefers-reduced-motion:reduce){.fig-pick:active{transform:none}}
 /* the guide (js/avwiz.js): clothes from the neck to the shoes, and the whole person at the end */
