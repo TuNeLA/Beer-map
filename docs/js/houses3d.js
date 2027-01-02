@@ -1,13 +1,17 @@
-/* PintsNow — HOUSES3D: real roofs, lit windows and stone feet for the Lantmäteriet houses. window.HOUSES3D, used by MAP3D only.
+/* PintsNow — HOUSES3D: who draws the Lantmäteriet houses near the middle of the view, and how they look. window.HOUSES3D, used by MAP3D only.
    Owner 1 Jan 2027: "You have to make sure that the buildings are the best, right? ... Like try to make this in the best way you can."
-   - MAP3D (js/map3d.js) owns the data: clean solids (scripts/lm-merge.mjs) with h = top of the roof in metres, c = use class,
-     r = roof code (scripts/lm-roofs.mjs: 1 gabled, 2 hipped, 3 flat, 4 flat with a rim; no r = a plain block).
-   - This file draws the solids near the middle of the view with mapbox-gl's own "building" layer (3.32, the same one that
-     Mapbox Standard uses): roofs from the outline, windows on the walls, some of them lit at night. A home stands on a plain
-     block of FOOT metres (the stone foot of a Swedish house): with a base above 0 the generator makes normal windows on every
-     floor. Base 0 = big shop windows on the ground floor, and that is only for a house with a bar.
-   - The roof generator is a small WASM file (44 KB) from api.mapbox.com. No WASM, no answer, saveData, or a map that shows no
-     roofs although there are houses in the view = ok is false and MAP3D draws the plain blocks. A house never disappears.
+   Owner 2 Jan 2027: "have it so that the building where this bar is, is actually colored in this yellow or orange color", "some buildings are
+   actually colored, which I love it", "I want everything to look really good ... you have to look into the speed of things".
+   - MAP3D (js/map3d.js) owns the data: solids with h = top of the roof in metres, c = use class, r = roof code (1 gabled, 2 hipped, 3 flat, 4 flat
+     with a rim), and, in the small laser tiles (js/housetiles.js), e = top of the walls and f.x = the measured roof of each wing.
+   - Three ways to draw them; when one cannot, the next one takes over, and a house never disappears:
+     1. mesh: js/houses-gl.js, our own layer with true roofs (no file from Mapbox).
+     2. building: mapbox-gl's own "building" layer (3.32, the same one that Mapbox Standard uses): roofs from the outline, windows on the walls. A home
+        stands on a plain block of FOOT metres; base 0 = big shop windows, only for the house of a bar. Its roof maker is a small WASM file (44 KB).
+     3. blocks: the plain blocks of js/map3d.js. Also with saveData, or localStorage "pn_roofs" = "0".
+   - The house of a bar is warm as a whole, or only the bar's own part of a big one: own(). In way 2 and for a part it is a coat just outside the normal house.
+   - Colours: look() picks walls and roof by the kind of house and its place, so they are the same at every visit; skin() puts them into the light of now.
+     They are quiet: a strong yellow or orange is always a bar.
    - A failure is a PAUSE (20 s, 40 s ... 5 min), never "off for this visit", and it writes one line in the log. Only houses that got a
      roof and stand in the picture count (owner 2 Jan 2027: "when I went away from Ludvika and went back ... no nice roofs, no windows":
      with only the edge of the town in the picture the app saw no roof near the middle and switched them off for the whole visit).
@@ -15,13 +19,10 @@
      to the horizon, and the phone draws about a third of the triangles.
    - Shadows: every house throws one on the ground, away from that sun and as long as the house is high (shade()). Without it the
      houses float. Flat plates 6 cm high with one shared see-through colour: two shadows on each other do not get darker.
-   - Windows are decoration. They tell nothing about people. They are pale and few: the eye must find the bars first (owner
-     22 Oct 2026: only the bar part is yellow). Only a house with a bar has a bright ground floor. Fewer of them are lit late at night. Only on the dark styles.
-   - Light: the app's map runs without Mapbox's 3D light (js/basemap.js look(): our colours are tuned like that). This layer
-     always wants light; without it every house is black (seen on the real map on 1 Jan 2027). So the houses get a small sun of
-     their own, sun() below. Nothing else on the map changes.
-   - Snow: when the season clock says that snow has fallen (js/seasonclock.js wx.fallen) the roofs are white.
-   - localStorage "pn_roofs" = "0" turns it off on one phone. */
+   - Windows are decoration. They tell nothing about people. They are pale and few, fewer late at night; the eye must find the bars first.
+   - Light: the app's map runs without Mapbox's 3D light (js/basemap.js look(): our colours are tuned like that). Way 2 always wants light; without
+     it every house is black (seen on the real map on 1 Jan 2027). So the houses get a small sun of their own, sun() below. Nothing else on the map changes.
+   - Snow: when the season clock says that snow has fallen (js/seasonclock.js wx.fallen) the roofs are white. */
 (function () {
   "use strict";
   var W = window, RAD = Math.PI / 180, KY = 110540;

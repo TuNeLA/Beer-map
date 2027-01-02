@@ -752,10 +752,18 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 
 ## Houses on the map (owner 1 Jan 2027)
 - One building = one solid. Parts that share a wall are merged; a lower part (a garage) keeps its height but never stands inside the house.
-- Roofs have the colour of the plain blocks, so the town looks the same far away and near. Walls are darker than the ground, roofs lighter.
-- Small homes: some Falu red, ochre or white walls, red tiles or black metal roofs, always mixed 30-40 % into the map colour. Never strong enough to look like data.
-- Yellow belongs to the bars. Windows are pale (#d9c49a) and few (30 % lit in the evening, 10 % at night). Only a house with a bar has a bright ground floor.
-- The sun stands in the south-west; each house throws a soft shadow to the north-east. Snow on the ground = white roofs.
+- **The house of a bar is warm orange: walls and roof, the real building** (owner 2 Jan 2027: "the building where this bar is, is actually colored in this yellow or
+  orange color"). No slab, no box, no orange square on a roof. A big building: only the bar's own part, with straight cuts at real corners, or its own wing; never a circle.
+  Nearly all its windows are lit, the street floor has shop windows, and a soft light lies on the ground along its walls (no rays, no circle). Strength: restaurant weak,
+  bar strong, more people = brighter. Never another hue for a state. Far away the same house is a plain block in the same orange.
+- **Real colours for all other houses** (owner: "some buildings are actually colored, which I love it"): Falu red, pale ochre, white, grey blue, sage, black stain, brick,
+  plaster, concrete; red or brown tiles, black and grey sheet, copper on a church; flat roofs in the greys of felt, gravel and sheet. Picked by the kind of house and its place, so
+  they are the same at every visit, and houses of one quarter look alike. A garage has the colours of its house.
+- Always mixed into the light of the map (dusk 40 %, night 50 %), so that a bar is always the strongest thing. Ochre stays pale: a strong yellow or orange house is always a bar.
+- A house has the same colour far away (plain block = the colour of its roof) and near.
+- True roofs: gable, hip, half hip, mansard, shed, flat with a rim, one for each wing, with an overhang, white boards on red houses and a chimney on some homes (near only).
+- Windows are pale and few (30 % lit in the evening, 10 % at night). They are decoration: they never tell if somebody is at home.
+- The sun stands in the south-west; each house throws a soft shadow to the north-east. Snow on the ground = white roofs, no pink from the tiles below.
 
 ## Trees and landmarks on the map (owner 1 Jan 2027)
 - Low-poly like the houses, the same sun and the same shade on the ground. Spruce = tiers, pine = red stem and flat crown, birch = white stem. From above a tree is a soft round dot.
