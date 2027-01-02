@@ -1747,7 +1747,7 @@ tickets, and arenas are real check-in places.
     source in the script. `BARS.byId / canonId("x-...")` = the arena. Check-in there = the normal `check_in` with the id of the bar and the name "Starbar, Tegera Arena".
   - Sign: from zoom 15 it has the name; it stands behind the hall on the screen (`ARENA3D.top`). Two signs over each other: the less important one is only its icon.
   - An arena outside the list of EVSHEET (about 30 km round me): `events_near2` at the ARENA's own point (never mine), at most 2 in one view, not again within 20 minutes. "Ingen match" only when the app knows it.
-  - `scripts/arena-laser.py`: measures a hall from Lantmäteriet laser files on the owner's computer; only heights on a 3 m grid leave it. Tests: arena3d, arenapin (unit), arena-pw (real map).
+  - `scripts/arena-laser.py`: measures a hall from Lantmäteriet laser files on the owner's computer; only outlines in metres and heights on a 3 m grid leave it. Tests: arena3d, arenapin (unit), arena-pw (real map).
 
 ## 🏙️ KARTSTIL 4 (3D houses, calmer roads, markers locked to the map on zoom)
 Client only, no migrations. New files: `docs/js/map3d.js` (`window.MAP3D`, in `mods()` after ARENAPIN: `init`, `onPoll`),
