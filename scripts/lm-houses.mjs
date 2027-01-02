@@ -76,7 +76,7 @@ export function unitsOf(raw, keep) {   // -> Map "N_E" -> { own: [part], guest: 
 // a small solid that stands against a much larger one is a part of that house (a garage, a low shop, a stair tower): it gets the same colours
 function owners(solids) {
   const G = new Map(); for (const s of solids) { s.m2 = Math.abs(ringArea(s.g.outer)); (G.get(s.grp) || G.set(s.grp, []).get(s.grp)).push(s); }
-  for (const l of G.values()) { if (l.length < 2 || l.length > 400) continue; l.sort((a, b) => b.m2 - a.m2); for (let i = 1; i < l.length; i++) { const s = l[i], b = box(s.g.outer); for (let j = 0; j < i; j++) { const t = l[j], c = box(t.g.outer); if (s.m2 > 0.45 * t.m2) break; if (c[0] > b[2] + 1 || c[2] < b[0] - 1 || c[1] > b[3] + 1 || c[3] < b[1] - 1 || ringGap(s.g.outer, t.g.outer) > 0.5) continue; s.of = t.of || t; break; } } }
+  for (const l of G.values()) { if (l.length < 2) continue; l.sort((a, b) => b.m2 - a.m2); const X = l.map((s) => box(s.g.outer)); for (let i = 1; i < l.length; i++) { const s = l[i], b = X[i]; for (let j = 0; j < i; j++) { const t = l[j], c = X[j]; if (s.m2 > 0.45 * t.m2) break; if (c[0] > b[2] + 1 || c[2] < b[0] - 1 || c[1] > b[3] + 1 || c[3] < b[1] - 1 || ringGap(s.g.outer, t.g.outer) > 0.5) continue; s.of = t.of || t; break; } } }
 }
 export function makeHouses(key, unit, env) {
   const [N, E] = key.split("_").map((v) => +v * 100), t0 = Date.now(), parts = unit.own.concat(unit.guest), st = { parts: unit.own.length, laser: 0, solids: 0, houses: 0, fitted: 0, half: 0, guess: 0, kinds: {}, err: [], learn: [], worst: [], ms: [] };

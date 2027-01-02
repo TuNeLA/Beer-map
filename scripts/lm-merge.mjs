@@ -119,40 +119,39 @@ function region(parts, ids) {
   const m2 = ids.reduce((s, i) => s + parts[i].m2, 0), big = ids.reduce((a, b) => (parts[b].m2 > parts[a].m2 ? b : a));
   return { ids, m2, h: ids.reduce((s, i) => s + parts[i].h * parts[i].m2, 0) / m2, c: parts[big].c, parts: ids.map((i) => parts[i]) };
 }
-// grow regions: always join the pair with the smallest height difference first
+// grow regions: always join the pair with the smallest height difference first. Each region knows its neighbours, so an old town with
+// hundreds of houses wall to wall (Gamla stan) costs seconds, not hours.
 function regions(parts, ids, near, step) {
-  let regs = ids.map((i) => region(parts, [i]));
-  const wall = (a, b) => { let w = 0, ov = 0, hit = false; for (const i of a.ids) for (const j of b.ids) { const c = near.get(i) && near.get(i).get(j); if (c) { hit = true; w += c.w; ov += c.ov; } } return hit ? { w, ov } : null; };
+  const R = new Map(); for (const i of ids) { const r = region(parts, [i]); r.per = parts[i].per; r.nb = new Map(); R.set(i, r); }
+  for (const i of ids) for (const [j, c] of near.get(i) || []) if (R.has(j)) R.get(i).nb.set(j, c);
   for (;;) {
     let best = null;
-    for (let a = 0; a < regs.length; a++) for (let b = a + 1; b < regs.length; b++) {
-      const w = wall(regs[a], regs[b]); if (!w) continue;
-      const sm = regs[a].m2 < regs[b].m2 ? regs[a] : regs[b], per = sm.parts.reduce((s, p) => s + p.per, 0), d = Math.abs(regs[a].h - regs[b].h);
-      const inside = w.w / per >= ENCLOSED || w.ov / sm.m2 >= 0.5, cost = inside ? -1 : d; if (!inside && d > step(regs[a], regs[b])) continue;
-      if (!best || cost < best.cost) best = { a, b, cost };
+    for (const [i, A] of R) for (const [j, w] of A.nb) {
+      if (j < i) continue; const B = R.get(j), sm = A.m2 < B.m2 ? A : B, d = Math.abs(A.h - B.h), inside = w.w / sm.per >= ENCLOSED || w.ov / sm.m2 >= 0.5, cost = inside ? -1 : d; if (!inside && d > step(A, B)) continue;
+      if (!best || cost < best.cost) { best = { i, j, cost }; if (inside) break; }
     }
-    if (!best) return regs;
-    const A = regs[best.a], B = regs[best.b], n = region(parts, A.ids.concat(B.ids));
-    if (best.cost < 0) n.h = A.m2 > B.m2 ? A.h : B.h;   // a part inside an other house takes that house's height
-    regs = regs.filter((_, i) => i !== best.a && i !== best.b).concat(n);
+    if (!best) return [...R.values()];
+    const A = R.get(best.i), B = R.get(best.j), n = region(parts, A.ids.concat(B.ids)); n.per = A.per + B.per; n.nb = A.nb; if (best.cost < 0) n.h = A.m2 > B.m2 ? A.h : B.h;   // a part inside an other house takes that house's height
+    R.delete(best.j); n.nb.delete(best.j); for (const [k, c] of B.nb) { if (k === best.i) continue; const o = n.nb.get(k), q = o ? { w: o.w + c.w, ov: o.ov + c.ov } : c, K = R.get(k).nb; n.nb.set(k, q); K.delete(best.j); K.set(best.i, q); } R.set(best.i, n);
   }
 }
-// regions of one group -> solids: tallest first; a lower one is cut by the taller ones, then laps LAP metres in under them
+const boxOf = (r) => { const b = [1e12, 1e12, -1e12, -1e12]; for (const p of r.parts) { b[0] = Math.min(b[0], p.bb[0]); b[1] = Math.min(b[1], p.bb[1]); b[2] = Math.max(b[2], p.bb[2]); b[3] = Math.max(b[3], p.bb[3]); } return b; };
+// regions of one group -> solids: tallest first; a lower one is cut by the taller ones next to it, then laps LAP metres in under them
 function solids(regs) {
-  const o = [regs[0].parts[0].bb[0], regs[0].parts[0].bb[1]], out = []; let taken = null;
+  const o = [regs[0].parts[0].bb[0], regs[0].parts[0].bb[1]], out = [], done = [];
   regs.sort((a, b) => b.h - a.h || b.m2 - a.m2);
   for (const r of regs) {
     const P = []; for (const p of r.parts) P.push(...toPaths(p.g, o));
-    let t = bool(U, P);
+    let t = bool(U, P); const b = boxOf(r), near = done.filter((d) => d.b[0] < b[2] + 1 && d.b[2] > b[0] - 1 && d.b[1] < b[3] + 1 && d.b[3] > b[1] - 1).flatMap((d) => d.P);
     if (r.parts.length > 1) { t = bool(U, offset(treePaths(t), GAP / 2 + 0.01)); t = bool(U, offset(treePaths(t), -GAP / 2 - 0.01)); }   // close the small gaps between the parts
-    if (taken) {
-      const cut = treePaths(bool(X, treePaths(t), taken)); if (pathsArea(cut) < MIN_PART) continue;
+    if (near.length) {
+      const taken = treePaths(bool(U, near)), cut = treePaths(bool(X, treePaths(t), taken)); if (pathsArea(cut) < MIN_PART) continue;
       const lap = treePaths(bool(I, offset(cut, LAP), taken)); t = bool(U, cut.concat(lap));
     }
-    const P2 = treePaths(t); taken = taken ? treePaths(bool(U, taken.concat(P2))) : P2;
+    done.push({ b, P: treePaths(t) });
     for (const g of fromTree(t, o)) {
       const outer = simplifyRing(g.outer, TOL); if (Math.abs(ringArea(outer)) < MIN_PART) continue;
-      out.push({ g: { outer, holes: g.holes.map((h) => simplifyRing(h, TOL)).filter((h) => h.length >= 3 && Math.abs(ringArea(h)) >= MIN_HOLE) }, h: r.h, c: r.c, t: r.parts.reduce((a, b) => (b.m2 > a.m2 ? b : a)).t, n: r.parts.length });
+      out.push({ g: { outer, holes: g.holes.map((h) => simplifyRing(h, TOL)).filter((h) => h.length >= 3 && Math.abs(ringArea(h)) >= MIN_HOLE) }, h: r.h, c: r.c, t: r.parts.reduce((a, b) => (b.m2 > a.m2 ? b : a)).t, n: r.parts.length, parts: r.parts });
     }
   }
   return out;
