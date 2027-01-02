@@ -18,7 +18,7 @@ async function open(b, o = {}) {
   const { ctx, page } = await H.ctxFor(b, o.vp || { width: 390, height: 844 }, WK ? { ...o, ua: "ios" } : o);
   if (o.geo) await ctx.setGeolocation(o.geo);
   await ctx.addInitScript((x) => {
-    try { if (x.home) localStorage.setItem("olnu.home", JSON.stringify(x.home)); } catch (e) {}
+    try { if (x.home) localStorage.setItem("olnu.home", JSON.stringify(x.home)); localStorage.setItem("olnu.walkDev", '{"id":9}'); } catch (e) {}   // walk 9 was started on this phone (js/hemfolj.js)
     if (x.noGeo) { const no = (a, e) => { setTimeout(() => e && e({ code: 2, message: "x" }), 30); return 1; }; navigator.geolocation.getCurrentPosition = no; navigator.geolocation.watchPosition = no; }
     if (x.fake) { const keep = []; window.__fix = (lat, lng, acc) => keep.slice().forEach((f) => f({ coords: { latitude: lat, longitude: lng, accuracy: acc }, timestamp: Date.now() })); navigator.geolocation.watchPosition = (a) => { keep.push(a); return keep.length; }; }
     // an old phone (iOS 16, Chrome 113): no popovers, and a CSS rule with an unknown selector in its list is thrown away as a whole

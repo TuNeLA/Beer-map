@@ -143,6 +143,7 @@ function seed(o = {}) {
     S("olnu.auth", SESSION);
     if (location.hostname === "tunela.github.io" && o.logCons !== null) S("olnu.logCons", o.logCons || "1");   // consent lane
     const exp = Date.now() + 6 * 3600e3;
+    S("olnu.meDev", { at: Date.now() });   // this phone logged the night (js/util.js U.meHere). Without it, it is "my tablet at home" and does nothing by itself
     S("olnu.night", { count: 6, expires: exp, lastTap: o.cooldown ? Date.now() - 3 * 60e3 : Date.now() - 40 * 60e3 });
     if (o.checkin !== false) S("olnu.checkin", { id: "n3472634175", name: "Pitchers", lat: 60.14997, lng: 15.18679, at: Date.now() - 90 * 60e3, until: exp });
   };

@@ -391,10 +391,10 @@
   function lost(r) { try { return window.LATER.isNet(r); } catch (e) { return false; } }   // no answer, or "slow down": the server has one from the last 10 s
   function noStart() { var a = ask; ask = null; U.ls.del(LS_DEV); if (a) a.back(); }
   function look(n) {
-    if (!ask) return; if (!n) ask.lookAt = Date.now(); poll(true);
+    if (!ask) return; ask.lookAt = ask.lookAt || Date.now(); poll(true);
     setTimeout(function () {
       if (!ask) return; if (n < 4) { look(n + 1); return; }
-      var at = ask.at, sure = okAt > ask.lookAt; noStart(); if (!sure) U.ls.setJSON(LS_DEV, { ask: at });   // not sure: the note stays, and a later poll can still find the walk
+      var at = ask.at, sure = okAt > ask.lookAt, slow = ask.slow; noStart(); if (slow && sure) { A.toast(errText("slow_down"), { err: true }); return; } if (!sure) U.ls.setJSON(LS_DEV, { ask: at });   // not sure: the note stays, and a later poll can still find the walk
       A.toast(sure ? L("Det gick inte fram. Följ mig hem är inte på. Försök igen.", "It did not arrive. Walk me home is not on. Try again.") : L("Vi når inte servern och vet inte om Följ mig hem är på. Skriv till en vän också.", "We can not reach the server, and we do not know if Walk me home is on. Write to a friend too."), { err: true, kind: "safety", ms: 9000 });
     }, 5000);
   }
@@ -510,7 +510,7 @@
           call("walk_start", { p_home_lat: h.lat, p_home_lng: h.lng, p_keys: keys, p_group_ids: [], p_group_id: postG,
             p_lat: c ? c.latitude : null, p_lng: c ? c.longitude : null, p_acc: c ? c.accuracy : null, p_name: (A.getName && A.getName()) || null }).then(function (r) {
             if (!ask) return;   // the poll has found it in the meantime
-            if (r.error && lost(r)) { go.textContent = L("Kollar om det gick fram …", "Checking if it arrived …"); look(0); return; }
+            if (r.error && lost(r)) { go.textContent = L("Kollar om det gick fram …", "Checking if it arrived …"); ask.slow = codeOf(r.error) === "slow_down"; look(ask.slow ? 4 : 0); return; }
             if (r.error) { noStart(); A.toast(errText(codeOf(r.error)), { err: true }); return; }
             started(A.parseData(r.data));
           });
