@@ -101,3 +101,16 @@ test("where: the nearest road with a name within 60 m, the bar first, the town l
 test("an off button has no glow: it must not look as if it worked", () => {
   for (const r of src("grouplook.css").split("}")) if (/btn-amber/.test(r) && /box-shadow/.test(r)) assert.match(r, /btn-amber:not\(:disabled\)/);
 });
+
+// ---------- small things of the same reader ----------
+test("the chip 'Kolla till Robban' is read aloud as it stands, no joke about kebab", () => {
+  const l = src("js/after.js").split("\n").find((x) => x.includes("hx-chip af-chip-med")); assert.match(l, /aria-label="' \+ esc\(L\("Kolla till ", "Check on "\) \+ m\.friend_name/); assert.doesNotMatch(l, /medAsk/);
+});
+test("a message about a block never shows the face of the blocked person", () => {
+  const s = src("js/msgs.js"), c = vm.createContext({ plain: (x) => x }); vm.runInContext(s.match(/var ACTS = .*;/)[0] + s.match(/var NOFACE = .*?;/)[0] + functionSource(s, "whoIn") + "; this.who = whoIn;", c);
+  for (const t of ["Lisa är blockerad.", "Lisa är dold för dig. Blockeringen går igenom när du har nät. Låt appen vara öppen.", "Lisa is blocked."]) assert.equal(c.who(t, ["Lisa"]), "", t); assert.equal(c.who("Lisa är hemma.", ["Lisa"]), "Lisa");
+});
+test("'Jag är hemma' while my SOS is open: home is not 'okay'. The card asks, and one tap opens my SOS with 'Jag är okej nu'", async () => {
+  const p = phone(); p.PN.sos.open(); await p.settle(); p.btn(/^Skicka SOS/).click(); await p.run(4000); p.btn(/^Stäng/).click(); await p.settle(); p.PN.home.door().click(); await p.settle(); assert.match(p.text(), /Gruppen vet att du är hemma/); assert.equal(p.PN.sos.chip(), "SOS pågår");
+  p.btn(/^Ditt SOS pågår\. Är du okej\?/).click(); await p.settle(); assert.match(p.card().textContent, /^Skickat till 4 telefoner/); assert.ok(p.btn(/^Jag är okej nu/)); const q = phone(); q.PN.home.door().click(); await q.settle(); assert.equal(q.btn(/Ditt SOS pågår/), null);
+});

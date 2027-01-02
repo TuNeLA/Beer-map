@@ -89,7 +89,7 @@
   function ageWidget(cb, go) {
     var Y = thisYear(), had = null, pane = null, box = h("div", { class: "sf-age" });
     var inp = h("input", { class: "sf-age-in", id: "sf-age-year", type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "4", autocomplete: "bday-year", enterkeyhint: "go", "aria-describedby": "sf-age-msg sf-age-note" });
-    var cells = [0, 1, 2, 3].map(function () { return h("i", { "aria-hidden": "true" }); });
+    var cells = [0, 1, 2, 3].map(function () { return h("i", { "aria-hidden": "true", "data-ph": L("Å", "Y") }); });   // four pale Å: what goes in the boxes
     var bday = h("div", { class: "sf-age-bd", role: "group", "aria-labelledby": "sf-age-bq", hidden: true }, [
       h("span", { id: "sf-age-bq", text: L("Har du fyllt år i år?", "Have you had your birthday this year?") }),
       h("button", { type: "button", class: "btn", "data-bd": "1", text: L("Ja", "Yes") }),

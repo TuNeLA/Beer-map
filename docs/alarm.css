@@ -80,6 +80,7 @@ html:not(.pn-alarm-on) .al-host{display:none}
 .hm1-way{width:100%}
 .hm1-way:empty:not([style]){display:none}   /* [style] = the button was there: its place stays free, nothing moves under a finger */
 .hm1-way .btn{width:100%}
+.hm1-card .hm1-sos{width:100%;border-color:var(--ds-red-t);background:var(--ds-red-soft);color:var(--ds-red-t)}
 .hm1-wrong{display:flex;align-items:center;gap:var(--ds-2);min-height:48px;padding:0 var(--ds-3);border:0;background:none;color:var(--ds-muted);font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans);cursor:pointer}
 .hm1-wrong b{color:var(--ds-amber-t);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 /* the Ute chip asks */

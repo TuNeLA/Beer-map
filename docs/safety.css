@@ -28,6 +28,9 @@
 .sf-card .sf-yr>i{background:var(--ds-sheet)}
 .sf-yr:focus-within>i.cur{border-color:var(--ds-amber-t);box-shadow:inset 0 0 0 1px var(--ds-amber-t)}
 .sf-yr:focus-within>i.cur::before{content:"";width:2px;height:24px;border-radius:var(--r-pill);background:var(--ds-amber-t);animation:sfCur 1s steps(2,jump-none) infinite alternate}
+.sf-yr>i::before,.sf-yr>i::after{grid-area:1/1}
+.sf-yr>i:not(.on)::after{content:attr(data-ph);color:var(--ds-muted);opacity:.5}
+.sf-yr:focus-within>i.cur::after{content:""}
 @keyframes sfCur{from{opacity:1}to{opacity:0}}
 .sf-age-in{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:var(--fs-16);cursor:text}
 .sf-age.miss .sf-yr>i{border-color:var(--ds-amber-t)}

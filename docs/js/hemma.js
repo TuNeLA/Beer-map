@@ -266,6 +266,7 @@
     if (n > 0) b.appendChild(el("p", "hm1-n", n === 1 ? L("1 dryck ikväll", "1 drink tonight") : n + L(" drycker ikväll", " drinks tonight")));
     var way = el("div", "hm1-way"); b.appendChild(way);   // "Skicka sms", the big button while there is no contact (paintCard)
     var r = el("div", "hm-row"), ok = el("button", "btn btn-amber hm-ok", L("Godnatt", "Good night")); ok.type = "button"; ok.addEventListener("click", cardClose); r.appendChild(ok); b.appendChild(r);
+    if (safe(function () { return PN.sos.state(); }, "")) { var so = el("button", "btn hm-ok hm1-sos", L("Ditt SOS pågår. Är du okej?", "Your SOS is on. Are you OK?")); so.type = "button"; so.addEventListener("click", function () { cardClose(); PN.sos.open(); }); b.appendChild(so); }   // home is not "okay": only she knows it. Her friends go on looking until she says so
     var u = el("button", "hm1-wrong"); u.type = "button"; u.appendChild(el("span", "", L("Inte hemma?", "Not home?"))); u.appendChild(el("b", "", L("Ångra", "Undo")));
     u.addEventListener("click", function () { cardClose(); undo(); }); b.appendChild(u);
     c.appendChild(b); c.addEventListener("click", function (e) { if (e.target === c) cardClose(); });
