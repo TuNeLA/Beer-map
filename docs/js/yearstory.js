@@ -59,7 +59,7 @@
   function show(d) {
     var A2 = W.AFTER2, w; if (!A2 || !A2.story || !d) return false;
     w = pages(d);
-    if (!(d.nights | 0)) { if (PN.toast) PN.toast(L("Ingen kväll ute den här perioden. Soffan tackar för sällskapet.", "No nights out in this period."), { cls: "water", ms: 5000 }); return false; }
+    if (!(d.nights | 0)) return false;   // js/after.js openWrapped() never comes here with an empty year
     var name = w.year ? L("Ditt ", "Your ") + w.per : L("Din månad: ", "Your month: ") + w.per.toLowerCase(), last = w.cards[w.cards.length - 1];
     A2.story({ friends: 1, label: name, brand: name, cards: w.cards, html: html, file: "pintsnow-" + (w.year ? w.per : "manad"), text: name + " · pintsnow.com",
       foot: function (c) { return c !== last ? "" : '<div class="a2-row"><button type="button" class="a2-btn a2-pri" data-a2="share1">' + A2.art.ic("share") + "<span>" + esc(L("Dela bild", "Share picture")) + '</span></button><button type="button" class="a2-btn a2-sq" data-a2="save1" aria-label="' + esc(L("Spara bild", "Save picture")) + '">' + A2.art.ic("download") + "</button></div>"; },

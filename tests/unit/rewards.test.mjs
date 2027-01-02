@@ -42,6 +42,7 @@ function server(sb, years, calls) {
 function after(iso, years) {
   const sb = page(iso), calls = [], shown = [], toasts = [];
   ["util.js", "dialekt.js", "after-content.js"].forEach(sb.run); sb.PN = sb.PN || {}; sb.PN.mod = () => {};
+  sb.PN.popq = { offer: (o) => { if (sb.busyMap) sb.waits = o; else o.show(); return true; } };   // the one gate for what nobody asked for (js/popq.js, lane drinks2 2 Jan 2027); busyMap = a game, a page or a sheet is open
   sb.run("after.js");
   const api = { LIVE: true, authed: () => true, el: (t, a, k) => { const e = sb.el(t); Object.assign(e, a); (k || []).filter(Boolean).forEach((c) => e.appendChild(c)); return e; }, btn: (t, c, f) => ({ text: t, fn: f }), parseData: (x) => x, sheetOpen: () => false, closeSheet() {}, openSheet: (t) => shown.push(t),
     toast: (m, o) => toasts.push([m, o]), rpc: server(sb, years || YEAR, calls), map: { on() {} }, beers: () => [], bars: () => [], renderTicker() {}, updateCounts() {}, showGroups() {}, copyText() {} };
@@ -71,6 +72,19 @@ test("A: the message about the year comes on any day of January, once; a month k
   }
   for (const d of ["2027-02-04", "2026-11-12"]) assert.ok(!(await day(d + "T14:00:00+01:00")).calls.some(([f]) => f === "my_wrapped"), d + ": no story");
   assert.ok((await day("2027-02-02T14:00:00+01:00")).calls.some(([f, p]) => f === "my_wrapped" && p.p_kind === "month"), "2 February: the month");
+});
+
+test("A: 'Ditt 2026 är klart' comes only in the daytime and only on the free map; a night out or a game does not eat it (lane drinks2; before: over the title of a game at 21:40)", async () => {
+  for (const t of ["21:40", "02:10", "08:30", "18:00"]) { const n = after("2027-01-15T" + t + ":00+01:00"); n.sb.AFTER.onAuthed(); await n.sb.go(4000); await n.sb.go(60000); assert.deepEqual(n.toasts, [], t); assert.equal(n.sb.store["olnu.afWrapped"], undefined, t + ": it is still to come"); }
+  const g = after("2027-01-16T13:00:00+01:00"); g.sb.busyMap = true; g.sb.AFTER.onAuthed(); await g.sb.go(4000); await g.sb.go(60000); assert.deepEqual(g.toasts, []); assert.equal(g.sb.store["olnu.afWrapped"], undefined);
+  assert.equal(g.sb.waits.prio, "social", "social = the gate waits for an idle map"); g.sb.waits.show(); assert.equal(g.toasts.length, 1); assert.match(g.toasts[0][0], /^Ditt 2026 är klart\.$/); assert.equal(g.sb.store["olnu.afWrapped"], "2027-1");
+});
+test("A: a new user in January who was out yesterday: her profile says '1 kväll i år', and every door opens her 2027. No joke about the sofa (lane drinks2)", async () => {
+  const none = { 2026: { nights: 0 }, 2027: { nights: 1, fav_bar_name: "Pitchers" } }, p = await hero("2027-01-10T12:00:00+01:00", none);
+  assert.deepEqual(p.tile, ["1", "kväll i år"]); assert.deepEqual(p.opens, ["year", 0]); assert.match(p.fav, /Stamkrog i år: /); assert.equal(p.door, false);
+  const x = after("2027-01-10T12:00:00+01:00", none); x.sb.AFTER.openWrapped("year", 1); await tock(); x.sb.AFTER.openWrapped("year", 0); await tock(); assert.deepEqual(x.years(), ["2027", "2027"]); assert.deepEqual(x.toasts, []);
+  const z = after("2027-01-10T12:00:00+01:00", {}); z.sb.AFTER.openWrapped("year", 1); await tock(); assert.equal(z.shown.length, 0); assert.deepEqual(z.toasts.map((t) => t[0]), ["Här visas ditt år efter din första kväll ute."]);
+  assert.equal((await hero("2027-01-10T12:00:00+01:00", {})).tile.join(" "), "0 kvällar i år"); for (const f of ["after.js", "yearstory.js", "profile.js"]) assert.doesNotMatch(read(f), /[Ss]offan tackar/);
 });
 
 // my profile card as text
