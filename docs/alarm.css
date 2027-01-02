@@ -57,12 +57,15 @@ html:not(.pn-alarm-on) .al-host{display:none}
   .al-card{animation:alarmIn var(--m-5) var(--e-in) backwards}
   @keyframes alarmIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
 }
+@media (max-width:340px){.al-two .al-b{column-gap:var(--ds-1)}.al-two .al-bi svg{width:20px;height:20px}.al-two .al-bi+.al-bt b{max-width:calc(100% - 20px - var(--ds-1))}}   /* "Jag går dit" on one line beside its icon */
 @media (max-height:700px){.al-card{gap:var(--ds-3);padding-top:var(--ds-4)}.al-b.al-big{min-height:72px}.al-h{font-size:var(--ds-fs-22);line-height:var(--ds-lh-22)}}
 
 /* The text size of the phone (js/textsize.js): the cards about safety grow too. Before, only the sheets did, and the SOS card kept its small words */
 html.pn-ts :is(.al-card,.hm1-card .hm-box,.bh-box){zoom:var(--pn-ts,1);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html.pn-ts .al-card{gap:var(--ds-3);padding-top:var(--ds-4)}
 html.pn-ts .al-card .al-b.al-big{min-height:72px}
+html.pn-ts .al-two .al-b{column-gap:var(--ds-1)}
+html.pn-ts .al-two .al-bi+.al-bt b{max-width:calc(100% - 22px - var(--ds-1))}
 html.pn-ts .al-card .al-h{font-size:var(--ds-fs-22);line-height:var(--ds-lh-22)}   /* big words, less air: "Ring 112" stays in sight */
 
 /* ---------- "Jag är hemma" (js/hemma.js) ---------- */
