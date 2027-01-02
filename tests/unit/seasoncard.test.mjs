@@ -9,7 +9,7 @@ function world(date, store = {}) {
   const d = { hidden: false, readyState: "complete", body: { className: "" }, activeElement: null, documentElement: { style: { setProperty() {} } }, addEventListener() {}, createElement: () => ({ style: {}, setAttribute() {}, getContext: () => ({ drawImage() {} }), toDataURL: () => "data:," }), getElementById: (i) => (i === "dl-cap" && shown.length ? cap : null), querySelectorAll: () => [], querySelector: () => null };
   const w = { document: d, Date: FD, Math, JSON, String, Array, Object, Promise, console, performance: { now: () => T }, getComputedStyle: () => ({ display: "", visibility: "", opacity: "1" }), localStorage: ls(store), sessionStorage: ls(tab),
     setTimeout: (f, ms) => { timers.push({ id: ++id, f, at: T + (ms || 0) }); return id; }, clearTimeout: (i) => { timers = timers.filter((t) => t.id !== i); }, setInterval: (f, ms) => { timers.push({ id: ++id, f, at: T + ms, every: ms }); return id; }, clearInterval: (i) => { timers = timers.filter((t) => t.id !== i); },
-    I18N: { lang: "sv", L: (a) => a }, PNCal: CAL, DELIGHT: { caption: (o) => shown.push([Math.round(T / 1000), o.head]) }, PNSeason: { off: () => false, on() {}, clock, phone: () => env, now: () => CAL.at(clock(), env), _parts: (ms) => CAL.parts(ms, env.tz) } };
+    I18N: { lang: "sv", L: (a) => a }, PNCal: CAL, DELIGHT: { caption: (o) => shown.push([Math.round(T / 1000), o.head, o.text]) }, PNSeason: { off: () => false, on() {}, clock, phone: () => env, now: () => CAL.at(clock(), env), _parts: (ms) => CAL.parts(ms, env.tz) } };
   w.window = w; vm.createContext(w); vm.runInContext(read("popq.js"), w); vm.runInContext(read("seasoncard.js"), w); w.PNHoliday.init({ toast() {}, map: {} });
   const run = (ms) => { const end = T + ms; while (T < end) { T += 100; for (const t of [...timers]) if (timers.includes(t) && t.at <= T) { if (t.every) t.at += t.every; else timers = timers.filter((x) => x !== t); t.f(); } } };
   return { w, shown, store, run };
@@ -38,4 +38,21 @@ test("each greeting in an other language says how it sounds, in letters that a S
 });
 test("5 January: the card says what helps, nobody walks with a star in Ludvika today (season-a)", () => {
   const x = world("2027-01-05T18:00").w.PNHoliday._x.star; assert.equal(x.text, "God trettondagsafton! Röd dag i morgon."); assert.match(x.li[0], /^Stjärnan hör till stjärngossarna\. Förr gick de/);
+});
+// what a tap says must be true at that hour (bug hunt 2 Jan 2027: hunt-map3d-4, -9, -10). The calendar itself is the judge
+const said = (date, f, set) => { const a = world(date); if (set) set(a.w); f(a.w.PNHoliday); return a.shown.at(-1).slice(1); };
+test("the star on the lake: 'red day tomorrow' only on the evening before, never on 6 January itself", () => {
+  const star = (d, set) => said(d, (H) => H.tap("star"), set), abroad = (w) => { const e = CAL.me("Europe/Berlin", ["de"]); w.PNSeason.phone = () => e; w.PNSeason.now = () => CAL.at(w.PNSeason.clock(), e); };
+  assert.match(star("2027-01-05T19:00")[1], /Röd dag i morgon/);
+  for (const h of ["09:00", "12:00", "15:30"]) { const s = CAL.at(CAL.msOf("2027-01-06T" + h, "Europe/Stockholm"), CAL.me("Europe/Stockholm", ["sv"])); assert(CAL.signs(s, CAL.me("Europe/Stockholm", ["sv"]), "SE").includes("star"), "the sign stands at " + h);
+    const q = star("2027-01-06T" + h), b = star("2027-01-06T" + h, abroad); assert.doesNotMatch(q.join(), /i morgon|[Ii]morgon|afton!/); assert.equal(q[0], "Trettondag jul"); assert.match(q[1], /^Röd dag/); assert.doesNotMatch(b.join(), /i morgon|[Ii]morgon|Röd dag/); }   // no holiday in Berlin
+});
+test("the red lanterns: the text says as many nights as the calendar has", () => {
+  const e = CAL.me("Europe/Stockholm", ["sv"]), on = (d, h) => CAL.at(CAL.msOf("2027-02-" + String(d).padStart(2, "0") + "T" + h, e.tz), e).map.lanterns; let n = 0; for (let d = 3; d < 19; d++) if (on(d, "21:00")) n++;
+  const t = said("2027-02-06T20:00", (H) => H.tap("lanterns"))[1]; assert.equal(n, 3); assert.match(t, /i tre kvällar/); assert.match(t, /20 februari kommer de tillbaka/); assert(on(20, "18:00") && !on(21, "12:00"));
+});
+test("the town tree: 13 January in the Nordic countries, 6 January in the others, as the calendar takes it away", () => {
+  for (const [v, tz] of [["SE", "Europe/Stockholm"], ["NO", "Europe/Oslo"], ["FI", "Europe/Helsinki"], ["DK", "Europe/Copenhagen"], ["DE", "Europe/Berlin"], ["GB", "Europe/London"]]) {
+    const e = CAL.me(tz, ["en"]); let last = 0; for (let d = 3; d < 20; d++) { const s = CAL.at(CAL.msOf("2027-01-" + String(d).padStart(2, "0") + "T12:00", tz), e); if (s.map.tree && CAL.here(s.map.at.tree, e, v)) last = d; }
+    const t = said("2027-01-05T20:00", (H) => H.piece("tree"), (w) => { w.PNMapObj = { _view: () => v }; })[1]; assert.match(t, new RegExp("den " + last + " januari"), v + " " + last + ": " + t); }
 });

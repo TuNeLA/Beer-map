@@ -56,7 +56,7 @@
         L("Man ger det röda kuvertet med två händer.", "You give the red envelope with two hands.")], hi: MOON },
     lanternfest: { mark: "redlantern", env: 1, sign: "lanterns", head: L("Lyktfesten", "Lantern Festival"), text: L("Ikväll är det lyktfest: den femtonde och sista dagen av nyårsfirandet.", "Tonight is the Lantern Festival: day fifteen, the last of the Lunar New Year."),
       li: [L("Lyktorna hänger över gatan en sista kväll.", "The lanterns hang over the street for one last night."), L("Det är en gammal sed att gissa gåtor som står på lyktorna.", "It is an old custom to guess riddles that are written on the lanterns.")], hi: MOON },
-    lanterns: { mark: "redlantern", env: 1, sign: "lanterns", head: L("Röda lyktor", "Red lanterns"), text: L("Lyktorna lyser över gatan till lyktfesten den 20 februari.", "The lanterns shine over the street until the Lantern Festival on 20 February."),
+    lanterns: { mark: "redlantern", env: 1, sign: "lanterns", head: L("Röda lyktor", "Red lanterns"), text: L("Lyktorna hänger över gatan i tre kvällar. På lyktfesten den 20 februari kommer de tillbaka.", "The lanterns hang over the street for three nights. They come back for the Lantern Festival on 20 February."),
       li: [L("Nyårsfirandet varar i femton dagar och slutar med lyktfesten.", "The Lunar New Year lasts fifteen days and ends with the Lantern Festival."), L("2027 är getens år.", "2027 is the year of the goat.")], hi: MOON },
     renri: { mark: "star", pic: ["goat"], head: L("Allas födelsedag", "Everyone's birthday"), text: L("I dag fyller alla år. Grattis!", "Today is everyone's birthday. Congratulations!"),
       li: [L("Den sjunde dagen av nyåret heter renri: människornas dag.", "Day seven of the Lunar New Year is called renri: the day of people."), L("Då fyller alla år på samma gång.", "Then everybody has a birthday at the same time.")], hi: [OWN(L("Grattis på allas födelsedag!", "Happy birthday to all of us!"))] },
@@ -69,8 +69,11 @@
   };
   // Korea and Mongolia: the same day of the moon, never with the name of an other country
   X.seollal = Object.assign({}, X.lunar, { head: L("Månnyår", "Lunar New Year"), text: L("Gott nytt år! Getens år är här.", "Happy New Year! The Year of the Goat is here.") });
+  // the star stands on the lake until 16:00 on 6 January: then "tomorrow is a red day" is not true any more. This is the line for a phone in a country where the day is no holiday
+  X.epiphany = Object.assign({}, X.trettondag, { text: L("I dag är det trettondag jul. Ikväll börjar den ortodoxa julen.", "Today is Epiphany. Tonight Orthodox Christmas begins."),
+    li: [L("Trettondag jul är den 6 januari. I Sverige och Finland är det röd dag.", "Epiphany is on 6 January. It is a public holiday in Sweden and Finland."), X.trettondag.li[1]] });
   // the small pieces of js/seasonmap.js: one line, no sheet
-  var PIECE = { tree: [L("Stadens gran", "The town tree"), L("Granen står på gatan till tjugondag Knut, den 13 januari.", "The tree stands on the street until 13 January.")], advent: ["Advent", L("Ett ljus tänds varje söndag fram till jul.", "One candle is lit every Sunday until Christmas.")],
+  var PIECE = { tree: [L("Stadens gran", "The town tree"), L("Granen står på gatan till tjugondag Knut, den 13 januari.", "The tree stands on the street until 13 January."), L("Granen står på gatan till den 6 januari.", "The tree stands on the street until 6 January.")], advent: ["Advent", L("Ett ljus tänds varje söndag fram till jul.", "One candle is lit every Sunday until Christmas.")],
     lucia: ["Lucia", L("Ljuset är på väg tillbaka.", "The light is on its way back.")], pole: [L("Midsommarstången", "The Midsummer pole"), L("Ta någon i handen och dansa ett varv.", "Take somebody's hand and dance one round.")],
     fire: [L("Valborgsbrasan", "The Valborg fire"), L("Elden brinner. Håll avstånd!", "The fire burns. Keep your distance!")], treedown: [L("Ut med granen!", "Out with the tree!"), L("Julen är slut. Tack för den här gången.", "Christmas is over. Thanks for everything.")] };
   // the wish in the red envelope: one for each day, the same for everybody that day: [simplified, traditional, how to say it, what it means]
@@ -92,8 +95,12 @@
   }
   function show(id, mine) { var x = X[id]; return x ? card((mine && own(id)) || x.head, x.text, x.mark, function () { sheet(id); }) : null; }
   // a tap on a decoration: the sign of today, or a small piece. One text
-  function tap(id) { var t = { orthojul: /^(orthoeve|trettondag)$/.test(todayId()) ? "orthoeve" : "orthojul" }[id] || id; return show(t, false); }
-  function piece(k, at) { var q = PIECE[k]; if (!q) return false; if (k === "treedown") throwOut(at); card(q[0], q[1], { tree: "twinkle", treedown: "horns", fire: "", pole: "" }[k]); return true; }
+  function tap(id) {
+    var d = todayId(), p = S().now().p, t = { star: d === "trettondag" ? d : p.mo === 1 && p.d === 6 && p.h >= 5 ? "epiphany" : "star", orthojul: /^(orthoeve|trettondag)$/.test(d) ? "orthoeve" : "orthojul" }[id] || id; return show(t, false);
+  }
+  // the tree: 13 January is a Nordic date (js/seasoncal.js, rows "tree lights"). In the other countries it goes away with the lights after 6 January
+  function knut() { try { return W.PNCal.here("se.fi.no", S().now().env || phone(), W.PNMapObj && W.PNMapObj._view()); } catch (e) { return true; } }
+  function piece(k, at) { var q = PIECE[k]; if (!q) return false; if (k === "treedown") throwOut(at); card(q[0], k === "tree" && !knut() ? q[2] : q[1], { tree: "twinkle", treedown: "horns", fire: "", pole: "" }[k]); return true; }
   function todayId() { var c = S().now().cards; return c && c.length ? c[0].id : ""; }
   function dayKey() { var p = S()._parts(S().clock() - 5 * 36e5); return p.y + "-" + p.mo + "-" + p.d; }
   function seen() { try { return W.localStorage.getItem(KEY) === dayKey(); } catch (e) { return true; } }

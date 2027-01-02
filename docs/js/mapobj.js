@@ -219,8 +219,10 @@
     return W.Promise.all(o.items.map(function (i) { return load(i[0]); })).then(function (d) { if (on[o.id] !== o) return false; o.data = d; hook(); build(o); return true; }).catch(function () { if (on[o.id] === o) delete on[o.id]; return false; });
   }
   function build(o) {
-    var m = glm(); if (!m || !o.data || off()) return;
-    if (o.widths) { o.spot = spotFor(o, m) || o.spot; if (!o.spot) return; }
+    var m = glm(), q; if (!m || !o.data || off()) return;
+    // An other town in view and no place for the sign here (too near, no water and no park): it stays in the old town, as it is. Before, the old place was sent
+    // to the map again: the map drew, was "idle", and asked again, 4 times a second without end (battery; hunt-map3d-3, 2 Jan 2027)
+    if (o.widths) { q = spotFor(o, m); if (!q && o.spot && m.getSource(ids(o.id).src)) return; o.spot = q || o.spot; if (!o.spot) return; }
     try { stats.builds++; paint(o, m); } catch (e) { try { console.warn("pn mapobj", o.id, e && e.message); } catch (x) {} }
   }
   function hide(id) { var o = on[id], m = glm(); if (!o || o.gone) return; o.gone = true; if (!m || still() || !m.getLayer(ids(id).a)) { drop(id); return; } run(o, 450, function (u, mm) { setScale(mm, id, Math.max(0.05, 1 - u * u)); }, function () { drop(id); }); }
