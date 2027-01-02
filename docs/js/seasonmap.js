@@ -218,7 +218,7 @@
     var m = gm; if (!m || !cur) return;
     stats.builds++; lastBuild = Date.now();
     var s = cur, M = s.map, f = [], pp = [], mdl = [], hang = null;
-    if (!needed(m) || m.getZoom() < 12.5) { if (feats.length || parks.length) push(m, f, pp, mdl); strings(m, null); return; }
+    if (!needed(m) || m.getZoom() < 12.5) { if (feats.length || parks.length) push(m, f, pp, mdl); if (!needed(m)) strings(m, null); return; }
     var T = readTown(m), bars = T.bars, out = ok("treeout", T); if (W.PNMapObj) { W.PNMapObj.country(T.cc); }
     // Christmas: the tree on the shopping street (45 m from every bar), light strings across it
     if ((ok("tree", T) || out) && T.st) {

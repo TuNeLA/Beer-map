@@ -197,7 +197,10 @@
     var k = K(), m = k && k.map(), z = m ? m.getZoom() : 0, t = 1; if (!now || !now.n || z <= Z0) return;
     if (!G || G.gl !== gl) { try { G = setup(gl); } catch (e) { stats.err = e.message; now = null; return; } }
     if (G.data !== now.data) { gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); gl.bufferData(gl.ARRAY_BUFFER, now.data, gl.STATIC_DRAW); G.data = now.data; }
-    if (!now.lit) { if (!now.t0) now.t0 = W.performance.now(); t = (W.performance.now() - now.t0) / 1600; if (t >= 1 || still()) { t = 1; now.lit = true; now.list.forEach(function (e) { e.lit = true; }); } else m.triggerRepaint(); }
+    if (!now.lit) {   // the first time that one is near enough to see it
+      if (still()) t = 1; else if (z < ZL) t = 0; else { if (!now.t0) now.t0 = W.performance.now(); t = Math.min(1, (W.performance.now() - now.t0) / 1600); if (t < 1) m.triggerRepaint(); }
+      if (t === 1) { now.lit = true; now.list.forEach(function (e) { lit[e.key] = 1; }); }
+    }
     var w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, L = k.local(M, now.O, now.C), P = m.getPitch() * RAD, B = m.getBearing() * RAD, c = light(now.style), fade = Math.min(1, (z - Z0) / (Z1 - Z0));
     gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.bindVertexArray(G.vao);
     [[G.wire, 0, 84, now.n + now.poles], [G.bulb, 84, 90, now.n]].forEach(function (d) {
@@ -216,9 +219,9 @@
   function tap(e) { var q = e && e.originalEvent, p = e && e.containerPoint; if (!p || (q && q._olnuGl) || Date.now() - lastTap < 3000 || !spots().some(function (s) { return hyp(s[0] - p.x, s[1] - p.y) < 18; })) return; lastTap = Date.now(); if (q) q._olnuGl = 1; if (W.PNHoliday) W.PNHoliday.tap("lanterns"); }
 
   /* ---------- life: js/seasonmap.js calls show() at each look at the town ---------- */
-  // base = the town: the point where all metres start, and its streets by key: { plan, from, sum (what the plan was made of), score, own, seen, lit ... }
-  // now = what is drawn: all streets in one list of numbers
-  var Z0 = 14.7, Z1 = 15.2, G = null, want = null, base = null, now = null, timer = 0, hooked = null, view = null, lastTap = 0, api = null, stats = { plans: 0, ms: 0, err: "" };
+  // base = the town: the point where all metres start, and its streets by key: { plan, from, sum (what the plan was made of), score, own, seen ... }
+  // now = what is drawn: all streets in one list of numbers. lit = the streets that have had their light show in this visit
+  var Z0 = 14.7, Z1 = 15.2, ZL = 14.95, G = null, want = null, base = null, now = null, lit = {}, timer = 0, hooked = null, view = null, lastTap = 0, api = null, stats = { plans: 0, ms: 0, err: "" };
   function still() { var s = W.PNSeason; return !!(s && s.reduced && s.reduced()); }
   function style() { try { return W.BASEMAP.current(); } catch (e) { return ""; } }
   // list = the shopping streets, the best first: { key, lines: [[lng, lat] ...], roads, bars: [[lng, lat]], tree: [lng, lat] or null, lanterns: true or
@@ -249,8 +252,8 @@
   }
   function gather() {
     var L = Object.keys(base.streets).map(function (i) { return base.streets[i]; }).filter(function (e) { return e.plan && e.plan.wires.length; }), sum = L.map(function (e) { return e.key + e.sum + e.lan; }).join(); if (now && now.sum === sum) { now.style = style(); return; }
-    var w = [], p = []; L.forEach(function (e) { e.plan.wires.forEach(function (x) { w.push([x, e.lit ? -9 : x.u]); }); e.plan.poles.forEach(function (x) { p.push(x); }); });   // -9: this street is lit already, only a new one lights up
-    now = L.length ? { sum: sum, O: base.O, C: base.C, list: L, wires: w.map(function (x) { return x[0]; }), n: w.length, poles: p.length, data: pack(w, p), lan: L[0].lan, lit: L.every(function (e) { return e.lit; }), t0: 0, style: style() } : null;
+    var w = [], p = []; L.forEach(function (e) { e.plan.wires.forEach(function (x) { w.push([x, lit[e.key] ? -9 : x.u]); }); e.plan.poles.forEach(function (x) { p.push(x); }); });   // -9: this street is lit already, only a new one lights up
+    now = L.length ? { sum: sum, O: base.O, C: base.C, list: L, wires: w.map(function (x) { return x[0]; }), n: w.length, poles: p.length, data: pack(w, p), lan: L[0].lan, lit: L.every(function (e) { return lit[e.key]; }), t0: 0, style: style() } : null;
   }
   // the layer is the last one in slot "middle": after the houses and the trees, under every bar, name and face
   function order(m) {

@@ -760,6 +760,8 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 ## Trees and landmarks on the map (owner 1 Jan 2027)
 - Low-poly like the houses, the same sun and the same shade on the ground. Spruce = tiers, pine = red stem and flat crown, birch = white stem. From above a tree is a soft round dot.
 - Season by date: bare trees in winter with a soft cloud of twigs, never black "spiders"; frost white when snow has fallen; muted greens in summer; olive, ochre and rust in autumn.
+- Strings of light (js/strings3d.js, owner 2 Jan 2027: "hang between the buildings with a curve"): from wall to wall over the shopping street, zigzag, never higher than the
+  wall, warm white and small (#fff2d4), never amber and no light on the ground. Red lanterns hang on the same wires, only in the tilted view. They light up once, then they are still.
 - Amber stays for the bars: no tree, leaf or landmark is bright orange or yellow, and no landmark has its own light. The lamps of a lit ski track (winter, snow on the
   ground, 15-22 h) are small and cool white. Warm light on the ground always means people.
 

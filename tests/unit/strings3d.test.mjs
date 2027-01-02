@@ -89,6 +89,7 @@ test("drawing: one layer under the bars with the depth of the houses, 2 draw cal
   const { m, S3, street, frame, tick } = start(); S3.show([street()]); await wait(60); const l = m.layers["olnu-strings"], s = S3._state(); assert.ok(l && l.type === "custom" && l.renderingMode === "3d" && l.slot === "middle");
   assert.ok(s.on && s.wires > 20 && s.walls > s.wires / 2 && s.bytes < 60000 && s.err === "", JSON.stringify(s)); let f = frame(); assert.equal(f.draws.length, 2); assert.deepEqual(f.draws.map((d) => d[3]), [s.wires + s.poles, s.wires]); assert.ok(f.draws.reduce((n, d) => n + d[2] / 3 * d[3], 0) < 12000, "triangles"); assert.ok(f.again, "it lights up");
   tick(800); assert.ok(frame().again); tick(900); assert.ok(!frame().again, "1.6 s later it is lit"); tick(5000); assert.ok(!frame().again && frame().draws.length === 2, "still: no repaint");
+  S3.hide(); S3.show([street()]); await wait(60); assert.ok(!frame().again, "once in a visit: off and on again gives no second show");
   m.zoom = 14.5; assert.equal(frame().draws.length, 0, "not from far away"); m.zoom = 16; S3.hide(); assert.equal(frame().draws.length, 0, "the season is over"); assert.equal(S3._state().on, false);
 });
 test("reduced motion: the lights are on at once", async () => { const { S3, street, frame } = start({ reduced: true }); S3.show([street()]); await wait(60); assert.ok(!frame().again); });
