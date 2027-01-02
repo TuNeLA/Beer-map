@@ -1,7 +1,7 @@
 // barzoom (ds44): zoomed in on a lit bar (Pitchers, Ludvika, Leaflet z19 = GL 18) on the real Mapbox map. ONE Mapbox load.
 // Owner 2026-11-09 (fb3/8-bar-zoom-circle.jpg): no round glow over the lit building part; no dashed orange house outlines.
 // Prints what draws there (GL layers + the bar3d source) and checks:
-//   - a bar with a lit building part (k "cap") has no ground glow (k "glow") within 30 m;
+//   - a bar with a warm house (k "bar", before 2 Jan 2027 a slab, "cap") has no ground glow (k "glow") within 30 m;
 //   - the 2D barlit / arenaglow shapes (mbx GL layers "mbx-barlit-*", "mbx-arenaglow-*") draw nothing on the Mapbox map;
 //   - the heat layer is invisible at this zoom (heatmap-opacity 0).
 // node barzoom-pw.js <port> [tag]
@@ -42,10 +42,10 @@ const ZC = { v: 1, at: new Date().toISOString(), k: 3, total: 23, some: true,
     const by = {}; fs.forEach((f) => { by[f.layer.id] = (by[f.layer.id] || 0) + 1; }); out.rendered = by;
     let src = []; try { src = (g.getSource("olnu-bars3d")._data.features || []).map((f) => f.properties); } catch (e) {}
     out.bars3d = src.filter((q) => q.id === "n3472634175" || /pitch/i.test(q.id || "")).map((q) => q.k);
-    const near = (q) => q.k === "glow" || q.k === "cap";
+    const near = (q) => q.k === "glow" || q.k === "bar";
     out.kinds = src.filter(near).reduce((a, q) => { a[q.k] = (a[q.k] || 0) + 1; return a; }, {});
     try { const glowFs = (g.getSource("olnu-bars3d")._data.features || []).filter((f) => f.properties.k === "glow");
-      const capFs = (g.getSource("olnu-bars3d")._data.features || []).filter((f) => f.properties.k === "cap");
+      const capFs = (g.getSource("olnu-bars3d")._data.features || []).filter((f) => f.properties.k === "bar");
       const cen = (f) => { const c = f.geometry.coordinates[0]; let x = 0, y = 0; c.forEach((v) => { x += v[0]; y += v[1]; }); return [x / c.length, y / c.length]; };
       out.glowNearCap = glowFs.filter((gf) => capFs.some((cf) => { const a = gf.geometry.coordinates, c = cen(cf); return Math.hypot((a[0] - c[0]) * 55600, (a[1] - c[1]) * 111320) < 30; })).map((f) => f.properties.id); } catch (e) { out.glowNearCap = "err " + e.message; }
     try { out.heatOpacity = g.getLayer("olnu-heat") ? g.getPaintProperty("olnu-heat", "heatmap-opacity") : null; } catch (e) {}

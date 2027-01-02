@@ -86,7 +86,7 @@ const PARK = [60.1523, 15.1838], TOWN = [60.14997, 15.18679], VILLAS = [60.1466,
   else {
     const { ctx, page, errs } = await open(b, true); await page.waitForFunction(() => BASEMAP.loaded(), null, { timeout: 45000 }).catch(() => console.log("no real map")); await go(page, PARK, 17, 55); await page.waitForTimeout(1500);
     const d = await page.evaluate(() => __trees()), s = await st(page); ok(s.on && d.share > 0.02 && d.black < 0.02 && lum(d.mean) > 45, "REAL map: the trees are drawn and have light", { s, d });
-    const ord = await page.evaluate(() => { const o = __gm().style.order || []; return { trees: o.findIndex((k) => /olnu-trees/.test(k)), roofs: o.findIndex((k) => /olnu-roofs-3d/.test(k)), credit: (document.querySelector("#attrib-pop") || {}).textContent || "" }; }); ok(/Boverket/.test(ord.credit), "the credit is in the map's info box", ord); ok(ord.trees < 0 || ord.roofs < 0 || ord.trees > ord.roofs, "drawn after the houses", ord);
+    const ord = await page.evaluate(() => { const o = __gm().style.order || []; return { trees: o.findIndex((k) => /olnu-trees/.test(k)), roofs: o.findIndex((k) => /olnu-(houses-gl|roofs-3d)/.test(k)), credit: (document.querySelector("#attrib-pop") || {}).textContent || "" }; }); ok(/Boverket/.test(ord.credit), "the credit is in the map's info box", ord); ok(ord.trees < 0 || ord.roofs < 0 || ord.trees > ord.roofs, "drawn after the houses", ord);
     await shot(page, "5-real"); ok(errs.length === 0, "REAL map: no errors", errs); await ctx.close();
   }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);

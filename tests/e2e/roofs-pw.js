@@ -1,6 +1,8 @@
 // roofs-pw.js — owner 1 Jan 2027: "you have removed the buildings that we actually got from Lantmäteriet ... It's not showing all the
 // buildings ... There shouldn't be buildings within buildings ... make sure that the buildings are the best".
 // Stub Mapbox style (no token), real mapbox-gl 3.32 and the real roof generator (WASM: env ROOF_WASM=<file>, else api.mapbox.com).
+// 2 Jan 2027: the first way is js/houses-gl.js (true roofs, no file from Mapbox), the second Mapbox's own building layer (pn_mesh = 0), the last plain
+// blocks. And the trip of the owner (I-203): Ludvika, the edge of the town, Leksand, back: the roofs must be there again. Warm bar houses (I-197).
 // Usage: node roofs-pw.js <port>   env SHOTS=<dir>: pictures
 const { H, launchOpts } = require("./map3-lib.js"); const { chromium } = require("playwright"); const fs = require("fs");
 const PORT = process.argv[2], SHOTS = process.env.SHOTS || "", WASM = process.env.ROOF_WASM || "";
@@ -11,7 +13,7 @@ const LAND = { "mb-dusk": "#6a6790", "mb-night": "#4a5678" }, styleOf = (k) => (
 async function open(b, o = {}) {
   const look = o.look || "mb-dusk";
   const { ctx, page } = await H.ctxFor(b, { width: 412, height: 860 }, { checkin: false, roofs: true });
-  await page.addInitScript(([z, look]) => { navigator.geolocation.getCurrentPosition = (f) => setTimeout(() => f({ coords: { latitude: 60.1499, longitude: 15.1867, accuracy: 20 }, timestamp: Date.now() }), 5); localStorage.setItem("olnu.mapStyle", look); if (z) localStorage.setItem("pn_roofs", "0"); }, [!!o.off, look]);
+  await page.addInitScript(([z, look, old]) => { navigator.geolocation.getCurrentPosition = (f) => setTimeout(() => f({ coords: { latitude: 60.1499, longitude: 15.1867, accuracy: 20 }, timestamp: Date.now() }), 5); localStorage.setItem("olnu.mapStyle", look); if (z) localStorage.setItem("pn_roofs", "0"); if (old) localStorage.setItem("pn_mesh", "0"); }, [!!o.off, look, o.mesh === false]);
   await page.route(/rest\/v1\/rpc\/(live_beers|live_others|live_checkins|heat_points)/, (r) => J(r, []));
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: "pk.mapstubmapstubmapstubmapstub.stub" }));
   await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => {
@@ -42,14 +44,14 @@ const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tru
 // every solid of the data whose middle is in the view must be drawn by a roof layer or by a plain layer
 const missing = (page) => page.evaluate(async () => {
   const g = __gm(), b = __map.getBounds(), c = b.getCenter(), D = [0.02, 0.04], seen = {}, out = [];
-  const ids = ["olnu-roofs-3d", "olnu-roofs-rest", "olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d", "olnu-arena-3d"].filter((l) => g.getLayer(l) && g.getZoom() >= (g.getLayer(l).minzoom || 0) && g.getZoom() < (g.getLayer(l).maxzoom || 24));
+  const ids = ["olnu-roofs-3d", "olnu-roofs-rest", "olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d", "olnu-arena-3d", "olnu-bars-body", "olnu-bar-house"].filter((l) => g.getLayer(l) && g.getZoom() >= (g.getLayer(l).minzoom || 0) && g.getZoom() < (g.getLayer(l).maxzoom || 24));
   let n = 0;
   for (let y = Math.floor(b.getSouth() / D[0]); y <= Math.floor(b.getNorth() / D[0]); y++) for (let x = Math.floor(b.getWest() / D[1]); x <= Math.floor(b.getEast() / D[1]); x++) {
     const r = await fetch("./buildings3d/lm-" + y + "_" + x + ".json"); if (!r.ok) continue;
     for (const f of (await r.json()).features) {
       const q = f.geometry.coordinates[0]; let X = 0, Y = 0; for (let i = 0; i < q.length - 1; i++) { X += q[i][0]; Y += q[i][1]; } X /= q.length - 1; Y /= q.length - 1;
       if (!b.pad(-0.08).contains([Y, X])) continue; if (window.LANDMARKS3D && LANDMARKS3D.owns([X, Y])) continue;   // the bell tower and friends are drawn by js/landmarks3d.js (test: trees-pw.js)
-      const p = g.project([X, Y]); n++;
+      const p = g.project([X, Y]); n++; if (g.getZoom() >= HOUSES3D.Z_MIN && MAP3D._stats().roofsOn && MAP3D._has(q[0])) continue;   // js/houses-gl.js: not a layer that one can ask
       // the middle of an L-shaped house can lie outside it: try its corners too
       const pts = [[p.x, p.y]].concat(q.slice(0, 6).map((k) => { const s = g.project([k[0] + (X - k[0]) * 0.08, k[1] + (Y - k[1]) * 0.08]); return [s.x, s.y]; }));
       if (!pts.some((k) => g.queryRenderedFeatures([[k[0] - 2, k[1] - 2], [k[0] + 2, k[1] + 2]], { layers: ids }).length)) out.push([+Y.toFixed(5), +X.toFixed(5), f.properties]);
@@ -58,31 +60,38 @@ const missing = (page) => page.evaluate(async () => {
   return { n, miss: out.length, list: out.slice(0, 6), ids };
 });
 const PIT = [60.14997, 15.18679];
+const drawnNow = () => { const s = MAP3D._stats().roofs || {}; return s.way === "mesh" ? (MAP3D._stats().roofsOn ? s.mesh.houses : 0) : __gm().getLayer("olnu-roofs-3d") ? __gm().queryRenderedFeatures({ layers: ["olnu-roofs-3d"] }).length : 0; };
 (async () => {
   const b = await chromium.launch(launchOpts());
-  {
-    const { ctx, page, errs } = await open(b);
+  for (const way of ["mesh", "building"]) {
+    const { ctx, page, errs } = await open(b, { mesh: way === "mesh" }); await page.evaluate((f) => { window.__drawn = (0, eval)("(" + f + ")"); }, drawnNow.toString());
     await go(page, PIT, 17); let s = await st(page);
-    ok(s.roofs && s.roofs.state === "ok" && s.roofsOn, "the roofs are on (generator loaded, layer drawn)", s.roofs);
-    let m = await missing(page); ok(m.n > 30 && m.miss === 0, "zoom 17: every Lantmäteriet house in the view is drawn (" + m.n + ")", m); await shot(page, "z17-2d");
-    await go(page, PIT, 17, 60, -20); await shot(page, "z17-3d");
-    await go(page, PIT, 18, 62, 35); await shot(page, "z18-3d");
-    await go(page, [60.1503, 15.1905], 16, 60, 10); await shot(page, "z16-3d"); await go(page, PIT, 16, 0, 0); m = await missing(page); ok(m.n > 150 && m.miss === 0, "zoom 16: every house is drawn (" + m.n + ")", m);
-    await go(page, PIT, 15.1, 0, 0); m = await missing(page); ok(m.n > 300 && m.miss <= 1, "zoom 15.1 (plain blocks): every house is drawn (" + m.n + ")", m); await shot(page, "z15-2d");
+    ok(s.roofs && s.roofs.state === "ok" && s.roofs.way === way && s.roofsOn, way + ": the roofs are on", s.roofs);
+    let m = await missing(page); ok(m.n > 30 && m.miss === 0, way + ", zoom 17: every Lantmäteriet house in the view is drawn (" + m.n + ")", m); await shot(page, way + "-z17-2d");
+    await go(page, PIT, 17, 60, -20); await shot(page, way + "-z17-3d"); await go(page, PIT, 18, 62, 35); await shot(page, way + "-z18-3d");
+    // I-197: the house of a bar is warm, near and far; no slab on a roof; a tap on it opens the bar
+    const w = await page.evaluate(() => { const g = __gm(), c = MAP3D._cand("n3472634175"), p = g.project(c.c, 6), s = MAP3D._stats(); return { kinds: [...new Set(s.bars.map((x) => x.split(":")[0]))], on: s.barsOn, at: MAP3D._bodyAt(p.x, p.y), cap: !!g.getLayer("olnu-bars-cap"), far: g.getLayer("olnu-bars-body").maxzoom }; });
+    ok(w.on && w.kinds.indexOf("bar") >= 0 && w.kinds.indexOf("cap") < 0 && !w.cap && w.at === "n3472634175", way + ": Pitchers' house is warm, no slab, and a tap on it is Pitchers", w);
+    await go(page, [60.1503, 15.1905], 16, 60, 10); await shot(page, way + "-z16-3d"); await go(page, PIT, 16, 0, 0); m = await missing(page); ok(m.n > 150 && m.miss === 0, way + ", zoom 16: every house is drawn (" + m.n + ")", m);
+    await go(page, PIT, 15.1, 0, 0); m = await missing(page); ok(m.n > 300 && m.miss <= 1, way + ", zoom 15.1 (plain blocks): every house is drawn (" + m.n + ")", m); await shot(page, way + "-z15-2d");
     // a long jump: plain blocks at once (no empty map while the roofs are made), then the roofs. Wait for the houses, not for a time.
     await go(page, PIT, 17, 0, 0);
     const jump = await page.evaluate(async (l) => {
-      const g = __gm(), t0 = performance.now(), n = (i) => (g.getLayer(i) ? g.queryRenderedFeatures({ layers: [i] }).length : 0), was = MAP3D._stats().roofsOn; let plain = false; __map.setView(l, 17, { animate: false });
-      while (performance.now() - t0 < 20000) { if (!MAP3D._stats().roofsOn) plain = true; else if (plain && n("olnu-roofs-3d") > 10) break; await new Promise((r) => setTimeout(r, 50)); }
-      return { was, plain, on: MAP3D._stats().roofsOn, drawn: n("olnu-roofs-3d"), ms: Math.round(performance.now() - t0) };
+      const t0 = performance.now(), was = MAP3D._stats().roofsOn; let plain = false; __map.setView(l, 17, { animate: false });
+      while (performance.now() - t0 < 20000) { if (!MAP3D._stats().roofsOn) plain = true; else if (plain && __drawn() > 10) break; await new Promise((r) => setTimeout(r, 50)); }
+      return { was, plain, on: MAP3D._stats().roofsOn, drawn: __drawn(), ms: Math.round(performance.now() - t0) };
     }, [60.1542, 15.2136]);
-    ok(jump.was && jump.plain && jump.on && jump.drawn > 10, "a jump of 1.6 km: plain blocks first, then the roofs", jump);
-    m = await missing(page); ok(m.n > 10 && m.miss === 0, "1.6 km east: every house is drawn (" + m.n + ")", m);
-    s = await st(page); ok(s.bars.filter((x) => /^house/.test(x)).length === 0, "no second outline for a bar's house (the Lantmäteriet solid is the house)", s.bars.slice(0, 8));
-    ok(s.roofs.ms < 60, "building the set is quick", s.roofs); ok(errs.length === 0, "no errors", errs); await ctx.close();
+    ok(jump.was && jump.plain && jump.on && jump.drawn > 10, way + ": a jump of 1.6 km: plain blocks first, then the roofs", jump);
+    m = await missing(page); ok(m.n > 10 && m.miss === 0, way + ", 1.6 km east: every house is drawn (" + m.n + ")", m);
+    // I-203: the lake with the town at the edge of the picture (here the old code switched the roofs off for the visit), Leksand, back
+    await page.evaluate(() => { __map.setView([60.1545, 15.1640], 16, { animate: false }); __gm().setPitch(55); }); await page.waitForTimeout(7000); await page.evaluate(() => __map.setView([60.7306, 15.0017], 16, { animate: false })); await page.waitForTimeout(2500);
+    const back = await page.evaluate(async (l) => { const t0 = performance.now(); __map.setView(l, 16, { animate: false }); while (performance.now() - t0 < 25000 && !(MAP3D._stats().roofsOn && __drawn() > 10)) await new Promise((r) => setTimeout(r, 100)); return { ms: Math.round(performance.now() - t0), on: MAP3D._stats().roofsOn, drawn: __drawn(), roofs: MAP3D._stats().roofs }; }, PIT);
+    ok(back.on && back.drawn > 10 && back.roofs.state === "ok", way + ": Ludvika, the lake, Leksand, back: the roofs and windows are there again", back);
+    s = await st(page); ok(s.bars.filter((x) => /^house/.test(x)).length === 0, way + ": no second outline for a bar's house (the Lantmäteriet solid is the house)", s.bars.slice(0, 8));
+    ok(s.roofs.ms < 60, way + ": building the set is quick", s.roofs); ok(errs.length === 0, way + ": no errors", errs); await ctx.close();
   }
   {
-    const { ctx, page, errs } = await open(b, { noWasm: true }); await go(page, PIT, 17); const s = await st(page), m = await missing(page);
+    const { ctx, page, errs } = await open(b, { noWasm: true, mesh: false }); await go(page, PIT, 17); const s = await st(page), m = await missing(page);
     ok(!s.roofsOn && m.n > 30 && m.miss === 0, "no roof generator: plain blocks, every house is drawn (" + m.n + ")", { s: s.roofs, m }); await shot(page, "plain"); ok(errs.length === 0, "no errors", errs); await ctx.close();
   }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);
