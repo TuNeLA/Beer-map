@@ -278,15 +278,18 @@
         if (hide) return;
         if (lm && bodies.some(function (b) { return b.f === f; })) { lmf.push({ f: f, bar: true }); return; }   // all of it is the bar: the warm house is the house
         if (lm && window.HOUSES3D && window.HOUSES3D.look) window.HOUSES3D.look(f);   // its colours: the same near and far
-        feats.push(f); if (lm && f.properties.r) lmf.push({ f: f });
+        if (lm) { if (!f.properties.r) { f.properties.r = 3; f.properties.no = 1; } lmf.push({ f: f }); }   // old files: no roof code = an outline that Mapbox's roof maker cannot do (js/houses3d.js can)
+        feats.push(f);
       });
     }); });
     var changed = JSON.stringify(adj) !== JSON.stringify(hAdj); hAdj = adj; lmList = lmf; lmKey++;
     return { fc: { type: "FeatureCollection", features: feats }, changed: changed };
   }
-  // What of a big town is worth drawing now: as far as the picture reaches (1.8 to 4.2 km from the middle), sheds only near by. Built again after a real move (settle).
-  var built = null;
+  // A big town (more than CROWD houses in the loaded files): only what the picture can show, 1.8 to 4.2 km from the middle, and garages only near by. Built again
+  // after a real move (settle). A smaller town is always there as a whole (owner 1 Jan 2027: "It's not showing all the buildings").
+  var built = null, CROWD = 9000;
   function seen() {
+    var n = 0; Object.keys(ltiles).forEach(function (k) { n += (ltiles[k].fc && ltiles[k].fc.features || []).length; }); if (n <= CROWD) { built = null; return { has: function () { return true; } }; }
     var c = map.getCenter(), z = map.getZoom() - 1, kx = 111320 * Math.cos(c.lat * RAD), R = 2600; try { var q = glMap().getCanvas(); R = Math.max(1800, Math.min(4200, Math.max(q.clientWidth, q.clientHeight) * 0.75 * 40075017 * Math.cos(c.lat * RAD) / 512 / Math.pow(2, z))); } catch (e) {}
     built = { lat: c.lat, lng: c.lng, R: R, far: z < 14.5 };
     return { has: function (p, o) { var d = Math.max(Math.abs((p[0] - c.lng) * kx), Math.abs((p[1] - c.lat) * 110540)); return d < R && !(o && o.c === "k" && d > (built.far ? 500 : 1300)); } };
@@ -415,6 +418,13 @@
   }
 
   /* ---------- Mapbox's own buildings: highlight under bars, density check ---------- */
+  // How high is Mapbox's own house at this bar: 0 = none there. Asked in the outlines, not by pixel: in a tilted view another house often stands in front of
+  // the point (Stockholm, 2 Jan 2027: orange walls under a blue roof). A house of several parts: the highest one that lies under the warm part.
+  function mbTop(bar) {
+    var at = function (p) { return ((mbGrid || {})[Math.floor(p[1] / GC[0]) + "_" + Math.floor(p[0] / GC[1])] || []).filter(function (r) { return inRing(p, r); }); }, top = function (L, h) { return L.reduce(function (n, r) { return Math.max(n, r.h || 0); }, h); };
+    var pt = [bar.lng, bar.lat], b = bodies.filter(function (x) { return x.id === bar.id; })[0], c = b && centre(b.ring), h = top(at(pt), c ? top(at(c), 0) : 0); if (!h || !b) return h;
+    return b.ring.slice(0, 16).reduce(function (n, q) { return top(at([(q[0] * 3 + c[0]) / 4, (q[1] * 3 + c[1]) / 4]), n); }, h);
+  }
   function onIdle() {
     var m = glMap(); if (!on || !m || m !== gm) return;
     mbHouses(m); roofs(m); roofsIdle(m);
@@ -441,13 +451,8 @@
         var f = null;
         if (!bar.arena) {
           // calm: bars never colour Mapbox's houses. Mapbox's own 3D house is "the bar's house" only when it CONTAINS the
-          // bar point (then ours is left out and the bar's slab sits on its roof). A neighbour never counts.
-          var pp = m.project([bar.lng, bar.lat]);
-          f = m.queryRenderedFeatures([[pp.x - 1, pp.y - 1], [pp.x + 1, pp.y + 1]], tgt).filter(function (g) {
-            return is3d(g) && outer(g.geometry).some(function (r) { return inRing([bar.lng, bar.lat], r); });
-          })[0] || null;
-          var hh = f && f.properties ? +(f.properties.height || f.properties.render_height || 0) : 0;
-          if (hh > 0) hNow[bar.id] = Math.min(Math.round(hh * 10) / 10, 60);
+          // bar point (then ours is left out and the warm coat goes over it). A neighbour never counts.
+          var hh = mbTop(bar); if (hh > 0) hNow[bar.id] = Math.min(Math.round(hh * 10) / 10, 60);
           return;
         }
         var p = m.project([bar.lng, bar.lat]);
@@ -495,7 +500,7 @@
     var g = {};
     feats.forEach(function (f) {
       outer(f.geometry).forEach(function (r) {
-        var b = bbox([r]);
+        var b = bbox([r]); r.h = f.properties ? +(f.properties.height || f.properties.render_height || 0) : 0;
         for (var y = Math.floor(b[1] / GC[0]); y <= Math.floor(b[3] / GC[0]); y++) for (var x = Math.floor(b[0] / GC[1]); x <= Math.floor(b[2] / GC[1]); x++) {
           (g[y + "_" + x] || (g[y + "_" + x] = [])).push(r);
         }

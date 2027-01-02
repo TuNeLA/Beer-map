@@ -88,8 +88,17 @@ test("the start (sync) does not wait for 'idle' (it can take 40 s while the seas
 
 // Owner 2 Jan 2027: "you can fix the buildings everywhere". Falun has 4 000 houses in one tile, Stockholm more: only what can be seen goes to the map.
 test("a big town: only houses that the picture can show go into the plain blocks, sheds only near by; a real move builds them again", () => {
-  const src = readFileSync(DOCS + "/js/map3d.js", "utf8"), view = { lat: 60.15, lng: 15.19, z: 15 }, box = vm.createContext({ RAD: Math.PI / 180, Math, built: null, glMap: () => ({ getCanvas: () => ({ clientWidth: 390, clientHeight: 844 }) }), map: { getCenter: () => view, getZoom: () => view.z } });
+  const src = readFileSync(DOCS + "/js/map3d.js", "utf8"), view = { lat: 60.15, lng: 15.19, z: 15 }, many = { a: { fc: { features: { length: 9500 } } } }, box = vm.createContext({ RAD: Math.PI / 180, Math, Object, built: null, CROWD: +src.match(/CROWD = (\d+)/)[1], ltiles: many, glMap: () => ({ getCanvas: () => ({ clientWidth: 390, clientHeight: 844 }) }), map: { getCenter: () => view, getZoom: () => view.z } });
   vm.runInContext(["seen", "stale"].map((n) => functionSource(src, n)).join("\n"), box); const at = (m) => [15.19 + m / (111320 * Math.cos(60.15 * Math.PI / 180)), 60.15], see = vm.runInContext("seen()", box);
   assert.deepEqual([see.has(at(100), { c: "k" }), see.has(at(1000), { c: "k" }), see.has(at(1000), { c: "b" }), see.has(at(5000), { c: "b" })], [true, false, true, false]);
   const stale = () => vm.runInContext("stale()", box); assert.equal(stale(), false); view.lng = at(200)[0]; assert.equal(stale(), false); view.lng = at(1500)[0]; assert.equal(stale(), true); view.lng = 15.19; view.z = 17; assert.equal(stale(), true, "zoomed in: the sheds come");
+  box.ltiles = { a: { fc: { features: { length: 7400 } } }, b: {} }; const all = vm.runInContext("seen()", box); assert.ok(all.has(at(5000), { c: "k" }), "a town like Ludvika is always there as a whole (owner 1 Jan 2027: 'It's not showing all the buildings')"); assert.equal(stale(), false);
+});
+// Stockholm, 2 Jan 2027: orange walls under a blue roof. In a tilted view another house stands in front of the bar's point, so the height is read from the outlines.
+test("the height of Mapbox's own house under a bar: the highest part below the warm house, never a neighbour", () => {
+  const src = readFileSync(DOCS + "/js/map3d.js", "utf8"), KX = 111320 * Math.cos(60.15 * Math.PI / 180), at = (x, y) => [15.19 + x / KX, 60.15 + y / 110540], box = (x, y, w, h) => [at(x, y), at(x + w, y), at(x + w, y + h), at(x, y + h), at(x, y)], f = (r, height) => ({ properties: { height }, geometry: { type: "Polygon", coordinates: [r] } });
+  const ctx = vm.createContext({ Math, GC: [0.0005, 0.001], bodies: [{ id: "pub", ring: box(0, 0, 30, 15) }], mbGrid: null });
+  vm.runInContext(["mbTop", "gridOf", "outer", "bbox", "inRing", "centre"].map((n) => functionSource(src, n)).join("\n"), ctx); ctx.F = [f(box(0, 0, 18, 15), 14), f(box(18, 0, 12, 15), 23.5), f(box(30.5, 0, 20, 15), 40)]; vm.runInContext("mbGrid = gridOf(F)", ctx);
+  const top = (id, x, y) => { ctx.B = { id, lng: at(x, y)[0], lat: at(x, y)[1] }; return vm.runInContext("mbTop(B)", ctx); }; assert.equal(top("pub", 5, 3), 23.5, "two parts: the higher one"); assert.equal(top("pub", 5, -6), 23.5, "a point on the street in front: the house itself");
+  assert.equal(top("kiosk", 5, 3), 14, "no warm part yet: the house at the point"); assert.equal(top("kiosk", 5, -6), 0, "a point on the street and nothing known: no height, never the neighbour's");
 });

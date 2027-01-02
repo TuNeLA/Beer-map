@@ -14,7 +14,7 @@
   "use strict";
   var W = typeof window === "undefined" ? self : window, RAD = Math.PI / 180, CIRC = 40075016.69, KY = 110540, BYTES = 24, COAT = 0.12;
   var HIP = [1, 0.7, 1.4, 1.9], MANS = [[0.62, 0.35], [0.5, 0.25], [0.75, 0.35], [0.75, 0.48]];
-  var B = { n: 0, cap: 0, buf: null, i16: null, u16: null, i8: null, u8: null }, clip = null, push = 0;
+  var B = { n: 0, cap: 0, buf: null, i16: null, u16: null, i8: null, u8: null }, clip = null, push = 0, exact = false;
   function room(k) {
     if (B.n + k <= B.cap) return; var old = B.u8, c = Math.max(4096, B.cap * 2, B.n + k), b = new ArrayBuffer(c * BYTES); B.cap = c; B.buf = b; B.i16 = new Int16Array(b); B.u16 = new Uint16Array(b); B.i8 = new Int8Array(b); B.u8 = new Uint8Array(b); if (old) B.u8.set(old.subarray(0, B.n * BYTES));
   }
@@ -34,8 +34,8 @@
   // a flat face with 3 or more corners (convex, counter-clockwise from outside)
   function face(P, m) {
     var a = P[0], b = P[1], c = P[2], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]), i, t; if (l < 1e-6) return;
-    n = [n[0] / l, n[1] / l, n[2] / l]; if (push === COAT) P = grow(P, n, COAT); if (!clip) { room((P.length - 2) * 3); for (i = 1; i + 1 < P.length; i++) { put(P[0], n, m); put(P[i], n, m); put(P[i + 1], n, m); } return; }
-    for (t = 0; t < clip.length; t++) { var Q = cut(P, clip[t]); if (Q.length < 3) continue; Q = grow(Q, n, 0.03); room((Q.length - 2) * 3); for (i = 1; i + 1 < Q.length; i++) { put(Q[0], n, m); put(Q[i], n, m); put(Q[i + 1], n, m); } }
+    n = [n[0] / l, n[1] / l, n[2] / l]; if (push === COAT && !exact) P = grow(P, n, COAT); if (!clip) { room((P.length - 2) * 3); for (i = 1; i + 1 < P.length; i++) { put(P[0], n, m); put(P[i], n, m); put(P[i + 1], n, m); } return; }
+    for (t = 0; t < clip.length; t++) { var Q = cut(P, clip[t]); if (Q.length < 3) continue; Q = grow(Q, n, 0.09); room((Q.length - 2) * 3); for (i = 1; i + 1 < Q.length; i++) { put(Q[0], n, m); put(Q[i], n, m); put(Q[i + 1], n, m); } }
   }
   function cut(P, T) {   // the piece of a face above the triangle T (counter-clockwise, on the ground)
     for (var e = 0; e < 3 && P.length; e++) {
@@ -66,7 +66,12 @@
   function walls(r, z0, z1, H, windows) {
     var i, n = r.length, v = Math.max(1, Math.round((z1 - z0) / 2.9)); for (i = 0; i < n; i++) { var a = r[i], b = r[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = windows && l > 2.4 ? Math.max(1, Math.round(l / H.unit)) : 0; if (l > 0.05) wall(a, b, z0, z1, u ? H.wall : H.blind, 176, 246, u, u ? v : 0); }
   }
-  function lid(r, holes, z, m, s) { ears(holes.length ? bridge(r, holes) : r).forEach(function (t) { face(t.map(function (p) { return [p[0], p[1], z, 0, 0, s]; }), m); }); }
+  // an outline moved out by e metres (a hole: into the hole), with sharp corners
+  function wide(r, e) { var n = r.length, N = r.map(function (a, i) { var b = r[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; }); return r.map(function (p, i) { var a = N[(i + n - 1) % n], b = N[i], q = e / Math.max(0.35, 1 + a[0] * b[0] + a[1] * b[1]); return [p[0] + (a[0] + b[0]) * q, p[1] + (a[1] + b[1]) * q]; }); }
+  function lid(r, holes, z, m, s) {
+    if (push === COAT) { exact = true; r = wide(r, COAT); holes = holes.map(function (h) { return wide(h, COAT); }); }   // the top of a coat: its edge comes exactly to the walls of the coat
+    ears(holes.length ? bridge(r, holes) : r).forEach(function (t) { face(t.map(function (p) { return [p[0], p[1], z, 0, 0, s]; }), m); }); exact = false;
+  }
 
   /* ---------- the roof of one block. L(u, v) = place in metres; A, B = half length along u and v from the middle ---------- */
   function roof(b, H) {

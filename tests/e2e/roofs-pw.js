@@ -92,7 +92,8 @@ const drawnNow = () => { const s = MAP3D._stats().roofs || {}; return s.way === 
   }
   {
     const { ctx, page, errs } = await open(b, { noWasm: true, mesh: false }); await go(page, PIT, 17); const s = await st(page), m = await missing(page);
-    ok(!s.roofsOn && m.n > 30 && m.miss === 0, "no roof generator: plain blocks, every house is drawn (" + m.n + ")", { s: s.roofs, m }); await shot(page, "plain"); ok(errs.length === 0, "no errors", errs); await ctx.close();
+    ok(!s.roofsOn && m.n > 30 && m.miss === 0, "no roof generator: plain blocks, every house is drawn (" + m.n + ")", { s: s.roofs, m }); await shot(page, "plain");
+    const said = errs.filter((e) => /plain blocks for \d+ s \(no roof file\)/.test(e)), other = errs.filter((e) => !said.includes(e)); ok(said.length >= 1 && other.length === 0, "the app says in the log why (a pause, not for the whole visit), no other errors", errs); await ctx.close();
   }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });
