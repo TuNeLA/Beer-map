@@ -64,8 +64,9 @@
     var hn = zp ? (window.ZONES.outN ? window.ZONES.outN() : null) : LIVE && typeof ln === "number" ? ln : null;
     $("live-count").setAttribute("data-out", hn == null ? "" : String(hn | 0));
     var f = friendsDrinking(), badge = $("groups-badge");
+    try { f += PN.friendCard.ciList().length; } catch (e) {}   // polish2 (card-f): the friend who drives is out too: she is checked in, and has no beer pin
     badge.textContent = String(f); badge.hidden = f === 0;
-    window.HANDS.groupsName(t("groups") + (f ? " — " + t("friendsNow", f) : ""));   // + the red number (js/inbox.js), said aloud too
+    window.HANDS.groupsName(t("groups") + (f ? " — " + f + window.I18N.L(" ute", " out") : ""));   // + the red number (js/inbox.js), said aloud too
     var mine = myBeer();
     $("btn-stop").hidden = true; // Hidden from the dock (user asked). Still reachable in ⚙️ Inställningar.
     // v14: all drinks count. Server "me" first (also right when the pin is hidden), then the pin, then the phone.
