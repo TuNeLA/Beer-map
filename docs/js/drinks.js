@@ -229,6 +229,7 @@
     var C = W.OLNU_CONFIG || {}, s = null;
     try { var a = JSON.parse(localStorage.getItem("olnu.auth") || "null"); s = a && (a.currentSession || a); } catch (e) {}
     if (!s || !s.access_token || !C.SUPABASE_URL) return PN.rpc(fn, body);
+    W.U.meLog(fn);   // lane fixsafe: this call does not go through js/app-net.js
     var late15 = new Promise(function (ok) { setTimeout(function () { ok({ error: { message: "timeout" }, status: 0 }); }, 15e3); });   // as every other call (15 s): a request that hangs never blocks the next drink
     return Promise.race([late15, fetch(C.SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", keepalive: true, credentials: "omit", body: JSON.stringify(body),
       headers: { "Content-Type": "application/json", apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + s.access_token } })

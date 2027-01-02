@@ -6,7 +6,35 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c];
     });
   };
+  /* The storage of the phone is full or forbidden (2 Jan 2027, hunt-cross 1, 3, 4, 5, 12, 13). setItem throws then, and most files say nothing about it:
+     "Ångra" after "Jag är hemma" never went out, "Spöke" did not hold for the next drink, a glass of water was never counted. ONE repair, here: what does
+     not fit stays in the memory of this page, and each read looks there first. So the app works as always until it is closed. Only a text that
+     says "sparat" must know it: U.ls.kept(key) = false, and setJSON gives false. An old value that is in the storage stays there (it can be the account). */
+  var mem = {}, memN = 0;
+  function inMem(k) { return memN > 0 && Object.prototype.hasOwnProperty.call(mem, k); }
+  function memDel(k) { if (inMem(k)) { delete mem[k]; memN--; } }
+  function memSet(k, v) { if (!inMem(k)) memN++; mem[k] = String(v); }
+  (function () {
+    var S = null; try { S = window.localStorage; } catch (e) {}
+    if (!S) {   // "Block all cookies": even the name localStorage throws
+      var M = { getItem: function (k) { return inMem(k) ? mem[k] : null; }, setItem: memSet, removeItem: memDel, clear: function () { mem = {}; memN = 0; }, key: function (i) { return Object.keys(mem)[i] || null; } };
+      try { Object.defineProperty(M, "length", { get: function () { return memN; } }); Object.defineProperty(window, "localStorage", { configurable: true, value: M }); } catch (e) {}
+      return;
+    }
+    var T = window.Storage && S instanceof window.Storage ? window.Storage.prototype : S, set = T.setItem, get = T.getItem, del = T.removeItem;   // on a real Storage "S.setItem = f" would store a text with that name
+    if (!set || !get || !del) return;
+    T.setItem = function (k, v) {
+      if (this !== S) return set.apply(this, arguments);
+      try { set.call(S, k, v); memDel(k); } catch (e) {
+        if (String(v).length > 40000 || (memN > 200 && !inMem(k))) throw e;   // a big copy of what the server has: its own file knows what to do
+        memSet(k, v);
+      }
+    };
+    T.getItem = function (k) { return this === S && inMem(k) ? mem[k] : get.apply(this, arguments); };
+    T.removeItem = function (k) { if (this === S) memDel(k); return del.apply(this, arguments); };
+  })();
   U.ls = {
+    kept: function (k) { return !inMem(k); },   // false = only until the app is closed
     get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} },
@@ -20,7 +48,35 @@
         return o;
       } catch (e) { return d; }
     },
-    setJSON: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+    setJSON: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return !inMem(k); } catch (e) { return false; } }
+  };
+  /* "This phone is me" (2 Jan 2027, hunt-safety 1 and 4). One account can be open on two devices. Each of them took its OWN position for mine: a tablet on
+     the sofa said "hemma", checked me out and moved my pin while I was at the bar. Rule: only the device that logged the last drink, check-in or walk of
+     the night may do something by itself. js/app-net.js marks it at each such call; the map poll says when the account did something newer.
+     1 = it is me · 0 = nothing is known about tonight · -1 = an other device of mine. */
+  var ME = "olnu.meDev", LOGS = /^(post_beer|post_other|add_late_drinks|check_in$|walk_start$)/;
+  U.meLog = function (fn) { if (LOGS.test(fn)) U.ls.setJSON(ME, { at: Date.now() }); };
+  U.meHere = function () {
+    var s = (window.PN && window.PN.s) || {}, skew = 0, last = 0, at = +(U.ls.getJSON(ME, null) || {}).at || 0, t = Date.now();
+    try { skew = +window.X8.server().skew || 0; } catch (e) {}
+    if (!(at > 0 && at <= t + 60e3 && U.next5am(new Date(at)).getTime() > t)) at = 0;   // of an other night
+    [s.meState && s.meState.beer_at].concat((s.checkins || []).map(function (c) { return c && c.is_mine ? c.created_at : ""; })).forEach(function (x) { var ms = Date.parse(x || "") - skew; if (ms > last) last = ms; });
+    if (!(U.next5am(new Date(last)).getTime() > t)) last = 0;
+    return at ? (last > at + 120e3 ? -1 : 1) : last ? -1 : 0;
+  };
+  /* A call that outlives the page. A phone stops a page that is not on the screen: no timer runs, and a call that waits for the answer of an other one never
+     goes out. What must go out goes when "hidden" comes, with fetch keepalive (js/app-checkin.js ciTell() does it for a check-in).
+     fn = "notify-group" (a push), or the name of a function in the database. → Promise of { data, error }, or null = not possible: use the normal way. */
+  U.lastCall = function (fn, body) {
+    var C = window.OLNU_CONFIG || {}, s = null;
+    try { var a = JSON.parse(localStorage.getItem("olnu.auth") || "null"); s = a && (a.currentSession || a); } catch (e) {}
+    if (!s || !s.access_token || !C.SUPABASE_URL || typeof window.fetch !== "function") return null;
+    try {
+      return window.fetch(C.SUPABASE_URL + (fn === "notify-group" ? "/functions/v1/" : "/rest/v1/rpc/") + fn, { method: "POST", keepalive: true, credentials: "omit", body: JSON.stringify(body || {}),
+        headers: { "Content-Type": "application/json", apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + s.access_token } }).then(function (r) {
+        return r.text().then(function (t) { var d = null; try { d = t ? JSON.parse(t) : null; } catch (e) {} return r.ok ? { data: d, error: null, status: r.status } : { data: null, error: d && d.message ? d : { message: "http " + r.status }, status: r.status }; });
+      }).then(null, function (e) { return { data: null, error: { message: "network " + ((e && e.message) || "") } }; });
+    } catch (e) { return null; }
   };
   U.debounce = function (fn, ms) {
     var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); };

@@ -165,8 +165,8 @@
       box.appendChild(el("div", { class: "hz2-rad" }, [el("label", { class: "hz2-rl", for: "hz-r", text: L("Radie", "Radius") }), rng, rv]));
       var save = A.btn(L("💾 Spara hemzonen", "💾 Save home zone"), "btn-amber btn-block hz2-save", function () {
         if (st.lat == null) { A.toast(L("Välj en plats först.", "Pick a spot first."), { err: true }); return; }
-        U.ls.setJSON(KEY, { lat: st.lat, lng: st.lng, r: Math.max(st.r, PRIV_MIN), ar: st.r, at: Date.now() });
-        A.toast(L("Hemzonen ä sparad (" + st.r + " m). Hemma ä du bara ett område.", "Home zone saved (" + st.r + " m)."), {});
+        if (!U.ls.setJSON(KEY, { lat: st.lat, lng: st.lng, r: Math.max(st.r, PRIV_MIN), ar: st.r, at: Date.now() })) A.toast(L("Mobilen är full. Hemzonen gäller bara tills du stänger appen. Rensa lite och spara igen.", "Your phone is full. The home zone only works until you close the app. Free some space and save again."), { err: true, ms: 9000 });
+        else A.toast(L("Hemzonen ä sparad (" + st.r + " m). Hemma ä du bara ett område.", "Home zone saved (" + st.r + " m)."), {});
         A.closeSheet();
         if (typeof opts.then === "function") setTimeout(function () { try { opts.then(); } catch (e) {} }, 320);   // ds39
       });

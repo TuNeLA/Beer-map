@@ -448,6 +448,7 @@
     });
   }
   function rpcNet0(name, params, noBundle) {
+    if (window.U && window.U.meLog) window.U.meLog(name);   // lane fixsafe: "this phone is me" (js/util.js)
     if (!PN.s.client) return Promise.resolve({ data: null, error: { message: "no_client" } });
     var gid = params && params.p_group_id;
     if (gid && notMember[gid] && (notMember[gid] > 1 || !CHAT_RPC[name])) return Promise.resolve({ data: null, error: { message: "not_member", code: "P0001", quiet: true } });

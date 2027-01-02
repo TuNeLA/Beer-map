@@ -145,7 +145,7 @@
   }
   function tapFit(s, id, nm) {
     var all = store(), fit = all[id];
-    if (!fit || s.saving) { all[id] = worn(s.draft); store(all); s.saving = false; fits(s); if (W.PN.toast) W.PN.toast(L("Kläderna är sparade som " + nm + ".", "The clothes are saved as " + nm + "."), { id: "fit", ms: 2600 }); return; }
+    if (!fit || s.saving) { all[id] = worn(s.draft); store(all); s.saving = false; fits(s); var full = W.U && W.U.ls && W.U.ls.kept && !W.U.ls.kept(KEY); if (W.PN.toast) W.PN.toast(full ? L("Kunde inte spara. Mobilen är full.", "Could not save. Your phone is full.") : L("Kläderna är sparade som " + nm + ".", "The clothes are saved as " + nm + "."), full ? { id: "fit", ms: 5000, err: true } : { id: "fit", ms: 2600 }); return; }
     if (same(fit, s.draft)) return;
     wear(s.draft, fit, s.f); s.paint();
   }
