@@ -191,8 +191,8 @@ const decoBoxes = (page) => page.evaluate(() => {
   const m = __gm(), z = m.getZoom(), SIZE = { tree: [100, 132], advent: [74, 84], lucia: [84, 76], pole: [72, 124], fire: [92, 112] };
   const s = [[13, 0.32], [15, 0.55], [17, 0.9], [19, 1.3]]; let k = 1.3; for (let i = 1; i < s.length; i++) if (z <= s[i][0]) { k = s[i - 1][1] + (s[i][1] - s[i - 1][1]) * (z - s[i - 1][0]) / (s[i][0] - s[i - 1][0]); break; }
   const out = [];
-  m.queryRenderedFeatures({ layers: ["pn-ss-deco", "pn-ss-bulb-core"].filter((l) => m.getLayer(l)) }).forEach((f) => { const p = m.project(f.geometry.coordinates), kk = f.properties.k, sz = SIZE[kk];
-    if (!sz) out.push({ k: "bulb", l: p.x - 4, r: p.x + 4, t: p.y - 4, b: p.y + 4 }); else { const w = sz[0] * k * (f.properties.sz || 1), h = sz[1] * k * (f.properties.sz || 1); out.push({ k: kk, l: p.x - w / 2, r: p.x + w / 2, t: p.y - h, b: p.y }); } });
+  m.queryRenderedFeatures({ layers: ["pn-ss-deco"].filter((l) => m.getLayer(l)) }).forEach((f) => { const p = m.project(f.geometry.coordinates), kk = f.properties.k, sz = SIZE[kk];
+    if (sz) { const w = sz[0] * k * (f.properties.sz || 1), h = sz[1] * k * (f.properties.sz || 1); out.push({ k: kk, l: p.x - w / 2, r: p.x + w / 2, t: p.y - h, b: p.y }); } });
   return out;
 });
 // every pin box on screen: GL bar icons + names, my marker, every DOM marker (faces, people)
@@ -227,13 +227,15 @@ async function runGL(b) {
       d.forEach((x) => p.forEach((y) => { if (inter(x, y)) worst.push({ z, k: x.k, pin: y.id, cls: y.cls, deco: [x.l, x.t, x.r, x.b].map(Math.round), box: [y.l, y.t, y.r, y.b].map(Math.round) }); }));
     }
     const st = await page.evaluate(() => PNSeasonMap.stats);
-    const fk = await page.evaluate(() => PNSeasonMap.feats().map((x) => x.k));
-    ok(st.street && fk.includes("tree") && st.bulbs > 0 && (st.churches === 0 || fk.some((k) => k === "advent" || k === "lucia")), "Christmas: the shopping street found in the map data (" + st.street + "), the tree, " + st.bulbs + " bulbs, candles at the churches found (" + st.churches + "), no hand list", { st, fk });
+    const fk = await page.evaluate(() => PNSeasonMap.feats().map((x) => x.k)), sl = await page.evaluate(() => STRINGS3D._state());
+    ok(st.street && fk.includes("tree") && sl.wires > 5 && (st.churches === 0 || fk.some((k) => k === "advent" || k === "lucia")), "Christmas: the shopping street found in the map data (" + st.street + "), the tree, " + sl.wires + " strings of light over the street (I-198), candles at the churches found (" + st.churches + "), no hand list", { st, fk, sl });
     ok(drawn > 0, "Christmas decorations are drawn on the map (" + drawn + " pieces at most in one view)", drawn);
     ok(worst.length === 0, "NOTHING covers a pin: no drawn decoration box touches a bar icon, a bar name, my marker or a DOM pin (5 zooms)", worst.slice(0, 8));
     // a layer in a basemap slot ("middle": the park pattern, the 3D tree) is drawn under every root layer (all bar layers are root)
     const lay = await page.evaluate(() => { const S = __gm().getStyle().layers, L = S.map((l) => l.id), first = L.findIndex((id) => /^olnu-(place|bar-)/.test(id));
       return { ss: PNSeasonMap._layers().map((id) => { const l = S.find((x) => x.id === id); return { id, i: L.indexOf(id), slot: l && l.slot || "" }; }), first }; });
+    const str = await page.evaluate(() => { const m = __gm(), L = m.style._order, l = m.getLayer(STRINGS3D.LAYER); return { slot: (l && l.slot) || "", i: L.indexOf(STRINGS3D.LAYER), first: L.findIndex((id) => /^olnu-(place|bar-)/.test(id)) }; });
+    ok(str.i >= 0 && (str.slot === "middle" || str.first < 0 || str.i < str.first), "the strings of light are UNDER the bar layers too: a bar, a name and a face are always in front", str);
     ok(lay.first < 0 || lay.ss.every((x) => x.slot === "middle" || x.slot === "bottom" || (x.i >= 0 && x.i < lay.first)), "every decoration layer is UNDER the bar layers", lay);
     // the 3D tree only in the tilted view. The rule holds in EVERY tilted view: the 3D tree shows exactly when the tree is not
     // hidden (its box touches no pin), the drawn tree never shows tilted. At least one tilted view (4 directions, z 17, then
@@ -276,14 +278,14 @@ async function runGL(b) {
     const st = await open(b, "gl", { query: "?season=xmas&wx=none&app=android" });
     await view(st.page, LUD, 16, 2500);
     await st.page.waitForFunction(() => window.PNSeasonMap && PNSeasonMap.stats.feats > 0, null, { timeout: 30000 }).catch(() => {});
-    const r = await st.page.evaluate(() => ({ store: !!window.OLNU_STORE, feats: PNSeasonMap.stats.feats, bulbs: PNSeasonMap.stats.bulbs }));
+    const r = await st.page.evaluate(() => ({ store: !!window.OLNU_STORE, feats: PNSeasonMap.stats.feats, wires: STRINGS3D._state().wires }));
     ok(r.store && r.feats > 0, "store build: the map decorations stay (no drinking celebration in them)", r);
     await st.ctx.close();
     const off = await open(b, "gl", { query: "?season=xmas&wx=snow" });
     await off.page.evaluate(() => { localStorage.setItem("pn_alive_off", "1"); PNSeason._force({ season: "xmas", wx: "snow" }); PNSky._plan(); PNSeasonMap._build(); });
     await view(off.page, LUD, 16, 2000);
-    const r2 = await off.page.evaluate(() => ({ feats: PNSeasonMap.stats.feats, bulbs: PNSeasonMap.stats.bulbs, sky: PNSky.active() }));
-    ok(r2.feats === 0 && r2.bulbs === 0 && r2.sky.length === 0, "'Levande karta: av': no decorations and no snow", r2);
+    const r2 = await off.page.evaluate(() => ({ feats: PNSeasonMap.stats.feats, wires: STRINGS3D._state().wires, sky: PNSky.active() }));
+    ok(r2.feats === 0 && r2.wires === 0 && r2.sky.length === 0, "'Levande karta: av': no decorations and no snow", r2);
     await off.ctx.close();
   }
   // seasonsfix (24 Nov, CI run 45454158432: the tree on a DOM pin at z 15.5): a DOM pin that comes, moves or goes while the

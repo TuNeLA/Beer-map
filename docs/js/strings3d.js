@@ -208,12 +208,12 @@
     gl.depthMask(true); gl.bindVertexArray(null); view = { L: L, w: w / 2, h: h / 2, r: w / (m.getContainer().clientWidth || w), p: P / RAD, z: z };
   }
   // a tap on a lantern opens its card (js/seasoncard.js). The other taps are first: bars, people and signs mark theirs with _olnuGl
-  function hit(x, y) {   // is there a lantern within 18 px?
-    return !!(now && now.lan && view && view.p >= 20 && view.z > Z0 && now.wires.some(function (q) { return [0.25, 0.5, 0.75].some(function (t) {
-      var p = [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t, q.a[2] + (q.b[2] - q.a[2]) * t - q.sag * 4 * t * (1 - t) - 1.5], L = view.L, c = [0, 1, 3].map(function (i) { return L[i] * p[0] + L[4 + i] * p[1] + L[8 + i] * p[2] + L[12 + i]; });
-      return c[2] > 0 && hyp(x - (c[0] / c[2] + 1) * view.w / view.r, y - (1 - c[1] / c[2]) * view.h / view.r) < 18; }); }));
+  function spots() {   // where the lanterns are on the screen (CSS px) in the picture that was drawn last; none in the flat map
+    var o = [], L = view && view.L; if (now && now.lan && view && view.p >= 20 && view.z > Z0) now.wires.forEach(function (q) { [0.25, 0.5, 0.75].forEach(function (t) {
+      var p = [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t, q.a[2] + (q.b[2] - q.a[2]) * t - q.sag * 4 * t * (1 - t) - 1.5], c = [0, 1, 3].map(function (i) { return L[i] * p[0] + L[4 + i] * p[1] + L[8 + i] * p[2] + L[12 + i]; });
+      if (c[2] > 0) o.push([(c[0] / c[2] + 1) * view.w / view.r, (1 - c[1] / c[2]) * view.h / view.r]); }); }); return o;
   }
-  function tap(e) { var q = e && e.originalEvent, p = e && e.containerPoint; if (!p || (q && q._olnuGl) || Date.now() - lastTap < 3000 || !hit(p.x, p.y)) return; lastTap = Date.now(); if (q) q._olnuGl = 1; if (W.PNHoliday) W.PNHoliday.tap("lanterns"); }
+  function tap(e) { var q = e && e.originalEvent, p = e && e.containerPoint; if (!p || (q && q._olnuGl) || Date.now() - lastTap < 3000 || !spots().some(function (s) { return hyp(s[0] - p.x, s[1] - p.y) < 18; })) return; lastTap = Date.now(); if (q) q._olnuGl = 1; if (W.PNHoliday) W.PNHoliday.tap("lanterns"); }
 
   /* ---------- life: js/seasonmap.js calls show() at each look at the town ---------- */
   // base = the town: the point where all metres start, and its streets by key: { plan, from, sum (what the plan was made of), score, own, seen, lit ... }
@@ -275,7 +275,7 @@
     LAYER: ID, show: show, hide: hide, where: where,
     init: function (a) { if (api || !a || !a.map) return; api = a; a.map.on("click", tap); },
     _state: function () { var n = function (f) { return now ? now.list.reduce(function (s, e) { return s + f(e); }, 0) : 0; }; return Object.assign({ on: !!now, streets: now ? now.list.map(function (e) { return [e.key, e.plan.wires.length, e.plan.walls, e.plan.poles.length, e.houses, e.own ? "own" : "mapbox"].join(" "); }) : [], wires: now ? now.n : 0, walls: n(function (e) { return e.plan.walls; }), poles: now ? now.poles : 0, lanterns: !!(now && now.lan), bytes: now ? now.data.byteLength : 0 }, stats); },
-    _plan: plan, _join: join, _wall: wall, _pack: pack, _update: update, _hit: hit, _now: function () { return now; }
+    _plan: plan, _join: join, _wall: wall, _pack: pack, _update: update, _spots: spots, _now: function () { return now; }
   };
   if (W.PN && W.PN.mod) W.PN.mod("STRINGS3D");
 })();
