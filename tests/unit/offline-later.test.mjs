@@ -53,7 +53,7 @@ test("a blocked person is hidden on this phone at once: pins and check-ins, also
   const w = phone(() => dead); w.document.querySelectorAll = () => []; w.PN.render = () => { w.drawn = 1; }; w.PN.updateCounts = () => {}; w.PN.s.beers = [{ friend_name: "Lisa" }, { friend_name: "Oskar" }, { is_mine: true }]; w.PN.s.checkins = [{ name: "Lisa" }, { name: "Oskar" }];
   const S = src("js/safety.js"); w.run("var t1 = [], A = null, authorOf = function () { return ''; }, toast = function (m) { t1.push(m); }, missing = function () { return false; }, code = function () { return ''; }, data = function (r) { return r.data; };" + ["hideHere", "afterBlock", "doBlock", "maskPins"].map((n) => functionSource(S, n)).join("\n"));
   let closed = 0; w.onDone = () => { closed++; }; w.run("doBlock({ kind: 'person', group: 'g1', k: 'abc', name: 'Lisa', onDone: window.onDone })"); assert.deepEqual(w.PN.s.beers.map((b) => b.friend_name), ["Oskar", undefined], "in the same moment"); await w.tick(10);
-  assert.deepEqual(w.PN.s.checkins.map((c) => c.name), ["Oskar"]); assert.equal(closed, 1); assert.match(w.run("t1[0]"), /^Lisa är dold här\. Vi blockerar så fort du har nät\./);
+  assert.deepEqual(w.PN.s.checkins.map((c) => c.name), ["Oskar"]); assert.equal(closed, 1); assert.match(w.run("t1[0]"), /^Lisa är dold för dig\. Blockeringen går igenom när du har nät\./);
   assert.deepEqual([...w.run("maskPins([{ friend_name: 'Lisa', beer_count: 3 }, { friend_name: 'Oskar', beer_count: 2 }])")].map((p) => p.friend_name), ["Oskar"]); assert.equal(w.LATER.hides("Oskar"), false);
 });
 test("Följ mig hem: a network fault keeps Hemma and ends the sharing here; a no of the server is still a red line", () => {
