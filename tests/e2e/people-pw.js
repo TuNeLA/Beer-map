@@ -1,6 +1,7 @@
 // people-pw.js — lane people (1 Jan 2027, research R1 6.1 / 6.3 / 6.4, T6 S3): my friends are the main thing on the map.
 //   size   zoom 14: two friends 300 m apart = two faces (before: one number), faces under the town lantern, a stranger = a dot of 18 px
 //   tap    the 2nd face = the 2nd friend (bar row, town lantern, row of free friends); "+N" = the list; 44 px around a dot
+//   card   a card is open: my friends at that bar stand between the LIVE line and the card (lane crowd, 2 Jan)
 //   since  "20 min" for a check-in here, "ute sen" when only the night is known, never on a rough place; names from zoom 14.5
 //   land   a friend new at a bar in the next poll = ONE face that falls + ONE tag, then the row has one face more; the third friend = the
 //          lamp once; 12 at once = 3 landings at most; not over a sheet; reduced motion / store build: no fall, the tag stays
@@ -67,9 +68,10 @@ async function sizes(b) {
   ok(n.some((x) => /^Lisa \| ute sen \d\d:\d\d \| block/.test(x)) && n.some((x) => /^Ida \| ungefär här/.test(x)), "zoom 16: the name and since when: only the night is known = 'ute sen', a rough place = 'ungefär här'", n);
   // lane crowd (owner 2 Jan 2027, I-191 "nothing covers a number or a name"): Nils stands in the street 40 m from Pitchers, on the screen exactly on its number of people: he steps aside
   S.beers = [...folk(PIT, 6, 100), P(9, [60.15022, 15.18729], "Nils")]; await poll(page, S); await view(page, [60.1502, 15.1871], 15.2); await page.waitForFunction(() => document.querySelectorAll(".pn-p.pn-f").length === 1, null, { timeout: 6000 }).catch(() => {}); await wait(page, 1900);
-  const nx = await page.evaluate((id) => { const o = __map.getContainer().getBoundingClientRect(), e = document.querySelector(".pn-p.pn-f"), r = e && e.getBoundingClientRect(), v = GLBARS._parts(id), n = v && v.parts.find((q) => q.sel === ".pill"); if (!r || !n) return null;
-    const f = [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top].map(Math.round), b = [n.l, n.t, n.r, n.b].map(Math.round); return { f, b, on: Math.min(f[2], b[2]) - Math.max(f[0], b[0]) > 1 && Math.min(f[3], b[3]) - Math.max(f[1], b[1]) > 1, seen: getComputedStyle(e.parentNode).visibility !== "hidden", far: Math.hypot(+e.getAttribute("data-tf-dx") || 0, +e.getAttribute("data-tf-dy") || 0) }; }, PIT);
+  const side = (sel) => page.evaluate(([id, sel]) => { const o = __map.getContainer().getBoundingClientRect(), e = document.querySelector(".pn-p.pn-f"), r = e && e.getBoundingClientRect(), v = GLBARS._parts(id), n = v && v.parts.find((q) => q.sel === sel); if (!r || !n) return null;
+    const f = [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top].map(Math.round), b = [n.l, n.t, n.r, n.b].map(Math.round); return { f, b, on: Math.min(f[2], b[2]) - Math.max(f[0], b[0]) > 1 && Math.min(f[3], b[3]) - Math.max(f[1], b[1]) > 1, seen: getComputedStyle(e.parentNode).visibility !== "hidden", far: Math.hypot(+e.getAttribute("data-tf-dx") || 0, +e.getAttribute("data-tf-dy") || 0) }; }, [PIT, sel]), nx = await side(".pill");
   ok(nx && !nx.on && nx.seen && nx.far > 0 && nx.far <= 60, "a friend in the street does not lie on the number of the bar beside him, he stands a little aside", nx); await shot(page, "1-beside-number");
+  await view(page, [60.1502, 15.1871], 13.3); await wait(page, 1900); const nz = await side(".bar-ico"); ok(nz && !nz.on && nz.seen && nz.far > 0, "zoom 13: he does not hide the sign of the bar either", nz); await view(page, [60.1502, 15.1871], 15.2);
   // a reader: "a restaurant is missing": what has no room for its icon is a small dot
   const pd = await page.evaluate(() => { const g = __gm(), q = (l) => (g.getLayer(l) ? new Set(g.queryRenderedFeatures({ layers: [l] }).map((f) => f.properties.id)).size : -1); return { dots: q("olnu-pdot"), icons: q("olnu-place"), places: (GLBARS.stats || {}).places }; });
   ok(pd.dots >= 0 && pd.dots >= pd.icons, "every restaurant in view is on the map: an icon, or a small dot", pd);
@@ -116,6 +118,19 @@ async function landing(b) {
   S.beers = S.beers.filter((x) => x.friend_name !== "Lisa"); const out0 = await page.evaluate(() => __ld.out); await poll(page, S); await wait(page, 700); ok((await page.evaluate(() => __ld.out)) === out0 + 1, "a friend who goes fades from her place in the row");
   ok(errs.length === 0, "land: no page error", errs); await ctx.close();
 }
+// lane crowd (2 Jan 2027, a reader: "card open: friends hide behind the LIVE line or the card edge")
+async function card(b) {
+  const { ctx, page, errs } = await open(b, { beers: [P(10, BL[PIT], "Oskar"), P(11, BL[PIT], "Lisa", { m: 50 }), P(12, BL[PIT], "Ida", { m: 40 }), ...folk(PIT, 6, 100), ...folk(PAR, 4, 200)] });
+  for (const ll of [[60.1500, 15.1870], [60.1521, 15.1850], [60.1484, 15.1890]]) {
+    await view(page, ll, 16); await page.evaluate((id) => GLBARS.open(id), PIT); await page.waitForFunction(() => !!document.querySelector(".leaflet-popup.olnu-sheet .bs"), null, { timeout: 9000 }).catch(() => {});
+    let last = ""; for (let i = 0; i < 20; i++) { await wait(page, 300); const s = await page.evaluate((id) => { const v = GLBARS._parts(id), c = document.querySelector(".leaflet-popup.olnu-sheet"); return v && c ? [v.x, v.y, c.getBoundingClientRect().top].map(Math.round).join() : ""; }, PIT); if (s && s === last && i > 4) break; last = s; }
+    const r = await page.evaluate((id) => { const o = __map.getContainer().getBoundingClientRect(), v = GLBARS._parts(id), c = document.querySelector(".leaflet-popup.olnu-sheet"), t = document.querySelector(".ticker"); if (!v || !c) return null;
+      const top = t.getBoundingClientRect().bottom - o.top, bot = c.getBoundingClientRect().top - o.top, p = v.parts.filter((q) => /data-fi|cm-more|\.pill|bar-ico|cm-lbl/.test(q.sel)); return { top: Math.round(top), bot: Math.round(bot), from: Math.round(Math.min(...p.map((q) => q.t))), to: Math.round(Math.max(...p.map((q) => q.b))), n: p.filter((q) => /data-fi|cm-more/.test(q.sel)).length }; }, PIT);
+    ok(r && r.bot - r.top > 60 && r.n >= 2 && r.from >= r.top - 1 && r.to <= r.bot + 1, "a card is open: the sign, its number, its name and my friends stand between the LIVE line and the card", r);
+    if (ll[0] === 60.15) await shot(page, "4-card-open"); await page.evaluate(() => __map.closePopup()); await wait(page, 600);
+  }
+  ok(errs.length === 0, "card: no page error", errs); await ctx.close();
+}
 async function calm(b) {
   for (const [nm, o] of [["reduced motion", { reduced: true }], ["store build", { store: true }]]) {
     const base = [P(10, BL[PIT], "Oskar"), ...folk(PIT, 3, 100)], { ctx, page, errs, S } = await open(b, Object.assign({ beers: base }, o)); await view(page, [60.1500, 15.1870], 16.4); await ready(page);
@@ -139,6 +154,6 @@ async function moves(b) {
 }
 (async () => {
   console.log("people " + (TOKEN ? "real Mapbox" : "stub GL")); const b = await chromium.launch(launchOpts(["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]));
-  for (const [k, f] of [["size", sizes], ["tap", taps], ["land", landing], ["calm", calm], ["move", moves]]) if (ONLY.test(k)) { try { await f(b); } catch (e) { ok(false, k + " crash " + String(e && e.message).split("\n")[0]); } }
+  for (const [k, f] of [["size", sizes], ["tap", taps], ["land", landing], ["card", card], ["calm", calm], ["move", moves]]) if (ONLY.test(k)) { try { await f(b); } catch (e) { ok(false, k + " crash " + String(e && e.message).split("\n")[0]); } }
   console.log("SUMMARY pass " + pass + " fail " + fail); await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });

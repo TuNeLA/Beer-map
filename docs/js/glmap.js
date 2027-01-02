@@ -1108,10 +1108,10 @@
       return o;
     },
     zk: zk, taken: function (p) { return on ? taken(p, map.getZoom(), true) : []; }, _crowds: function () { return crowds; },
-    // townfix (A19): what a person or a group of people (DOM markers) must not cover, in container px: every town lantern, every sign with its number, its name and my friends' faces (the real
+    // townfix (A19): what a person or a group of people (DOM markers) must not cover, in container px: every town lantern, every sign of a bar with people (a dot too), its number, its name and my friends' faces (the real
     // parts: lane crowd, I-191 "nothing covers a number or a name"), and my own marker (disc + "Du" tag). mypins.js moves such a marker a few px aside
     keepOut: function () {
-      var z = map.getZoom(), m = null, out = GH() ? GH().taken(parts, function (id) { return !!parts[id].t && shownPart(id, z); }, function (l) { return map.latLngToContainerPoint(l); }, zk(z)).map(function (b) { return { box: b }; }) : [];
+      var z = map.getZoom(), m = null, out = GH() ? GH().taken(parts, function (id) { return (!!parts[id].t || parts[id].pin) && shownPart(id, z); }, function (l) { return map.latLngToContainerPoint(l); }, zk(z)).map(function (b) { return { box: b }; }) : [];
       try { m = this._me(); if (m && m.px && m.ll) { var q = m.px, rr = m.r + 2; out.push({ what: "me", box: [q.x - rr, q.y - rr, q.x + rr, q.y + rr + 10] }); } } catch (e) {}
       return out;
     },
