@@ -62,7 +62,7 @@ const cardText = (page, place) => page.evaluate(async (p) => {
     if (bar) {
       bar.lat = 60.1495; bar.lng = 15.1875;   // into the mocked tile
       c = await cardText(page, bar);
-      ok("C7 bar: $$$ = 89 kr vs town median 75 kr (5 priced bars), cuisine 'Hamburgare'", /\$\$\$/.test(c.text) && /Hamburgare/.test(c.text), c.text);
+      ok("C7 bar: the price of THIS bar, 89 kr, and 'dyrare än snittet' (town median 75 kr, 5 priced bars), cuisine 'Hamburgare'", /Stor stark 89 kr\s*dyrare än snittet/.test(c.text) && /Hamburgare/.test(c.text) && !/\$/.test(c.text), c.text);
       ok("C8 a field from Overture → source line names Overture Maps", /Overture Maps/.test(c.text), c.text);
     } else ok("C7 fixture bar " + BAR + " exists", false);
 

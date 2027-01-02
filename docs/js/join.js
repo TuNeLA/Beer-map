@@ -498,7 +498,7 @@
   // Above the install guide once answered: what happened + the code to type in the app.
   function doneBox() {
     var ev = ARR.kind === "ev";
-    var t = ev ? (evAns === "yes" ? L("✅ Du ä anmäld! ", "✅ You're going! ") + ((evd && evd.title) || "") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."))
+    var t = ev ? (evAns === "yes" ? L("✅ Du är anmäld! ", "✅ You're going! ") + ((evd && evd.title) || "") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."))
       : L("✅ Du är med i ", "✅ You're in ") + (gname || L("gänget", "the gang")) + "!";
     var box = h("div", { class: "jn-donebox" }, [h("p", { class: "jn-done-h", text: t }),
       h("p", { class: "jn-then", text: L("Vill du ha appen på hemskärmen? Då får du push när gänget drar ut. Valfritt:", "Want the app on your home screen? You get a push when the gang heads out. Optional:") })]);
@@ -637,12 +637,13 @@
   // uxfix P1-6 (blind test: 5 screens, the only exit under a long install guide): after a join the map is the next step.
   // One primary "Till kartan – se gänget" right under the done line; the install guide folds into an optional <details>.
   function foldAfterJoin() {
-    if (!(ARR && ARR.kind === "join" && joined) || !act) return;
+    var ev = ARR && ARR.kind === "ev";   // polish2: a yes to an event goes the same way; the code and the install steps wait in the fold
+    if (!(ARR && (ev ? evAns : ARR.kind === "join" && joined)) || !act) return;
     var done = act.querySelector(".jn-donebox"), rest = [].slice.call(act.children).filter(function (n) { return n !== done; });
-    var go = bigBtn(L("Till kartan – se gänget", "To the map – see the gang"), "btn-amber ds-btn-primary jn-tomap", close);
+    var go = bigBtn(ev ? L("Till kartan", "To the map") : L("Till kartan – se gänget", "To the map – see the gang"), "btn-amber ds-btn-primary jn-tomap", close);
     var det = h("details", { class: "jn-instfold" }, [h("summary", { class: "jn-instsum", text: L("Lägg appen på hemskärmen (valfritt)", "Add the app to your home screen (optional)") })]);
     rest.forEach(function (n) { det.appendChild(n); });
-    if (done) { var hint = done.querySelector(".jn-then"); if (hint) hint.remove(); }
+    if (done) { var hint = done.querySelector(".jn-then"), cd = ev && done.querySelector(".jn-code"); if (hint) hint.remove(); if (cd) { det.appendChild(cd); rest.push(cd); } }
     act.insertBefore(go, done ? done.nextSibling : act.firstChild);
     if (rest.length) act.appendChild(det);
     var sk = root && root.querySelector(".jn-skip"); if (sk) sk.hidden = true;
@@ -690,7 +691,7 @@
     if (gateRes) { var r = gateRes; gateRes = null; r(); }
     if (joined && A && A.toast) A.toast(L("✅ Du är med i ", "✅ You're in ") + (gname || L("gruppen", "the group")), { id: "jn" });
     if (joined) { try { document.dispatchEvent(new CustomEvent("pn:group-joined", { detail: { name: gname || "" } })); } catch (e) {} }   // ntf: calm notification ask
-    else if (evAns && A && A.toast) A.toast(evAns === "yes" ? L("✅ Du ä anmäld – vi ses!", "✅ You're going – see you!") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."), { id: "jn" });
+    else if (evAns && A && A.toast) A.toast(evAns === "yes" ? L("✅ Du är anmäld – vi ses!", "✅ You're going – see you!") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."), { id: "jn" });
   }
   function build() {
     gate = new Promise(function (r) { gateRes = r; });

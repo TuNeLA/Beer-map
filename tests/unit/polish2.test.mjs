@@ -80,3 +80,12 @@ test("Skåltimmen: one rule in the whole app, about where you are, never about w
   assert.match(src, /var ALERT = "Skåltimmen! 3 min – visa var ni är"/); assert.match(src, /var RULE = \["Alla får 3 minuter att visa var de är\./);
   assert.doesNotMatch(src, /[Vv]isa (?:din|sin) dricka|[Vv]isa drickan|show your drink|[Gg]laset i kameran|vad dricker du/);
 });
+test("'Lägg i kalendern' only for an other day: not for a quiz in 18 minutes, not for 00:30 tonight, yes for tomorrow evening", () => {
+  const s = src("docs/js/evmore.js"), a = s.indexOf("function later("), b = s.indexOf("function calendar(", a), later = new Function(s.slice(a, b) + "; return later;")();
+  const now = new Date(2027, 0, 15, 21, 40).getTime(), at = (d, h, m) => new Date(2027, 0, d, h, m).toISOString();
+  assert.equal(later(at(15, 21, 58), now), false); assert.equal(later(at(16, 0, 30), now), false); assert.equal(later(at(16, 19, 0), now), true);
+  const night = new Date(2027, 0, 16, 1, 0).getTime(); assert.equal(later(at(16, 19, 0), night), false); assert.equal(later(at(17, 19, 0), night), true); assert.equal(later("", now), false);
+});
+test("an event link: after a yes the first button is 'Till kartan'; the code and the install steps are in the fold (static)", () => {
+  const s = src("docs/js/join.js"); assert.match(s, /ev \? evAns : ARR\.kind === "join" && joined/); assert.match(s, /ev \? L\("Till kartan", "To the map"\)/); assert.doesNotMatch(s, /Du ä anmäld/);
+});

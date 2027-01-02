@@ -2,7 +2,8 @@
    No window global, no public API (PN.evmore only holds the parts for the tests).
    1. Words: plain Swedish in place of "Tryck [thumb] i krogens ruta", "om 7 dar".
    2. Kinds: karaoke has its own chip and its own picture. Before: karaoke counted as a quiz, and both had a microphone.
-   3. The event page gets "Lägg i kalendern": a calendar file made on the phone (PN.barkit.ics). Only for an event that has not started.
+   3. The event page gets "Lägg i kalendern": a calendar file made on the phone (PN.barkit.ics). Only for an event of an other day (bars-g, 2 Jan 2027:
+      nobody puts a quiz that starts in 18 minutes in a calendar), and the button says what the tap did.
    EVSHEET draws its page again at each change; an observer on the sheet puts the button and the pictures back before the next frame. */
 (function () {
   "use strict";
@@ -45,17 +46,21 @@
     if (!E || !E.brief || E.brief._q) return; var b0 = E.brief;
     E.brief = function (id) { var x = b0.call(this, id), e = x && find(id), s = e && e.kind === "quiz" ? ico("bulb") : ""; if (s) x.icon = s; return x; }; E.brief._q = true;
   }
+  // tonight is no matter for a calendar: an other date, and not the small hours of this same night (the day changes at 05:00)
+  function later(iso, now) {
+    var t = Date.parse(iso), n = new Date(now || Date.now()), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 5); return isFinite(t) && t >= m.getTime();
+  }
   function calendar(body) {
     var d = body.querySelector(".evs-detail[data-evid]"), acts = d && d.querySelector(".evs-d-acts:not(.evs-d-invrow)");
     if (!acts || acts.querySelector(".evs-cal")) return;
-    var e = find(d.getAttribute("data-evid")); if (!e || e.pending || !(Date.parse(e.starts_at) > Date.now())) return;
+    var e = find(d.getAttribute("data-evid")); if (!e || e.pending || !later(e.starts_at)) return;
     var b = D.createElement("button"); b.type = "button"; b.className = "btn ds-btn ds-btn-secondary evs-cal";
     b.innerHTML = ico("calendar") + "<span></span>"; b.lastChild.textContent = L("Lägg i kalendern", "Add to calendar");
     b.addEventListener("click", function () {
       var K = W.PN && W.PN.barkit, place = ""; try { place = (e.bar_id && W.BARS.byId(e.bar_id) || {}).name || ""; } catch (x) { place = ""; }
       var ev = {}; for (var k in e) ev[k] = e[k];
       if (place) ev.place = place;   // the whole name in the calendar: nobody has to remember which "La Parma" it was
-      if (K && K.saveIcs(ev)) return;
+      if (K && K.saveIcs(ev)) { b.innerHTML = ico("check") + "<span></span>"; b.lastChild.textContent = L("Sparat. Öppna filen.", "Saved. Open the file."); return; }
       b.lastChild.textContent = L("Det gick inte. Försök igen.", "That did not work. Try again.");
     });
     acts.appendChild(b);
@@ -70,6 +75,6 @@
     new MutationObserver(run).observe(body, { childList: true, subtree: true });
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
-  (W.PN = W.PN || {}).evmore = { words: words, find: find };
+  (W.PN = W.PN || {}).evmore = { words: words, find: find, later: later };
   if (W.PN.mod) W.PN.mod("evmore");
 })();

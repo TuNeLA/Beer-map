@@ -47,6 +47,10 @@ async function cards(browser, vp) {
   const w = vp.width, { ctx, page, errs } = await open(browser, vp), both = (h) => hours(page, { [PARMA]: h, [PITCH]: OPEN });   // before each card: the list of the server replaces the test's hours
   await both(OPEN); await me(page, AT.near); await card(page, PARMA); let c = await box(page); await shot(page, w + "-card-in");
   ok(`${w} at the bar: the amber button is Checka in, and no directions`, c && c.near === "in" && c.amber.join() === "Checka in" && !c.t.some((t) => /Visa vägen|På väg/.test(t)), c); ok(`${w} at the bar: 44 px, nothing cut, one amber button`, fine(c), c);
+  await page.evaluate(() => { const b = document.querySelector(".leaflet-popup .bhr-inv"); if (b) b.click(); }); await page.waitForSelector("#sheet-body .inv-sum", { timeout: 8000 }).catch(() => {}); await wait(page, 900); await shot(page, w + "-invite-fast");   // bars-i
+  const inv = () => page.evaluate(() => { const B = document.getElementById("sheet-body"), V = (s) => [...B.querySelectorAll(s)].some((e) => e.getClientRects().length > 0), g = B.querySelector(".inv-send"); return { sum: (B.querySelector(".inv-sum") || { innerText: "" }).innerText.replace(/\s+/g, " "), title: V(".inv-title"), where: V(".inv-sel"), now: ((B.querySelector('.inv-wq [data-w="now"]') || {}).getAttribute || (() => "")).call(B.querySelector('.inv-wq [data-w="now"]'), "aria-checked"), low: g ? Math.round(innerHeight - g.getBoundingClientRect().bottom) : null }; });
+  const i1 = await inv(); ok(`${w} "Bjud in hit" is filled in (Öl, this bar, Nu): only the friends and Skicka are left, and Skicka is on the screen`, /^Öl på La Parma Nu Ändra$/.test(i1.sum) && !i1.title && !i1.where && i1.now === "true" && i1.low >= 0, i1);
+  await page.evaluate(() => { const b = document.querySelector("#sheet-body .inv-sum"); if (b) b.click(); }); const i2 = await inv(); ok(`${w} "Ändra" opens the fields`, !i2.sum && i2.title && i2.where, i2); await page.evaluate(() => PN.closeSheet ? PN.closeSheet() : document.getElementById("sheet-close").click()); await wait(page, 500);
   await both(OPEN); await me(page, AT.out); await card(page, PARMA); c = await box(page); await shot(page, w + "-card-out");
   ok(`${w} 800 m away: the amber button says when I come, beside it Visa vägen`, c && c.near === "out" && /^På väg · (5|10|15|20|30) min$/.test(c.amber[0] || "") && c.t.includes("Visa vägen") && c.t.includes("Checka in ändå"), c); ok(`${w} 800 m away: 44 px, nothing cut, one amber button`, fine(c), c);
   const way = c && c.b.find((x) => x.t === "Visa vägen"); ok(`${w} Visa vägen = a link to the map app, on foot`, way && /^https:\/\/(maps\.apple\.com|www\.google\.com\/maps)\//.test(way.href) && /walking|dirflg=w/.test(way.href), way);
@@ -116,15 +120,18 @@ async function search(browser, vp) {
 
 async function events(browser, vp) {
   const w = vp.width, h = (n) => new Date(Date.now() + n * 3600e3).toISOString();
-  const EV = { v: 1, events: [{ id: 501, kind: "quiz", title: "Pubquiz", bar_id: PARMA, place: "La Parma Pub & Restaurang", town: "Ludvika", lat: LL[0], lng: LL[1], starts_at: h(1.5), source: "import" }, { id: 502, kind: "karaoke", title: "Karaoke på Lobbybaren", place: "Lobbybaren (Grand Hotel Elektra)", town: "Ludvika", lat: 60.15098, lng: 15.18663, starts_at: h(25), source: "import" }] };
+  const EV = { v: 1, events: [{ id: 501, kind: "quiz", title: "Pubquiz", bar_id: PARMA, place: "La Parma Pub & Restaurang", town: "Ludvika", lat: LL[0], lng: LL[1], starts_at: h(1.5), source: "import" }, { id: 502, kind: "karaoke", title: "Karaoke på Lobbybaren", place: "Lobbybaren (Grand Hotel Elektra)", town: "Ludvika", lat: 60.15098, lng: 15.18663, starts_at: h(40), source: "import" }] };
   const { ctx, page, errs } = await open(browser, vp, { events: EV }); await page.evaluate(() => EVSHEET.open()); await wait(page, 1500); await calm(page); await shot(page, w + "-event-list");
   const list = await page.evaluate(() => document.getElementById("sheet-body").innerText); ok(`${w} the event list shows the quiz`, /Pubquiz/.test(list), list.slice(0, 300)); ok(`${w} no "1 träffar", no second "i morgon"`, !/\b1 träffar/.test(list) && !/i morgon[^\n]*\n?[^\n]*i morgon \d/i.test(list));
   await page.evaluate(() => EVSHEET.openDetail(501)); await wait(page, 1300); await calm(page); await shot(page, w + "-event-page");
+  ok(`${w} the page of an event of tonight has no calendar button (bars-g)`, await page.evaluate(() => !!document.querySelector("#sheet-body .evs-detail") && !document.querySelector("#sheet-body .evs-cal")));
+  await page.evaluate(() => EVSHEET.openDetail(502)); await wait(page, 1300); await calm(page); await shot(page, w + "-event-page-later");
   const cal = await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet-body .evs-cal")].filter((e) => e.getClientRects().length)[0]; if (!b) return null; const r = b.getBoundingClientRect(); return { t: b.innerText.trim(), h: Math.round(r.height), cut: b.scrollWidth > b.clientWidth + 1 }; });
   ok(`${w} the event page has "Lägg i kalendern", 44 px`, cal && /Lägg i kalendern/.test(cal.t) && cal.h >= 44 && !cal.cut, cal);
   if (cal && !WK) {
     const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 8000 }).catch(() => null), page.evaluate(() => [...document.querySelectorAll("#sheet-body .evs-cal")].filter((e) => e.getClientRects().length)[0].click())]);
-    const t = dl ? fs.readFileSync(await dl.path(), "utf8") : ""; ok(`${w} the tap gives a calendar file with the event`, dl && /\.ics$/.test(dl.suggestedFilename()) && /BEGIN:VEVENT[\s\S]*SUMMARY:Pubquiz[\s\S]*END:VEVENT/.test(t), { f: dl && dl.suggestedFilename(), t: t.slice(0, 200) });
+    const t = dl ? fs.readFileSync(await dl.path(), "utf8") : ""; ok(`${w} the tap gives a calendar file with the event`, dl && /\.ics$/.test(dl.suggestedFilename()) && /BEGIN:VEVENT[\s\S]*SUMMARY:Karaoke[\s\S]*END:VEVENT/.test(t), { f: dl && dl.suggestedFilename(), t: t.slice(0, 200) });
+    const said = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .evs-cal")].filter((e) => e.getClientRects().length)[0].innerText.trim()); ok(`${w} ... and the button says what happened`, /^Sparat\. Öppna filen\.$/.test(said), said);
   }
   ok(`${w} events: no page errors`, errs.length === 0, errs); await ctx.close();
 }

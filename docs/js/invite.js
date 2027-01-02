@@ -606,7 +606,8 @@
   // d-social (design 11, I-114): "När?" = quick choices on the real time field (the ONE segmented control). A choice writes
   // the field; the field is what is sent, as before. "Nu" and "Om 30 min" are counted again at the send (value()).
   // The start value is the old default (tonight 20:00, or the event's time): it is "Ikväll 20" or "Välj tid" with the field in view.
-  function whenPick(at, isEvent) {
+  // now = the place is open: "Nu" is the start value (bars-i: "Bjud in hit" means come here now)
+  function whenPick(at, isEvent, now) {
     var el = A.el, mode = "pick";
     var when = el("input", { class: "inp inv-when-f", type: "datetime-local", value: localInput(at), "aria-label": L("Välj tid", "Pick a time") });
     var eve = new Date(); eve.setHours(20, 0, 0, 0);
@@ -623,8 +624,17 @@
       if (x[0] === "eve" && eve.getTime() <= Date.now()) return;   // 20:00 has passed
       wq.appendChild(el("button", { type: "button", role: "radio", "data-w": x[0], "aria-checked": "false", text: x[1], onclick: function () { set(x[0], true); } }));
     });
-    set(!isEvent && at.getTime() === eve.getTime() && eve.getTime() > Date.now() ? "eve" : "pick", false);
-    return { box: wq, field: when, value: function () { if (mode === "now" || mode === "30") when.value = localInput(quick(mode)); return when.value; } };
+    set(now ? "now" : !isEvent && at.getTime() === eve.getTime() && eve.getTime() > Date.now() ? "eve" : "pick", false);
+    return { box: wq, field: when, say: function () { return mode === "now" ? L("Nu", "Now") : whenText(new Date(when.value).toISOString()); }, value: function () { if (mode === "now" || mode === "30") when.value = localInput(quick(mode)); return when.value; } };
+  }
+  // bars-i (2 Jan 2027: "still five boxes to fill for 'come here now'"): the bar or the event is known = nothing to fill in. One line says what
+  // goes out ("Öl på La Parma", "Nu"), "Ändra" puts the fields in its place. Only the friends and Skicka are left.
+  function openNow(bar) { try { var s = window.OPPET.barStatus(bar); return !s || !s.known || !!s.open; } catch (e) { return true; } }
+  function foldFields(body, what, when) {
+    var el = A.el, box = el("div", { class: "inv-fields", hidden: "" }); while (body.firstChild) box.appendChild(body.firstChild);
+    var row = el("button", { type: "button", class: "inv-sum", onclick: function () { row.remove(); box.hidden = false; } }, [el("span", { class: "inv-sum-i", "aria-hidden": "true", html: saIc("mail") }),
+      el("span", { class: "inv-sum-t" }, [el("b", { text: what }), el("small", { text: when })]), el("span", { class: "inv-sum-e", text: L("Ändra", "Change") })]);
+    body.appendChild(row); body.appendChild(box);
   }
   // o: {event, bar, lat, lng, label, custom, keys, who, kind, g (the group it was opened from)}
   function openCreate(o) {
@@ -664,7 +674,7 @@
         // When
         var at = o.event ? new Date(o.event.starts_at) : defaultStart();
         body.appendChild(el("label", { class: "ev-l", text: L("När?", "When?") }));
-        var wp = whenPick(at, !!o.event);
+        var wp = whenPick(at, !!o.event, !o.event && !o.custom && !!st.bar && openNow(st.bar));
         body.appendChild(wp.box); body.appendChild(wp.field);
         // Where
         body.appendChild(el("label", { class: "ev-l", text: L("Var?", "Where?") }));
@@ -721,13 +731,15 @@
         // Note
         var note = el("input", { class: "inp inv-note-f", maxlength: "200", placeholder: L("T.ex. Jag bjuder på första", "E.g. The first one is on me"), "aria-label": L("Meddelande", "Note") });
         body.appendChild(el("label", { class: "ev-l", text: L("Meddelande (valfritt)", "Note (optional)") })); body.appendChild(note);
+        var fast = !o.custom && !!(o.event || st.bar);
+        if (fast) foldFields(body, o.event ? title.value : (window.OLNU_STORE ? L("Ses på ", "Meet at ") : L("Öl på ", "Beer at ")) + (window.PN.barkit ? window.PN.barkit.short(st.bar.name) : st.bar.name), wp.say());
         // People
         var pkBox = el("div", { class: "inv-pk" }); pkBox.__g = o.g;
         body.appendChild(pkBox);
         var go = A.btn(L("📨 Skicka inbjudan", "📨 Send invite"), "btn-amber btn-block inv-send", function () { if (pk.count()) send(); else window.HANDS.say(go, L("Välj minst en person.", "Choose at least one person.")); });
         var pk = picker(pkBox, { keys: o.keys, onChange: function (n) { go.textContent = L("📨 Skicka inbjudan", "📨 Send invite") + (n ? " (" + n + ")" : ""); if (grey) grey(); } });
         var grey = window.HANDS.needs(go, function () { return pk.count() > 0; });   // lane hands (T1-buttons 15): grey, but a tap says what is missing
-        body.appendChild(el("p", { class: "muted inv-hint", text: L("Bara dina vänner och gruppkompisar kan bjudas in. De inbjudna kan bjuda in sina vänner.", "Only friends and group-mates. Invited people can invite their friends.") }));
+        body.appendChild(el("p", { class: "muted inv-hint", text: fast ? L("De inbjudna kan bjuda in sina vänner.", "Invited people can invite their friends.") : L("Bara dina vänner och gruppkompisar kan bjudas in. De inbjudna kan bjuda in sina vänner.", "Only friends and group-mates. Invited people can invite their friends.") }));
         body.appendChild(go);
         function send() {
           var tv = (title.value || "").trim(), auto = o.custom ? "" : autoTitle({ event: o.event, bar: st.bar, label: st.label });
