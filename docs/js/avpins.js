@@ -25,7 +25,7 @@
     var x = av(); if (!x) return null;
     if (b.is_mine) { var me = x.me && x.me(); return me ? { a: me.spec, seed: me.seed, r: me.facts ? me.facts.r : 1, k: "me" } : null; }
     var nm = b.friend_name; if (!nm) return null;
-    var cs = caches();
+    var cs = caches(), N = window.PN && window.PN.pnav; if (N && N.byName) return N.byName(nm, cs);   // two friends with one name = the letter, never the wrong face
     for (var i = 0; i < cs.length; i++) { var p = cs[i] && cs[i].byName && cs[i].byName[nm]; if (p && !p.is_me) return p; }
     return null;
   }
@@ -89,7 +89,7 @@
       var out = "", n = 0, seen = {};
       (list || []).slice().sort(function (a, b) { return (b && b.is_mine ? 1 : 0) - (a && a.is_mine ? 1 : 0); }).forEach(function (b) {
         if (n >= (max || 2) || !b || !(b.friend_name || b.is_mine)) return;
-        var k = b.is_mine ? "me" : "f:" + b.friend_name; if (seen[k]) return; seen[k] = 1;
+        var k = b.is_mine ? "me" : b.id != null ? "b" + b.id : "f:" + b.friend_name; if (seen[k]) return; seen[k] = 1;   // a pin = a person (two friends can have one name)
         var h = window.AVPINS.img(b); if (h) { out += h; n++; }
       });
       return out;

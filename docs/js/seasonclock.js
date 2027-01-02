@@ -152,7 +152,7 @@
     return s;
   }
   function check(loud) {
-    var s = state(), g = [s.key, s.tap, s.dress, s.color, s.glogg, s.snowcap, s.snowlook, s.wx.snow, s.wx.rain, s.wx.fog, s.wx.fallen, s.wx.clear, s.kp, s.map.advent, s.map.fireworks, s.map.fire, s.p.h,
+    var s = state(), g = [alive(), s.key, s.tap, s.dress, s.color, s.glogg, s.snowcap, s.snowlook, s.wx.snow, s.wx.rain, s.wx.fog, s.wx.fallen, s.wx.clear, s.kp, s.map.advent, s.map.fireworks, s.map.fire, s.p.h,
       s.tz, s.signs.length, s.cards.length && s.cards[0].id, s.map.treeout, s.map.lanterns, s.map.autumn, s.map.spring].join("|");
     cur = s;
     if (g !== sig || loud) { sig = g; subs.slice().forEach(function (f) { try { f(s); } catch (e) {} }); try { D.dispatchEvent(new CustomEvent("pnseason:change", { detail: s })); } catch (e) {} }

@@ -28,16 +28,25 @@
     }
     return list.sort(function (x, y) { return o.keys.indexOf(x.key) - o.keys.indexOf(y.key); });
   }
+  /* How many people do I know with this name (my friends and my groups: the lists of js/avatar.js, c.n)? 1 = the name says who it is. Two friends called Erik: a pin
+     and a check-in with that name can be two people, so none of them may go away or move the other one. Without the lists: 1 */
+  function namesakes(name) {
+    var cs = [], most = 1, sig = null; try { cs = W.AVATAR._caches() || []; } catch (e) {}
+    cs.forEach(function (c) { var n = (c && c.n && c.n[name]) | 0, x = n && c.byName ? c.byName[name] : null, s = x && x.a ? JSON.stringify(x.a) : ""; if (!n) return; most = Math.max(most, n, sig !== null && s !== sig ? 2 : 1); sig = s; });
+    return most;
+  }
   // c = app-pins.js composite { bar, beers, cis } → my friends there, each once: [{ key, name, b (pin), ci (check-in), n, g, row }]
   function friends(c) {
     if (!c) return []; if (c._bdFr) return c._bdFr;
-    var by = {}, out = [];
+    var by = {}, out = [], num = {};
     (c.beers || []).forEach(function (b) {
       if (!b || !b.friend_name || b.is_mine) return; var k = key(b.friend_name); if (by[k]) k += "#" + b.id; if (by[k]) return;   // one pin = one person and night: two friends with one name are two faces
-      out.push(by[k] = { key: k, name: b.friend_name, b: b, ci: null, n: drinks(b), g: !!(b.shared_groups && b.shared_groups.length), row: { friend_name: b.friend_name } });
+      out.push(by[k] = { key: k, name: b.friend_name, b: b, ci: null, n: drinks(b), g: !!(b.shared_groups && b.shared_groups.length), row: { friend_name: b.friend_name } }); k = key(b.friend_name); num[k] = (num[k] | 0) + 1;
     });
     (c.cis || []).forEach(function (q) {
-      if (!q || !q.is_friend || q.is_mine || !q.name) return; var k = key(q.name);
+      if (!q || !q.is_friend || q.is_mine || !q.name) return; var k = key(q.name), m = num[k] | 0;
+      if (m && m < namesakes(q.name)) k += "#c" + ms(q);   // I have one more friend with this name: a face of its own
+      if (!by[k]) num[key(q.name)] = m + 1;
       if (!by[k]) out.push(by[k] = { key: k, name: q.name, b: null, ci: q, n: 0, g: false, row: { friend_name: q.name } });
       else if (!by[k].ci || ms(q) > ms(by[k].ci)) by[k].ci = q;
     });
@@ -350,6 +359,6 @@
       getLayers: function () { return strangers.getLayers().concat(friendsG.getLayers()); } };
   }
 
-  PN.bordet = { NAME_Z: NAME_Z, HI_Z: HI_Z, NEAR_PX: NEAR_PX, friends: friends, rowOf: rowOf, seat: seat, moved: moved, extra: extra, drawn: drawn, place: place, placeAll: placeAll, things: things, layAll: layAll, crowds: crowds, deep: deep, side: side, numberSide: numberSide, numLeft: function (id) { return !!numL[id]; }, short: short, shortName: shortName, lines: lines, groups: groups, avHTML: avHTML,
+  PN.bordet = { NAME_Z: NAME_Z, HI_Z: HI_Z, NEAR_PX: NEAR_PX, friends: friends, namesakes: namesakes, rowOf: rowOf, seat: seat, moved: moved, extra: extra, drawn: drawn, place: place, placeAll: placeAll, things: things, layAll: layAll, crowds: crowds, deep: deep, side: side, numberSide: numberSide, numLeft: function (id) { return !!numL[id]; }, short: short, shortName: shortName, lines: lines, groups: groups, avHTML: avHTML,
     _held: held, _reset: function () { order = {}; sides = {}; numL = {}; seatLL = null; } };
 })();

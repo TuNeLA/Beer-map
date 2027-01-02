@@ -142,3 +142,23 @@ test("polish-b: no words on a line of less than 60 m ('Fågelvägen 30 m' covere
   const draw = (metres) => { made.length = 0; const l = A([60, 15], [60 + metres / 111320, 15]); l._map = m; l.onAdd(m); return made.slice(); };
   assert.equal(draw(30).length, 0); assert.equal(draw(59).length, 0); assert.match(draw(78)[0] || "", /Fågelvägen 80 m/);
 });
+
+/* ---------- two proven faults (the bug hunt of 2 January, also in the live app) ---------- */
+test("hunt-map3d-6: the switch 'Levande karta' tells the holiday signs, the ski tracks and the snow colours at once, off and on (not at the next full hour)", () => {
+  const store = {}, localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } }, base = { localStorage, setInterval: () => 0, setTimeout: () => 0, clearTimeout() {}, CustomEvent: function () {} };
+  const S = loadScript("js/seasonclock.js", Object.assign({}, base, { location: { hostname: "localhost", pathname: "/", search: "" }, document: { addEventListener() {}, dispatchEvent() {}, hidden: false, documentElement: { lang: "sv" } } })).PNSeason, seen = []; S.on(() => seen.push(S.alive()));
+  const A = loadScript("js/alive.js", Object.assign({}, base, { PNSeason: S })).ALIVE; A.setOff(true); assert.deepEqual(seen, [false]); A.setOff(false); assert.deepEqual(seen, [false, true]); S.check(); assert.equal(seen.length, 2, "nothing new: nobody is called");
+});
+test("hunt-people-19: two friends with one name are two people: two faces at the bar, two in the number, and never the face of the other one", () => {
+  const at = (m) => new Date(Date.UTC(2027, 0, 15, 20, m)).toISOString(), pinA = { id: 11, friend_name: "Erik", beer_count: 2, created_at: at(0) }, pinB = { id: 12, friend_name: "Erik", beer_count: 1, created_at: at(10) }, ci = { name: "Erik", is_friend: true, bar_id: "x", created_at: at(30) };
+  const world = (n) => { const { P, B, PN } = bordet(), W = { PN, PNPINS: P, I18N: { lang: "sv" }, BARS: {}, AVATAR: { on: () => true, _caches: () => [{ n: { Erik: n, Lisa: 1 }, byName: { Erik: { a: { v: 1 }, seed: "e" }, Lisa: { a: { v: 2 }, seed: "l" } } }], svg: () => '<svg viewBox="0 0 1 1"></svg>' } }; return { W, B: loadScript("js/bordet.js", W).PN.bordet }; };
+  const bar = (B, beers, cis) => Array.from(B.friends({ bar: { id: "x", lat: 60, lng: 15 }, beers, cis }), (f) => [f.b ? f.b.id : null, !!f.ci]).sort();
+  const one = world(1).B, two = world(2), K = (B) => loadScript("js/mapart.js", { PN: { bordet: B }, document: { createElement: canvas, getElementById: () => null, addEventListener() {}, documentElement: { lang: "sv" } }, Path2D: function () {} }).PNCROWD;
+  assert.deepEqual(bar(one, [pinA], [ci]), [[11, true]], "one Erik: his pin and his check-in are one face"); assert.equal(K(one).people([pinA], [ci]), 1);
+  assert.deepEqual(bar(two.B, [pinA], [ci]), [[11, false], [null, true]].sort(), "two Eriks: one has a pin, the other one drives and is checked in"); assert.equal(K(two.B).people([pinA], [ci]), 2);
+  const keys = Array.from(two.B.friends({ bar: { id: "x", lat: 60, lng: 15 }, beers: [pinA], cis: [ci] }), (f) => f.key); assert.equal(new Set(keys).size, 2, "each has his own key");
+  assert.deepEqual(bar(two.B, [pinA, pinB], [ci]).map((x) => x[0]), [11, 12], "never three"); for (const B of [one, two.B]) assert.equal(K(B).people([pinA, pinB], [ci]), 2, "two pins are two people, also before the lists are there"); assert.equal(K(two.B).people([{ is_mine: true }, { is_mine: true }, {}], [{ is_mine: true }]), 2, "I am one");
+  const A = (n) => { const w = world(n).W; loadScript("js/pnav.js", Object.assign(w, { document: { getElementById: () => ({}), addEventListener() {}, head: null, documentElement: { lang: "sv" } }, MutationObserver: function () { this.observe = () => {}; }, setTimeout: () => 0, clearTimeout() {} })); return loadScript("js/avpins.js", w).AVPINS; };
+  assert.match(A(1).url(pinA), /^data:/); assert.equal(A(2).url(pinA), "", "whose face? The letter, never the wrong one"); assert.match(A(2).url({ friend_name: "Lisa" }), /^data:/);
+  assert.equal(A(1).faces([pinA, pinB], 2).split("<img").length - 1, 2, "a group of two pins shows two faces");
+});

@@ -864,10 +864,11 @@
      anonymous counts (a lower bound, never invented). Callers: at() (label, bar sheet, Krogmätaren), news.js (ticker). */
   function pinKey(b) { if (!b) return null; if (b.is_mine) return "me"; var n = b.friend_name ? String(b.friend_name).trim().toLowerCase() : ""; return n ? "f:" + n : null; }
   function ciKey(c) { if (!c) return null; if (c.is_mine) return "me"; var n = c.is_friend && c.name ? String(c.name).trim().toLowerCase() : ""; return n ? "f:" + n : null; }
-  function people(pins, cis) {
-    var seen = {}, named = 0, ap = 0, ac = 0;
-    (pins || []).forEach(function (b) { if (!b) return; var k = pinKey(b); if (!k) { ap++; return; } if (!seen[k]) { seen[k] = 1; named++; } });
-    (cis || []).forEach(function (c) { if (!c) return; var k = ciKey(c); if (!k) { ac++; return; } if (!seen[k]) { seen[k] = 1; named++; } });
+  function people(pins, cis) {   // (two friends with one name are two people: each pin is a person, and a check-in with that name can be the other one, js/bordet.js namesakes)
+    var p = {}, c = {}, name = {}, named = 0, ap = 0, ac = 0, B = root.PN && root.PN.bordet;
+    (pins || []).forEach(function (b) { if (!b) return; var k = pinKey(b); if (!k) { ap++; return; } p[k] = k === "me" ? 1 : (p[k] | 0) + 1; name[k] = b.friend_name; });
+    (cis || []).forEach(function (q) { if (!q) return; var k = ciKey(q); if (!k) { ac++; return; } c[k] = (c[k] | 0) + 1; if (!name[k]) name[k] = q.name; });
+    Object.keys(name).forEach(function (k) { var n = k === "me" || !B || !B.namesakes ? 1 : B.namesakes(name[k]); named += Math.max(p[k] | 0, Math.min(n, (p[k] | 0) + (c[k] | 0))); });
     return named + Math.max(ap, ac);
   }
   function count(bar, pins, cis) { var id = bar && bar.id != null ? canon(bar.id) : null; return people(pins, id ? cisList(id, cis) : []); }

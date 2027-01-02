@@ -297,7 +297,7 @@
   function setOff(off) {
     try { if (off) W.localStorage.setItem(LS, "1"); else W.localStorage.removeItem(LS); } catch (e) {}
     rows = rows.filter(function (r) { return r.isConnected; }); rows.forEach(paint);
-    soon(0);
+    soon(0); try { if (W.PNSeason && W.PNSeason.check) W.PNSeason.check(); } catch (e) {}   // the holiday signs, the ski tracks and the snow colours obey the switch at once (it took until the next full hour)
   }
 
   /* ---------- start ---------- */
