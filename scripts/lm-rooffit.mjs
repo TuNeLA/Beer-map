@@ -121,13 +121,16 @@ export function fitHouse(ring, holes, P, ground) {
     if (!f) continue; const o = Object.assign(f, { u0: b.u0, v0: b.v0, u1: b.u1, v1: b.v1, A, H }); list.push(o); if (!main) main = o;
   }
   if (!list.length) { const h = mid(z); list.push({ k: 0, var: 0, e: h, t: h, none: 1, n: z.length, s: 0, inl: 1 }); }
-  const sure = list.reduce((s, b) => s + b.inl * b.n, 0) / Math.max(1, list.reduce((s, b) => s + b.n, 0)), h = finish(list, B, Q, z); h.sure = z.length >= 12 && Math.max(sure, h.inl) > 0.45 && !(h.wall < 1.9 && h.top > 7); h.mid = mid(dense(z, 3)); return h;
+  let A = null; const many = (b, z0) => {   // share of the points in a box above z0 that come from a pulse with more than one echo: a tree 0.5 and more, a tower below 0.25
+    if (!A) A = { q: turn(P.x.map((x, i) => [x, P.y[i]]), B.th, B.o) }; let n = 0, m = 0; for (let i = 0; i < P.n; i++) { const q = A.q[i]; if (q[0] < b.u0 || q[0] > b.u1 || q[1] < b.v0 || q[1] > b.v1 || P.z[i] - ground < z0) continue; n++; if (P.f[i] & 2) m++; } return n ? m / n : 1;
+  };
+  const sure = list.reduce((s, b) => s + b.inl * b.n, 0) / Math.max(1, list.reduce((s, b) => s + b.n, 0)), h = finish(list, B, Q, z, m2 > 220 ? many : null); h.sure = z.length >= 12 && Math.max(sure, h.inl) > 0.45 && !(h.wall < 1.9 && h.top > 7); h.mid = mid(dense(z, 3)); return h;
 }
 const same = (x, y, d) => Math.abs(x - y) < d;
-export function finish(list, B, Q, z) {   // also for a guessed roof (Q and z empty)
+export function finish(list, B, Q, z, many) {   // also for a guessed roof (Q and z empty)
   for (const b of list) { b.e = Math.max(1.8, b.e); if (b.t < b.e + 0.3) { b.k = 0; b.var = 0; } if (!b.k) b.t = b.e = Math.max(1.8, b.t); }
   const m = list[0]; for (const b of list.slice(1)) { if (same(b.e, m.e, 0.5)) { const d = m.e - b.e; b.e += d; if (!b.k || !same(b.t, m.t, 0.5)) b.t += d; } if (b.k && m.k && same(b.t, m.t, 0.5)) b.t = m.t; }   // one line of eaves, one ridge
-  const real = list.filter((b) => !b.none), h = { wall: Math.min(...list.map((b) => b.e)), list: real }; cross(h, Q, z); raised(h, Q, z);
+  const real = list.filter((b) => !b.none), h = { wall: Math.min(...list.map((b) => b.e)), list: real }; cross(h, Q, z); raised(h, Q, z, many);
   h.list = h.list.filter((b) => b.k || b.e > h.wall + 0.05); let s = 0, inl = 0, n = 0; for (let i = 0; i < z.length; i++) { const d = Math.abs(z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1])); if (d < 2.5) { s += d; n++; } if (d < 0.4) inl++; }
   return { th: B.th, o: B.o, wall: h.wall, top: Math.max(h.wall, ...h.list.map((b) => b.t)), list: h.list, n: z.length, err: s / Math.max(1, n), inl: inl / Math.max(1, z.length), sure: false };
 }
@@ -142,16 +145,24 @@ function cross(h, Q, z) {
   }
 }
 // something stands on the roof (a stair house, a machine room, a tower): a group of points well above the roof that is a flat box
-function raised(h, Q, z) {
+function raised(h, Q, z, many) {
   const C = new Map(), key = (x, y) => x * 4096 + y; for (let i = 0; i < z.length; i++) { const d = z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1]); if (d < 1.3) continue; const k = key(Math.floor(Q[i][0] / 1.5) + 2000, Math.floor(Q[i][1] / 1.5) + 2000); (C.get(k) || C.set(k, []).get(k)).push(i); }
   const seen = new Set(); let n = 0;
   for (const k0 of C.keys()) {
     if (seen.has(k0) || n >= 4) continue; const st = [k0], ids = []; seen.add(k0); while (st.length) { const k = st.pop(); ids.push(...C.get(k)); for (const d of [1, -1, 4096, -4096, 4097, 4095, -4097, -4095]) if (C.has(k + d) && !seen.has(k + d)) { seen.add(k + d); st.push(k + d); } }
-    if (ids.length < 8) continue; const t = mid(ids.map((i) => z[i])), on = ids.filter((i) => Math.abs(z[i] - t) < 0.5); if (on.length < 8 || on.length < 0.6 * ids.length) continue;   // rough = a tree
+    if (ids.length < 8) continue; const t = mid(ids.map((i) => z[i])), on = ids.filter((i) => Math.abs(z[i] - t) < 0.5); if (on.length < 8 || on.length < 0.6 * ids.length) { if (many && n < 2 && tower(h, Q, z, ids, many)) n++; continue; }   // rough = a tree, or the spire of a church
     const srt = (f) => on.map((i) => Q[i][f]).sort((a, b) => a - b), U = srt(0), V = srt(1), p = (a, x) => a[Math.min(a.length - 1, Math.floor(x * a.length))], b = { u0: p(U, 0.02) - 0.3, u1: p(U, 0.98) + 0.3, v0: p(V, 0.02) - 0.3, v1: p(V, 0.98) + 0.3 }; const m2 = (b.u1 - b.u0) * (b.v1 - b.v0);
     if (b.u1 - b.u0 < 2 || b.v1 - b.v0 < 2) continue; let all = 0, hit = 0; for (let i = 0; i < z.length; i++) if (Q[i][0] > b.u0 && Q[i][0] < b.u1 && Q[i][1] > b.v0 && Q[i][1] < b.v1) { all++; if (Math.abs(z[i] - t) < 0.5) hit++; }
     if (hit < 0.62 * all || m2 < 6) continue; h.list.push(Object.assign(b, { k: 0, var: 0, e: t, t, n: hit, s: 0, inl: 1, up: 1 })); n++;
   }
+}
+
+// a tower or a dome on a large building: a compact group of points far above the roof, and not a tree (few pulses with more echoes)
+function tower(h, Q, z, ids, many) {
+  const srt = (f) => ids.map((i) => Q[i][f]).sort((a, b) => a - b), U = srt(0), V = srt(1), p = (a, x) => a[Math.min(a.length - 1, Math.floor(x * a.length))], b = { u0: p(U, 0.03) - 0.3, u1: p(U, 0.97) + 0.3, v0: p(V, 0.03) - 0.3, v1: p(V, 0.97) + 0.3 }, lu = b.u1 - b.u0, lv = b.v1 - b.v0, base = mid(ids.map((i) => houseZ(h.wall, h.list, Q[i][0], Q[i][1])));
+  if (ids.length < 10 || Math.min(lu, lv) < 2.5 || Math.max(lu, lv) > 15 || Math.max(lu, lv) > 1.9 * Math.min(lu, lv)) return false; const Z = ids.map((i) => z[i]).sort((x, y) => x - y), e = p(Z, 0.3), t = p(Z, 0.97); if (mid(Z) - base < 3 || t < 13) return false;
+  const C = new Set(ids.map((i) => Math.floor((Q[i][0] - b.u0) / 1.6) + "," + Math.floor((Q[i][1] - b.v0) / 1.6))); if (C.size < 0.5 * Math.ceil(lu / 1.6) * Math.ceil(lv / 1.6) || many(b, base + 2) > 0.3) return false;
+  h.list.push(Object.assign(b, { k: t - e > 1.5 ? 13 : 0, var: 0, e: t - e > 1.5 ? e : mid(Z), t: t - e > 1.5 ? t : mid(Z), n: ids.length, s: 0, inl: 1, up: 1 })); return true;
 }
 
 /* ---------- one outline, two levels (a low shop against a high house, a tower): where would a straight cut help? ----------

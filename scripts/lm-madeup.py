@@ -32,6 +32,8 @@ def roof_z(B, u, v):
     if k == "shed":
         return e + (t - e) * (v + b) / (2 * b)
     au, av = np.abs(u), np.abs(v)
+    if k == "pyr":
+        return t - np.maximum(au / a, av / b) * (t - e)
     if k == "mansard":
         kn, zk = 0.62 * b, e + (t - e) * 0.7
         return np.where(av > kn, zk - (av - kn) / (b - kn) * (zk - e), t - av / kn * (t - zk))
@@ -84,7 +86,10 @@ def make(rng, half):
             H.append(dict(id=hid, kind=label, parts=parts, blocks=blocks, e=e, t=max(x["t"] for x in blocks), new=bool(rng.random() < 0.03), off=[float(rng.normal(0, 0.25)), float(rng.normal(0, 0.25))])); hid += 1
     # a mall with two levels in ONE outline, and a church with a tower of its own
     H.append(dict(id=hid, kind="levels", parts=[dict(ring=rect(620, 20, 45, 16, 0.0), typ="Verksamhet", use="Handel")], blocks=[dict(cx=605, cy=20, ang=0, a=30, b=16, e=7, t=7, kind="flat"), dict(cx=650, cy=20, ang=0, a=15, b=16, e=14, t=14, kind="flat")], e=7, t=14, new=False, off=[0, 0])); hid += 1
-    H.append(dict(id=hid, kind="gable", parts=[dict(ring=rect(720, 22, 16, 7, 0.2), typ="Samhällsfunktion", use="Samfund")], blocks=[dict(cx=720, cy=22, ang=0.2, a=16, b=7, e=9, t=18, kind="gable")], e=9, t=18, new=False, off=[0, 0]))
+    H.append(dict(id=hid, kind="gable", parts=[dict(ring=rect(720, 22, 16, 7, 0.2), typ="Samhällsfunktion", use="Samfund")], blocks=[dict(cx=720, cy=22, ang=0.2, a=16, b=7, e=9, t=18, kind="gable")], e=9, t=18, new=False, off=[0, 0])); hid += 1
+    # a church whose tower stands inside the same outline, and a school with a large tree over its roof
+    H.append(dict(id=hid, kind="tower", parts=[dict(ring=rect(820, 22, 18, 6, 0.1), typ="Samhällsfunktion", use="Samfund")], blocks=[dict(cx=820, cy=22, ang=0.1, a=18, b=6, e=8, t=15, kind="gable"), dict(cx=820 - 14 * math.cos(0.1), cy=22 - 14 * math.sin(0.1), ang=0.1, a=4, b=4, e=24, t=36, kind="pyr")], e=8, t=36, new=False, off=[0, 0])); hid += 1
+    H.append(dict(id=hid, kind="school", parts=[dict(ring=rect(920, 22, 20, 7, 0.0), typ="Samhällsfunktion", use="Skola")], blocks=[dict(cx=920, cy=22, ang=0, a=20, b=7, e=7, t=7, kind="flat")], e=7, t=7, new=False, off=[0, 0], tree=[926, 24, 5, 19]))
     return H
 
 
@@ -122,9 +127,11 @@ def points(rng, H, density, half):
             ii = np.fromiter(best.keys(), int); z[ii] = np.fromiter(best.values(), float); cls[ii] = 1
             if rng.random() < 0.4:                      # a chimney
                 B = h["blocks"][0]; m = (np.abs(x[ii] - B["cx"]) < 0.5) & (np.abs(y[ii] - B["cy"]) < 0.5); z[ii[m]] += 1.4
-    extra = []
-    for _ in range(int(len(H) * 0.7)):                 # trees, also over the roofs
+    extra = []; fixed = [h["tree"] for h in H if h.get("tree")]
+    for _ in range(int(len(H) * 0.7) + len(fixed)):    # trees, also over the roofs
         h = H[rng.integers(len(H))]; B = h["blocks"][0]; ang = rng.uniform(0, 6.28); d = math.hypot(B["a"], B["b"]) * rng.uniform(0.75, 1.5); tx, ty, r, th = B["cx"] + d * math.cos(ang), B["cy"] + d * math.sin(ang), rng.uniform(1.5, 3.5), rng.uniform(6, 16)
+        if fixed:
+            tx, ty, r, th = fixed.pop()
         ix = around(tx, ty, r); dd = np.hypot(x[ix] - tx, y[ix] - ty); ix = ix[(dd < r) & (rng.random(len(ix)) < 0.7)]
         top = ground(x[ix], y[ix]) + th * (1 - 0.5 * np.hypot(x[ix] - tx, y[ix] - ty) / r) - rng.uniform(0, 3, len(ix)); low = z[ix].copy(); lc = cls[ix].copy(); m = top > low + 2
         ix, top, low, lc = ix[m], top[m], low[m], lc[m]; z[ix] = top; cls[ix] = 1; nr[ix] = 2

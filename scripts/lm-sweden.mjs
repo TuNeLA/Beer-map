@@ -124,7 +124,7 @@ export function pntWrite(head, tiles) { const B = [], T = {}; let at = 0; for (c
 export function pntRead(b) { const n = b.readUInt32LE(4), h = JSON.parse(b.toString("utf8", 8, 8 + n)), at = 8 + n; return { head: h, tile: (k) => b.subarray(at + h.tiles[k][0], at + h.tiles[k][0] + h.tiles[k][1]) }; }
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), midv = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0);
 // A piece is made again when a laser file came since then (sig = the small laser files that touch it) or when the rules changed (ALGO).
-const ALGO = 4;
+const ALGO = 5;
 function sigOf(k, have) { const [N, E] = k.split("_").map(Number), l = []; for (let y = -25; y <= 25; y += 25) for (let x = -25; x <= 25; x += 25) if (have.has(N + y + "_" + (E + x))) l.push(y / 25 + 1 + "" + (x / 25 + 1)); return ALGO + ":" + l.join(","); }
 async function build(o) {
   let files = await houseFiles(o.hus, o.only, o.first); if (o.part) { const [i, n] = o.part.split("/").map(Number); files = files.filter((_, j) => j % n === i); }
@@ -147,12 +147,12 @@ async function build(o) {
 /* ---------- learn: what the measured houses say about the guess ---------- */
 // prints numbers for groups of houses only (kind of house x size), to teach guessRoof() in lm-houses.mjs, and how often the guess was right
 async function learn(o) {
-  const dir = join(o.work, "houses"), R = []; for (const f of (await readdir(dir)).filter((x) => /^\d{4}\.json$/.test(x) && (!o.only || o.only.has(x.slice(0, 4))))) for (const u of (await json(join(dir, f), {})).list || []) R.push(...(pntRead(await readFile(join(dir, f.slice(0, 4), u + ".pnt"))).head.st.learn || []));
+  const dir = join(o.work, "houses"), R = [], bad = []; for (const f of (await readdir(dir)).filter((x) => /^\d{4}\.json$/.test(x) && (!o.only || o.only.has(x.slice(0, 4))))) for (const u of (await json(join(dir, f), {})).list || []) { const t = pntRead(await readFile(join(dir, f.slice(0, 4), u + ".pnt"))).head.st; R.push(...(t.learn || [])); bad.push(...(t.worst || [])); }
   const fam = (k) => (!k ? "flat" : k < 3 || (k > 8 && k < 11) ? "gable" : k < 9 || k === 13 ? "hip" : k === 14 ? "shed" : "mansard"), G = {}, q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(p * (s.length - 1))] : 0; }, sz = (m) => (m < 20 ? "a <20" : m < 40 ? "b 20-40" : m < 70 ? "c 40-70" : m < 120 ? "d 70-120" : m < 200 ? "e 120-200" : m < 400 ? "f 200-400" : m < 1000 ? "g 400-1000" : "h >1000");
   for (const r of R) { const k = (r[0] === "b" ? r[1] || "b" : r[0]).padEnd(11) + sz(r[2]); (G[k] || (G[k] = [])).push(r); }
   console.log("learn: " + R.length + " measured houses\ngroup                    n | walls 10 50 90 % | rise / half width 10 50 90 % | along | flat gable hip shed mansard % | guess: same kind %, walls off by, top off by, top within 1 m %");
   const row = (n, L) => { const P = L.filter((r) => r[7]), s = P.map((r) => (r[6] - r[5]) / (r[3] / (r[7] === 14 ? 1 : 2))), c = {}; for (const r of L) c[fam(r[7])] = (c[fam(r[7])] || 0) + 1; const pc = (x) => String(Math.round((100 * (x || 0)) / L.length)).padStart(3), mn = (f) => (L.reduce((a, r) => a + Math.abs(f(r)), 0) / L.length).toFixed(1); console.log(n.padEnd(22), String(L.length).padStart(5), "|", [0.1, 0.5, 0.9].map((p) => q(L.map((r) => r[5]), p).toFixed(1)).join(" "), "|", [0.1, 0.5, 0.9].map((p) => q(s, p).toFixed(2)).join(" "), "|", Math.round((100 * P.filter((r) => r[8] === 1).length) / Math.max(1, P.length)) + " %", "|", ["flat", "gable", "hip", "shed", "mansard"].map((k) => pc(c[k])).join(" "), "|", pc(L.filter((r) => fam(r[7]) === fam(r[11])).length), mn((r) => r[9] - r[5]), mn((r) => r[10] - r[6]), pc(L.filter((r) => Math.abs(r[10] - r[6]) <= 1).length)); };
-  for (const k of Object.keys(G).sort()) if (G[k].length >= 8) row(k, G[k]); row("ALL", R); return 0;
+  for (const k of Object.keys(G).sort()) if (G[k].length >= 8) row(k, G[k]); row("ALL", R); bad.sort((a, b) => b[0] * Math.sqrt(b[1]) - a[0] * Math.sqrt(a[1])); console.log("\nlarge houses where the drawn roof is far from the points (error m, m2, place, roof):\n" + bad.slice(0, Number(o.top) || 40).map((b) => b.join(" ")).join("\n")); return 0;
 }
 
 /* ---------- pack: everything into one tar ---------- */

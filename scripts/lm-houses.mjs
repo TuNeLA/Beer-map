@@ -78,7 +78,7 @@ function owners(solids) {
   for (const l of G.values()) { if (l.length < 2 || l.length > 400) continue; l.sort((a, b) => b.m2 - a.m2); for (let i = 1; i < l.length; i++) { const s = l[i], b = box(s.g.outer); for (let j = 0; j < i; j++) { const t = l[j], c = box(t.g.outer); if (s.m2 > 0.45 * t.m2) break; if (c[0] > b[2] + 1 || c[2] < b[0] - 1 || c[1] > b[3] + 1 || c[3] < b[1] - 1 || ringGap(s.g.outer, t.g.outer) > 0.5) continue; s.of = t.of || t; break; } } }
 }
 export function makeHouses(key, unit, env) {
-  const [N, E] = key.split("_").map((v) => +v * 100), t0 = Date.now(), parts = unit.own.concat(unit.guest), st = { parts: unit.own.length, laser: 0, solids: 0, houses: 0, fitted: 0, half: 0, guess: 0, kinds: {}, err: [], learn: [], ms: [] };
+  const [N, E] = key.split("_").map((v) => +v * 100), t0 = Date.now(), parts = unit.own.concat(unit.guest), st = { parts: unit.own.length, laser: 0, solids: 0, houses: 0, fitted: 0, half: 0, guess: 0, kinds: {}, err: [], learn: [], worst: [], ms: [] };
   for (const p of parts) { const T = env.store(p.bb), h = T.length ? partHeight(T, p.rings[0], p.bb) : null; if (h !== null) { p.h = Math.max(1.8, h); p.k = "L"; st.laser++; } else { const n = env.height ? env.height(p) : null; p.h = n || guessMid(p.c, p.t, p.m2); p.k = n ? "N" : "G"; } }
   st.ms.push(Date.now() - t0); const { solids } = mergeParts(parts, { step: STEP }); st.ms.push(Date.now() - t0); const tiles = new Map(), first = new Map(); owners(solids);
   for (const s of solids) {
@@ -89,6 +89,7 @@ export function makeHouses(key, unit, env) {
       const H = {}; if (!first.has(s)) first.set(s, H); H.of = first.get(s) !== H ? first.get(s) : s.of || null;   // s.of: see the end
       (tiles.get(k) || tiles.set(k, []).get(k)).push(Object.assign(H, { ring: h.ring.map(to), holes: h.holes.map((r) => r.map(to)), wall: f.wall, top: f.top, guess: !!f.guess, roof: f.list.length ? { th, o, list: f.list } : rim ? "rim" : null }));
       if (!f.guess && m2 > 9) { const B = blocks(h.ring, h.holes), b = B.list[0]; if (b) { const A = b.u1 - b.u0, W2 = b.v1 - b.v0, pit = f.list.find((x) => x.k), ug = guess(h.ring, h.holes, { c: s.c, t: s.t, h: 0, k: "G" }, B), gp = ug.list.find((x) => x.k), al = [1, 3, 5, 6, 9, 11]; st.learn.push([s.c, s.t, Math.round(m2), +Math.min(A, W2).toFixed(1), +Math.max(A, W2).toFixed(1), +f.wall.toFixed(1), +f.top.toFixed(1), pit ? pit.k : 0, pit ? (al.includes(pit.k) === A >= W2 ? 1 : 0) : 2, +ug.wall.toFixed(1), +ug.top.toFixed(1), gp ? gp.k : 0]); } }
+      if (!f.guess && m2 > 150 && f.err > 0.5) st.worst.push([+f.err.toFixed(2), Math.round(m2), +c[1].toFixed(5), +c[0].toFixed(5), f.list.map((b) => b.k).join("+") || "0"]);
       st.houses++; if (!f.guess) { st.fitted++; st.err.push(+f.err.toFixed(2)); } else if (f.half) st.half++; else st.guess++; const kd = flat ? (rim ? "rim" : "flat") : String(f.list.find((b) => b.k).k); st.kinds[kd] = (st.kinds[kd] || 0) + 1;
     }
   }
