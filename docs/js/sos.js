@@ -124,6 +124,7 @@
      sign and no way to say "I am OK", and the friends went on looking). While it is open: a red sign on the map (chipHTML, drawn by js/hemfolj.js),
      it goes on trying when it has not arrived, it looks for a better place, and it hears the answers. It is written down on this phone (KEEP):
      a phone can throw the app away while you talk to 112. After a restart it goes on; one that never went out and is older than 30 min asks first. */
+  var OKAY = /^(Jag är okej|I am OK)/;   // the line of okay()
   var KEEP = "olnu.sosOpen", OFF = "olnu.sosOff", PICK = "olnu.sosPick", KEEP_MS = 12 * 3600e3, GOON_MS = 30 * 60e3, CREWS = 10;
   function get(k, d) { return safe(function () { return W.U.ls.getJSON(k, d); }, d) || d; }
   function fresh(o) { return Object.assign({ step: "ask", p: here(), n: -1, all: null, groups: null, off: null, heard: [], told: null, t0: 0, shut: false }, o); }
@@ -404,7 +405,7 @@
   /* ---------- the friend ----------
      Each SOS has its own card and its own place in PN.alarm. Two friends can need help in the same minute: the second one never closes the
      first one, and a button goes from one to the other. An alarm is "seen" when its card was in sight or when a person closed it. */
-  var frs = [], frN = 0;
+  var frs = [], frN = 0, shutL = {};   // shutL = the alarms whose card I closed: link → its friend (in the memory only). A tap on the mark on the map opens the card again
   function alive(f) { return frs.indexOf(f) >= 0; }
   function kept() {   // sw.js puts each SOS push in its own file: { title, tag, url, at }. Oldest first.
     return safe(function () {
@@ -435,13 +436,14 @@
       l = l.filter(function (x) { return String(x.url || "").indexOf(String(s)) >= 0; }); var seen = seenList();
       start(l.filter(function (x) { return seen.indexOf(seenKey(fromPush(x).at, s)) < 0; }).pop() || l.pop() || null);
     });
-    if (p.kind === "area") area(p);
     return p.kind !== "exact";
     function start(k) {
-      var i = fromPush(k), f = frs.filter(function (x) { return same(x, s, i); })[0];
+      var i = fromPush(k), b = shutL[s], f = frs.filter(function (x) { return same(x, s, i); })[0];
+      if (b) { clearInterval(b.iv); delete shutL[s]; if (k) b = null; else { i.name = b.name; i.at = b.at; } }   // I come back to her: her name at once, and no alarm sound
       if (f && f.s === s && !(i.at && f.at && i.at - f.at > 120e3)) { if ((!f.name && i.name) || (!f.at && i.at)) { f.name = f.name || i.name; f.at = f.at || i.at; f.k = f.k || k; paintFr(f); } return; }
       if (!f) frs.push(f = { key: "sos-fr-" + (++frN), name: i.name, gid: null, who: "", heard: [], box: null, tel: "", going: false, off: null });
-      f.s = s; f.p = p; f.at = i.at; f.k = k; f.text = ""; f.moved = f.ok = f.last = 0; f.shown = f.rang = false;   // new, or her newer alarm
+      f.s = s; f.p = p; f.at = i.at; f.k = k; f.text = ""; f.moved = f.ok = f.last = 0; f.shown = f.rang = !!b;   // new, or her newer alarm
+      [f, b].forEach(function (x) { if (x && x.mk) { safe(function () { x.mk.remove(); }); x.mk = null; } }); if (p.kind === "area") f.mk = area(p);
       log({ act: "friend", p: p.kind, n: frs.length });
       if (frs.some(function (x) { return x !== f && !x.shown; })) frs.forEach(paintFr); else front(f);   // the new one lies on top when the others have been seen
       find(f, 0); locate(true, closer); streetOf(f);
@@ -451,12 +453,22 @@
   function wrongBy(r) { return L("Ungefärlig plats. Den kan vara ", "A rough place. It can be ") + how(r).replace(".0 ", " ").replace(",0 ", " ") + L(" fel.", " wrong."); }
   function tok(n) { return safe(function () { return getComputedStyle(D.documentElement).getPropertyValue(n).trim(); }, "") || "red"; }   // the map wants a real colour, no var()
   function area(p) {   // about here: a circle, never a dot
-    safe(function () {
+    return safe(function () {
       var m = api().map, l = W.L.circle([p.lat, p.lng], { radius: p.r, className: "so-ring", color: tok("--ds-red-t"), weight: 2, dashArray: "6 6", fillColor: tok("--ds-red"), fillOpacity: 0.12, interactive: false }).addTo(m);
-      m.setView([p.lat, p.lng], p.r > 2000 ? 11 : 14, { animate: false }); setTimeout(function () { l.remove(); }, 3600e3);
-    });
+      m.setView([p.lat, p.lng], p.r > 2000 ? 11 : 14, { animate: false }); setTimeout(function () { l.remove(); }, 3600e3); return l;
+    }, null);
   }
-  function shutFr(f) { if (!alive(f)) return; clearInterval(f.iv); if (f.soon) f.soon(); frs.splice(frs.indexOf(f), 1); seenNow(f); f.off(); frs.forEach(paintFr); }
+  function shutFr(f) { if (!alive(f)) return; clearInterval(f.iv); if (f.soon) f.soon(); frs.splice(frs.indexOf(f), 1); seenNow(f); f.off(); frs.forEach(paintFr); if (!f.ok) { shutL[f.s] = f; if (f.gid && f.p.kind !== "none") after(f); } }
+  // The card is away, and the red mark stays on my map: it leaves when she writes that she is okay, and I hear it. At most 1 hour, as the mark.
+  function after(f) {
+    var t0 = Date.now(); f.iv = setInterval(function () {
+      if (Date.now() - t0 > 3600e3) { clearInterval(f.iv); return; }
+      if (!D.hidden) msgs(f.gid, f.last).then(function (l) {
+        l.forEach(function (m) { f.last = Math.max(f.last, +m.id || 0); if (!m.is_me && m.name === f.who && OKAY.test(m.body)) f.ok = Date.parse(m.created_at); });
+        if (f.ok && shutL[f.s] === f) { clearInterval(f.iv); delete shutL[f.s]; unmark(f); api().toast((f.name || L("Din vän", "Your friend")) + L(" är okej nu.", " is OK now."), { id: "sos-fr-ok", kind: "safety", ok: true, ms: 6000 }); }
+      });
+    }, 30000);
+  }
   // My own place, for "450 m från dig": a real reading of the last 15 minutes, or nothing. Never lastLoc(): that can be the place of last week.
   function mine() {
     var t = Date.now(), b = safe(function () { return PN.herePlace({ maxAge: 15 * 60e3, maxAcc: 500 }); }, null), F = W.FASTPOS && W.FASTPOS.last, c = F && F.pos && F.pos.coords;
@@ -503,7 +515,7 @@
     btns.push({ t: L("Stäng", "Close"), cls: "txt", fn: close });
     var c = PN.alarm.card({ kind: "help", icon: "sos", title: nm + L(" behöver hjälp", " needs help"), sub: whenText(f.at), body: body, btns: btns });
     if (p.kind === "exact") c.appendChild(el("p", "so-112", L("Koordinater: ", "Coordinates: ") + numbers(p)));   // the words to say stand in the button; the numbers last
-    f.card = c;
+    f.card = c; if (f.name) marks(f, function (e) { e.lastElementChild.textContent = nm + L(" behöver hjälp", " needs help"); });
     f.off = PN.alarm(c, { key: f.key, kind: "help", tones: !f.shown, again: !f.rang, seen: f.shown ? null : function () { seenNow(f); } });
     f.rang = true;
   }
@@ -549,7 +561,7 @@
         l.forEach(function (m) {
           f.last = Math.max(f.last, +m.id || 0); if (m.is_me) return;
           var hers = m.name === f.who, at = Date.parse(m.created_at);
-          if (hers && /^(Jag är okej|I am OK)/.test(m.body)) { f.ok = at; news = true; return; }
+          if (hers && OKAY.test(m.body)) { f.ok = at; news = true; unmark(f); return; }
           if (hers && String(m.body).indexOf(HEAD) === 0) { moveFr(f, m.body, at); news = true; }
           f.heard.push({ id: m.id, name: m.name, body: m.body, at: at });
         });
@@ -562,11 +574,13 @@
   // Her phone found a better place after the alarm (update() above): the card and "Visa vägen" follow it, and the old mark leaves the map.
   function moveFr(f, body, at) {
     var p = spot(body); f.ok = 0;
-    if (!p) { if (/hemma hos mig|at my home/.test(body) && at > f.at) { f.p = { kind: "none", lat: 0, lng: 0, r: 0, home: true }; f.moved = at; unmark(); } return; }
-    f.p = p; f.moved = at; streetOf(f); unmark(); if (f.mk) safe(function () { f.mk.remove(); });
-    if (p.kind === "area") area(p); else f.mk = show(p, f.name || "");
+    if (!p) { if (/hemma hos mig|at my home/.test(body) && at > f.at) { f.p = { kind: "none", lat: 0, lng: 0, r: 0, home: true }; f.moved = at; unmark(f); } return; }
+    f.p = p; f.moved = at; streetOf(f); unmark(f);
+    f.mk = p.kind === "area" ? area(p) : show(p, f.name || "");
   }
-  function unmark() { safe(function () { D.querySelectorAll(".sos-mk").forEach(function (e) { e.style.display = "none"; }); }); }   // social.js showSosLink: the mark of the first place
+  // The mark of social.js showSosLink on the map: it is hers when it has her link
+  function marks(f, fn) { safe(function () { D.querySelectorAll(".sos-mk").forEach(function (e) { if (e.getAttribute("data-s") === f.s) fn(e); }); }); }
+  function unmark(f) { marks(f, function (e) { e.style.display = "none"; }); if (f.mk) safe(function () { f.mk.remove(); }); f.mk = null; }
   // "Ring Lisa": only a number that Lisa has saved for this group and that the group already sees in the shared tab (rundan.js). name = her
   // whole name in THAT group. Two people with that name = no number, also when only one of them has saved one: never call the wrong one.
   function numberOf(gid, name, cb) {   // cb("0701234567", "070-123 45 67")

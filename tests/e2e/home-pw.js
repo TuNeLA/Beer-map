@@ -121,6 +121,13 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       const okays = () => n("post_group_msg", (x) => /^Jag är okej nu/.test(x.p_body)), ok0 = okays(); await net(ctx, true); await until(page, () => okays() >= ok0 + 2, 15000); ok("B the signal is back: the groups get it, and the card closes", okays() === ok0 + 2 && await gone(page), { ok0, now: okays() });
       ok("B no page errors", errs.length === 0, errs); await ctx.close();
     }
+    if (want("B")) {   // the phone has big text (iPhone "Större text", Android font size): the SOS card and the friend's card follow it
+      const { ctx, page, errs } = await open(b, { home: AWAY, geo: { latitude: HERE.lat, longitude: HERE.lng, accuracy: 12 } });
+      await page.evaluate(() => window.PN.textsize._set(1.35)); await page.evaluate(() => window.PN.sos.open()); await cardWith(page, /Ludvika Lager/); await wait(page, 600);
+      const m = await page.evaluate(() => { const k = document.querySelector("#pn-alarm .al-card:not([hidden])"), q = [...k.querySelectorAll(".al-b")].map((e) => e.getBoundingClientRect()); return { z: window.PN.textsize.value(), first: Math.round(q[0].height), low: Math.round(Math.max(...q.map((x) => x.bottom))), right: Math.round(Math.max(...q.map((x) => x.right))), over: k.scrollHeight - k.clientHeight, wide: k.scrollWidth - k.clientWidth }; });
+      ok("B big text on the phone: the SOS card grows with it, nothing is cut, all buttons in sight", m.z > 1.15 && m.first >= 96 * m.z - 2 && m.over <= 0 && m.wide <= 0 && m.low <= 844 && m.right <= 390, m);
+      ok("B big text: no page errors", errs.length === 0, errs); await ctx.close();
+    }
     if (want("E")) {   // a phone without position, no check-in, English, store build
       const { ctx, page, errs } = await open(b, { noGeo: true, checkin: false, lang: "en", store: true });
       await page.evaluate(() => { ["olnu.lastFix", "olnu.checkin", "olnu.night"].forEach((k) => localStorage.removeItem(k)); if (window.FASTPOS) window.FASTPOS.last = null; });

@@ -377,7 +377,7 @@
       sos: "🆘 SOS till gruppen", sosQ: "Skicka din exakta plats till din grupp?", sosYes: "Ja, skicka",
       sosInfo: "Bara när något är fel. Vid fara: ring 112.", sosSent: "🆘 SOS skickat. Gruppen vet var du är.",
       sosSlow: "Du skickade nyss ett SOS. Vänta några minuter.", sosFail: "SOS gick inte iväg. Ring 112 om det är akut.",
-      sosHere: "🆘 Här behöver nån hjälp", sosGetting: "Hämtar din plats…",
+      sosHere: "Här behöver någon hjälp", sosGetting: "Hämtar din plats…",
       titleHud: function (title, n) { return "🎖️ " + title + " · " + n + " öl"; },
       titleNext: function (k, title) { return "Nästa rang: " + title; },   // E2: no "N öl kvar till" (a count is information only)
       get titleMax() { return DIALEKT.v("rank.max", 0, null, "Högsta rang. Du är Ölguden."); }, promoted: function (x) { return DIALEKT.v("rank.up", 0, {x: x}, "⬆️ Befordrad till {x}!"); },
@@ -997,7 +997,7 @@
       sos: "🆘 SOS to my group", sosQ: "Send your exact location to your group?", sosYes: "Yes, send",
       sosInfo: "Only when something is wrong. In danger: call 112.", sosSent: "🆘 SOS sent. Your group knows where you are.",
       sosSlow: "You just sent an SOS. Wait a few minutes.", sosFail: "SOS was not sent. Call 112 if it is urgent.",
-      sosHere: "🆘 Someone needs help here", sosGetting: "Getting your location…",
+      sosHere: "Someone needs help here", sosGetting: "Getting your location…",
       titleHud: function (title, n) { return "🎖️ " + title + " · " + n + " beers"; },
       titleNext: function (k, title) { return "Next rank: " + title; },
       titleMax: "Highest rank. You are the beer god.", promoted: function (x) { return "⬆️ Promoted to " + x + "!"; },

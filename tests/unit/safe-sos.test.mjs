@@ -101,9 +101,22 @@ test("with a number: 'Ring Lisa' first, then 'Jag går dit' and 'Visa vägen' si
   assert.equal(p.btn(/^Jag går dit/).parentNode, p.btn(/^Visa vägen/).parentNode); assert.ok(p.btn(/^Jag går dit/).parentNode.cls.has("al-two")); assert.ok(!p.btn(/^Ring 112/).parentNode.cls.has("al-two"));
   const q = await see(null); assert.ok(!q.btn(/^Jag går dit/).parentNode.cls.has("al-two"), "no number: 'Jag går dit' is the big one, over the whole width");
 });
+test("the cards about safety follow the text size of the phone, as the sheets do", () => {
+  const css = fs.readFileSync(DOCS + "/alarm.css", "utf8"), r = /html\.pn-ts :is\(([^)]*)\)\{zoom:var\(--pn-ts,1\)/.exec(css); assert.ok(r); for (const c of [".al-card", ".hm1-card .hm-box", ".bh-box"]) assert.ok(r[1].split(",").includes(c), c);
+});
 test("no bar and no street near: the numbers are in the words for 112, a town alone finds nobody", async () => {
   const p = phone({ fix: { lat: 60.158, lng: 15.20001, acc: 12 }, ci: null, beer: null }); p.PN.where._roads = () => []; p.PN.sos.open(); await p.settle(); assert.match(p.btn(/^Ring 112/).textContent, /^Ring 112Säg: (.+\. )?60\.15800, 15\.20001$/);
   p.PN.where._roads = () => [{ n: "Kyrkogatan", c: [[15.1990, 60.1580], [15.2010, 60.1580]] }]; await p.run(4000); assert.match(p.btn(/^Ring 112/).textContent, /^Ring 112Säg: Kyrkogatan/);
+});
+test("the red mark of a friend on my map: a tap opens her card again with her name, and it leaves when she is okay, also when I closed the card", async () => {
+  const S = "60.15110,15.18760", line = { id: 40, name: "Lisa", is_me: false, created_at: new Date(NOW - 3 * MIN).toISOString(), body: HEAD + "Jag behöver hjälp. Jag är här: https://maps.google.com/?q=60.1511,15.1876 Ring mig." };
+  let okay = false; const p = phone({ fix: { lat: 60.1480, lng: 15.1850, acc: 15 }, rpc: { group_msgs: (b) => ({ data: b.p_group_id !== "g1" ? [] : !b.p_after_id ? [line] : okay && b.p_after_id < 41 ? [{ id: 41, name: "Lisa", is_me: false, created_at: new Date(NOW + 60e3).toISOString(), body: "Jag är okej nu. Tack för att ni kollade." }] : [] }) } });
+  const mark = p.doc.createElement("div"), lbl = p.doc.createElement("span"), buzz = () => p.log.filter((x) => x[0] === "vibrate").length; mark.className = "sos-mk"; mark.setAttribute("data-s", S); lbl.textContent = "Här behöver någon hjälp"; mark.appendChild(lbl); p.doc.body.appendChild(mark);
+  p.PN.sos.link(S); await p.run(3000); assert.match(text(p), /^Lisa behöver hjälp/); assert.equal(lbl.textContent, "Lisa behöver hjälp", "the mark has her name too");
+  p.btn(/^Stäng/).click(); await p.settle(); assert.ok(!p.card()); assert.notEqual(mark.style.display, "none", "the mark stays"); const n = buzz(); assert.ok(n > 0);
+  p.PN.sos.link(S); await p.settle(); assert.match(text(p), /^Lisa behöver hjälp/, "her name at once, not 'En vän'"); await p.run(3000); assert.equal(buzz(), n, "no alarm again: I opened it myself");
+  p.btn(/^Stäng/).click(); await p.settle(); okay = true; await p.run(65e3); assert.equal(mark.style.display, "none", "she is okay: no red mark on my map"); assert.match(p.toasts.at(-1).t, /^Lisa är okej nu\.$/);
+  const src = (f) => fs.readFileSync(DOCS + "/" + f, "utf8"); assert.match(src("js/social.js"), /sosMarker\.on\("click", function \(\) \{ if \(window\.PN && PN\.sos\) PN\.sos\.link\(s\); \}\)/); assert.doesNotMatch(src("js/i18n.js"), /sosHere: "[^"]*\u{1F198}/u);
 });
 test("the street comes with the map tiles, a second later: only the words change", async () => {
   const p = phone({ fix: { lat: 60.1480, lng: 15.1850, acc: 15 } }); let on = false; p.PN.where._roads = () => (on ? [{ n: "Engelbrektsgatan", c: [[15.1860, 60.1512], [15.1890, 60.1512]] }] : []); p.PN.sos.link("60.15110,15.18760"); await p.run(1000); assert.doesNotMatch(text(p), /Engelbrektsgatan/); const b = p.btn(/^Jag går dit/);
