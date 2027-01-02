@@ -89,3 +89,9 @@ test("'Lägg i kalendern' only for an other day: not for a quiz in 18 minutes, n
 test("an event link: after a yes the first button is 'Till kartan'; the code and the install steps are in the fold (static)", () => {
   const s = read("js/join.js"); assert.match(s, /ev \? evAns : ARR\.kind === "join" && joined/); assert.match(s, /ev \? L\("Till kartan", "To the map"\)/); assert.doesNotMatch(s, /Du ä anmäld/);
 });
+test("Sweden from far away: 'Oskar +3' turns its words to the left when they lie on the place of a number; else they stay (last-c)", () => {
+  const s = read("js/zones.js"), a = s.indexOf("function turn(c, list)"), b = s.indexOf("function fdSide()", a), turn = new Function(s.slice(a, b) + "; return turn;")();
+  const chip = { l: 169, r: 297, t: 597, b: 637 }, sthlm = [{ l: 212, r: 362, t: 559, b: 589 }, { l: 259, r: 315, t: 587, b: 621 }];   // the picture of the reader, in CSS px
+  assert.equal(turn(chip, sthlm), true); assert.equal(turn(chip, []), false, "nothing in the way: as before");
+  assert.equal(turn(chip, sthlm.concat([{ l: 80, r: 160, t: 600, b: 630 }])), false, "the left is not better"); assert.equal(turn({ l: 40, r: 168, t: 597, b: 637 }, [{ l: 100, r: 160, t: 600, b: 630 }]), false, "no room on the left");
+});

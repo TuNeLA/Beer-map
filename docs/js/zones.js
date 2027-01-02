@@ -374,7 +374,7 @@
     [SLL, SKL].forEach(function (src) {
       if (only && only !== true && only !== src) return;
       var fs = lastF[src], s = m.getSource(src); if (!fs || !s) return;
-      if (!rs) { rs = uiRects(); cv = m.getCanvas(); fr = fdRects(); }
+      if (!rs) { fdSide(); rs = uiRects(); cv = m.getCanvas(); fr = fdRects(); }
       var W = cv.clientWidth || cv.width, H = cv.clientHeight || cv.height, key = src === SLL && z < Z_SWE ? "ci" : "img", sig = "";
       // busiest first (the GL placement order): a label that steps aside may not land on a better label either
       var hits = function (b, list) { for (var j = 0; j < list.length; j++) if (b.l < list[j].r && b.r > list[j].l && b.t < list[j].b && b.b > list[j].t) return true; return false; };
@@ -662,6 +662,24 @@
     var lbl = g.ps.map(function (x) { return x.name; }).join(", ") + (n > 1 ? " är ute" : " är ute");
     return '<div class="nm-fd' + (p.av ? " nm-fd-av" : "") + (g.dy ? '" style="margin-top:' + g.dy + "px" : "") + '" role="button" tabindex="0" aria-label="' + pillEsc(lbl) + '" data-n="' + n + '"><span class="nm-fd-f">' + face + "</span><b>" + pillEsc(t) + "</b></div>";
   }
+  /* last-c (2 Jan 2027, reader: "Stockholm 15 stands beside my own dot in Dalarna. Move Oskar +3, not the city"): a town has one place, a chip has two.
+     The words of the chip go to the left of the face when they would lie on a number or on its place, and the left is better.
+     turn: c = the box of the chip with its words to the right, list = the boxes to keep free; the face is 30 px wide. */
+  function turn(c, list) {
+    var n = function (b) { return list.filter(function (x) { return b.l < x.r && b.r > x.l && b.t < x.b && b.b > x.t; }).length; }, l = { l: c.l + 30 - (c.r - c.l), r: c.l + 30, t: c.t, b: c.b };
+    return l.l >= 8 && n(l) < n(c);
+  }
+  function fdSide() {
+    var els = document.querySelectorAll(".leaflet-frdots-pane .nm-fd"), m = gm, z = zoom(), src = z < Z_KOM ? SLL : SKL, key = src === SLL && z < Z_SWE ? "ci" : "img", keep = []; if (!els.length || !m) return;
+    try {
+      var cv = m.getCanvas().getBoundingClientRect();
+      (lastF[src] || []).forEach(function (f) {
+        if (f.properties.q) return; var q = m.project(f.geometry.coordinates);   // q = a name without a number: it may be covered
+        keep.push(sideBox(q, imgWH[f.properties[key]] || [90, 44], "bottom"), { l: q.x - 28, r: q.x + 28, t: q.y - 10, b: q.y + 24 });
+      });
+      [].forEach.call(els, function (e) { e.classList.remove("nm-fd-l"); var r = e.getBoundingClientRect(); if (r.width) e.classList.toggle("nm-fd-l", turn({ l: r.left - cv.left, r: r.right - cv.left, t: r.top - cv.top, b: r.bottom - cv.top }, keep)); });
+    } catch (e) {}
+  }
   function fdGo(g) {
     stats.fdTap = (stats.fdTap || 0) + 1;
     if (g.ps.length === 1) { var p = g.ps[0], F = window.PN && window.PN.friendCard, fb = F && F.pinOf({ name: p.name, friends: true }); if (fb && F.open(fb)) return;   // lane card: a face on the map = that friend's card
@@ -718,6 +736,7 @@
     "height:30px;padding:0 9px 0 2px;border-radius:15px;background:rgba(10,15,36,.92);border:1.5px solid #3DDC84;color:#3DDC84;cursor:pointer;" +
     "box-shadow:0 1px 2px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.35);font:700 12px/1 " + FONT + ";user-select:none;-webkit-user-select:none}" +
     ".nm-fd::after{content:'';position:absolute;left:50%;top:50%;width:max(100% + 8px,44px);height:44px;transform:translate(-50%,-50%)}" +
+    ".nm-fd.nm-fd-l{transform:translate(calc(-100% + 15px),-7px);flex-direction:row-reverse;padding:0 2px 0 9px}" +
     ".nm-fd-f{width:24px;height:24px;flex:0 0 24px;border-radius:50%;overflow:hidden;background:#152050;box-shadow:0 0 0 1.5px #3DDC84;display:flex;align-items:center;justify-content:center}" +
     ".nm-fd-f img{width:100%;height:100%;display:block}.nm-fd-f i{font:700 12px/1 " + FONT + ";font-style:normal;color:#3DDC84}";
   function cls() {

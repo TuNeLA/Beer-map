@@ -628,7 +628,7 @@
     var pane = body.querySelector("#inv-pane-g") || body;
     pane.querySelectorAll(":scope > .row").forEach(function (r) {
       var join = r.querySelector(".btn-green:not(.btn-block)");
-      if (join && !join.__pn) { join.__pn = true; join.classList.add("pn-textlink"); join.textContent = I18N.L("Har du en kod? Gå med", "Have a code? Join"); }
+      if (join && !join.__pn) { join.__pn = true; r.setAttribute("data-sheet-foot", ""); join.classList.add("pn-textlink"); join.textContent = I18N.L("Har du en kod? Gå med", "Have a code? Join"); }
       var come = r.querySelector(".btn-block.btn-green");
       if (come && /Kom hit/.test(come.textContent)) r.classList.add("pn-gone");
     });
