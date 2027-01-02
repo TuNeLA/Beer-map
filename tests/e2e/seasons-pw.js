@@ -108,11 +108,13 @@ async function runUI(b) {
     await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
     await wait(page, 300);
     const rest = await page.evaluate(() => { const rg = document.createRange(); rg.selectNodeContents(document.getElementById("beer-label")); const l = rg.getBoundingClientRect().toJSON(), o = document.getElementById("other-wrap"); return { label: document.getElementById("beer-label").textContent, lr: l, dress: PNDress.rects(), annat: o && !o.hidden ? o.getBoundingClientRect().toJSON() : null, mug: !!document.querySelector("#btn-beer .ss-mug:not([hidden])"), sub: (document.querySelector("#btn-beer .ss-sub:not([hidden])") || {}).textContent || "" }; });
-    ok(rest.label === "ÖL!" && rest.mug && rest.sub === "GLÖGG", "Christmas: the button says ÖL! with the mug and the GLÖGG line (sweepC T-19, O-4)", rest);
-    ok(rest.dress.length === 1 && !inter({ l: rest.dress[0].left, r: rest.dress[0].right, t: rest.dress[0].top, b: rest.dress[0].bottom }, { l: rest.lr.left, r: rest.lr.right, t: rest.lr.top, b: rest.lr.bottom }), "the Santa hat does not cover the label text", rest);
+    ok(rest.label === "ÖL!" && !rest.mug && rest.sub === "GLÖGG", "Christmas: the button says ÖL! with the GLÖGG line (sweepC T-19, O-4; no mug since 2 Jan 2027, I-199: the real hat sits there)", rest);
+    // the hat is a picture since 2 Jan 2027: PNDress.rects() gives what is drawn left of, over and right of the word
+    const box = (q) => ({ l: q.left, r: q.right, t: q.top, b: q.bottom });
+    ok(rest.dress.length >= 1 && rest.dress.every((q) => !inter(box(q), { l: rest.lr.left, r: rest.lr.right, t: rest.lr.top, b: rest.lr.bottom })), "the Santa hat does not cover the label text", rest);
     // I-134 (lane btndress): the hat now sits centred ON the button, so its box corner can reach into Annat's 60 px BOX while the
     // drawn hat stays clear of the Annat circle. The exact pixel check is in btndress-pw.js; here: the hat box misses Annat's centre.
-    ok(!rest.annat || !inter({ l: rest.dress[0].left, r: rest.dress[0].right, t: rest.dress[0].top, b: rest.dress[0].bottom }, { l: (rest.annat.left + rest.annat.right) / 2 - 1, r: (rest.annat.left + rest.annat.right) / 2 + 1, t: (rest.annat.top + rest.annat.bottom) / 2 - 1, b: (rest.annat.top + rest.annat.bottom) / 2 + 1 }), "the hat does not reach the middle of Annat (pixel check: btndress-pw.js)", rest);
+    ok(!rest.annat || rest.dress.every((q) => !inter(box(q), { l: (rest.annat.left + rest.annat.right) / 2 - 1, r: (rest.annat.left + rest.annat.right) / 2 + 1, t: (rest.annat.top + rest.annat.bottom) / 2 - 1, b: (rest.annat.top + rest.annat.bottom) / 2 + 1 })), "the hat does not reach the middle of Annat (pixel check: btndress-pw.js)", rest);
     await page.click("#btn-beer"); await wait(page, 2600);
     const k1 = S.posts.length > 1 ? Object.keys(S.posts[1]).sort().join(",") : "";
     ok(S.posts.length === 2 && k0 && k0 === k1, "GLÖGG is still ONE drink: the same post_beer_v2 call as ÖL! (" + k1 + ")", { n: S.posts.length, k0, k1 });

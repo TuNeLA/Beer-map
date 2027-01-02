@@ -10,7 +10,7 @@
 .dl-hit{pointer-events:auto;cursor:pointer;touch-action:none}   /* flakefix2: its pointer moves come to delight.js, which pans the map */
 .dl-hit-on{animation:dlHit var(--m-6) var(--e-in)}
 @keyframes dlHit{40%{scale:1.35}100%{scale:1}}
-.dl-svgspr svg{width:100%;height:auto;display:block}
+.dl-svgspr :is(svg,img){width:100%;height:auto;display:block}
 
 /* cross: right → left across the band */
 .dl-move{position:absolute;left:0;top:0;will-change:transform;animation:dlCross var(--dur,6s) var(--e-lin) forwards}

@@ -220,3 +220,13 @@ def strands(name, P, N, length, radius, m, seg=5, lean=(0, 0, 0), clump=1.0, clu
     r = np.tile(radius * (1 - (1 - tip) * t ** 1.5), n).astype(np.float32); c.points.foreach_set("radius", r)
     o = bpy.data.objects.new(name, c); bpy.context.collection.objects.link(o); c.materials.append(m)
     return o
+
+
+def snow(objs, n=5200, size=0.62, lift=0.0, up=0.30, clump=0.15, thr=0.05, seed=11):
+    # snow that fell on a thing: small soft grains in heaps, only where the surface looks up. objs = [(object, lift over its skin), ...]
+    g = np.random.default_rng(seed); m = mat("snow", "#ffffff", 0.9, sss=0.3, spec=0.2, emission=("#dfeaff", 0.10)); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1.0, location=(0, 0, -900)); ico = bpy.context.object
+    bv = np.array([v.co for v in ico.data.vertices]); bf = np.array([list(f.vertices) for f in ico.data.polygons]); V, F, k = [], [], 0
+    for o, li in objs:
+        P, N = surface(o, n * 3, seed=seed); h = vnoise(P, clump, seed)[:, 0]; w = np.clip((N[:, 2] - up) * 1.8, 0, 1) * np.clip((h - thr) * 2.2, 0, 1); q = (g.random(len(P)) < w) & (P[:, 1] < 14); P, N, h = P[q][:n], N[q][:n], h[q][:n]
+        for p, nn, hh in zip(P, N, h): V.append(bv * size * (0.55 + 0.9 * g.random()) * np.array([1.15, 1.15, 0.8]) + p + nn * (li + lift + 0.35 * size * min(1, max(0, hh)) * g.random() * 2)); F.append(bf + k * len(bv)); k += 1
+    if V: mesh("snow", np.concatenate(V), np.concatenate(F), m)

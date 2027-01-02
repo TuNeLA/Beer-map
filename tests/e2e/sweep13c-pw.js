@@ -134,7 +134,7 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
           haptic: !!b.querySelector("[data-haptic]") };
       });
       ok("T-19 GLÖGG dress: the label says ÖL! (not GLÖGG)", g.label === "ÖL!" && g.state.label === "ÖL!", g);
-      ok("T-19 GLÖGG dress: GLÖGG is a small sub-line under ÖL!, inside the button, with the mug", g.sub === "GLÖGG" && g.state.sub === "GLÖGG" && g.under && g.inBtn && g.mug, g);
+      ok("T-19 GLÖGG dress: GLÖGG is a small sub-line under ÖL!, inside the button; no mug under the hat (I-199, 2 Jan 2027)", g.sub === "GLÖGG" && g.state.sub === "GLÖGG" && g.under && g.inBtn && !g.mug, g);
       ok("T-19 the hat does not cover ÖL! or the GLÖGG line", !g.hatOnText, g);
       ok("T-19 a tap on the WORD reaches " + (g.haptic ? "the haptic switch (iPhone)" : "the button"), g.haptic ? g.atHaptic : g.atBtn, g);
       await crop(page, (WK ? "wk-" : "") + "t19-glogg-rest");

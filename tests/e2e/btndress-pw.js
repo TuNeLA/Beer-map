@@ -73,14 +73,18 @@ async function mask(page, sel, g) {
   const colTop = (x) => { for (let y = y0; y < y1; y++) if (at(x, y)) return y; return null; };
   return { n, top, bot, l, r, at, inRect, inCircle, row, colTop, edgeL: l <= 0, edgeR: r >= W - 1, edgeT: top <= 0 };
 }
-// the hat checks for one dress (m = mask of the hat only)
-function hatChecks(m, g, name) {
+// 2 Jan 2027 (I-199, the hats are pictures of real 3D things): "not on the label" looks at the drawn LETTERS + 2 px of air, pixel by pixel.
+// Before, it used the line box of the text, which is 20 px taller than the letters.
+const letters = (page, g) => mask(page, "#btn-beer #beer-label", g);
+function onLetters(m, t) { if (!t) return 0; let c = 0; for (let y = t.top - 2; y <= t.bot + 2; y++) for (let x = t.l - 2; x <= t.r + 2; x++) if (m.at(x, y) && [-2, 0, 2].some((a) => [-2, 0, 2].some((b) => t.at(x + a, y + b)))) c++; return c; }
+// the hat checks for one dress (m = mask of the hat only, t = mask of the letters)
+function hatChecks(m, g, name, t_) {
   const cx = (g.btn.l + g.btn.r) / 2, bw = g.btn.w, t = g.btn.t, rw = m.row(t + 3);
   ok(m.n > 300, `${name}: the hat is drawn (${m.n} px)`, m.n);
   ok(!!rw && Math.abs((rw.l + rw.r) / 2 - cx) <= 3 && rw.r - rw.l > bw * 0.3, `${name}: CENTRED where it meets the top of the button (row top+3: ${rw && rw.l}..${rw && rw.r}, button centre ${cx.toFixed(0)})`, { rw, cx, bw });
   ok(m.top < t - 8, `${name}: it sits ON the button (top ${m.top} is above the button top ${t.toFixed(0)})`, { top: m.top, t });
   ok(m.bot >= t + 4 && m.bot <= t + bw * 0.3, `${name}: a little overlap on the rim (lowest px ${m.bot}, button top ${t.toFixed(0)})`, { bot: m.bot, t, bw });
-  ok(m.inRect(g.label) === 0, `${name}: not on the label`, m.inRect(g.label));
+  ok(t_.n > 300 && onLetters(m, t_) === 0, `${name}: not on the letters of the label, 2 px of air (${t_.n} px of letters)`, { on: onLetters(m, t_), n: t_.n });
   ok(!g.mug || m.inRect(g.mug) === 0, `${name}: not on the GLÖGG mug`, g.mug && m.inRect(g.mug));
   ok(!g.annat || m.inCircle(g.annat, 2) === 0, `${name}: not on the Annat circle`, g.annat && m.inCircle(g.annat, 2));
   ok(!m.edgeL && !m.edgeR && !m.edgeT && m.l > 0 && m.r < g.vw - 1, `${name}: inside the screen (${m.l}..${m.r} of ${g.vw})`, { l: m.l, r: m.r, top: m.top });
@@ -94,7 +98,7 @@ async function fit(b, vp) {
     const g = await geo(page);
     const st = await page.evaluate(() => PNDress.state());
     ok(st.dress === kind && st.shown, `${tag} ${season}: dress ${kind}`, st);
-    hatChecks(await mask(page, ".ss-dress .ss-d", g), g, `${tag} ${kind}`);
+    hatChecks(await mask(page, ".ss-dress .ss-d", g), g, `${tag} ${kind}`, await letters(page, g));
   }
   // I-144 snow looks: winter (no hat) gets the beanie, Christmas keeps the Santa hat (flakes only). No white hair any more.
   for (const [season, look, hat] of [["winter", "frost+beanie", "beanie"], ["xmas", "frost+flakes", "santa"]]) {
@@ -102,7 +106,7 @@ async function fit(b, vp) {
     const g = await geo(page), st = await page.evaluate(() => ({ s: PNDress.state(), hair: document.querySelectorAll(".ss-hair").length,
       frost: document.querySelectorAll(".ss-dress .ss-frost").length, fl: document.querySelectorAll(".ss-dress .ss-fl").length, hat: (document.querySelector(".ss-dress .ss-d") || {}).className || "" }));
     ok(st.hair === 0 && st.frost === 1 && st.fl === 2 && new RegExp("ss-d-" + hat).test(st.hat) && st.s.snow === look, `${tag} ${season} snow ${look}: frost + ${hat} + flakes, no white hair`, st);
-    hatChecks(await mask(page, ".ss-dress .ss-d", g), g, `${tag} ${season} snow: the ${hat}`);
+    hatChecks(await mask(page, ".ss-dress .ss-d", g), g, `${tag} ${season} snow: the ${hat}`, await letters(page, g));
     for (const [sel, name] of [[".ss-dress .ss-frost", "frost rim"], [".ss-dress .ss-fl", "flakes"]]) {
       const m = await mask(page, sel, g), cx = (g.btn.l + g.btn.r) / 2;
       ok(m.n > 40, `${tag} ${season} ${name}: drawn (${m.n} px)`, m.n);

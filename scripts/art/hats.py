@@ -153,6 +153,8 @@ def C1(d, P, N=26, M=15, amp=1.9, ribs=17):
     c = P[-1].mean(0) + np.array([2, -2, -3.5]); pompom(c, 3.5, 8.8, hairmat("yp", "#fffaf0", glow=0.08), 1900, 0.56, clump=0.5, jitter=0.45, seg=5, tip=0.8, var=0.15, curl=0.12)
 
 def A2(d, P): A1(d, P)
+def A2s(d, P):   # the same hat after a walk in the snow
+    A2(d, P); O = bpy.data.objects; snow([(O["hat"], 0.5)], 4200, 0.62, up=0.28, clump=0.11, thr=0.0); snow([(O["band"], 3.6)], 1500, 0.55, up=0.45, clump=0.16, thr=0.05, seed=5)
 def B2(d, P): B1(d, P)
 def C2(d, P): C1(d, P, 26, 16, 2.1, 17)
 
@@ -161,4 +163,4 @@ ELEV = {"s8": 24, "s2": 10, "s9": 8, "s4": 6}
 if __name__ == "__main__":
     src, out, px, smp = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4]); os.makedirs(out, exist_ok=True)
     for n in sys.argv[5:]:
-        t = time.time(); reset(smp); light(); camera(BOX, px, ELEV.get(n, 8)); ball(50.3); d = np.load(src + "/" + n + ".npz"); globals()[n](d, d["P"]); render(out + "/" + n + ".png"); print("done", n, round(time.time() - t, 1), flush=True)
+        t = time.time(); reset(smp); light(); camera(BOX, px, ELEV.get(n, 8)); ball(50.3); d = np.load(src + "/" + n.rstrip("s") + ".npz" if n.endswith("s") and len(n) > 2 else src + "/" + n + ".npz"); globals()[n](d, d["P"]); render(out + "/" + n + ".png"); print("done", n, round(time.time() - t, 1), flush=True)

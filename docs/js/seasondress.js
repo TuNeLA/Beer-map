@@ -33,10 +33,12 @@
   // things (Blender, scripts/art/: cloth that falls, fur, one light from the upper left; the ball of the button hides their back and takes
   // their shadow). season/art/<name>.webp, 3x, cut to what is drawn; its BOX line comes from scripts/art/pack.py. Loaded only on its days.
   // A picture that does not load = the button without a hat (and the holiday badge of js/after.js comes back).
-  var PIC = { santa: 1 };
+  var PIC = { santa: 1, star: 1, goat: 1, beanie: 1, semla: 1, hearts: 1, party: 1, easter: 1 };
+  // when it snows and the look of the day has flakes: the same hat with snow on it (season/art/<name>-snow.webp, same place)
+  var SNOWY = { santa: 1 };
   function pic(k) { return '<img class="ss-g" src="./season/art/' + k + '.webp" alt="" draggable="false">'; }
-  var BOX = { santa: [-39.9, -78.4, 109.3, 87.4], party: [-62, -130, 124, 108], cap: [-62, -96, 124, 74], leaves: [-62, -96, 124, 74],
-    crown: [-62, -78, 124, 62], star: [-62, -124, 124, 102], goat: [-62, -118, 124, 96], lion: [-62, -124, 124, 102], pouch: [-62, -112, 124, 90], semla: [-62, -112, 124, 90], hearts: [-62, -108, 124, 86], beanie: [-62, -112, 124, 90], frost: [-62, -62, 124, 124], fl: [-62, -130, 124, 112] };
+  var BOX = { santa: [-39.3, -77.6, 107.9, 69.1], party: [-33.9, -120.8, 77.0, 98.8], cap: [-62, -96, 124, 74], leaves: [-62, -96, 124, 74],
+    crown: [-62, -78, 124, 62], star: [-43.7, -124.9, 87.1, 104.1], goat: [-58.0, -110.3, 115.8, 90.2], lion: [-62, -124, 124, 102], pouch: [-62, -112, 124, 90], semla: [-41.9, -83.8, 85.2, 62.9], hearts: [-40.0, -95.4, 80.1, 66.1], beanie: [-40.6, -101.9, 86.9, 81.6], frost: [-62, -62, 124, 124], fl: [-62, -130, 124, 112], easter: [-44.0, -101.2, 103.9, 81.0] };
   // a point on the circle of radius r, a degrees from the top (clockwise): [x, y]
   function pt(r, a) { var t = a * Math.PI / 180; return [+(r * Math.sin(t)).toFixed(1), +(-r * Math.cos(t)).toFixed(1)]; }
   // an arc of radius r from -a to +a over the top (left to right)
@@ -246,8 +248,8 @@
       cur = want; curS = look;
       if (!el) { el = D.createElement("span"); el.className = "ss-dress"; el.setAttribute("aria-hidden", "true"); b.parentNode.insertBefore(el, b.nextSibling); }
       // I-144 B4, paint order: frost (on the rim) - the beanie (no-hat days) or the season hat - the flakes on the hat - the rim flakes
-      var hat = kind && BOX[kind] ? kind : /beanie/.test(look) ? "beanie" : "", fl = /beanie|flakes/.test(look);
-      el.innerHTML = (/frost/.test(look) ? piece("ss-frost", "frost") : "") + (hat ? piece("ss-d ss-d-" + hat, hat) : "") +
+      var hat = kind && BOX[kind] ? kind : /beanie/.test(look) ? "beanie" : "", fl = /beanie|flakes/.test(look) && !PIC[hat];   // no drawn flakes on a real hat (they looked like stickers)
+      el.innerHTML = (/frost/.test(look) ? piece("ss-frost", "frost") : "") + (hat ? piece("ss-d ss-d-" + hat, hat, SNOWY[hat] && /flakes/.test(look) ? pic(hat + "-snow") : "") : "") +
         (fl ? piece("ss-fl ss-fl-hat", "fl", flakesSvg(hat, false)) + piece("ss-fl ss-fl-rim", "fl", flakesSvg(hat, true)) : "");
       el.hidden = !el.children.length;
       el.setAttribute("data-dress", want);
@@ -270,6 +272,17 @@
     // lane polish: the panel gets lower by the same number (--bp-up, beerlib-pick.css): before, its top edge cut through the logo and my face
     if (over > 0 && or.top > 320) { st.style.setProperty("margin-bottom", Math.ceil(over) + "px"); st.style.setProperty("--bp-up", Math.ceil(over) + "px"); }
   }
+  // what one sees of a picture hat (its box is larger: the ball of the Santa hat hangs beside the button): one rect over the word ÖL!, one
+  // to the left and one to the right of it. Read from the picture itself, so there are no numbers that get old. Used by the tests.
+  function drawn(im) {
+    var r = im.getBoundingClientRect(), b = btn().getBoundingClientRect(), w = 120, h = Math.max(1, Math.round(w * r.height / r.width)), c = D.createElement("canvas"), d, mid = b.left + b.width / 2, k = r.width / w, fl = el.classList.contains("ss-flip");
+    c.width = w; c.height = h; try { var x = c.getContext("2d"); x.drawImage(im, 0, 0, w, h); d = x.getImageData(0, 0, w, h).data; } catch (e) { return [r.toJSON()]; }
+    return [[-1e9, -0.38], [-0.38, 0.38], [0.38, 1e9]].map(function (z) {
+      var q = null; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { if (d[(yy * w + xx) * 4 + 3] < 140) continue;   // not the soft shadow var px = r.left + (fl ? w - 1 - xx : xx) * k, u = (px + k / 2 - mid) / b.width; if (u < z[0] || u >= z[1]) continue;
+        var py = r.top + yy * k; q = q ? { left: Math.min(q.left, px), right: Math.max(q.right, px + k), top: Math.min(q.top, py), bottom: Math.max(q.bottom, py + k) } : { left: px, right: px + k, top: py, bottom: py + k }; }
+      if (q) { q.width = q.right - q.left; q.height = q.bottom - q.top; } return q;
+    }).filter(Boolean);
+  }
   function init() {
     if (!S() || !btn()) return false;
     if (W.MutationObserver) new MutationObserver(function (l) { for (var i = 0; i < l.length; i++) for (var j = 0; j < l[i].addedNodes.length; j++) { var n = l[i].addedNodes[j]; if (n.classList && n.classList.contains("bp-strip")) { W.requestAnimationFrame(stripFix); return; } } })
@@ -288,8 +301,8 @@
   if (!init()) D.addEventListener("DOMContentLoaded", init);
   W.PNDress = {
     state: function () { return { dress: cur, snow: curS, color: curC, glogg: !!curG, shown: !!(el && !el.hidden), label: (D.getElementById("beer-label") || {}).textContent || "", sub: sub && !sub.hidden ? sub.textContent : "" }; },
-    // the drawn part of each piece, in paint order (frost, hat or beanie, flakes): screen rects of the .ss-g groups
-    rects: function () { var out = []; if (el && !el.hidden) el.querySelectorAll(".ss-p .ss-g").forEach(function (g) { out.push(g.getBoundingClientRect().toJSON()); }); return out; },
+    // the drawn part of each piece, in paint order (frost, hat or beanie, flakes): screen rects of the .ss-g groups; a picture gives up to three
+    rects: function () { var out = []; if (el && !el.hidden) el.querySelectorAll(".ss-p .ss-g").forEach(function (g) { out = out.concat(g.tagName === "IMG" ? drawn(g) : [g.getBoundingClientRect().toJSON()]); }); return out; },
     // T-12: true while a hat sits on the button (a season hat, or the snow beanie); js/after.js then shows no holiday badge
     hat: function () { return !!(el && !el.hidden && el.querySelector(".ss-d")); },
     hop: hop, place: place, stripFix: stripFix

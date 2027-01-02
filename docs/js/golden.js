@@ -11,7 +11,7 @@
 (function () {
   "use strict";
   var U = window.U, I = window.I18N, esc = U.esc;
-  var A = null, off = false, st = null, at = 0, busy = false, marker = null, lastCi = "", toastUp = false, SEEN = "olnu.ghSeen", PIN = [50, 48];
+  var A = null, off = false, st = null, at = 0, busy = false, marker = null, lastCi = "", toastUp = false, SEEN = "olnu.ghSeen", PIN = [56, 53];
   function sv() { return !I || I.lang !== "en"; }
   function L(s, e) { return sv() ? s : e; }
   function fill(s, o) { return String(s || "").replace(/\{(\w+)\}/g, function (m, k) { return o && o[k] != null ? String(o[k]) : m; }); }
@@ -134,7 +134,7 @@
     if (!A.map.getPane("goldhorse")) { A.map.createPane("goldhorse"); A.map.getPane("goldhorse").style.zIndex = 655; }
     var ll = [st.lat, st.lng];
     if (marker) { marker.setLatLng(ll); return; }
-    var icon = window.L.divIcon({ className: "gh-pin" + (reduced() ? " gh-still" : ""), html: '<span class="gh-glow"></span><span class="gh-svg">' + horse("pin") + "</span>", iconSize: PIN, iconAnchor: [PIN[0] / 2, PIN[1] + 13] });   // it stands on the top edge of the sign of its bar
+    var icon = window.L.divIcon({ className: "gh-pin" + (reduced() ? " gh-still" : ""), html: '<span class="gh-glow"></span><span class="gh-svg">' + horse("pin") + '</span><span class="gh-glint" style="-webkit-mask-image:url(./season/art/horse-pin.webp);mask-image:url(./season/art/horse-pin.webp)"></span>', iconSize: PIN, iconAnchor: [PIN[0] / 2, PIN[1] + 13] });   // it stands on the top edge of the sign of its bar
     marker = window.L.marker(ll, { icon: icon, pane: "goldhorse", keyboard: false, zIndexOffset: 1200, title: two("head") });
     marker.on("click", openHorse);
     marker.addTo(A.map);

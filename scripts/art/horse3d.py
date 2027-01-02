@@ -61,9 +61,10 @@ def coin(r=52, y=24, z=52):   # a brass coin with a rim of pearls
 def P1(S): body(np.load(S + "/horseB.npz"), 203, painted(gilt(), S + "/paint-gold3.png", 0.5, 0.7, 0.06))
 def P2(S): body(np.load(S + "/horseA.npz"), 199, painted(gilt(), S + "/paint-gold3.png", 0.5, 0.7, 0.06))
 def P3(S): coin(); o = body(np.load(S + "/horseB.npz"), 199, painted(mat("red", "#c81e1c", 0.38, coat=0.22), S + "/paint-red3.png", 0.5, 0.7, 0.06), 0.92)
+def red(S): body(np.load(S + "/horseB.npz"), 200, painted(mat("red", "#c81e1c", 0.38, coat=0.22), S + "/paint-red3.png", 0.5, 0.7, 0.06))   # the red one that runs over the map from right to left: it looks the way it runs (the old drawing ran backwards)
 
-ELEV = {"P1": 9, "P2": 9, "P3": 8, "h1": 8, "h2": 15, "h3": 8, "h4": 15, "h5": 12, "h6": 0, "h7": 10, "h9": 8, "h10": 15}
+ELEV = {"red": 9, "P1": 9, "P2": 9, "P3": 8, "h1": 8, "h2": 15, "h3": 8, "h4": 15, "h5": 12, "h6": 0, "h7": 10, "h9": 8, "h10": 15}
 if __name__ == "__main__":
     src, out, px, smp = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4]); os.makedirs(out, exist_ok=True)
     for n in sys.argv[5:]:
-        t = time.time(); reset(smp); light(); camera(BOX, px * 3 / BOX[2], ELEV.get(n, 12)); room(ELEV.get(n, 12), front=0.55, card={"P1": (46, 20, 1.5), "P2": (38, 20, 1.5), "P3": (38, 20, 0.7)}.get(n)); globals()[n](src); render(out + "/" + n + ".png"); print("done", n, round(time.time() - t, 1), flush=True)
+        t = time.time(); reset(smp); light(); camera(BOX, px * 3 / BOX[2], ELEV.get(n, 12)); room(ELEV.get(n, 12), front=0.55, card={"P1": (46, 20, 1.5), "P2": (38, 20, 1.5), "P3": (38, 20, 0.7), "red": (40, 20, 0.7)}.get(n)); globals()[n](src); render(out + "/" + n + ".png"); print("done", n, round(time.time() - t, 1), flush=True)

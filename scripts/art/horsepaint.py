@@ -43,8 +43,8 @@ def flower(x, z, s, P, big):   # the kurbits rose: round petals of two colours, 
     return o
 
 
-def rose(x, z, s, P):   # the large rose of the bold pattern: five round petals
-    o = "".join(dot(x + 3.0 * s * math.sin(math.radians(72 * i)), z + 3.0 * s * math.cos(math.radians(72 * i)), 1.85 * s, P["a"]) for i in range(5)); return o + dot(x, z, 1.75 * s, P["d"])
+def rose(x, z, s, P, c="a"):   # the large rose of the bold pattern: five round petals
+    o = "".join(dot(x + 3.0 * s * math.sin(math.radians(72 * i)), z + 3.0 * s * math.cos(math.radians(72 * i)), 1.85 * s, P[c]) for i in range(5)); return o + dot(x, z, 1.75 * s, P["d"])
 
 
 def harness(pal="gold", detail=1):
@@ -88,8 +88,8 @@ def boldly(P, pal):   # for the small horse on the map (50 px): few strokes, all
     for B in (BREAST, RUMP): o += line(B, 8.6, P["edge"], "butt") + line(B, 5.6, P["band"], "butt") + "".join(dot(x, z, 1.45, P["d"]) for x, z, a in along(B, 6.6, 4.5))
     o += line([(43, 50), (43, 27)], 9.6, P["edge"], "butt") + line([(43, 50), (43, 27)], 6.4, P["band"], "butt")
     S = [(26.5, 79), (26, 66), (28, 53), (35, 44.5), (43.5, 42), (52, 44.5), (58.5, 53), (60.5, 66), (60, 79)]; q = spline(S, 12); o += poly(q, P["edge"]); c = (43.2, 62); o += poly([(c[0] + (a - c[0]) * 0.855, c[1] + (b - c[1]) * 0.865) for a, b in q], P["band"])
-    o += rose(43.2, 56.0, 1.55, P)
-    for k in (-1, 1): A = lambda a: a if k > 0 else 180 - a; o += comma(43.2 + k * 8.6, 56.5, A(40), 9.0, 2.1, k * 40, P["c"] if pal == "gold" else P["b"])
+    o += rose(43.2, 56.0, 1.55, P, "a" if pal == "gold" else "b")   # blue petals on the white saddle of the red horse
+    for k in (-1, 1): A = lambda a: a if k > 0 else 180 - a; o += comma(43.2 + k * 8.6, 56.5, A(40), 9.0, 2.1, k * 40, P["c"])
     M = [(61.5, 73), (64.2, 80), (67.6, 87.2), (72.5, 93), (78.5, 96.8)]
     for i, (x, z, a) in enumerate(along(M, 6.3, 1.5)): o += comma(x + 0.4, z + 0.4, a - 78, 13.5, 2.75, -34, P["mane"][i % 3])
     o += line([(81, 98.5), (83.4, 88), (87.3, 77), (92.3, 63)], 3.3, P["band"]) + line([(102, 80.5), (97.8, 74.5), (97.5, 63)], 3.3, P["band"]) + line([(86.4, 79.6), (92, 75.8), (97.6, 74)], 2.9, P["band"]) + dot(86.6, 79.4, 2.1, P["d"]) + dot(97.7, 74.0, 2.0, P["d"])

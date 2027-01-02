@@ -86,7 +86,8 @@ async function a2(b) {
     await force(page, { date: iso, wx: "none", snow: "" }); await rest(page); await wait(page, 200);
     const l = await look(page);
     // sweepC T-19 (O-4, 13 Dec): the label says ÖL! in every dress; GLÖGG is the small sub-line (was: the label said GLÖGG)
-    ok(l.text === "ÖL!" && l.mug === (word === "GLÖGG") && l.sub === (word === "GLÖGG" ? "GLÖGG" : ""), `${iso}: the button says ÖL!${word === "GLÖGG" ? " + the GLÖGG line with the mug" : ""}`, l);
+    // 2 Jan 2027 (I-199): the small mug above ÖL! went away, the real Santa hat sits there
+    ok(l.text === "ÖL!" && !l.mug && l.sub === (word === "GLÖGG" ? "GLÖGG" : ""), `${iso}: the button says ÖL!${word === "GLÖGG" ? " + the GLÖGG line, no mug under the hat" : ""}`, l);
   }
   // LÄSK! ("Jag kör ikväll"): the same soda can on a normal day and on a GLÖGG day; no glögg mug on the driver's button
   await page.evaluate(() => { window.__drv = SKJUTS.driving; SKJUTS.driving = () => true; });
