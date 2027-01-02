@@ -169,3 +169,25 @@ test("the medal ceremony has two doors that stay all day: a row in Inkorgen and 
   })();
 });
 
+/* ---------- drinks-b: a wine can be taken back as long as a beer, when the server says so (undo_until + undo_other) ---------- */
+test("a server with undo_other: 'Ångra' for 2 minutes after a wine: 10 s on the small button, then the first row of the sheet; one call, the number, the pause and my order go back", async () => {
+  const w = world({ undoOther: true, beers: 1 }), D = w.W.DRINKS; D.take("vin"); await w.go(6000); assert.equal(w.n("post_other_v2"), 1);
+  assert.equal(D.undoOf("annat").the, "vinet"); await w.go(5000); assert.equal(D.undoOf("annat"), null, "after 10 s the small button is the door to water again"); assert.ok(w.ls["olnu.otherCd"], "the pause runs");
+  D.open(); const b = w.sheet.querySelectorAll(".dk-undo")[0]; assert.equal(b.textContent, "Ångra vinet"); assert.equal(w.sheet.querySelectorAll("button")[0], b, "the first thing in the sheet"); await w.go(90000); b.click(); await w.go(100);
+  assert.equal(w.n("undo_other"), 1); assert.equal(w.PN.s.meState.other_count, 0); assert.equal(w.ls["olnu.otherCd"], undefined, "no pause of a drink that did not happen"); assert.equal(w.toasts.at(-1), "Vinet togs bort."); assert.equal(D.uses().c.vin, 0);
+  D.open(); assert.equal(w.sheet.querySelectorAll(".dk-undo").length, 0);
+});
+test("my big button is CIDER!: 'Ångra' stands on it for the whole 2 minutes; after that, after an ÖL! and without the new server nothing stands there", async () => {
+  const w = world({ undoOther: true }), D = w.W.DRINKS; D.take("cider", { via: "main" }); await w.go(60000); assert.equal(D.undoOf("main").the, "cidern"); assert.equal(D.undoOf("annat"), null); await w.go(70000); assert.equal(D.undoOf("main"), null); assert.equal(D.undo(), false); assert.equal(w.n("undo_other"), 0);
+  const x = world({ undoOther: true }); x.W.DRINKS.take("cider", { via: "main" }); await x.go(8000); x.W.DRINKS.flush(); assert.equal(x.W.DRINKS.undoOf("main"), null, "ÖL! came after it");
+  const old = world(); old.W.DRINKS.take("cider", { via: "main" }); await old.go(4000); assert.ok(old.W.DRINKS.undoOf("main")); await old.go(2000); assert.equal(old.W.DRINKS.undoOf("main"), null, "a server without undo_other: 5 s, as before");
+  const no = world({ undoOther: true }); no.W.DRINKS.take("vin"); await no.go(6000); no.noNet = true; no.W.DRINKS.undo(); await no.go(50); assert.match(no.toasts.at(-1), /Försök igen/); assert.ok(no.W.DRINKS.undoOf("annat"), "no net: it can be tried again"); no.noNet = false; no.W.DRINKS.undo(); await no.go(50); assert.equal(no.toasts.at(-1), "Vinet togs bort.");
+  const late = world({ undoOther: "late" }); late.W.DRINKS.take("vin"); await late.go(6000); late.W.DRINKS.undo(); await late.go(50); assert.match(late.toasts.at(-1), /längre/); assert.equal(late.PN.s.meState.other_count, 1, "the drink stays");
+});
+test("the second drink with that server: 'Ångra' never goes away while the drink is on its way, and a tap in that moment takes it back", async () => {
+  const w = world({ undoOther: true }), D = w.W.DRINKS; D.take("cider", { via: "main" }); await w.go(6000); assert.equal(w.ls["olnu.undoOther"], "1"); w.now += 11 * 60e3; await w.go(0);
+  const rpc = w.PN.rpc; let go; w.PN.rpc = (fn, a) => (fn === "post_other_v2" ? new Promise((r) => { go = () => r(rpc(fn, a)); }) : rpc(fn, a));   // a slow answer
+  D.take("cider", { via: "main" }); await w.go(1000); const a = D.undoOf("main"); assert.equal(a.end - a.at, 120000, "the ring and the time count to the real end"); await w.go(5000);
+  assert.ok(D.undoOf("main"), "on its way: still Ångra, no 9:59 in between"); D.undo(); await w.go(50); assert.equal(w.n("undo_other"), 0); go(); await w.go(50); assert.equal(w.n("undo_other"), 1); assert.equal(w.toasts.at(-1), "Cidern togs bort."); assert.equal(D.undoOf("main"), null);
+});
+

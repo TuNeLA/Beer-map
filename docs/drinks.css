@@ -101,6 +101,7 @@ html body #toasts>.toast.dk-w>.pn-toast-i,body>.toast.pn-toast-out.dk-w>.pn-toas
 .dk-last b{flex:1 1 auto;min-width:0;font:700 var(--fs-18)/24px var(--ds-sans)}
 .dk-last small{font:600 var(--fs-14)/20px var(--ds-sans);opacity:.8}
 #sheet-body .dk .btn.dk-more{min-height:44px;margin:0;width:100%}
+#sheet-body .dk .btn.dk-undo{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:48px;margin:0;width:100%}
 
 /* ---------- the choice: six small copies of the real button ---------- */
 .mk-face{display:grid;place-items:center;flex:0 0 auto;width:80px;height:80px;border:3px solid var(--kr);border-radius:50%;box-sizing:border-box;
