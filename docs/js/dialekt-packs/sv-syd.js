@@ -1844,7 +1844,7 @@
   "gang.brunchClosed": {"t": "🥞 Bakisbrunchen öppnar kl. 06. Sov gott, äggakakan väntar.", "not": ["sv-smaland"]},
   "gang.paper.slogans": "Slättens mest lästa tidning (i gänget)",
   "gang.paper.big.crawl": "RUNDAN SOM GICK TILL HISTORIEN – SLÄTTEN RUNT",
-  "gang.paper.small.crowd": "{town} fick besök av {group}. Måsarna klagade",
+  "gang.paper.small.crowd": "{group} höll {town} vaket. Måsarna klagade",
   "gang.story.awards.fast": {"t": "SNABBAST TILL FRONTEN – SNABBARE ÄN PÅGATÅGET", "not": ["sv-smaland"]},
   "gang.story.voice": "{n} röstmeddelanden avlyssnade. Hälften va måsar",
   "delight.gud": [

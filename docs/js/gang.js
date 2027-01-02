@@ -1057,7 +1057,7 @@
     (d.we || Object.keys(per).map(function (x) { return { bar: x, n: per[x] }; })).forEach(function (x) { if (x.n >= 3) facts.push({ kind: "we", w: 7 + x.n, v: { bar: x.bar, n: x.n } }); });
     if ((d.takeovers || []).length) facts.push({ kind: "takeover", w: 9, v: { bar: d.takeovers[0] } });
     var qs = (d.quotes || []).filter(function (q) { return q.body && q.body.length <= 70; });
-    if (qs.length) facts.push({ kind: "said", w: 6, v: { quote: spick(r, qs).body } });
+    if (qs.length) facts.push({ kind: "said", w: 40, v: { quote: spick(r, qs).body } });   // somebody's own words are the best headline, always (reader pages-d: without people the headlines are flat)
     var sk = ms.reduce(function (n, m) { return n + (m.skal | 0); }, 0); if (sk >= 3) facts.push({ kind: "cheers", w: 4, v: { n: sk } });
     if (d.crawl_done) facts.push({ kind: "crawl", w: 6, v: {} });
     if ((d.out_n | 0) >= 3) facts.push({ kind: "crowd", w: 5 + (d.out_n | 0) / 2, v: { n: d.out_n } });

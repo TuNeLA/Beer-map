@@ -147,3 +147,10 @@ test("the quiet hunt: one tap for each friend who is out (my own bar first, neve
   assert.deepEqual([...w.here().names], ["Oskar"]); assert.deepEqual([...w.mates()], ["Oskar", "Lisa", "Ida"], "my bar, then the others on the map");
   const o = rd("js/onephone.js"), y = rd("js/op-smyg.js"); assert.match(functionSource(o, "suggest"), /\[myName\(\)\]\.concat\(PN\.spelnu\.mates\(\)/); assert.match(functionSource(o, "nameScreen"), /AVATAR\.forFriends\(\)/); assert.match(functionSource(y, "face"), /Säg inget\. Jakten finns i \{0\}\./); assert.match(functionSource(y, "sGo"), /Jakten finns bara där\./);
 });
+test("the group's yellow paper: the quote of the night is the headline; no line calls the gang a visitor in its own town", () => {
+  const w = { localStorage: { getItem: () => null, setItem() {} }, location: { search: "", hash: "" }, navigator: {}, console, Intl, Date, Math, setTimeout, clearTimeout, document: { addEventListener() {}, documentElement: {}, readyState: "complete" }, addEventListener() {}, DIALEKT: { list: (k, d) => d, v: (k, i, v, d) => d, register() {}, t: (k, v, d) => d } };
+  w.window = w; w.U = { ls: { get: (k, d) => d, set() {}, getJSON: (k, d) => d, setJSON() {} }, esc: String, timeHM: (x) => x.slice(11, 16), TOWN_DEFAULT: null, townName: () => "Ludvika" };
+  const c = vm.createContext(w); vm.runInContext(rd("js/gang-content.js"), c); vm.runInContext(rd("js/gang.js"), c); const paper = (i, q) => w.GANG._paperModel({ night: new Date(Date.UTC(2027, 0, 1 + i, 4)).toISOString(), town: "Ludvika", out_n: 9, takeovers: ["La Parma"], crawl_done: true, quotes: q ? [{ body: q, who: "Oskar" }] : [], members: [] }, { id: "g1", name: "Ludvika Lager" });
+  for (let i = 0; i < 40; i++) { const m = paper(i, "Vem tog min mössa?"); assert.match(m.big, /VEM TOG MIN MÖSSA\?/, m.big); assert.ok(!/fick besök/i.test(m.small.join()), m.small.join()); assert.ok(!/citat|hört i natt/i.test(paper(i).big)); }
+  for (const f of fs.readdirSync(path.join(DOCS, "js/dialekt-packs")).filter((x) => /^sv-/.test(x))) assert.doesNotMatch(rd("js/dialekt-packs/" + f), /\{town\} fick besök av \{group\}/, f);
+});

@@ -2366,7 +2366,7 @@
     {"mix": 0.1}
   ],
   "gang.paper.small.crowd": [
-    "{town} fick besök av {group}. I täckjackor",
+    "{group} höll {town} vaket. I täckjackor",
     {"mix": 0.1}
   ],
   "delight.ev.ander.tap": [
