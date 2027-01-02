@@ -48,3 +48,38 @@ test("the style's own rule for a churchyard and a beach is replaced, all others 
   for (const i of [4, 6]) { const q = o[3][i]; assert.deepEqual(q[5], plain(box.YARD)); assert.equal(q[9], "#4b4b50"); assert.equal(q[3], "#111111"); assert.deepEqual(q[6], ["parking", "sand"]); assert.equal(q[7], "#222222"); assert.equal(q[10], "#333333"); }
   assert.deepEqual(plain(src), was, "the saved rule of the style stays as it was"); assert.equal(plain(box.groundExpr(src, null))[3][4][9], "hsl(52, 65%, 75%)", "no sand colour given = the style's own");
 });
+
+// ---------- daylight (reader ground-a, 2 Jan 2027: "also darker on a sunny terrace, where she needs more light") ----------
+const day = (o = {}) => {   // the real code of basemap.js with a clock, a place and the real sun of js/alive.js
+  const src = cut("basemap.js", "var STD =", "/* ---------- Mapbox token"), sunSrc = cut("alive.js", "function sunAlt(", "function isNight("), now = { ms: o.ms };
+  const c = vm.createContext({ window: { PNSeason: { clock: () => now.ms }, ALIVE: {} } }); vm.runInContext(sunSrc + "; window.ALIVE._sunAlt = sunAlt;" + src, c); c.map = { getCenter: () => o.at || { lat: 60.15, lng: 15.19 } }; c.cur = o.style || "mb-dusk";
+  c.to = (iso) => { now.ms = Date.parse(iso); c.sun = vm.runInContext("sunNow()", c); return c.sun; }; c.look = (k, v) => vm.runInContext(`tone(${JSON.stringify(k)}, ${JSON.stringify(v)})`, c); return c;
+};
+test("the ground is light from sunrise to sunset and dark after it: a July noon, a January afternoon, two late evenings", () => {
+  const d = day(), L = "#443f66"; for (const t of ["2027-07-10T12:00+02:00", "2027-01-10T12:00+01:00", "2027-04-10T15:00+02:00"]) { assert.ok(d.to(t) > 0.9, t + " " + d.sun); assert.ok(lum(d.look("colorLand", L)) > lum(L) * 2, "about two times as light"); }
+  for (const t of ["2027-07-10T23:30+02:00", "2027-01-10T17:00+01:00", "2027-01-10T22:00+01:00"]) { assert.equal(d.to(t), 0, t); assert.equal(d.look("colorLand", L), L, "the evening colours are untouched"); }
+  const half = d.to("2027-01-10T14:50+01:00"); assert.ok(half > 0 && half < 1, "half an hour before sunset it is between: " + half);
+});
+test("it moves softly: never more than a small step in five minutes, also at sunset", () => {
+  const d = day(); let old = null, steps = 0; for (let m = 0; m < 24 * 60; m += 5) { const t = new Date(Date.parse("2027-04-20T00:00+02:00") + m * 60000).toISOString(); d.to(t); const c = d.look("colorLand", "#443f66"); if (old) { const x = [1, 3, 5].map((i) => Math.abs(parseInt(c.substr(i, 2), 16) - parseInt(old.substr(i, 2), 16))); assert.ok(Math.max(...x) <= 8, t + " " + old + " -> " + c); if (c !== old) steps++; } old = c; } assert.ok(steps >= 20, steps + " steps");
+});
+test("by day: the same order of the streets, a calm lake, areas quiet, names readable; snow, autumn and spring get their day too", () => {
+  const d = day(); d.to("2027-07-10T12:00+02:00"); const S = LIST.find((s) => s.id === "mb-dusk"), T = (k, v) => d.look(k, v), sets = [["day", S.cfg], ...Object.keys(PAL).map((k) => ["day " + k, Object.assign({}, S.cfg, PAL[k]["mb-dusk"])])];
+  for (const [name, c] of sets) {
+    const land = T("colorLand", c.colorLand), street = con(T("colorRoads", c.colorRoads), land), path = con(T("path", S.look.path), land), main = con(T("amber0", S.look.amber[0]), land); assert.ok(main > street && street >= path * 0.97 && path > 1.12, `${name}: ${main.toFixed(2)} > ${street.toFixed(2)} >= ${path.toFixed(2)}`);
+    assert.ok(con(AMBER, land) >= 2.3 && con(c.colorPlaceLabels, land) >= 4, name + ": amber " + con(AMBER, land).toFixed(2)); assert.ok(lum(T("colorWater", c.colorWater)) < lum(land), name + ": the lake is darker than the land");
+    for (const k of Object.keys(CUT)) { const see = drawn(k, T(k, c[k])); assert.ok(con(see, land) <= 1.2, name + " " + k + " " + see + " " + con(see, land).toFixed(2)); }
+    const h = con(T("colorBuildings", c.colorBuildings), land); assert.ok(h > 1.2 && h < 2, name + ": houses a little lighter than the land " + h.toFixed(2));
+  }
+  assert.ok(lum(T("colorLand", PAL.snow["mb-dusk"].colorLand)) > lum(T("colorLand", S.cfg.colorLand)), "snow is lighter than bare ground, also by day");
+});
+test("Natt stays dark at noon, and no sun known = the evening ground", () => {
+  const n = day({ style: "mb-night" }); n.to("2027-07-10T12:00+02:00"); assert.equal(n.look("colorLand", "#2e3750"), "#2e3750");
+  const x = day(); x.window.ALIVE = {}; assert.equal(vm.runInContext("sunNow()", x), 0); assert.equal(x.look("colorLand", "#443f66"), "#443f66");
+});
+test("a module that asks for an evening colour by day gets it in daylight, and reads back what it asked for", () => {
+  const src = fs.readFileSync(DOCS + "/js/basemap.js", "utf8"), i = src.indexOf("function daylight("), j = src.indexOf("function shine(", i), d = day(); d.to("2027-07-10T12:00+02:00"); assert.ok(i > 0 && j > i);
+  vm.runInContext(src.slice(i, j), d); const got = {}, m = { setConfigProperty(id, k, v) { got[k] = v; }, getConfigProperty: (id, k) => got[k] }; d.m = m; vm.runInContext("lit(LIST[0]); daylight(m)", d);
+  m.setConfigProperty("basemap", "colorLand", "#484568"); assert.equal(got.colorLand, d.look("colorLand", "#484568")); assert.notEqual(got.colorLand, "#484568"); assert.equal(m.getConfigProperty("basemap", "colorLand"), "#484568", "js/seasonmap.js keeps this to go back later");
+  m.setConfigProperty("basemap", "show3dLandmarks", false); assert.equal(got.show3dLandmarks, false); assert.equal(m.getConfigProperty("basemap", "show3dLandmarks"), false);
+});
