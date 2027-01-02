@@ -498,7 +498,7 @@
   // Above the install guide once answered: what happened + the code to type in the app.
   function doneBox() {
     var ev = ARR.kind === "ev";
-    var t = ev ? (evAns === "yes" ? L("✅ Du är anmäld! ", "✅ You're going! ") + ((evd && evd.title) || "") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."))
+    var t = ev ? (evAns === "yes" ? L("✅ Du är anmäld!", "✅ You're going!") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."))
       : L("✅ Du är med i ", "✅ You're in ") + (gname || L("gänget", "the gang")) + "!";
     var box = h("div", { class: "jn-donebox" }, [h("p", { class: "jn-done-h", text: t }),
       h("p", { class: "jn-then", text: L("Vill du ha appen på hemskärmen? Då får du push när gänget drar ut. Valfritt:", "Want the app on your home screen? You get a push when the gang heads out. Optional:") })]);
