@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 # PintsNow: the trees of the 3D map, modelled and lit in Blender (owner 2 Jan 2027, I-207: "if you can improve the 3D models for the trees").
-# Output: docs/trees/art-<n>.webp (one sheet with every shape) + the table of frames for js/trees3d.js (printed, and docs/trees/art-<n>.json).
-# Usage:  <blender python> scripts/art/trees.py [--only spruce,pine] [--px 256] [--spp 48] [--out /tmp/x] [--sheet docs/trees/art-1]
-#   needs: pip install bpy (5.x), numpy, pillow. About 10 minutes on 2 CPUs for everything.
+# Output: docs/trees/winter-<ver>.webp and summer-<ver>.webp (1024 x 512) and the table between art:start and art:end in js/trees3d.js.
+# Needs:  pip install bpy (5.x) numpy pillow. On our machine: /home/claude/bl/venv/bin/python. About 5 minutes of computing for all shapes.
+# 1. models:  python scripts/art/trees.py --spp 12 --out /tmp/trees            (only some: --only spruce,pine   one shape: --n 0)
+# 2. sheets:  python scripts/art/trees.py --out /tmp/trees --sheet docs/trees --ver 1     new pictures = a new number, phones keep the old file for ever
+#    ideas:   python scripts/art/trees.py --ten --px 192 --spp 12 --out /tmp/ten          ten different ones of each kind, to choose from
 # How it works: each shape is a real 3D model, 1 tree high, made by rules with a fixed seed (the same picture every time). The camera looks like the
-#   tilted map (55 degrees from straight down, to the north); the sun is the sun of js/houses3d.js (south-west). Two pictures of each shape:
+#   tilted map (55 degrees from straight down, to the north); the sun is nearly the sun of js/houses3d.js (south-west). Two pictures of each shape:
 #   light (sun + sky, shadows between the branches) and mask (leaf or stem, snow on what looks up). They go into one picture as DATA:
-#   red = light, green = leaf 1 / stem 0, blue = snow, alpha = tree. The colours (season, dusk, night) are made in the app's shader.
+#   red = light, green = leaf 1 / stem 0, blue = snow, alpha = tree. The colours (season, dusk, night, day) are made in the app's shader (COL there).
 import sys, os, math, random, json, argparse
 import numpy as np
 import bpy, bmesh
