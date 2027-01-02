@@ -1,0 +1,51 @@
+/* PintsNow — getapp (lane start, 1 Jan 2027): the install steps of an iPhone, the way out of Messenger (js/getapp.js), the first friend after a
+   join (js/joinfirst.js). The rows are .mn-inst-* (pnds.css). Tokens only, nothing moves. */
+
+/* 1 · the steps: a small drawing of Safari's bar with the right button in a ring, then the rows */
+.ga{display:grid;gap:var(--sp-3);text-align:left}
+.ga-bar{display:flex;align-items:center;gap:var(--sp-2);height:44px;padding:0 5px;border:1px solid var(--ds-border-2);border-radius:var(--r-pill);background:var(--ds-card);box-sizing:border-box}
+.ga-url{flex:1 1 auto;min-width:0;overflow:hidden;text-align:center;text-overflow:ellipsis;white-space:nowrap;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.ga-ring,.ga-f{flex:0 0 32px;display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:var(--r-pill);color:var(--ds-muted)}
+.ga-ring{border:2px solid var(--ds-amber);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
+.ga-bar .pi{width:18px;height:18px}
+.ga-share{justify-content:space-between;padding:0 var(--sp-4)}
+.ga .mn-inst-step,.ga-b .mn-inst-step{min-height:56px;box-sizing:border-box}
+.ga .mn-inst-key,.ga-b .mn-inst-key{vertical-align:-3px}   /* the tile stands on the middle of the words */
+.jn-instfold>.jn-instsum~*{margin-top:var(--sp-3)}
+.jn-instfold>.jn-okline{text-align:center}
+.jn-instfold>.jn-code{display:block;width:100%;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-lg);text-align:left;line-height:20px}   /* two lines of text do not fit in a pill */
+.ga-note,.ga-why,.ga-said{margin:0;text-align:center;text-wrap:balance;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+.ga.jn-dim{opacity:.55}
+.ga-back{margin:0;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-lg);background:var(--ds-green-soft);text-align:center;font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-green-t)}
+
+/* 2 · "Öppna i Safari" */
+.ga-out{display:grid;gap:var(--sp-3);text-align:left}
+.ga-go,.ga-copy{min-height:56px;font-size:var(--fs-18)}
+.ga-why{color:var(--ds-text-2)}
+.ga-st{margin:0;text-align:center;font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
+.ga-st:empty,.ga-b:empty{display:none}
+.ga-b{display:grid;gap:var(--sp-3)}
+.ga-stay{min-height:44px;background:transparent;border-color:transparent;color:var(--ds-text-2)}
+.ga-clip{position:fixed;top:-100px;opacity:0}
+
+/* 3 · the first friend after a join (js/joinfirst.js): a row of 64 px from the first moment, then the big button */
+.jf{display:flex;align-items:center;gap:var(--sp-3);min-height:64px;box-sizing:border-box;padding:var(--sp-2) var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card);text-align:left}
+.jf-av{display:flex;flex:none}
+.jf-av>.fc-face,.jf-g{width:40px;height:40px;border-radius:var(--r-pill)}
+.jf-av>.fc-face{box-shadow:0 0 0 2px var(--ds-green)}
+.jf-av>.fc-face+.fc-face{margin-left:calc(-1 * var(--sp-2))}
+.jf .fc-ini{font-size:var(--fs-22)}
+.jf-g,.jf-l{display:block;background:var(--ds-raised)}
+.jf-l{width:55%;height:12px;border-radius:var(--r-pill)}
+.jf-l+.jf-l{width:35%;margin-top:var(--sp-2)}
+.jf-t{flex:1 1 auto;min-width:0}
+.jf-t>b{display:block;overflow:hidden;text-overflow:ellipsis;font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
+.jf-t>.jf-p{font-weight:400;color:var(--ds-text-2);text-align:center;text-wrap:balance}
+.jf-t>small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.jf-go.btn,.jf-hi.btn{display:flex;align-items:center;justify-content:center;gap:var(--sp-2)}
+.jf~.jn-tomap{margin-top:0}
+.jf-go~.jn-tomap,.jf-hi.btn{min-height:52px !important;font-size:var(--fs-16) !important}   /* the quiet way on (join.css gives each button of that page 64 px with !important) */
+.jf-i{display:grid;place-items:center}
+.jf-i .pi{width:24px;height:24px;display:block}
+.jf-go>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jn-done-h:focus{outline:0}   /* js/joinfirst.js puts the focus here for a screen reader; it is no button */
