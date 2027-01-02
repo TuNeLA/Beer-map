@@ -14,7 +14,7 @@ const texts = (p) => p.toasts.map((x) => x.t).join(" | ");
 // Följ mig hem with the real js/hemfolj.js and a server that ends the walk. slow = ms on the way to walk_end
 async function walking(o = {}) {
   const S = { live: true, end: null, lines: [] }; let p; const mine = () => ({ id: 5, live: S.live, group_id: "g1", end_reason: S.end, n: 2 });
-  p = phone({ files: ["later", "alarm", "hemma", "sos", "care", "hemfolj"], ci: null, geo: { watchPosition: () => 1, clearWatch() {}, getCurrentPosition() {} }, fix: FAR, count: 3, store: o.store || {},
+  p = phone({ files: ["later", "alarm", "hemma", "where", "sos", "care", "hemfolj"], ci: null, geo: { watchPosition: () => 1, clearWatch() {}, getCurrentPosition() {} }, fix: FAR, count: 3, store: o.store || {},
     rpc: { walk_poll: () => ({ data: { mine: mine(), watching: [] } }), walk_end: (b) => new Promise((ok) => p.w.setTimeout(() => { if (S.live) { S.live = false; S.end = b.p_reason; if (b.p_reason === "home") S.lines.push("Lisa är hemma."); } p.w.setTimeout(() => ok(o.lost ? { error: { message: "timeout" } } : { data: mine() }), o.lost ? 15e3 : 0); }, o.slow || 0)) } });
   Object.assign(p.w.U, { esc: String, missing: () => false }); p.w.PN.airline = () => ({ addTo() { return this; } }); p.w.HEMFOLJ.init(p.A); p.w.HEMFOLJ.onAuthed(); await p.run(3000); assert.equal(p.w.HEMFOLJ._mine().live, true);
   return { p, S, live: () => !!(p.w.HEMFOLJ._mine() && p.w.HEMFOLJ._mine().live) };

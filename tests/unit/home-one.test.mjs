@@ -30,7 +30,7 @@ test("'Jag är hemma' is big and first only from 22:00, near my home or on a wal
 });
 test("Min kväll never shows two 'Hemma': the small one is there only while the big one is away", () => {
   const see = (o) => {
-    const p = phone(o), D = p.doc, hud = D.createElement("div"), sheet = D.createElement("div"); hud.className = "hud-left"; hud.insertBefore = (x) => hud.appendChild(x); D.body.appendChild(hud); D.body.appendChild(sheet); sheet.insertBefore = (x) => sheet.appendChild(x);
+    const p = phone(o), D = p.doc, hud = D.createElement("div"), sheet = D.createElement("div"); hud.className = "hud-left"; D.body.appendChild(hud); D.body.appendChild(sheet);
     D.readyState = "complete"; D.getElementById = (id) => (id === "sheet" ? { hidden: false } : null); p.A.openSheet = (t, build) => { build(sheet); return true; }; p.PN.idle = { every() {} };
     vm.runInContext(fs.readFileSync(DOCS + "/js/pnikv.js", "utf8"), p.w); p.w.PNIKV.open();
     return [sheet.all().filter((e) => e.cls.has("hm1-b") || e.cls.has("hm1-done")).length, sheet.all().filter((e) => e.cls.has("pn-ikm-s")).map((e) => e.attr["data-st"])];

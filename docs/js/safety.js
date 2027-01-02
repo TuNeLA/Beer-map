@@ -513,9 +513,9 @@
     var inner = function (icon, big, small) { return '<span class="hs-two-t"><i aria-hidden="true">' + ic(icon, "") + "</i><b>" + U.esc(big) + "</b></span><small>" + U.esc(small) + "</small>"; };
     two.appendChild(h("a", { class: "hs-b hs-112", href: "tel:112", html: inner("phone", en ? "Call 112" : "Ring 112", en ? "Police, ambulance" : "Polis, ambulans") }));
     try { wrapSos(); if (window.SOCIAL && window.SOCIAL.sosBlock) window.SOCIAL.sosBlock(hold); sb = hold.querySelector(".sos-btn"); } catch (e) { sb = null; }
-    try { open = PN.sos.chip(); } catch (e) {}
+    try { open = PN.sos.state(); } catch (e) {}
     if (sb) two.appendChild(h("button", { type: "button", class: "hs-b hs-sosrow" + (open ? " hs-on" : ""),
-      html: inner("sos", open ? (en ? "SOS is on" : "SOS pågår") : "SOS", open ? (en ? "Tap to show" : "Tryck för att visa") : (en ? "Alerts your groups" : "Larmar dina grupper")), onclick: function () { if (go) go(); sb.click(); } }));
+      html: inner("sos", open === "on" ? (en ? "SOS is on" : "SOS pågår") : "SOS", open === "wait" ? (en ? "Not sent yet" : "Inte skickat än") : open ? (en ? "Tap to show" : "Tryck för att visa") : (en ? "Alerts your groups" : "Larmar dina grupper")), onclick: function () { if (go) go(); sb.click(); } }));
     else two.classList.add("hs-one");
     return { two: two, hold: hold };
   }

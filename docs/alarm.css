@@ -47,6 +47,7 @@ html:not(.pn-alarm-on) .al-host{display:none}
 .al-bt small{display:block;font-weight:400;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);opacity:.9}
 .al-two{display:grid;grid-template-columns:1.4fr 1fr;gap:var(--ds-3)}
 .al-two .al-b{padding:var(--ds-2);gap:var(--ds-2);font-size:var(--ds-fs-16);line-height:var(--ds-lh-16)}
+.al-two.al-even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media (prefers-reduced-motion:no-preference){
   .al-card{animation:alarmIn var(--m-5) var(--e-in) backwards}
   @keyframes alarmIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
@@ -96,7 +97,25 @@ html:not(.pn-alarm-on) .al-host{display:none}
 .so-msg b{grid-column:1}
 .so-msg small{grid-column:2;grid-row:1;color:var(--ds-muted);font-size:var(--ds-fs-14)}
 .so-msg span{grid-column:1/3;overflow-wrap:anywhere}
-.so-112{margin:0;text-align:center;color:var(--ds-muted);font-size:var(--ds-fs-14);line-height:var(--ds-lh-14)}
+.so-rest{margin:calc(-1*var(--ds-3)) 0 0;padding-left:calc(28px + var(--ds-3));font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text-2)}   /* under the place: the street, the town, the metres */
+.so-112{margin:0;padding:var(--ds-3) var(--ds-4);border-radius:var(--ds-r-2);background:var(--ds-card);color:var(--ds-text-2);font-size:var(--ds-fs-14);line-height:var(--ds-lh-14)}   /* read aloud in a call: words first, then the numbers */
+.so-112 b{display:block;font-weight:600;font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text)}
+/* who gets my SOS: one big name for each group. A tap takes it away, one more tap brings it back */
+.so-pick{display:flex;flex-wrap:wrap;gap:var(--ds-2)}
+.so-pick[hidden]{display:none}
+.so-g{box-sizing:border-box;display:inline-flex;align-items:center;gap:var(--ds-2);max-width:100%;min-height:52px;padding:0 var(--ds-3) 0 var(--ds-4);border:1px solid var(--ds-red-t);border-radius:var(--ds-r-pill);background:var(--ds-red-soft);color:var(--ds-text);
+  font:600 var(--ds-fs-18)/var(--ds-lh-18) var(--ds-sans);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.so-g>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.so-g:focus-visible{outline:3px solid var(--ds-amber-t);outline-offset:2px}
+.so-gi{flex:0 0 auto;display:grid;place-items:center;color:var(--ds-red-t)}
+.so-gi svg{width:20px;height:20px}
+.so-goff{border:1px dashed var(--ds-border-2);background:none;color:var(--ds-muted)}
+.so-goff>span:first-child{text-decoration:line-through}
+.so-goff .so-gi{color:var(--ds-text-2)}
+.so-gn{flex:1 0 100%;margin:0;font-size:var(--ds-fs-16);line-height:var(--ds-lh-16);color:var(--ds-text-2)}
+/* the red sign on the map while my SOS is open (js/sos.js chipHTML). Filled: nothing else on the map looks like it */
+html body .hud-left .hx-chip.so-chip{gap:var(--ds-2);border-color:transparent;background:var(--ds-red) !important;color:var(--ds-on-red);font-weight:700}
+html body .hud-left .hx-chip.so-chip svg{flex:0 0 auto;width:20px;height:20px;color:inherit}
 .so-send .al-ic{position:relative}
 .so-send .al-ic::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid transparent;border-top-color:var(--al-c)}
 @media (prefers-reduced-motion:no-preference){.so-send .al-ic::after{animation:alarmTurn var(--m-8) var(--e-lin) infinite}@keyframes alarmTurn{to{transform:rotate(360deg)}}}

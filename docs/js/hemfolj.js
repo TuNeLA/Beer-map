@@ -486,13 +486,15 @@
     onPoll: function () { poll(false); },
     openWalkLink: function (id) { wantFly = String(id); poll(true); },
     hudChipsHTML: function () {
+      var so = ""; try { so = window.PN.sos.chipHTML(); } catch (e) {}   // lane safe: my own SOS is open = the red sign on the map (js/sos.js). First of all chips (app-hud.js)
+      if (so) return so;
       if (!P || off) return "";
       var w = (P.watching || []).filter(function (x) { return x.live && x.lat != null; })[0];
       if (!w) return "";
       var d = left(w);
       return '<button type="button" class="hx-chip hx-walk" data-hx="walkw:' + esc(String(w.id)) + '">🏠 ' + esc(w.name + L(" går hem", " walking home") + (d != null ? " · " + dist(d) + L(" kvar", " left") : "")) + "</button>";
     },
-    hudClick: function (a) { if (String(a || "").indexOf("walkw:") === 0) fly(byId(a.slice(6))); },
+    hudClick: function (a) { if (a === "sos-me") window.PN.sos.open(); else if (String(a || "").indexOf("walkw:") === 0) fly(byId(a.slice(6))); },
     // polishA (AUDIT-NAV move 4, owner I-17): no "Följ mig hem" tile in the group Ikväll (+) view. It is my own thing:
     // the personal menu (top-left Ikväll chip, pnikv.js) has it, and the "Ta dig hem" sheet (taxiNode).
     // d-home (I-114): a row of the sheet's ONE row builder (rundan.js homeRow), no button of its own look.

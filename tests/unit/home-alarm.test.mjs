@@ -101,7 +101,7 @@ const quiet = async (o = {}) => {
   const off = p.PN.sos.silent({ walk_id: 3, name: "Oskar", due_at: "2026-11-21T00:20:00Z", alert_at: "x", last_at: "2026-11-21T00:25:00Z", last_lat: 60.1511, last_lng: 15.1876 }, () => seen++); await p.settle(); return { p, off, seen: () => seen };
 };
 test("a friend does not answer: when, where, and clear buttons; 'Jag kollar till Oskar' tells the group", async () => {
-  const a = await quiet(), t = a.p.card().textContent; assert.match(t, /Oskar har inte svaratSkulle vara hemma kl 01:20\./); assert.match(t, /från dig · vid La Parma, Ludvika · kl 01:25/); for (const b of [/^Jag kollar till Oskar/, /^Visa senaste plats/, /^Skriv till Oskar/, /^Ring 112/]) assert.ok(a.p.btn(b), String(b)); assert.equal(a.p.btn(/^Ring Oskar/), null);
+  const a = await quiet(), t = a.p.card().textContent; assert.match(t, /Oskar har inte svaratSkulle vara hemma kl 01:20\./); assert.match(t, /Vid La ParmaLudvika · 370 m från dig · kl 01:25/); for (const b of [/^Jag kollar till Oskar/, /^Visa senaste plats/, /^Skriv till Oskar/, /^Ring 112/]) assert.ok(a.p.btn(b), String(b)); assert.equal(a.p.btn(/^Ring Oskar/), null);
   a.p.btn(/^Jag kollar till Oskar/).click(); await a.p.settle(); assert.deepEqual(a.p.lines(), ["Jag kollar till Oskar nu."]); assert.equal(a.seen(), 1); assert.equal(a.p.card(), null);
 });
 test("Ring Oskar comes first when the group has his number, and never when two people have that name", async () => {
@@ -125,7 +125,7 @@ test("'Jag kollar till Oskar' did not reach the group: it says so", async () => 
 test("the metres are real: no fix = no metres, and they come when the GPS answers", async () => {
   const wait = [], p = phone({ fix: null, geo: { getCurrentPosition: (ok) => wait.push(ok) } }); p.A.lastLoc = () => ({ lat: 60.4856, lng: 15.4371 }); p.nav.permissions = { query: () => Promise.resolve({ state: "granted" }) };   // Borlänge, three days ago
   p.PN.sos.silent({ walk_id: 3, name: "Oskar", due_at: "2026-11-21T00:20:00Z", alert_at: "x", last_at: "2026-11-21T00:25:00Z", last_lat: 60.1511, last_lng: 15.1876 }, () => {}); await p.settle(); assert.doesNotMatch(p.card().textContent, /från dig/);
-  const b = p.btn(/^Jag kollar till Oskar/); wait[0]({ coords: { latitude: 60.1529, longitude: 15.1876, accuracy: 12 } }); await p.settle(); assert.match(p.card().textContent, /200 m från dig · vid La Parma/); assert.ok(b.isConnected, "no button moves");
+  const b = p.btn(/^Jag kollar till Oskar/); wait[0]({ coords: { latitude: 60.1529, longitude: 15.1876, accuracy: 12 } }); await p.settle(); assert.match(p.card().textContent, /Vid La ParmaLudvika · 200 m från dig/); assert.ok(b.isConnected, "no button moves");
 });
 test("a phone without popovers (iOS 16): after the last card nothing lies over the app, and the next alarm still comes", async () => {
   const p = phone(), host = () => p.doc.body.all().find((e) => e.cls.has("al-host")), card = () => p.PN.alarm.card({ kind: "quiet", icon: "bell", title: "Oskar har inte svarat", btns: [{ t: "Stäng", fn() {} }] });

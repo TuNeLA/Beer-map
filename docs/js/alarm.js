@@ -151,7 +151,7 @@
       items.splice(i, 1); card.remove(); paint();
     };
   }
-  // One look for all of them. o = { kind, icon, title, sub, body: [nodes], btns: [{ t, s, icon, cls, fn, href, ext }] }
+  // One look for all of them. o = { kind, icon, title, sub, body: [nodes], btns: [{ t, s, icon, cls, fn, href, ext, off } or two of them in a list] }
   function card(o) {
     var id = "al-h" + (++n), c = el("section", "al-card al-" + (o.kind || "quiet"));
     c.tabIndex = -1; c.setAttribute("role", "alertdialog"); c.setAttribute("aria-modal", "true"); c.setAttribute("aria-labelledby", id);
@@ -160,7 +160,7 @@
     tx.appendChild(h); if (o.sub) { var s = el("p", "al-s", o.sub); s.id = id + "s"; c.setAttribute("aria-describedby", s.id); tx.appendChild(s); }
     top.appendChild(i); top.appendChild(tx); c.appendChild(top);
     (o.body || []).forEach(function (b) { if (b) c.appendChild(b); });
-    var bx = el("div", "al-btns"); (o.btns || []).forEach(function (b) { if (b) bx.appendChild(btn(b)); });
+    var bx = el("div", "al-btns"); (o.btns || []).forEach(function (b) { if (Array.isArray(b)) { var two = el("div", "al-two al-even"); b.forEach(function (x) { if (x) two.appendChild(btn(x)); }); bx.appendChild(two); } else if (b) bx.appendChild(btn(b)); });   // [a, b] = side by side
     if (bx.firstChild) c.appendChild(bx);
     return c;
   }
@@ -169,6 +169,7 @@
     if (b.href) { e.href = b.href; if (b.ext) { e.target = "_blank"; e.rel = "noopener noreferrer"; } } else e.type = "button";
     if (b.icon) { var i = el("span", "al-bi"); i.setAttribute("aria-hidden", "true"); i.innerHTML = ic(b.icon); e.appendChild(i); }
     var t = el("span", "al-bt"); t.appendChild(el("b", "", b.t)); if (b.s) t.appendChild(el("small", "", b.s)); e.appendChild(t);
+    if (b.off) e.disabled = true;
     if (b.fn) e.addEventListener("click", b.fn);
     return e;
   }

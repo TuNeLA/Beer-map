@@ -13,6 +13,7 @@ class El {
   get children() { return this.kids; } get firstChild() { return this.kids[0] || null; } get lastElementChild() { return this.kids[this.kids.length - 1] || null; }
   get isConnected() { let n = this; while (n.parentNode) n = n.parentNode; return n === this.doc.body; }
   appendChild(k) { if (k.parentNode) k.remove(); k.parentNode = this; this.kids.push(k); return k; }
+  insertBefore(k, r) { if (k.parentNode) k.remove(); const i = r ? this.kids.indexOf(r) : -1; k.parentNode = this; if (i < 0) this.kids.push(k); else this.kids.splice(i, 0, k); return k; }
   remove() { if (this.parentNode) { this.parentNode.kids = this.parentNode.kids.filter((x) => x !== this); this.parentNode = null; } }
   setAttribute(k, v) { this.attr[k] = String(v); } getAttribute(k) { return k in this.attr ? this.attr[k] : null; } hasAttribute(k) { return k in this.attr; }
   addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); } removeEventListener(t, f) { this.on[t] = (this.on[t] || []).filter((x) => x !== f); }
@@ -67,7 +68,7 @@ export function phone(o = {}) {
     PN: { s: { authed: true, client: { functions: { invoke: (n, x) => A.invoke(n, x.body) } } }, PUSH_ON: true, rpc: (n, b) => A.rpc(n, b), parseData: (d) => d, toast: (t, x) => A.toast(t, x), mod() {}, mods: (fn, a, b) => log.push(["mods", fn, a, b]), towns: { areaNow: () => "Ludvika" } } };
   w.PNDS = { _A: () => A }; w.window = w; w.globalThis = w;
   vm.createContext(w);
-  for (const f of (o.files || ["later", "alarm", "hemma", "sos", "care"]).filter((x) => fs.existsSync(path.join(DOCS, "js", x + ".js")))) vm.runInContext(fs.readFileSync(path.join(DOCS, "js", f + ".js"), "utf8"), w, { filename: f + ".js" });
+  for (const f of (o.files || ["later", "alarm", "hemma", "where", "sos", "care"]).filter((x) => fs.existsSync(path.join(DOCS, "js", x + ".js")))) vm.runInContext(fs.readFileSync(path.join(DOCS, "js", f + ".js"), "utf8"), w, { filename: f + ".js" });
   const settle = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); await new Promise((r) => setImmediate(r)); for (let i = 0; i < 60; i++) await Promise.resolve(); };
   const P = { w, A, S, calls, toasts, log, store, doc, nav, settle, PN: w.PN, ikv: () => ikv,
     rpcs: (n) => calls.filter((c) => c.rpc === n && c.net !== false), pushes: (e) => calls.filter((c) => c.push === e && c.net !== false), tries: (n) => calls.filter((c) => c.rpc === n || c.push === n), lines: () => calls.filter((c) => c.rpc === "post_group_msg" && c.net).map((c) => c.body.p_body),
@@ -87,7 +88,7 @@ export function world(o = {}) {
   const beer = (a) => { const r = row(); if (r.at && p.now() - r.at < 600e3) return { data: { accepted: false, wait_seconds: 60 } }; r.n++; r.at = p.now(); r.stopped = !!a.p_hidden; return { data: { accepted: true, beer_count: r.n } }; };
   const late = (a) => { const r = row(); r.n += a.p_beers; r.o += Object.values(a.p_others).reduce((x, y) => x + y, 0); return { data: { ok: true, beer_count: r.n, other_count: r.o, drinks: drinks(), before: 0, undo_until: new Date(p.now() + 120e3).toISOString() } }; };
   const seen = (n, f) => (a) => { s.seq.push(n); return f(a); };
-  p = phone({ files: ["x8", "outbox", "later", "alarm", "hemma", "sos", "care"], ...o, push: (b) => { s.seq.push("push:" + b.event); return { data: { sent: b.event !== "home" || drinks() > 0 ? 4 : 0 } }; },
+  p = phone({ files: ["x8", "outbox", "later", "alarm", "hemma", "where", "sos", "care"], ...o, push: (b) => { s.seq.push("push:" + b.event); return { data: { sent: b.event !== "home" || drinks() > 0 ? 4 : 0 } }; },
     rpc: { post_beer_v2: seen("post_beer_v2", beer), add_late_drinks: seen("add_late_drinks", late), mark_home: seen("mark_home", () => { if (!drinks()) return { data: { ok: false, reason: "no_night" } }; s.home = s.home || p.now(); return { data: { ok: true } }; }), stop_beer: seen("stop_beer", () => { if (s.row) s.row.stopped = true; p.S.beer = null; return { data: null }; }), ...o.rpc } });
   const w = p.w; Object.assign(w.PN, { myNight: () => ({}), saveNight() {}, tickCooldown() {}, updateCounts() {}, refresh() {} }); w.PN.s.beers = []; w.EXTRAS = { ghostOn: () => false, applyText() {} };
   w.OUTBOX.bind({ live: true, send: (it) => p.A.rpc("post_beer_v2", { p_hidden: it.ghost }).then((r) => (r.error ? { kind: "net" } : r.data.accepted ? (w.PNHOME.onBeerAccepted(r.data, { queued: true }), { kind: "ok" }) : { kind: "cooldown", wait: r.data.wait_seconds })) });
