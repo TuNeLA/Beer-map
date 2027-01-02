@@ -392,7 +392,7 @@
           topTab = k[0]; U.ls.set("olnu.topTab", topTab); draw();
         } }));
       });
-      body.appendChild(tabs); body.appendChild(list); body.appendChild(note);
+      body.appendChild(tabs); body.appendChild(el("h3", { class: "top-h", text: window.I18N.L("Krogar ikväll", "Bars tonight") })); body.appendChild(list); body.appendChild(note);
       draw();
       mods("topSheet", body);   // v12: "Vad dricker stan?"
     });

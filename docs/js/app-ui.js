@@ -183,7 +183,7 @@
   }
   // The title a sheet shows from its first frame. "Topplista ikväll" was renamed a frame later by js/pnui.js (spec 5.9):
   // the first frame showed the old name (DR-01).
-  function finalTitle(title) { return title === "Topplista ikväll" ? window.I18N.L("Krogar ikväll", "Bars tonight") : title; }   // lane bars (bar-12): the words of the row that opens it
+  function finalTitle(title) { return title === "Topplista ikväll" ? window.I18N.L("Topplistor", "Top lists") : title; }   // polish2 (bars-24): beers and towns stand here too; "Krogar ikväll", the words of the row that opens it, stands over the bars (app-groups.js)
   var lastSheet = null;
   function sheetBuild(body, title, build) {
     try { build(body); } catch (e) { try { console.warn("olnu sheet", title, e); } catch (x) {} try { if (window.PNDS && window.PNDS.sheetFail) window.PNDS.sheetFail(body, title); } catch (x) {} }   // pnds: never an empty sheet

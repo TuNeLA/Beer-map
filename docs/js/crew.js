@@ -786,7 +786,7 @@
     function showEnd() {
       var s = d.summary || {}, parts = [];
       parts.push("👥 " + (s.members_out | 0) + L(" ute", " out"));
-      if (s.bars) parts.push("📍 " + s.bars + L(" ställen", " places"));
+      if (s.bars) parts.push("📍 " + s.bars + (+s.bars === 1 ? L(" ställe", " place") : L(" ställen", " places")));
       if (s.checkins) parts.push("✅ " + s.checkins + L(" incheckningar", " check-ins"));
       if (s.first_at && s.last_at) parts.push("⏱️ " + hm(s.first_at) + "–" + hm(s.last_at));
       if (s.torch) parts.push("🔥 " + L("bar facklan ×", "carried the torch ×") + s.torch);

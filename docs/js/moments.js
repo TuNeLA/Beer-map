@@ -166,7 +166,7 @@
   // "Ute" tells it, with the question itself for 7 s. A message comes only when the chip is not in sight, and it goes when the card opens (see:).
   var SAY_MS = 7000, fresh = {};   // fresh[round:need] = 1 (new, the chip has not shown it) or the time when the chip began to say it
   function chipSays(r, n) {
-    var k = r.id + ":" + n, f = fresh[k], txt = n === "vad" || n === "halvtid" ? (r.q ? T("mom.q." + r.q) : "") : n === "bord" ? T("mom.toast.bord", { n: r.n_who, bar: r.bar_name || "" }) : n === "vote" ? T("mom.toast.vote") : "";
+    var k = r.id + ":" + n, f = fresh[k], txt = n === "vad" || n === "halvtid" ? (r.q ? (n === "vad" ? window.I18N.L("Vad: ", "Bet: ") : window.I18N.L("Halvtid: ", "Half time: ")) + T("mom.q." + r.q) : "") : n === "bord" ? T("mom.toast.bord", { n: r.n_who, bar: r.bar_name || "" }) : n === "vote" ? T("mom.toast.vote") : "";
     if (!f || !txt) return "";
     if (f === 1) { f = fresh[k] = Date.now(); setTimeout(function () { try { if (A.updateCounts) A.updateCounts(); } catch (e) {} }, SAY_MS + 50); }
     return Date.now() - f < SAY_MS ? txt : "";
