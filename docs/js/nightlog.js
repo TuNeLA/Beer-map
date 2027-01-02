@@ -199,7 +199,8 @@
       // stats grid
       var span = s.first_at ? hm(s.first_at) : "–", last = s.last_at && s.last_at !== s.first_at ? hm(s.last_at) : "", nb = s.bars | 0;
       // an evening with 0,0 or water: no "0 drycker" and no "– första" (lane drinks2). The places stand there, and softLine() puts its own number first
-      var dry = d.tonight && !n, grid = el("div", { class: "nl-grid " + (dry ? "nl-gx" : "nl-g3"), "data-dry": dry ? "1" : null });
+      var dry = d.tonight && !n, grid = el("div", { class: "nl-grid " + (dry ? "nl-gx" : "nl-g3") });
+      if (dry) grid.setAttribute("data-dry", "1");   // el() writes null as the word "null"
       // sweepI G30: no "per hour" tile (a pace figure reads as a goal); a count is information only
       (dry ? [] : [[String(n), n === 1 ? L("dryck", "drink") : L("drycker", "drinks")], [span, last ? L("till ", "until ") + last : L("första", "first")]])
         .concat(dry && !nb ? [] : [[String(nb), nb === 1 ? L("ställe", "place") : L("ställen", "places")]]).forEach(function (x) { grid.appendChild(stat(x)); });
