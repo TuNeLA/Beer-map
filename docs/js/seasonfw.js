@@ -83,10 +83,8 @@
     return { x: p.x, y: p.y, k: k * Math.max(0.6, Math.min(1.7, Math.pow(2, zoomNow() - an.z))), w: c.w, h: c.h, R: c.R, tilt: pitch() > 30 };
   }
   function anchor(c, from) { var x = from ? from.x : c.w * 0.5, y = from ? from.y : c.h * 0.62; return { ll: toLL(x, y) || [0, 0], z: zoomNow(), from: !!from }; }
-  // the signs that shine in the dark (the golden year, the gate of Lunar New Year): js/mapobj.js
-  function shine() { try { return W.PNMapObj.shine(); } catch (e) { return []; } }
-  function mid(q) { return q && [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]; }
-  function inView(ll, c) { var p = ll && toPx(ll); return !!p && p.x > 0 && p.y > 0 && p.x < c.w && p.y < c.h; }
+  // the golden year (or the sign of an other feast) on the screen: the dark starts there. Under the top bar and the dock does not count
+  function sign(c) { var p = null; try { W.PNMapObj.signs().some(function (ll) { var q = toPx(ll); if (q && q.x > 0 && q.x < c.w && q.y > 110 && q.y < c.h - 200) p = ll; return !!p; }); } catch (e) {} return p; }
   // something lies over the map (a sheet, a game, the camera), or a safety function runs
   function covered() {
     var s = D.getElementById("sheet"), m = null; if (s && !s.hidden) return true;
@@ -113,7 +111,7 @@
   }
   // o = the options of PN.fw.make + t0 (the start on the clock, ms; else it starts now) + from { x, y } (px)
   function scene(o) {
-    var plan = null, an = null, t1 = 0, lit = [], chk = -1e9, born = 0, over = false, dk = { k: 0, t: 0, ll: null }, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
+    var plan = null, an = null, t1 = 0, chk = -1e9, born = 0, over = false, dk = { k: 0, t: 0, ll: null }, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
     if (rm) o = Object.assign({}, o, { show: "still" });
     var sc = { id: o.from ? "salute" : "fireworks", dur: DUR[o.show] - (rm ? 0 : late), fin: 0.1, fout: 1.5, still: 1.15, gl: true,
       make: function (fewer) { plan = PN.fw.make(Object.assign({ light: S().light() || fewer, dim: dim() }, o)); },
@@ -121,7 +119,7 @@
         if (!plan || !sky()) return;
         var c = sky().ctx(), now = W.performance.now(); if (!c) return;
         var T = sc.fix != null ? sc.fix : rm ? sc.still : o.t0 ? (S().clock() - o.t0) / 1000 : t - t1; stats.t = T; if (sc.fix != null) a = 1;
-        if (now - chk > 250) { chk = now; over = covered(); lit = shine(); stats.over = over ? 1 : 0; }
+        if (now - chk > 250) { chk = now; over = covered(); stats.over = over ? 1 : 0; }
         if (!an) an = anchor(c, o.from); if (!born) born = now;
         var v = view(an, c), all = a; night(over ? 0 : a, now, c);
         if (over) { PN.fwgl.hide(); return; }
@@ -134,8 +132,8 @@
     // the dark of the town: it starts at the golden year when that is on the screen, else under the rockets; away in a third of a second when a sheet opens
     function night(a, now, c) {
       var to = plan.veil * a * a * (3 - 2 * a), calm = rm || sc.fix != null, d = calm ? 1 : Math.min(1, (now - dk.t) / 350), g = calm ? 1 : Math.min(1, (now - born) / 1300);
-      if (!dk.ll) { var y = mid(lit[0]); dk.ll = inView(y, c) ? y : an.ll; } dk.t = now; dk.k = Math.abs(to - dk.k) < d ? to : dk.k + (to > dk.k ? d : -d);
-      dk.on = PN.fwgl.dark(glm(), dk.k, { ll: dk.ll, g: 1 - (1 - g) * (1 - g), lit: lit });
+      if (!dk.ll) dk.ll = sign(c) || an.ll; dk.t = now; dk.k = Math.abs(to - dk.k) < d ? to : dk.k + (to > dk.k ? d : -d);
+      dk.on = PN.fwgl.dark(glm(), dk.k, { ll: dk.ll, g: 1 - (1 - g) * (1 - g) });
     }
     load().then(function () {
       var st = PN.fwgl.stats; if (st.lod) st.lod--; gaps = [];

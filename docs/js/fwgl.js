@@ -125,48 +125,44 @@
   /* ---------- the dark: a part of the map ----------
      Before: a dark sheet on our own canvas, with a hole for each pin. It was late while a finger moved the map, and round each pub stood a bright box
      (owner 2 Jan 2027, I-205 "everything darkens except around like things", I-206 "this darkening thing, it doesn't follow along that well").
-     Now: ONE layer in the map's own drawing, over the ground, the houses and the street names and under all lamps, bars, names and faces of ours. So it is
-     never late and needs no hole. It spreads out from the place where the show starts, stays weaker round a sign that shines (the golden year) and never
-     takes more than DARK of the light. A map that stands still is drawn again only while the dark comes and goes. */
-  var DARK = 0.4, DL = "pn-dark", LOW = ["olnu-clouds", "olnu-heat", "pn-light-halo-a", "pn-light-halo-b", "pn-ss-glow", "pn-ss-wire", "pn-ss-bulb-bloom", "olnu-place", "olnu-bar-dote", "olnu-bar-dot", "olnu-bar-lbl", "olnu-bar-full"], dk = null;
+     Now: ONE layer in the map's own drawing, over the ground, the houses and the street names and under everything that is ours: the golden year, lamps,
+     bars, names, faces. So it is never late and needs no hole. It spreads out from the place where the show starts.
+     Not a grey sheet: it takes a quarter of the light, and a little more where the map is dark already: light = light * (1 - DIM[3]) - DIM * (1 - light).
+     The ground loses 40 %, a street 29 %, white 25 %: a night with more contrast, and every name can still be read. A map that stands still is drawn again
+     only while the dark comes and goes. */
+  var DIM = [0.05, 0.05, 0.03, 0.25], DL = "pn-dark", LOW = /^(pn-o-|pn-ss-(glow|wire|bulb|deco|beam)|pn-light-halo|olnu-clouds|olnu-heat|olnu-place|olnu-bar-)/, dk = null;   // LOW = our layers over the base map (js/mapobj.js under())
   var DVS = "#version 300 es\nin vec2 q;void main(){gl_Position=vec4(q,0.,1.);}";
-  // u_c: the middle (px), the front of the dark, its soft width · u_k: strength, tilt, px of the chip for one px, height · u_b: a sign that shines (middle, half size), u_s: how much
-  var DFS = "#version 300 es\nprecision highp float;uniform vec4 u_c,u_k,u_b[2];uniform vec2 u_s;uniform vec3 u_ink,u_gold;out vec4 o;void main(){vec2 p=vec2(gl_FragCoord.x,u_k.w-gl_FragCoord.y)/u_k.z;" +
-    "float a=u_k.x*(1.-smoothstep(u_c.z-u_c.w,u_c.z,length((p-u_c.xy)*vec2(1.,u_k.y)))),l=0.;" +
-    "for(int i=0;i<2;i++){float e=length(max(abs(p-u_b[i].xy)-u_b[i].zw,0.)*vec2(1.,u_k.y))/(u_b[i].w*1.5+46.),w=u_s[i]*exp(-e*e*2.);l+=w*smoothstep(0.,.4,e)*a;a*=1.-.92*w;}" +
-    "a+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.006*step(.001,a);o=vec4(u_ink*a+u_gold*l,a);}";
+  // u_c: the middle (px), the front of the dark, its soft width · u_k: strength, tilt, px of the chip for one px, height
+  var DFS = "#version 300 es\nprecision highp float;uniform vec4 u_c,u_k,u_d;out vec4 o;void main(){vec2 p=vec2(gl_FragCoord.x,u_k.w-gl_FragCoord.y)/u_k.z;" +
+    "float a=u_k.x*(1.-smoothstep(u_c.z-u_c.w,u_c.z,length((p-u_c.xy)*vec2(1.,u_k.y))));o=u_d*a+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.006*step(.001,a);}";
   function darkDraw(c) {   // the map calls this in its own picture: the camera is the camera of this picture
-    if (!dk || !(dk.k > 0.002)) return; var m = dk.m, x = dk.x, u, i, e = m.getCanvas(), w = parseFloat(e.style.width) || e.clientWidth, h = parseFloat(e.style.height) || e.clientHeight, r = e.width / w, q = m.project(dk.o.ll), ty = 1 / Math.max(0.45, Math.cos(m.getPitch() * Math.PI / 180)), far = 0, b = [], s = [0, 0], t0 = W.performance.now();
+    if (!dk || !(dk.k > 0.002)) return; var m = dk.m, x = dk.x, u, e = m.getCanvas(), w = parseFloat(e.style.width) || e.clientWidth, h = parseFloat(e.style.height) || e.clientHeight, q = m.project(dk.o.ll), ty = 1 / Math.max(0.45, Math.cos(m.getPitch() * Math.PI / 180)), far = 0, t0 = W.performance.now();
     if (!x || x.c !== c) { try { x = dk.x = darkMake(c); } catch (err) { dk.k = 0; stats.derr = String(err && err.message || err); return; } }
     q = { x: Math.max(-w, Math.min(2 * w, q.x)), y: Math.max(-h, Math.min(2 * h, q.y)) };
     [[0, 0], [w, 0], [0, h], [w, h]].forEach(function (p) { far = Math.max(far, Math.hypot(p[0] - q.x, (p[1] - q.y) * ty)); });
-    for (i = 0; i < 2; i++) { var z = dk.lit[i], p = z && quad(m, z); if (p) s[i] = 1; b.push.apply(b, p || [-9999, -9999, 1, 1]); }
-    dk.at = [q.x, q.y]; dk.boxes = b; var soft = 0.55 * far + 60; u = x.u;
-    c.useProgram(x.p); c.bindVertexArray(x.v); c.disable(c.DEPTH_TEST); c.disable(c.CULL_FACE); c.enable(c.BLEND); c.blendFunc(c.ONE, c.ONE_MINUS_SRC_ALPHA);
-    c.uniform4f(u.u_c, q.x, q.y, dk.g * (far + soft), soft); c.uniform4f(u.u_k, dk.k * DARK, ty, r, e.height); c.uniform4fv(u.u_b, b); c.uniform2f(u.u_s, s[0], s[1]); c.uniform3f(u.u_ink, 0.016, 0.02, 0.07); c.uniform3f(u.u_gold, 0.42, 0.27, 0.07);
-    c.drawArrays(c.TRIANGLES, 0, 3); c.bindVertexArray(null); stats.dark = (stats.dark || 0) + 1; stats.darkMs = W.performance.now() - t0;
+    dk.at = [q.x, q.y]; var soft = 0.55 * far + 60; u = x.u;
+    c.useProgram(x.p); c.bindVertexArray(x.v); c.disable(c.DEPTH_TEST); c.disable(c.CULL_FACE); c.enable(c.BLEND);
+    c.blendEquationSeparate(c.FUNC_REVERSE_SUBTRACT, c.FUNC_ADD); c.blendFuncSeparate(c.ONE_MINUS_DST_COLOR, c.ONE_MINUS_SRC_ALPHA, c.ZERO, c.ONE);   // = the line above DIM; the map stays opaque
+    c.uniform4f(u.u_c, q.x, q.y, dk.g * (far + soft), soft); c.uniform4f(u.u_k, dk.k, ty, e.width / w, e.height); c.uniform4fv(u.u_d, DIM);
+    c.drawArrays(c.TRIANGLES, 0, 3); c.bindVertexArray(null); c.blendEquation(c.FUNC_ADD); c.blendFunc(c.ONE, c.ONE_MINUS_SRC_ALPHA); stats.dark = (stats.dark || 0) + 1; stats.darkMs = W.performance.now() - t0;
   }
   function darkMake(c) {
     var p = c.createProgram(), u = {}, v = c.createVertexArray(), b = c.createBuffer(); [[c.VERTEX_SHADER, DVS], [c.FRAGMENT_SHADER, DFS]].forEach(function (x) { var s = c.createShader(x[0]); c.shaderSource(s, x[1]); c.compileShader(s); c.attachShader(p, s); c.deleteShader(s); });
     c.bindAttribLocation(p, 0, "q"); c.linkProgram(p); if (!c.getProgramParameter(p, c.LINK_STATUS)) throw new Error("fwgl dark " + (c.getProgramInfoLog(p) || ""));
-    ["u_c", "u_k", "u_b", "u_s", "u_ink", "u_gold"].forEach(function (n) { u[n] = c.getUniformLocation(p, n); });
+    ["u_c", "u_k", "u_d"].forEach(function (n) { u[n] = c.getUniformLocation(p, n); });
     c.bindVertexArray(v); c.bindBuffer(c.ARRAY_BUFFER, b); c.bufferData(c.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), c.STATIC_DRAW); c.enableVertexAttribArray(0); c.vertexAttribPointer(0, 2, c.FLOAT, false, 0, 0); c.bindVertexArray(null);
     return { c: c, p: p, u: u, v: v, b: b };
   }
-  // the box of a sign on the screen, from [west, south, east, north, metres high] → [middle x, y, half width, half height] or null (not on the screen)
-  function quad(m, z) {
-    var x = [], y = []; [[0, 1], [2, 1], [2, 3], [0, 3]].forEach(function (k) { var q = m.project([z[k[0]], z[k[1]]]); x.push(q.x); y.push(q.y); });
-    var l = Math.min.apply(null, x), r = Math.max.apply(null, x), t = Math.min.apply(null, y), b = Math.max.apply(null, y); if (!isFinite(l + r + t + b) || r - l > 4000) return null;
-    t -= (z[4] || 0) * (r - l) / ((z[2] - z[0]) * 111320 * Math.cos(z[1] * Math.PI / 180)) * Math.sin(m.getPitch() * Math.PI / 180);   // it stands up in the tilted view
-    return [(l + r) / 2, (t + b) / 2, (r - l) / 2, (b - t) / 2];
-  }
-  // k = 0..1 how dark, o = { ll: [lng, lat] where it starts, g: 0..1 how far it has come, lit: signs that shine }. → true: the map draws it. k = 0: gone
+  // k = 0..1 how dark, o = { ll: [lng, lat] where it starts, g: 0..1 how far it has come }. → true: the map draws it. k = 0: gone
   function dark(m, k, o) {
-    if (!m || !m.addLayer || !m.isStyleLoaded) return false;
+    if (!m || !m.addLayer) return false;
     if (!(k > 0)) { undark(); return true; }
-    if (!dk || dk.m !== m) { undark(); dk = { m: m, k: 0, g: 0, lit: [], x: null, o: o }; }
-    try { if (!m.getLayer(DL)) { var at = LOW.filter(function (l) { return m.getLayer(l); })[0]; m.addLayer({ id: DL, type: "custom", renderingMode: "2d", render: darkDraw, onRemove: function (mm, c) { var x = dk && dk.x; if (x && x.c === c) dk.x = null; if (x && !c.isContextLost()) { c.deleteProgram(x.p); c.deleteVertexArray(x.v); c.deleteBuffer(x.b); } } }, at); } } catch (e) { dk = null; return false; }
-    var g = o.g == null ? 1 : o.g; dk.lit = o.lit || []; if (Math.abs(k - dk.k) > 0.003 || Math.abs(g - dk.g) > 0.003 || dk.o.ll !== o.ll) { dk.k = k; dk.g = g; dk.o = o; m.triggerRepaint(); }
+    if (!dk || dk.m !== m) { undark(); dk = { m: m, k: 0, g: 0, x: null, o: o }; }
+    try {
+      if (!m.getLayer(DL)) { var at = (m.getStyle().layers || []).filter(function (l) { return LOW.test(l.id) && !l.slot; })[0];
+        m.addLayer({ id: DL, type: "custom", renderingMode: "2d", render: darkDraw, onRemove: function (mm, c) { var x = dk && dk.x; if (!x || x.c !== c) return; dk.x = null; if (!c.isContextLost()) { c.deleteProgram(x.p); c.deleteVertexArray(x.v); c.deleteBuffer(x.b); } } }, at && at.id); }
+    } catch (e) { dk = null; return false; }   // the style is not ready: again at the next picture
+    var g = o.g == null ? 1 : o.g; if (Math.abs(k - dk.k) > 0.003 || Math.abs(g - dk.g) > 0.003) { dk.k = k; dk.g = g; dk.o = o; m.triggerRepaint(); }
     return true;
   }
   function undark() { var d = dk; if (!d) return; try { if (d.m.getLayer(DL)) d.m.removeLayer(DL); } catch (e) {} dk = null; }
@@ -181,7 +177,7 @@
       var p = PN.fw.at(S, o, u), q = PN.fw.at(S, o, Math.max(0, u - Math.max(0.05, S[o + 7] * 0.7)));
       (by[key] = by[key] || []).push([v.x + q[0] * v.k, v.y - q[1] * v.k, v.x + p[0] * v.k, v.y - p[1] * v.k]);
     }
-    if (plan.veil && veil) { c.fillStyle = "rgba(4,6,18," + (DARK * veil * plan.veil).toFixed(3) + ")"; c.fillRect(0, 0, v.w, v.h); }
+    if (plan.veil && veil) { c.fillStyle = "rgba(4,6,18," + (0.38 * veil * plan.veil).toFixed(3) + ")"; c.fillRect(0, 0, v.w, v.h); }
     c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineWidth = 2.2 * v.k;
     Object.keys(by).forEach(function (key) { var x = key.split("|"), m = plan.cols[+x[0]]; c.strokeStyle = "rgba(" + m.map(function (z) { return Math.round(z * 255); }).join(",") + "," + (a * x[1] / 3).toFixed(2) + ")"; c.beginPath(); by[key].forEach(function (l) { c.moveTo(l[0], l[1]); c.lineTo(l[2], l[3]); }); c.stroke(); });
     c.restore(); return true;

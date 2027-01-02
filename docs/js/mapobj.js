@@ -1,12 +1,11 @@
 /* PintsNow — MAPOBJ: every 3D object on the map (the golden year, star, goat, gate, lanterns, mirror ball ...). window.PNMapObj.
    Owner 1 Jan 2027: "Maybe have some 2027 3D things on the map". One way to draw: prisms (fill-extrusion). A picture that LIES on the
    ground reads in the flat map and in the tilted one; a STACK of slices is a real body. Data: season/obj/<name>.json (made by
-   scripts/objs.py) + season/digits.json for a year. Our own shapes, no model files. Mapbox only. Every layer sits in slot "middle":
-   bars, pins, faces and names are always above it.
+   scripts/objs.py) + season/digits.json for a year. Our own shapes, no model files. Mapbox only. Every layer lies over the whole base map (also
+   its names: "Tisken" was written across the year) and under every layer of ours: bars, pins, faces and their names are always above it.
    show({ id, items: [[name, dx, dy, scale, turn]], ... }) + ONE place rule:
-     widths: [m, ...]     a sign: the nearest free rectangle on water, then in a park (never on houses, 130 m beside and 90 m over or
-                          under every bar: its name stands there). Each town
-                          in view gets its own place, and it keeps it
+     widths: [m, ...]     a sign: the best free rectangle on water or grass near the bars of the town in view: large, near, and in the free part of the
+                          screen (owner 2 Jan 2027: "what about other cities?"). The rule and its numbers: place(). Each town keeps its place
      at: [lng, lat]       a fixed point (+ north: metres to the north, so the pin of a bar does not cover it; lift: metres in the air)
      many: [{ p: [lng, lat], a: degrees }, ...]   the same object at many places (lanterns across a street)
    scale: metres per unit (signs: from the width) · keepPx: never shorter than this on the screen (cars) · tap: a text or a function
@@ -15,7 +14,7 @@
    av" = nothing. */
 (function () {
   "use strict";
-  var W = window, D = W.document, PI = Math.PI, CELL = 20, R = 1500, KY = 111400, MAX_SIGNS = 2;
+  var W = window, D = W.document, PI = Math.PI, CELL = 15, R = 1500, KY = 111400, MAX_SIGNS = 2;
   var A = null, hooked = null, view = "", files = {}, on = {}, spots = {}, tries = {}, lastTap = 0, seen = {}, stats = { builds: 0, frames: 0, taps: 0 };
   function S() { return W.PNSeason; }
   function kx(lat) { return 111320 * Math.cos(lat * PI / 180); }
@@ -76,33 +75,46 @@
     return { type: "FeatureCollection", features: f };
   }
 
-  /* ---------- where: the nearest free rectangle (20 m grid + a summed table: some ms) ---------- */
+  /* ---------- where ----------
+     The ground round the bars as a picture of 15 m squares: 1 = free water or free grass. A summed table says at once if a rectangle is free; the best
+     one has the most points: log2(width / 100 m), water + 0.5, all of it in the free part of the screen + 0.8, minus (distance to the bars / 900 m) squared.
+     So a small sign beside the bars wins against a large one that nobody sees, and a lake in front of the town against both. */
+  var NN = 2 * R / CELL, WATER = 0.5, SEEN = 0.8, FAR = 900;
   function polys(g) { return !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []; }
-  function grid(feats, c) {
-    var n = 2 * R / CELL, M = new Uint8Array(n * n), X = kx(c[1]);
-    feats.forEach(function (f) { polys(f.geometry).forEach(function (pg) { for (var j = 0; j < n; j++) { var y = c[1] + (-R + (j + 0.5) * CELL) / KY, xs = [];
-      pg.forEach(function (r) { for (var i = 1; i < r.length; i++) { var a = r[i - 1], b = r[i]; if ((a[1] > y) !== (b[1] > y)) xs.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); } }); xs.sort(function (p, q) { return p - q; });
-      for (var k = 0; k + 1 < xs.length; k += 2) { var i0 = Math.max(0, Math.ceil(((xs[k] - c[0]) * X + R) / CELL - 0.5)), i1 = Math.min(n - 1, Math.floor(((xs[k + 1] - c[0]) * X + R) / CELL - 0.5)); for (var q = i0; q <= i1; q++) M[j * n + q] = 1; } } }); });
+  function paths(g) { return !g ? [] : g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [].concat.apply([], polys(g)); }
+  function grid(feats, c, M, v) {   // the squares inside the areas get the number v
+    var n = NN, X = kx(c[1]); M = M || new Uint8Array(n * n); v = v == null ? 1 : v;
+    feats.forEach(function (f) { polys(f.geometry).forEach(function (pg) { var rows = {};
+      pg.forEach(function (r) { for (var i = 1; i < r.length; i++) { var x0 = (r[i - 1][0] - c[0]) * X + R, y0 = ((r[i - 1][1] - c[1]) * KY + R) / CELL - 0.5, x1 = (r[i][0] - c[0]) * X + R, y1 = ((r[i][1] - c[1]) * KY + R) / CELL - 0.5, lo = Math.max(0, Math.ceil(Math.min(y0, y1))), hi = Math.min(n - 1, Math.ceil(Math.max(y0, y1)) - 1);
+        for (var j = lo; j <= hi; j++) (rows[j] = rows[j] || []).push(x0 + (j - y0) * (x1 - x0) / (y1 - y0)); } });
+      Object.keys(rows).forEach(function (j) { var xs = rows[j].sort(function (p, q) { return p - q; }); for (var k = 0; k + 1 < xs.length; k += 2) { var i0 = Math.max(0, Math.ceil(xs[k] / CELL - 0.5)), i1 = Math.min(n - 1, Math.floor(xs[k + 1] / CELL - 0.5)); for (var q = i0; q <= i1; q++) M[j * n + q] = v; } }); }); });
     return M;
   }
-  function block(M, c, pts, w, h) {   // no-go boxes round points (bars, houses, other signs): half width w, half height h (metres)
-    var n = 2 * R / CELL, X = kx(c[1]); pts.forEach(function (p) { var x = (p[0] - c[0]) * X + R, y = (p[1] - c[1]) * KY + R; for (var j = Math.max(0, Math.floor((y - h) / CELL)); j <= Math.min(n - 1, Math.floor((y + h) / CELL)); j++) for (var i = Math.max(0, Math.floor((x - w) / CELL)); i <= Math.min(n - 1, Math.floor((x + w) / CELL)); i++) M[j * n + i] = 0; });
+  function block(M, c, pts, w, h) {   // no-go boxes round points (bars, houses, names, other signs): half width w, half height h (metres)
+    var n = NN, X = kx(c[1]); pts.forEach(function (p) { var x = (p[0] - c[0]) * X + R, y = (p[1] - c[1]) * KY + R; for (var j = Math.max(0, Math.floor((y - h) / CELL)); j <= Math.min(n - 1, Math.floor((y + h) / CELL)); j++) for (var i = Math.max(0, Math.floor((x - w) / CELL)); i <= Math.min(n - 1, Math.floor((x + w) / CELL)); i++) M[j * n + i] = 0; });
   }
-  function find(M, c, w, h) {
-    var n = 2 * R / CELL, N = n + 1, T = new Int32Array(N * N), i, j, best = null, a = Math.ceil(w / CELL), b = Math.ceil(h / CELL);
-    for (j = 0; j < n; j++) for (i = 0; i < n; i++) T[(j + 1) * N + i + 1] = M[j * n + i] + T[j * N + i + 1] + T[(j + 1) * N + i] - T[j * N + i];
-    for (j = 0; j + b <= n; j++) for (i = 0; i + a <= n; i++) { if (T[(j + b) * N + i + a] - T[j * N + i + a] - T[(j + b) * N + i] + T[j * N + i] !== a * b) continue; var x = -R + (i + a / 2) * CELL, y = -R + (j + b / 2) * CELL, d = x * x + y * y; if (!best || d < best.d) best = { d: d, x: x, y: y }; }
-    return best && [c[0] + best.x / kx(c[1]), c[1] + best.y / KY];
+  function along(M, c, feats, w) {   // no-go along lines and edges (streets, bridges, piers): w metres to each side
+    var X = kx(c[1]), P = []; feats.forEach(function (f) { paths(f.geometry).forEach(function (l) { for (var i = 1; i < l.length; i++) { var a = l[i - 1], b = l[i], d = Math.hypot((b[0] - a[0]) * X, (b[1] - a[1]) * KY), n = Math.max(1, Math.ceil(d / CELL)); if (Math.abs((a[0] - c[0]) * X) > R + d || Math.abs((a[1] - c[1]) * KY) > R + d) continue; for (var k = 0; k <= n; k++) P.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } }); }); block(M, c, P, w, w);
   }
-  function place(o, t) {   // t = { c, water, parks, bars, houses, taken: [{ p, w, h }] } → { p, s, on }
-    var sets = o.land ? [["park", t.parks]] : [["water", t.water], ["park", t.parks]];
-    for (var k = 0; k < sets.length; k++) { var M = grid(sets[k][1], t.c); block(M, t.c, t.bars, 130, 90); if (sets[k][0] === "park") block(M, t.c, t.houses, 20, 20); t.taken.forEach(function (q) { block(M, t.c, [q.p], q.w / 2 + 20, q.h / 2 + 20); });
-      for (var i = 0; i < o.widths.length; i++) { var s = o.widths[i] / o.box[0], p = find(M, t.c, o.box[0] * s + 40, o.box[1] * s + 40); if (p) return { p: p, s: s, w: o.box[0] * s, h: o.box[1] * s, on: sets[k][0] }; } }
-    return null;
+  function find(M, o, bonus, V, best) {   // V = the free part of the screen, metres from the bars: [left, bottom, right, top]
+    var n = NN, N = n + 1, T = new Int32Array(N * N), i, j; for (j = 0; j < n; j++) for (i = 0; i < n; i++) T[(j + 1) * N + i + 1] = M[j * n + i] + T[j * N + i + 1] + T[(j + 1) * N + i] - T[j * N + i];
+    o.widths.forEach(function (w) {
+      var s = w / o.box[0], h = o.box[1] * s, a = Math.ceil((w + 24) / CELL), b = Math.ceil((h + 24) / CELL), top = Math.log(w / 100) / Math.LN2 + bonus; if (best && top + SEEN <= best.sc) return;
+      for (j = 0; j + b <= n; j++) for (i = 0; i + a <= n; i++) { if (T[(j + b) * N + i + a] - T[j * N + i + a] - T[(j + b) * N + i] + T[j * N + i] !== a * b) continue;
+        var x = -R + (i + a / 2) * CELL, y = -R + (j + b / 2) * CELL, sc = top - (x * x + y * y) / (FAR * FAR) + (V && x - w / 2 > V[0] && y - h / 2 > V[1] && x + w / 2 < V[2] && y + h / 2 < V[3] ? SEEN : 0); if (!best || sc > best.sc) best = { sc: sc, x: x, y: y, s: s, w: w, h: h }; }
+    });
+    return best;
   }
-  function tiles(m, sl, want) {
+  // t = { c: the middle of the bars, bars, houses, names: points, water, parks: areas, roads, bridges, piers: lines, view, taken: [{ p, w, h }] } → { p, s, w, h, on, sc }
+  function place(o, t) {
+    var b = null, q = null, c = t.c;
+    (o.land ? ["park"] : ["water", "park"]).forEach(function (on) { var M = grid(t[on === "water" ? "water" : "parks"], c), was = b; if (on === "park") { grid(t.water, c, M, 0); along(M, c, t.roads || [], 9); block(M, c, t.houses, 20, 20); } along(M, c, (t.bridges || []).concat(t.piers || []), 12);
+      block(M, c, t.bars, 130, 90); block(M, c, t.names || [], 110, 40); t.taken.forEach(function (x) { block(M, c, [x.p], x.w / 2 + 20, x.h / 2 + 20); }); b = find(M, o, on === "water" ? WATER : 0, t.view, b); if (b !== was) q = on; });
+    return b && { p: [c[0] + b.x / kx(c[1]), c[1] + b.y / KY], s: b.s, w: b.w, h: b.h, on: q, sc: b.sc };
+  }
+  function tiles(m, sl, want, filter) {
     var hook = W.__PN_SEASON_TILES, L = [], fr, w;   // tests on a stub map: { water | landuse } → features (js/seasonmap.js has the same hook)
-    try { if (typeof hook === "function") L = hook(sl || "water") || []; else { fr = m.style.getFragmentStyle("basemap"); w = fr._layers.water; L = fr.querySourceFeatures(w.source, { sourceLayer: sl || w.sourceLayer }); } } catch (e) {}
+    try { if (typeof hook === "function") L = hook(sl || "water") || []; else { fr = m.style.getFragmentStyle("basemap"); w = fr._layers.water; L = fr.querySourceFeatures(w.source, filter ? { sourceLayer: sl, filter: filter } : { sourceLayer: sl || w.sourceLayer }); } } catch (e) {}
     return want ? L.filter(function (f) { return want.indexOf((f.properties || {}).class) >= 0; }) : L;
   }
   function bars(m) { var c = m.getCenter(), dy = R / KY, dx = R / kx(c.lat); try { return W.BARS.inBounds({ contains: function (ll) { var a = ll.lat != null ? ll.lat : ll[0], b = ll.lng != null ? ll.lng : ll[1]; return Math.abs(a - c.lat) < dy && Math.abs(b - c.lng) < dx; } }, 400).map(function (b) { return [+b.lng, +b.lat]; }); } catch (e) { return []; } }
@@ -113,10 +125,21 @@
     var L = spots[o.id] = spots[o.id] || [], near = L.filter(function (q) { return !away(q, m); })[0], c = m.getCenter(), k = o.id + Math.round(c.lat * 20) + "," + Math.round(c.lng * 10), t, q; if (near) return near;
     if ((tries[k] || 0) > 5 || !(t = town(m))) return null; tries[k] = (tries[k] || 0) + 1; q = place(o, t); if (q) L.push(q); return q;
   }
-  function town(m) {   // read the loaded tiles; only a still map at town zoom, with a bar near
-    var z = m.getZoom(), b = z >= 11.5 && z <= 14.6 && !m.isMoving() ? bars(m) : []; if (!b.length) return null;
-    return { c: [0, 1].map(function (i) { return b.reduce(function (a, q) { return a + q[i]; }, 0) / b.length; }), bars: b, water: tiles(m), parks: tiles(m, "landuse", ["park", "pitch", "grass"]), houses: houses(m),
-      taken: Object.keys(on).filter(function (id) { return !on[id].gone; }).map(function (id) { return on[id].spot; }).filter(function (q) { return q && q.w; }) };   // a sign that sinks now leaves its place to the next one
+  // the free part of the screen (no top bar, no buttons, no dock, no card at the bottom), metres from the point c. In the tilted view the narrow near edge counts
+  function free(m, c) {
+    try {
+      var box = m.getContainer(), pad = W.PN.glhit.uiPad(A.map.getContainer()) || {}, w = box.clientWidth, h = box.clientHeight, e = D.querySelector(".pn-me-card:not([hidden])"), r = e && e.getBoundingClientRect(), X = kx(c[1]);
+      var t = (pad.top || 0) + 54, b = h - Math.max(pad.bottom || 0, r && r.height ? h - r.top + 8 : 0), l = (pad.left || 0) + 10, q = w - (pad.right || 0) - 10, P = [[l, t], [q, t], [l, b], [q, b]].map(function (k) { var g = m.unproject(k); return [(g.lng - c[0]) * X, (g.lat - c[1]) * KY]; });   // 54 = the row with "Ute" under the top bar
+      return b - t < 60 ? null : [Math.max(P[0][0], P[2][0]), Math.max(P[2][1], P[3][1]), Math.min(P[1][0], P[3][0]), Math.min(P[0][1], P[1][1])];
+    } catch (e) { return null; }
+  }
+  var STREET = ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "street", "street_limited", "major_rail", "minor_rail"];
+  function town(m) {   // read the loaded tiles; only a still map at town zoom, with a bar near (abroad, where we know no bar: with the name of a town near)
+    var z = m.getZoom(), ok = z >= 11.5 && z <= 14.6 && !m.isMoving(), b = ok ? bars(m) : [], g = m.getCenter(), names = ok ? tiles(m, "place_label").filter(function (f) { return f.geometry.type === "Point"; }) : [], c;
+    if (b.length) c = [0, 1].map(function (i) { return b.reduce(function (a, q) { return a + q[i]; }, 0) / b.length; });
+    else names.forEach(function (f) { var q = f.geometry.coordinates, d = Math.hypot((q[0] - g.lng) * kx(g.lat), (q[1] - g.lat) * KY); if (/^(city|town)$/.test(f.properties.type) && d < 2500 && (!c || d < c[2])) c = [q[0], q[1], d]; });
+    return c ? { c: c, bars: b, water: tiles(m), parks: tiles(m, "landuse", ["park", "pitch", "grass"]), roads: tiles(m, "road", null, ["match", ["get", "class"], STREET, true, false]), bridges: tiles(m, "road", null, ["==", ["get", "structure"], "bridge"]), piers: tiles(m, "structure", ["land"]), houses: houses(m), view: free(m, c),
+      names: names.map(function (f) { return f.geometry.coordinates; }), taken: Object.keys(on).filter(function (id) { return !on[id].gone; }).map(function (id) { return on[id].spot; }).filter(function (q) { return q && q.w; }) } : null;   // a sign that sinks now leaves its place to the next one
   }
 
   /* ---------- draw ---------- */
@@ -126,15 +149,15 @@
   function back(t) { var c = 1.25; t -= 1; return Math.max(0.05, 1 + (c + 1) * t * t * t + c * t * t); }
   function places(o) { if (o.many) return o.many; var p = o.spot ? o.spot.p : o.at; return [{ p: [p[0], p[1] + (o.north || 0) / KY], a: o.turn || 0 }]; }
   function size(o, m) { var s = o.spot ? o.spot.s : o.scale || 1; if (o.keepPx) s = Math.max(s, o.keepPx * res(m, o.at[1]) / (o.len || o.box[0])); return s; }   // keepPx: a car (one place)
-  // a style without slots (our stub and raster styles): right under the first bar layer, so bars, names and people are above it there too
-  var BARS1 = ["olnu-place", "olnu-bar-dote", "olnu-bar-dot", "olnu-bar-dotb1", "olnu-bar-dotb2", "olnu-bar-lbl", "olnu-bar-full"];
-  function under(m) { try { if (m.getSlots && m.getSlots().length) return undefined; } catch (e) {} return BARS1.filter(function (l) { return m.getLayer(l); })[0]; }
+  // right under our own lowest layer that lies over the base map. The dark of a firework night comes under the signs (js/fwgl.js dark)
+  var LOW = ["olnu-clouds", "olnu-heat", "pn-light-halo-a", "pn-light-halo-b", "pn-ss-glow", "pn-ss-wire", "pn-ss-bulb-bloom", "olnu-place", "olnu-bar-dote", "olnu-bar-dot", "olnu-bar-lbl", "olnu-bar-full"];
+  function under(m) { return LOW.filter(function (l) { return m.getLayer(l); })[0]; }
   function paint(o, m) {
     var I = ids(o.id), s = size(o, m), P = places(o), fc = geo(o, P, s), w = o.box[0] * s, lat = P[0].p[1]; o.s = s;
     if (m.getSource(I.src)) { m.getSource(I.src).setData(fc); return; }
     m.addSource(I.src, { type: "geojson", data: fc, tolerance: 0, buffer: 64, maxzoom: 17 });
     var mz = o.minz || (o.keepPx ? 10 : Math.max(9, Math.min(16, Math.log(78271.517 * Math.cos(lat * PI / 180) * 22 / w) / Math.LN2)));   // from 22 px wide
-    [[I.a, ["==", ["get", "x"], 0]], [I.fx, [">", ["get", "x"], 0]]].forEach(function (l, k) { m.addLayer({ id: l[0], type: "fill-extrusion", source: I.src, slot: "middle", minzoom: mz, filter: l[1], paint: { "fill-extrusion-color": ["to-color", ["get", "c"]], "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": 1,
+    [[I.a, ["==", ["get", "x"], 0]], [I.fx, [">", ["get", "x"], 0]]].forEach(function (l, k) { m.addLayer({ id: l[0], type: "fill-extrusion", source: I.src, minzoom: mz, filter: l[1], paint: { "fill-extrusion-color": ["to-color", ["get", "c"]], "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": 1,
       "fill-extrusion-emissive-strength": ["get", "e"], "fill-extrusion-vertical-scale": seen[o.id] || still() ? 1 : 0.05, "fill-extrusion-vertical-scale-transition": { duration: 0 }, "fill-extrusion-flood-light-color": "#ffb347", "fill-extrusion-flood-light-intensity": k || o.keepPx ? 0 : 0.7,
       "fill-extrusion-flood-light-ground-radius": ["get", "fg"], "fill-extrusion-flood-light-wall-radius": ["get", "fw"] } }, under(m)); });
     if (seen[o.id]) return; seen[o.id] = 1; if (still()) return;
@@ -184,8 +207,7 @@
     var o = on[id], q = o && !o.gone && o.spot, i = q && k != null && o.items[k]; if (!o || o.gone) return null; if (o.many) return o.many[Math.floor(o.many.length / 2)].p; if (!q) return o.at || null;
     return i ? [q.p[0] + i[1] * q.s / kx(q.p[1]), q.p[1] + i[2] * q.s / KY] : q.p;
   }
-  // the signs that stand now as boxes, [west, south, east, north, metres high]: they keep their light when the town goes dark (js/seasonfw.js, PN.fwgl.dark)
-  function shine() { return Object.keys(on).filter(function (id) { return on[id].spot && !on[id].gone; }).map(function (id) { var q = on[id].spot, a = q.w / 2 / kx(q.p[1]), b = q.h / 2 / KY; return [q.p[0] - a, q.p[1] - b, q.p[0] + a, q.p[1] + b, 22 * q.s]; }); }
+  function signs() { return Object.keys(on).filter(function (id) { return on[id].spot && !on[id].gone; }).map(function (id) { return on[id].spot.p; }); }   // where the signs stand now (js/seasonfw.js: the dark of a show starts there)
   function today() {   // the calendar: take away what is over, show what is on
     if (!A) return; var s = S().now(), want = off() || !s.env ? [] : plan(s, view), keep = {}; want.forEach(function (q) { keep[q.id] = 1; });
     Object.keys(on).forEach(function (id) { if (off()) drop(id); else if (on[id].cal && !keep[id]) hide(id); }); want.forEach(show); live();
@@ -211,7 +233,7 @@
     m.on("zoomend", function () { W.clearTimeout(zt); zt = W.setTimeout(function () { Object.keys(on).forEach(function (id) { var o = on[id]; if (o.keepPx && o.data) { var s = size(o, m); if (s / o.s > 1.2 || o.s / s > 1.2) build(o); } }); }, 120); });
     return true;
   }
-  W.PNMapObj = { show: show, hide: hide, move: move, country: country, where: where, shine: shine, data: load, plan: plan, stats: stats, init: function (api) { if (!S() || !api || !api.map) return; A = api; api.map.on("click", tap); S().on(today); W.setInterval(live, 30000); var n = 0, t = W.setInterval(function () { if (hook() || ++n > 120) { W.clearInterval(t); today(); } }, 500); },
+  W.PNMapObj = { show: show, hide: hide, move: move, country: country, where: where, signs: signs, data: load, plan: plan, stats: stats, init: function (api) { if (!S() || !api || !api.map) return; A = api; api.map.on("click", tap); S().on(today); W.setInterval(live, 30000); var n = 0, t = W.setInterval(function () { if (hook() || ++n > 120) { W.clearInterval(t); today(); } }, 500); },
     _spec: spec, _view: function () { return view; }, _place: place, _geo: geo, _on: function () { return on; }, _today: today, _live: live, _tap: tap };
   if (W.PN && W.PN.mod) W.PN.mod("PNMapObj");
 })();
