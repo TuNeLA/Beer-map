@@ -68,19 +68,19 @@
   }
   function inside(H, p) { return H.some(function (o) { if (p[0] < o.b[0] || p[0] > o.b[2] || p[1] < o.b[1] || p[1] > o.b[3]) return false; for (var c = false, r = o.r, i = 1; i < r.length; i++) if ((r[i][1] > p[1]) !== (r[i - 1][1] > p[1]) && p[0] < (r[i - 1][0] - r[i][0]) * (p[1] - r[i][1]) / (r[i - 1][1] - r[i][1]) + r[i][0]) c = !c; return c; }); }
   function free(I, a, b) {   // nothing stands in the way of a wire from hook a to hook b: no house, and not the Christmas tree
-    var d = hyp(b[0] - a[0], b[1] - a[1]), n = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d < 5 || d > I.long || (I.tree && near([a, b], I.tree).d < 5)) return false;
+    var d = hyp(b[0] - a[0], b[1] - a[1]), n = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d < 5 || d > I.long || (I.tree && near([a, b], I.tree).d < 5) || (I.cross || []).some(function (l) { return near(l, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 13; })) return false;
     return !wall(I.houses, [a[0] + n[0] * 0.5, a[1] + n[1] * 0.5], n, d - 1, Math.min(a[2], b[2]) - 2.5);
   }
 
   /* ---------- plan: the street + the houses + the other streets + the bars -> wires and poles ---------- */
-  // I = { lines, houses, roads, bars, tree: [x, y] or null, from: [x, y] or null (where the first hook was: the wires stay where they are when more map comes) }
+  // I = { lines, houses, roads, cross: the better streets (their wires go on, ours stop there), bars, tree: [x, y] or null, from: [x, y] or null (where the first hook was: the wires stay where they are when more map comes) }
   function plan(I) {
     var out = { wires: [], poles: [], walls: 0, from: I.from || null }, best = null;
     join(I.lines).forEach(function (c) { var e = c[c.length - 1], w; if (e[0] - c[0][0] + (e[1] - c[0][1]) * 0.3 < 0) c.reverse(); w = stretch(ruler(c), I); if (w && (!best || w.v > best.v)) best = w; });   // always from west to east: the same sides each time
-    if (best) hang(best, { houses: close(I.houses, best, function (o) { return o.b; }), roads: close(I.roads.concat(I.lines), best, box), bars: I.bars, tree: I.tree, from: I.from, wide: best.wide, reach: best.reach, step: Math.max(12, Math.min(18, best.wide * 0.45)), long: Math.max(30, best.wide + 12), top: TOP + Math.max(0, best.wide - 20) * 0.12 }, out); out.walls = out.wires.filter(function (x) { return !x.pa && !x.pb; }).length; return out;
+    if (best) hang(best, { houses: close(I.houses, best, function (o) { return o.b; }), roads: close(I.roads, best, box), lanes: close(I.lines, best, box), cross: close(I.cross || [], best, box), bars: I.bars, tree: I.tree, from: I.from, wide: best.wide, reach: best.reach, step: Math.max(12, Math.min(18, best.wide * 0.45)), long: Math.max(30, best.wide + 12), top: TOP + Math.max(0, best.wide - 20) * 0.12 }, out); out.walls = out.wires.filter(function (x) { return !x.pa && !x.pb; }).length; return out;
   }
   function box(l) { var b = [1e9, 1e9, -1e9, -1e9]; l.forEach(function (p) { b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])]; }); return b; }
-  function close(L, w, f) { var p = [], s, b; for (s = w.a; s < w.b + 9; s += 9) p.push(at(w.R, s)); b = box(p); return L.filter(function (x) { var q = f(x); return q[0] < b[2] + 30 && q[2] > b[0] - 30 && q[1] < b[3] + 30 && q[3] > b[1] - 30; }); }   // only what stands near this part
+  function close(L, w, f) { var p = [], s, b, e = FAR + 3; for (s = w.a; s < w.b + 9; s += 9) p.push(at(w.R, s)); b = box(p); return L.filter(function (x) { var q = f(x); return q[0] < b[2] + e && q[2] > b[0] - e && q[1] < b[3] + e && q[3] > b[1] - e; }); }   // only what stands near this part
   // the best part of the street, CAP metres at most: houses on both sides, bars and restaurants beside it. wide = metres from wall to wall, as a rule
   function stretch(R, I) {
     var v = [], D = 6, n = Math.floor(R.len / D), H = close(I.houses, { R: R, a: 0, b: R.len }, function (o) { return o.b; }), w = [], W2 = [], i, j, s, best = null, half, reach;
@@ -90,7 +90,7 @@
     for (i = 0; i <= n; i++) for (j = i, s = 0; j <= n && (j - i) * D <= CAP; j++) { s += v[j]; if (j > i && (!best || s > best.v)) best = { v: s, a: i * D, b: j * D }; }
     if (best) { best.R = R; best.half = half; best.wide = half[0] + half[1]; best.reach = { 1: reach[0], "-1": reach[1] }; } return best;
   }
-  function open(I, p, m) { return !I.roads.some(function (l) { return near(l, p).d < m; }) && !I.bars.some(function (b) { return hyp(b[0] - p[0], b[1] - p[1]) < 5; }); }
+  function open(I, p, m) { return !I.roads.some(function (l) { return near(l, p).d < m; }) && !I.lanes.some(function (l) { return near(l, p).d < 2.8; }) && !I.bars.some(function (b) { return hyp(b[0] - p[0], b[1] - p[1]) < 5; }); }
   // the places for one hook at s metres, the best first: on a wall, and last a pole. half = metres from the middle of the street to the hooks before
   function hooks(R, s, side, I, half) {
     var o = [], low = null, n = 0, k;
@@ -128,7 +128,7 @@
   /* ---------- the houses beside the street: ours (js/map3d.js draws them from this source), and Mapbox's own where we have none ---------- */
   // the wall ends where the roof begins: a gable or a hip is the upper 3.6 m (js/houses3d.js wallH), a rim 1 m
   function wallTop(p) { return p.r === 1 || p.r === 2 ? p.h - 3.6 : p.r === 4 ? p.h - 1 : p.h; }
-  function collect(m, P, o) {
+  function collect(m, P, o, e) {
     var H = [], cell = {}, B = [180, 90, -180, -90], D = 30;
     o.lines.forEach(function (l) {
       var q = l.map(P), R = ruler(q), s, a, b, p; l.forEach(function (c) { B = [Math.min(B[0], c[0]), Math.min(B[1], c[1]), Math.max(B[2], c[0]), Math.max(B[3], c[1])]; });
@@ -140,10 +140,11 @@
         var r = q[0].map(P), b = box(r), x, y; for (x = Math.floor(b[0] / D); x <= b[2] / D; x++) for (y = Math.floor(b[1] / D); y <= b[3] / D; y++) if (cell[x + "_" + y]) { H.push({ r: r, h: h, b: b }); return; }
       });
     }
-    function own(id, k) { try { var s = m.getSource(id); (s ? s._data.features : []).forEach(function (f) { var p = f.properties; if (!k || p.k === k) take(f.geometry, wallTop(p)); }); } catch (e) {} }
-    own("olnu-houses"); own("olnu-bars3d", "house"); stats.own = H.length;
-    if (H.length < 4 && o.tiles) o.tiles("building").forEach(function (f) { var p = f.properties || {}; if (p.underground !== "true" && !(+p.min_height > 3)) take(f.geometry, +p.height || 0); });
-    return H;
+    try { m.getSource("olnu-houses")._data.features.forEach(function (f) { take(f.geometry, wallTop(f.properties)); }); } catch (x) {}
+    if (H.length > 3) { H.own = true; return H; }
+    H = []; try { m.getSource("olnu-bars3d")._data.features.forEach(function (f) { if (f.properties.k === "house") take(f.geometry, f.properties.h); }); } catch (x) {}   // the house of a bar, where we have only that one
+    if (o.tiles) o.tiles("building").forEach(function (f) { var p = f.properties || {}; if (p.underground !== "true" && !(+p.min_height > 3)) take(f.geometry, +p.height || 0); });
+    H.forEach(function (h) { e.seen[h.r[0].join()] = h; }); H = Object.keys(e.seen).map(function (i) { return e.seen[i]; }); if (H.length > 1500) e.seen = {}; H.own = false; return H;   // what we saw before stays known: the tiles of the far end go away
   }
 
   /* ---------- the layer (WebGL 2, instanced): 1. wires and poles as thin ribbons, 2. the bulbs or the lanterns ---------- */
@@ -158,20 +159,27 @@
     "c.xy+=vec2(-s.y,s.x)*a_v.y*h*2./u_v.xy*c.w;gl_Position=c.w<1e-4||u_t.x<.01?vec4(2.,2.,2.,1.):c;}";
   var FSW = HEAD + "in vec4 v_d;in float v_g;uniform vec4 u_t;uniform vec3 u_warm,u_wire,u_pole;out vec4 o;void main(){float d=abs(v_d.x),a=(1.-smoothstep(v_d.y-.5,v_d.y+.5,d))*(v_d.w<.5?.75:.9),g=max(0.,1.-d/v_d.z);" +
     "o=vec4(mix(u_wire,u_pole,v_d.w)*a+u_warm*(g*g*g*.3*v_g*(1.-a)),a)*u_t.x;}";
-  // 15 bulbs: 1 in the middle, then 2, 4 and 8 between them. A wire shows as many as have room on the screen, so it looks the same at each zoom
+  // 15 bulbs: 1 in the middle, then 2, 4 and 8 between them. A wire shows as many as have room on the screen, so it looks the same at each zoom.
+  // u_t.z = lanterns (0-1): the 3 middle bulbs are red paper lanterns, 2.2 m wide, a little under the wire
   var VSB = VIN + "out vec2 v_q;out vec4 v_r;void main(){vec4 A=u_m*vec4(i_a.xyz,1.),B=u_m*vec4(i_b.xyz,1.);float L=length((B.xy/B.w-A.xy/A.w)*u_v.xy)*.5/u_v.z,k=log2(max(L,.1)/3.6);" +
-    "float on=lit()*smoothstep(a_v.y+.4,a_v.y+.95,k);vec3 p=P(a_v.x);p.z-=.15;vec4 c=nearer(p,1.);float m=u_v.w/c.w,r=max(.85*u_v.z,.1*m),R=max(4.4*u_v.z,.7*m);v_q=a_v.zw*R;v_r=vec4(r,R,on,i_c.y);" +
-    "c.xy+=v_q*2./u_v.xy*c.w;gl_Position=min(A.w,min(B.w,c.w))<1e-4||i_c.x>.5||on*u_t.x<.01?vec4(2.,2.,2.,1.):c;}";
-  var FSB = HEAD + "in vec2 v_q;in vec4 v_r;uniform vec4 u_t;uniform vec3 u_warm,u_core;out vec4 o;void main(){float d=length(v_q),c=1.-smoothstep(v_r.x-.6,v_r.x+.7,d),h=max(0.,1.-d/v_r.y);h*=h;" +
-    "o=vec4(u_core*c+u_warm*(h*h*.5+h*.16)*(1.-c),c)*v_r.z*u_t.x;}";
-
+    "float y=a_v.y,ln=y<1.5?u_t.z:0.,on=lit()*mix(smoothstep(y+.4,y+.95,k),smoothstep(y*1.3+1.5,y*1.3+2.1,k),step(.01,ln));vec3 p=P(a_v.x);p.z-=ln>.01?1.55:.15;vec4 c=nearer(p,1.);" +
+    "float m=u_v.w/c.w,r=max(.9*u_v.z,.1*m),R=max(5.*u_v.z,.75*m),s=max(m,3.1*u_v.z);if(ln>.01){v_q=a_v.zw*2.2;R=2.2*s;v_r=vec4(s,0.,on*ln,2.);}else{v_q=a_v.zw*R;v_r=vec4(r,R,on,i_c.y);}" +
+    "c.xy+=a_v.zw*R*2./u_v.xy*c.w;gl_Position=min(A.w,min(B.w,c.w))<1e-4||i_c.x>.5||v_r.z*u_t.x<.01?vec4(2.,2.,2.,1.):c;}";
+  // a lantern: where does the line of sight meet a ball that is 2.2 m wide and 1.9 m high? So it is round from each side, with 10 ribs, gold caps, a tassel
+  var FSB = HEAD + "in vec2 v_q;in vec4 v_r;uniform vec4 u_t;uniform vec3 u_warm,u_core,u_cam,u_r,u_u;out vec4 o;void main(){float d=length(v_q);if(v_r.w<1.5){float c=1.-smoothstep(v_r.x-.6,v_r.x+.7,d),h=max(0.,1.-d/v_r.y);h*=h;" +
+    "o=vec4(u_core*c+u_warm*(h*h*.62+h*.17)*(1.-c),c)*v_r.z*u_t.x;return;}" +
+    "vec3 q=v_q.x*u_r+v_q.y*u_u,E=vec3(.826,.826,1.108);float A=dot(u_cam*E,u_cam),B=dot(q*E,u_cam),C=dot(q*E,q)-1.,D=B*B-A*C,e=smoothstep(0.,fwidth(D)*1.4+1e-4,D);" +
+    "vec3 p=q+u_cam*((sqrt(max(D,0.))-B)/A);float g=max(dot(normalize(p*E),u_cam),0.),rib=abs(sin(atan(p.y,p.x)*5.)),cap=smoothstep(.7,.76,abs(p.z)),w=max(.07,.7/v_r.x),b=-.95*u_u.z;" +   // i18n: keys (shader code: "sin" is not Swedish here)
+    "vec3 c=mix(vec3(.5,.01,.05),vec3(.95,.12,.1),g)*(.72+.28*smoothstep(0.,.4,rib))+vec3(.2,.17,.05)*g*g*g;c=mix(c,vec3(1.,.74,.28)*(.6+.4*g),cap);" +
+    "float t=(1.-e)*(1.-smoothstep(w*.6,w*1.3,abs(v_q.x)))*smoothstep(b-.8*u_u.z,b-.7*u_u.z,v_q.y)*step(v_q.y,b+.1);c=c*e+vec3(1.,.7,.26)*t;e+=t;" +
+    "float s=(1.-e)*.7*(1.-smoothstep(w*.4,w,abs(v_q.x)))*step(0.,v_q.y)*step(v_q.y,1.5*u_u.z);c+=vec3(.05,.06,.12)*s;e+=s;float h=max(0.,1.-d/2.2);o=vec4(c+vec3(1.,.26,.14)*(h*h*h*.55)*(1.-e),e)*v_r.z*u_t.x;}";
   function corners() {   // a ribbon of 14 parts [place on the wire, side], then 15 bulbs [place on the wire, step, corner]
     var v = [], i, j, n; for (i = 0; i < 14; i++) [[i, -1], [i, 1], [i + 1, 1], [i, -1], [i + 1, 1], [i + 1, -1]].forEach(function (q) { v.push(q[0] / 14, q[1], 0, 0); });
     for (j = 0; j < 4; j++) for (n = 1 << j, i = 0; i < n; i++) [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { v.push((2 * i + 1) / (2 * n), j, q[0], q[1]); });
     return new Float32Array(v);
   }
-  function pack(p) {   // 10 numbers for each wire, then for each pole
-    var v = []; p.wires.forEach(function (w, i) { v.push(w.a[0], w.a[1], w.a[2], w.sag, w.b[0], w.b[1], w.b[2], w.u, 0, (i * 0.618) % 1); }); p.poles.forEach(function (q) { v.push(q.p[0], q.p[1], 0, 0, q.p[0], q.p[1], q.p[2] + 0.1, q.u, 1, 0); }); return new Float32Array(v);
+  function pack(wires, poles) {   // 10 numbers for each wire [wire, its place along the street 0-1], then for each pole
+    var v = []; wires.forEach(function (x, i) { var w = x[0]; v.push(w.a[0], w.a[1], w.a[2], w.sag, w.b[0], w.b[1], w.b[2], x[1], 0, (i * 0.618) % 1); }); poles.forEach(function (q) { v.push(q.p[0], q.p[1], 0, 0, q.p[0], q.p[1], q.p[2] + 0.1, q.u, 1, 0); }); return new Float32Array(v);
   }
   function setup(gl) {
     var g = { gl: gl, wire: K().program(gl, VSW, FSW), bulb: K().program(gl, VSB, FSB), still: gl.createBuffer(), inst: gl.createBuffer(), vao: gl.createVertexArray(), data: null };
@@ -185,36 +193,60 @@
     var k = K(), m = k && k.map(), z = m ? m.getZoom() : 0, t = 1; if (!now || !now.n || z <= Z0) return;
     if (!G || G.gl !== gl) { try { G = setup(gl); } catch (e) { stats.err = e.message; now = null; return; } }
     if (G.data !== now.data) { gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); gl.bufferData(gl.ARRAY_BUFFER, now.data, gl.STATIC_DRAW); G.data = now.data; }
-    if (!now.lit) { if (!now.t0) now.t0 = W.performance.now(); t = (W.performance.now() - now.t0) / 1600; if (t >= 1 || still()) { t = 1; now.lit = lit[now.key] = 1; } else m.triggerRepaint(); }
+    if (!now.lit) { if (!now.t0) now.t0 = W.performance.now(); t = (W.performance.now() - now.t0) / 1600; if (t >= 1 || still()) { t = 1; now.lit = true; now.list.forEach(function (e) { e.lit = true; }); } else m.triggerRepaint(); }
     var w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, L = k.local(M, now.O, now.C), P = m.getPitch() * RAD, B = m.getBearing() * RAD, c = light(now.style), fade = Math.min(1, (z - Z0) / (Z1 - Z0));
     gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.bindVertexArray(G.vao);
     [[G.wire, 0, 84, now.n + now.poles], [G.bulb, 84, 90, now.n]].forEach(function (d) {
-      var u = d[0].u; gl.useProgram(d[0].p); gl.uniformMatrix4fv(u.u_m, false, L); gl.uniform4f(u.u_v, w, h, w / (m.getContainer().clientWidth || w), hyp(hyp(L[0], L[4]), L[8]) * w / 2); gl.uniform4f(u.u_t, fade * fade * (3 - 2 * fade), t * (2 - t), 0, 0);
-      gl.uniform3f(u.u_cam, -Math.sin(B) * Math.sin(P), -Math.cos(B) * Math.sin(P), Math.cos(P)); gl.uniform3fv(u.u_warm, c.warm); if (u.u_core) gl.uniform3fv(u.u_core, c.core); if (u.u_wire) { gl.uniform3fv(u.u_wire, c.wire); gl.uniform3fv(u.u_pole, c.pole); }
+      var u = d[0].u; gl.useProgram(d[0].p); gl.uniformMatrix4fv(u.u_m, false, L); gl.uniform4f(u.u_v, w, h, w / (m.getContainer().clientWidth || w), hyp(hyp(L[0], L[4]), L[8]) * w / 2); gl.uniform4f(u.u_t, fade * fade * (3 - 2 * fade), t * (2 - t), now.lan ? Math.max(0, Math.min(1, (P / RAD - 18) / 8)) : 0, 0);
+      gl.uniform3f(u.u_cam, -Math.sin(B) * Math.sin(P), -Math.cos(B) * Math.sin(P), Math.cos(P)); gl.uniform3fv(u.u_warm, c.warm); if (u.u_core) { gl.uniform3fv(u.u_core, c.core); gl.uniform3f(u.u_r, Math.cos(B), -Math.sin(B), 0); gl.uniform3f(u.u_u, Math.sin(B) * Math.cos(P), Math.cos(B) * Math.cos(P), Math.sin(P)); } if (u.u_wire) { gl.uniform3fv(u.u_wire, c.wire); gl.uniform3fv(u.u_pole, c.pole); }
       gl.drawArraysInstanced(gl.TRIANGLES, d[1], d[2], d[3]);
     });
-    gl.depthMask(true); gl.bindVertexArray(null);
+    gl.depthMask(true); gl.bindVertexArray(null); view = { L: L, w: w / 2, h: h / 2, r: w / (m.getContainer().clientWidth || w), p: P / RAD, z: z };
   }
+  // a tap on a lantern opens its card (js/seasoncard.js). The other taps are first: bars, people and signs mark theirs with _olnuGl
+  function hit(x, y) {   // is there a lantern within 18 px?
+    return !!(now && now.lan && view && view.p >= 20 && view.z > Z0 && now.wires.some(function (q) { return [0.25, 0.5, 0.75].some(function (t) {
+      var p = [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t, q.a[2] + (q.b[2] - q.a[2]) * t - q.sag * 4 * t * (1 - t) - 1.5], L = view.L, c = [0, 1, 3].map(function (i) { return L[i] * p[0] + L[4 + i] * p[1] + L[8 + i] * p[2] + L[12 + i]; });
+      return c[2] > 0 && hyp(x - (c[0] / c[2] + 1) * view.w / view.r, y - (1 - c[1] / c[2]) * view.h / view.r) < 18; }); }));
+  }
+  function tap(e) { var q = e && e.originalEvent, p = e && e.containerPoint; if (!p || (q && q._olnuGl) || Date.now() - lastTap < 3000 || !hit(p.x, p.y)) return; lastTap = Date.now(); if (q) q._olnuGl = 1; if (W.PNHoliday) W.PNHoliday.tap("lanterns"); }
 
   /* ---------- life: js/seasonmap.js calls show() at each look at the town ---------- */
-  var Z0 = 14.7, Z1 = 15.2, G = null, want = null, now = null, lit = {}, tries = 0, timer = 0, hooked = null, stats = { plans: 0, ms: 0, own: 0, err: "" };
+  // base = the town: the point where all metres start, and its streets by key: { plan, from, sum (what the plan was made of), score, own, seen, lit ... }
+  // now = what is drawn: all streets in one list of numbers
+  var Z0 = 14.7, Z1 = 15.2, G = null, want = null, base = null, now = null, timer = 0, hooked = null, view = null, lastTap = 0, api = null, stats = { plans: 0, ms: 0, err: "" };
   function still() { var s = W.PNSeason; return !!(s && s.reduced && s.reduced()); }
-  // o = { key: name of the street, lines: [[lng, lat] ...], roads, bars: [[lng, lat]], tree: [lng, lat] or null, tiles: function (layer) -> features }
-  function show(o) { want = o; soon(0); }
-  function hide() { want = null; W.clearTimeout(timer); if (now) { now = null; var m = K() && K().map(); if (m) m.triggerRepaint(); } }
-  function soon(ms) { W.clearTimeout(timer); timer = W.setTimeout(update, ms); }
-  function data(m) { try { return m.getSource("olnu-houses")._data; } catch (e) { return null; } }
-  function update() {
-    var k = K(), m = k && k.map(), o = want; if (!m || !m.style || !o || !o.lines.length) return; hook(m); order(m);
-    var D = data(m), len = 0; o.lines.forEach(function (l) { len += l.length; }); var sig = [o.key, len, o.roads.length, String(o.tree), k.std(m)].join("|"); if (now && now.sig === sig && now.D === D && !tries) { paint(m); return; }
-    var t0 = W.performance.now(), old = now && now.key === o.key ? now : null, O = old ? old.O : [k.mx(o.lines[0][0][0]), k.my(o.lines[0][0][1])], lat = Math.atan(Math.sinh(PI * (1 - 2 * O[1]))), C = k.CIRC * Math.cos(lat), P = function (p) { return [(k.mx(p[0]) - O[0]) * C, -(k.my(p[1]) - O[1]) * C]; }, all = function (l) { return l.map(P); };
-    var H = collect(m, P, o); if (!H.length && ++tries < 6) { soon(900); return; }   // the houses come a little after the streets: no poles that turn into walls
-    tries = 0; var p = plan({ lines: o.lines.map(all), houses: H, roads: o.roads.map(all), bars: all(o.bars), tree: o.tree ? P(o.tree) : null, from: old && old.from });
-    now = { key: o.key, sig: sig, D: D, O: O, C: C, from: p.from, n: p.wires.length, poles: p.poles.length, walls: p.walls, data: pack(p), plan: p, houses: H.length, lit: lit[o.key], t0: old && old.t0, style: style() };
-    stats.plans++; stats.ms = Math.round((W.performance.now() - t0) * 10) / 10; paint(m);
-  }
   function style() { try { return W.BASEMAP.current(); } catch (e) { return ""; } }
-  function paint(m) { now.style = style(); m.triggerRepaint(); }
+  // list = the shopping streets, the best first: { key, lines: [[lng, lat] ...], roads, bars: [[lng, lat]], tree: [lng, lat] or null, lanterns: true or
+  // false, tiles: function (layer) -> features }
+  function show(list) { want = list; soon(0); }
+  function hide() { want = base = null; W.clearTimeout(timer); if (now) { now = null; var m = K() && K().map(); if (m) m.triggerRepaint(); } }
+  function soon(ms) { W.clearTimeout(timer); timer = W.setTimeout(update, ms); }
+  function ours(m) { try { return m.getSource("olnu-houses")._data; } catch (e) { return null; } }
+  function points(l) { return l.reduce(function (n, x) { return n + x.length; }, 0); }
+  function due(m, q) { var e = base.streets[q.key]; return !e || (W.performance.now() > e.wait && (e.len !== points(q.lines) || e.tree !== String(q.tree) || e.lan !== !!q.lanterns || e.D !== ours(m) || e.again)); }
+  function update() {   // one street at a time, so that it never stops the map for long
+    var k = K(), m = k && k.map(); if (!m || !m.style || !want || !want.length) return; hook(m); order(m);
+    var c = m.getCenter(), x = k.mx(c.lng), y = k.my(c.lat), q; if (!base || hyp(x - base.O[0], y - base.O[1]) * base.C > 15000) { base = { O: [x, y], C: k.CIRC * Math.cos(c.lat * RAD), streets: {} }; now = null; }
+    Object.keys(base.streets).forEach(function (i) { var e = base.streets[i]; if (!!want[0].lanterns !== e.lan) delete base.streets[i]; });
+    q = want.filter(function (o) { return due(m, o); }); if (q.length) street(m, k, q[0]); if (q.length > 1) { soon(30); return; }
+    gather(); if (now) m.triggerRepaint(); if (want.some(function (o) { return !base.streets[o.key].plan; })) soon(900);
+  }
+  function street(m, k, q) {
+    var e = base.streets[q.key] || (base.streets[q.key] = { key: q.key, seen: {}, tries: 0, wait: 0, score: 0, lan: !!q.lanterns }), O = base.O, C = base.C, t0 = W.performance.now();
+    var P = function (p) { return [(k.mx(p[0]) - O[0]) * C, -(k.my(p[1]) - O[1]) * C]; }, all = function (l) { return l.map(P); }, H, sum, p, v;
+    e.D = ours(m); e.again = false; e.len = points(q.lines); e.tree = String(q.tree); H = collect(m, P, q, e);
+    if (!H.length && !e.plan && ++e.tries < 6) { e.wait = t0 + 850; e.D = 0; return; }   // the houses come a little after the streets: no poles that turn into walls
+    sum = [e.len, e.tree, H.own, H.length, Math.round(H.reduce(function (n, h) { return n + h.h; }, 0))].join("|"); if (sum === e.sum) return; e.sum = sum;
+    p = plan({ lines: q.lines.map(all), houses: H, roads: q.roads.map(all), cross: want.slice(0, want.indexOf(q)).reduce(function (l, o) { return l.concat(o.lines.map(all)); }, []), bars: all(q.bars), tree: q.tree ? P(q.tree) : null, from: e.from });
+    v = p.wires.length + p.walls; if (!e.plan || v >= e.score || H.own !== e.own || e.was !== e.tree) { e.plan = p; e.from = p.from; e.score = v; e.own = H.own; e.was = e.tree; e.houses = H.length; }   // a look from farther away knows less: the better plan stays
+    stats.plans++; stats.ms = Math.round((W.performance.now() - t0) * 10) / 10;
+  }
+  function gather() {
+    var L = Object.keys(base.streets).map(function (i) { return base.streets[i]; }).filter(function (e) { return e.plan && e.plan.wires.length; }), sum = L.map(function (e) { return e.key + e.sum + e.lan; }).join(); if (now && now.sum === sum) { now.style = style(); return; }
+    var w = [], p = []; L.forEach(function (e) { e.plan.wires.forEach(function (x) { w.push([x, e.lit ? -9 : x.u]); }); e.plan.poles.forEach(function (x) { p.push(x); }); });   // -9: this street is lit already, only a new one lights up
+    now = L.length ? { sum: sum, O: base.O, C: base.C, list: L, wires: w.map(function (x) { return x[0]; }), n: w.length, poles: p.length, data: pack(w, p), lan: L[0].lan, lit: L.every(function (e) { return e.lit; }), t0: 0, style: style() } : null;
+  }
   // the layer is the last one in slot "middle": after the houses and the trees, under every bar, name and face
   function order(m) {
     var std = K().std(m); try {
@@ -223,15 +255,22 @@
     } catch (e) { stats.err = String(e && e.message || e); }
   }
   function hook(m) {
-    if (hooked === m) return; hooked = m;
-    m.on("idle", function () { if (!want || !now) return; order(m); if (now.D !== data(m) || (!stats.own && now.poles > 2 && (now.again = (now.again || 0) + 1) < 4)) { now.sig = ""; soon(60); } });   // new houses came: look for the walls again
+    if (hooked === m) return; hooked = m; var last = 0;
+    m.on("idle", function () {   // new houses came: look for the walls again
+      if (!want || !base) return; order(m); var t = Date.now(), any = false; want.forEach(function (q) { var e = base.streets[q.key]; if (!e || !e.plan) return; if (e.D !== ours(m)) any = true; else if (!e.own && t - last > 2500 && (e.looks = (e.looks || 0) + 1) < 5) any = e.again = true; });
+      if (any) { last = t; soon(60); }
+    });
     m.on("style.load", function () { if (want) W.setTimeout(update, 600); }); m.on("webglcontextrestored", function () { G = null; });
+  }
+  function where() {   // [lng, lat] of the wire in the middle: js/seasoncard.js "Visa på kartan"
+    var q = now && now.list[0].plan.wires, c; if (!q) return null; c = q[Math.floor(q.length / 2)]; return [(now.O[0] + (c.a[0] + c.b[0]) / 2 / now.C - 0.5) * 360, Math.atan(Math.sinh(PI * (1 - 2 * (now.O[1] - (c.a[1] + c.b[1]) / 2 / now.C)))) / RAD];
   }
 
   W.STRINGS3D = {
-    LAYER: ID, show: show, hide: hide,
-    _state: function () { return Object.assign({ on: !!now, key: now && now.key, wires: now ? now.n : 0, walls: now ? now.walls : 0, poles: now ? now.poles : 0, houses: now ? now.houses : 0, bytes: now ? now.data.byteLength : 0 }, stats); },
-    _plan: plan, _join: join, _wall: wall, _pack: pack, _update: update, _now: function () { return now; }
+    LAYER: ID, show: show, hide: hide, where: where,
+    init: function (a) { if (api || !a || !a.map) return; api = a; a.map.on("click", tap); },
+    _state: function () { var n = function (f) { return now ? now.list.reduce(function (s, e) { return s + f(e); }, 0) : 0; }; return Object.assign({ on: !!now, streets: now ? now.list.map(function (e) { return [e.key, e.plan.wires.length, e.plan.walls, e.plan.poles.length, e.houses, e.own ? "own" : "mapbox"].join(" "); }) : [], wires: now ? now.n : 0, walls: n(function (e) { return e.plan.walls; }), poles: now ? now.poles : 0, lanterns: !!(now && now.lan), bytes: now ? now.data.byteLength : 0 }, stats); },
+    _plan: plan, _join: join, _wall: wall, _pack: pack, _update: update, _hit: hit, _now: function () { return now; }
   };
   if (W.PN && W.PN.mod) W.PN.mod("STRINGS3D");
 })();

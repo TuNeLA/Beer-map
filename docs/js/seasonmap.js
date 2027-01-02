@@ -6,7 +6,7 @@
      view; the REAL 3D tree (js/../season/tree.glb, made by scripts/make-tree-glb.mjs) in the tilted view (pitch > 25) in its
      place. Strings of light hang between the houses over that street: js/strings3d.js draws them (I-198). Advent candles (1-4 lit) and the Lucia
      crown (13 Dec) at the churches. 13 January 18:00 (Tjugondag Knut, js/seasoncal.js treeout): the lights are out and the tree lies on
-     the street; a tap throws it out of the picture. Lunar New Year: red lanterns over the same street (js/mapobj.js prisms).
+     the street; a tap throws it out of the picture. Lunar New Year: red lanterns on the same wires.
      Each piece stands only in the countries of its row in js/seasoncal.js (the map tiles say in which country a road is). NO hand lists: the streets, churches and parks come from the map tiles that are ALREADY
      loaded (the Standard style's own vector source, read with querySourceFeatures, as js/barlight.js does), so it works in
      every town at once.
@@ -136,22 +136,21 @@
       .map(function (b) { return [+b.lng, +b.lat, b.id]; }); } catch (e) { return []; }
   }
   function clearOf(p, bars, min) { for (var i = 0; i < bars.length; i++) if (dist(p, bars[i]) < min) return false; return true; }
-  // the shopping street: the named street with the most bars, restaurants and cafés along it (pedestrian streets count more), in the view's
-  // town. A tram stop is a "pedestrian street" called A or B in the map data: the lights of Göteborg hung over the stops (2 Jan 2027)
-  function bestStreet(roads, bars, eat) {
-    var by = {};
+  // the shopping streets, the best first: the named street with the most bars, restaurants and cafés along it (pedestrian streets count more),
+  // in the view's town. A tram stop is a "pedestrian street" called A or B in the map data: the lights of Göteborg hung over the stops (2 Jan 2027)
+  function streets(roads, bars, eat) {
+    var by = {}, had = {};
     roads.forEach(function (f) {
       var p = f.properties || {}, n = p.name; if (!n || n.length < 3 || p.type === "platform" || CLS.indexOf(p.class) < 0) return;
       var o = by[n] || (by[n] = { name: n, ls: [], len: 0, ped: 0, bars: {}, eat: {} });
       lines(f.geometry).forEach(function (l) {
-        if (l.length < 2) return; o.ls.push(l);
+        if (l.length < 2 || had[n + pieceKey(l)]) return; had[n + pieceKey(l)] = 1; o.ls.push(l);
         for (var i = 1; i < l.length; i++) { var d = dist(l[i - 1], l[i]); o.len += d; if (p.class === "pedestrian") o.ped += d; }
-        bars.forEach(function (b) { if (beside(l, b) < 45) o.bars[b[2]] = 1; }); eat.forEach(function (b) { if (beside(l, b) < 30) o.eat[b[2]] = 1; });
+        var b = l.reduce(function (q, c) { return [Math.min(q[0], c[0]), Math.min(q[1], c[1]), Math.max(q[2], c[0]), Math.max(q[3], c[1])]; }, [180, 90, -180, -90]), X = 45 / kx(b[1]), Y = 45 / 110540;
+        [[bars, o.bars, 45], [eat, o.eat, 30]].forEach(function (k) { for (var j = 0, c; j < k[0].length; j++) { c = k[0][j]; if (c[0] > b[0] - X && c[0] < b[2] + X && c[1] > b[1] - Y && c[1] < b[3] + Y && beside(l, c) < k[2]) k[1][c[2]] = 1; } });
       });
     });
-    var best = null;
-    Object.keys(by).forEach(function (n) { var o = by[n], nb = Object.keys(o.bars).length; o.score = nb * 60 + Object.keys(o.eat).length * 25 + o.ped * 0.4 + Math.min(o.len, 600) * 0.05; if (o.len > 60 && (!best || o.score > best.score)) best = o; });
-    return best;
+    return Object.keys(by).map(function (n) { var o = by[n], nb = Object.keys(o.bars).length; o.score = nb * 60 + Object.keys(o.eat).length * 25 + o.ped * 0.4 + Math.min(o.len, 600) * 0.05; return o; }).filter(function (o) { return o.len > 60; }).sort(function (a, b) { return b.score - a.score; });
   }
   function beside(l, b) {   // metres from a place to the nearest point of a street
     for (var best = 1e9, X = kx(b[1]), i = 1; i < l.length; i++) { var ax = (l[i - 1][0] - b[0]) * X, ay = (l[i - 1][1] - b[1]) * 110540, dx = (l[i][0] - l[i - 1][0]) * X, dy = (l[i][1] - l[i - 1][1]) * 110540, q = dx * dx + dy * dy, u = q ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / q)) : 0; best = Math.min(best, Math.sqrt(Math.pow(ax + dx * u, 2) + Math.pow(ay + dy * u, 2))); }
@@ -165,6 +164,12 @@
     if (o && st && o.name === st.name) { more(o, st); return o; }
     if (!st || (o && o.score >= st.score)) return o || null;
     st.key = st.name + shops.length; shops.push(st); return st;
+  }
+  // a city has more than one: up to three streets with at least a third of the life of the best one get strings of light too (they have no tree)
+  var others = [];
+  function sides(best, st) {
+    return best.filter(function (o) { return o.name !== st.name && o.score >= 250 && o.score > st.score / 3; }).slice(0, 3).map(function (o) {
+      var x = others.filter(function (q) { return q.name === o.name && dist(q.ls[0][0], o.ls[0][0]) < 3000; })[0]; if (x) { more(x, o); return x; } o.key = o.name + "+" + others.length; others.push(o); return o; });
   }
   function pieceKey(l) { return l.length + "|" + l[0].join() + "|" + l[l.length - 1].join(); }   // the same piece comes from several tiles
   // the same street, read again with more tiles: it grows, so the strings of light go on to its end
@@ -194,7 +199,7 @@
     if (town && town.cell === cell && (town.z >= 14 || z < 14) && dist(town.C, [c.lng, c.lat]) < 500) return town;
     var t0 = W.performance.now(), C = [c.lng, c.lat], bars = barsNear(C, 1500);
     var roads = q(m, "road", ["match", ["get", "class"], CLS, true, false]), pois = q(m, "poi_label"), lu = q(m, "landuse");
-    var eat = eatNear(C, 1500), st = shop(bestStreet(roads, bars, eat), C);
+    var eat = eatNear(C, 1500), best = streets(roads, bars, eat), st = shop(best[0], C), side = st ? sides(best, st) : [];
     var ch = [], seen = {};
     pois.forEach(function (f) { var p = f.properties || {}, g = f.geometry; if (!g || g.type !== "Point" || !(p.maki === "religious-christian" || (p.class === "religion" && !p.maki))) return;
       var k = (p.name || "") + g.coordinates[0].toFixed(4); if (seen[k]) return; seen[k] = 1; ch.push({ p: g.coordinates, name: p.name || "", d: dist(g.coordinates, C) }); });
@@ -203,7 +208,7 @@
     lu.forEach(function (f) { var p = f.properties || {}; if (p.class !== "park" && p.class !== "grass") return; var ce = centroid(f.geometry); if (!ce) return; var k = ce.p[0].toFixed(4) + ce.p[1].toFixed(4); if (seen[k]) return; seen[k] = 1;
       pk.push({ f: f, p: ce.p, area: ce.area, cls: p.class, d: dist(ce.p, C) }); });
     var cc = ""; roads.some(function (f) { cc = (f.properties || {}).iso_3166_1 || ""; return !!cc; });   // the country of the view
-    town = { cell: cell, z: z, cc: cc, st: st, ch: ch.slice(0, 3), parks: pk, bars: bars, eat: eat, roads: roads, C: C, at: Date.now(), n: roads.length + pois.length + lu.length };
+    town = { cell: cell, z: z, cc: cc, st: st, side: side, ch: ch.slice(0, 3), parks: pk, bars: bars, eat: eat, roads: roads, C: C, at: Date.now(), n: roads.length + pois.length + lu.length };
     stats.roads = roads.length; stats.churches = ch.length; stats.parks = pk.length; stats.street = st ? st.name : ""; stats.ms = Math.round(W.performance.now() - t0);
     return town;
   }
@@ -213,9 +218,8 @@
     var m = gm; if (!m || !cur) return;
     stats.builds++; lastBuild = Date.now();
     var s = cur, M = s.map, f = [], pp = [], mdl = [], hang = null;
-    if (!cur.map.lanterns && W.PNMapObj) W.PNMapObj.hide("lanterns");
     if (!needed(m) || m.getZoom() < 12.5) { if (feats.length || parks.length) push(m, f, pp, mdl); strings(m, null); return; }
-    var T = readTown(m), bars = T.bars, out = ok("treeout", T); if (W.PNMapObj) { W.PNMapObj.country(T.cc); lanterns(m, T); }
+    var T = readTown(m), bars = T.bars, out = ok("treeout", T); if (W.PNMapObj) { W.PNMapObj.country(T.cc); }
     // Christmas: the tree on the shopping street (45 m from every bar), light strings across it
     if ((ok("tree", T) || out) && T.st) {
       var pts = walk(T.st.ls, 10, 900), best = null, cen = [0, 0], nb = 0, cands = [], R = pinRects(m);
@@ -233,6 +237,7 @@
       else if (best) { f.push(F(best.p, { k: "tree", img: "ss-tree-0", glow: "#ffcf7a", sk: 1 })); mdl.push(F(best.p, { k: "tree3d" })); stats.tree = best.p; }
       if (ok("lights", T)) hang = { tree: best && !out ? best.p : null };
     }
+    if (!hang && ok("lanterns", T)) hang = { tree: null, lanterns: true };   // Lunar New Year: red lanterns on the same wires (only in the tilted view: from above they were a row of red dots, like alarms)
     // Advent candles / the Lucia crown at the churches
     var lucia = ok("lucia", T); if (lucia || ok("advent", T)) T.ch.forEach(function (c, i) { if (!clearOf(c.p, bars, 35)) return;
       f.push(F(c.p, lucia ? { k: "lucia", img: "ss-lucia-0", glow: "#ffd27a", sz: 0.95, sk: 2 } : { k: "advent", n: M.advent, img: "ss-adv-" + M.advent + "-0", glow: "#ffd27a", sz: 0.9, sk: 2 })); });
@@ -251,8 +256,10 @@
   // places that they must not stand in front of
   function strings(m, h, T) {
     var S3 = W.STRINGS3D; if (!S3) return; if (!h || !T || !T.st) { S3.hide(); return; }
-    var other = []; T.roads.forEach(function (x) { if ((x.properties || {}).name !== T.st.name) lines(x.geometry).forEach(function (l) { if (l.length > 1) other.push(l); }); });
-    S3.show({ key: T.st.key, lines: T.st.ls, roads: other, bars: T.bars.concat(T.eat), tree: h.tree, tiles: function (sl) { return q(m, sl); } });
+    S3.show([T.st].concat(T.side).map(function (st, i) {
+      var other = []; T.roads.forEach(function (x) { if ((x.properties || {}).name !== st.name) lines(x.geometry).forEach(function (l) { if (l.length > 1) other.push(l); }); });
+      return { key: st.key, lines: st.ls, roads: other, bars: T.bars.concat(T.eat), tree: i ? null : h.tree, lanterns: !!h.lanterns, tiles: function (sl) { return q(m, sl); } };
+    }));
   }
   // Knut: the tree lies 32 m or more from each restaurant: the dot of a restaurant takes the taps round it, and places come first
   function lying(best, cands) {
@@ -260,15 +267,6 @@
     function far(q) { return dist(q.p, best.p); }
     return [best].concat(cands.slice().sort(function (a, b) { return far(a) - far(b); })).filter(function (q) { return far(q) < 360 && clearOf(q.p, eat, 32); })[0] || best;
   }
-  // Lunar New Year: strings of three red lanterns across the shopping street, 22 m from every bar. Zoomed out they are bigger and fewer. Only in the
-  // tilted view: from above they were a row of red dots, like alarms (review 1 Jan 2027)
-  function lanterns(m, T) {
-    var z = m.getZoom(), k = z >= 15.6 ? 1 : z >= 15 ? 1.5 : z >= 14.4 ? 2.2 : 3.2; if (!ok("lanterns", T) || !T.st || m.getPitch() < 20) { W.PNMapObj.hide("lanterns"); return; }
-    var P = walk(T.st.ls, 30 * k, 900).filter(function (q) { return clearOf(q.p, T.bars, 22); }).map(function (q) { return { p: q.p, a: Math.atan2(q.dy, q.dx) * 180 / PI + 90 }; });
-    var key = [T.st.key, Math.round(T.st.score), k].join("|"); if (!P.length || (lanternKey === key && W.PNMapObj._on().lanterns)) return; lanternKey = key;
-    W.PNMapObj.show({ id: "lanterns", items: [["lanterns", 0, 0]], box: [23, 7], scale: k, warm: 1, minz: 13.4, many: P, tap: function () { return W.PNHoliday && W.PNHoliday.tap("lanterns"); } });
-  }
-  var lanternKey = "";
   function thrown() { try { return W.localStorage.getItem("pn.knut") === String(cur.p.y); } catch (e) { return false; } }   // the tree is out (this phone, this year)
   function F(p, props) { return { type: "Feature", geometry: { type: "Point", coordinates: p }, properties: props }; }
   function push(m, f, pp, mdl) {
@@ -410,7 +408,7 @@
     pins: function () { return gm ? pinRects(gm) : []; },
     feats: function () { return feats.map(function (x) { return { k: x.properties.k, h: x.properties.h || 0, p: x.geometry.coordinates }; }); },
     _build: function () { town = null; build(); return stats; },
-    _pending: function () { return !!(pend || pinT); },   // tests: a build or a pin check still waits
+    _streets: streets, _pending: function () { return !!(pend || pinT); },   // tests: a build or a pin check still waits
     _layers: function () { return [L_PARK, L_GLOW, L_SYM, L_MODEL, "pn-ss-beam"].filter(function (id) { return gm && gm.getLayer(id); }); }
   };
   if (W.PN && W.PN.mod) W.PN.mod("PNSeasonMap");
