@@ -1,5 +1,5 @@
 // alive-pw.js — lane alive (13 Nov 2026): "Levande karta" (docs/js/alive.js). Each effect appears with mocked data
-// (🍻 clink at a bar with skål taps and >= 3 people, 📅 pulse at an event tonight, ✨ sparks at a bar with >= 5 people,
+// (🍻 two small glasses for 2.6 s when somebody says skål now at a bar with >= 3 people, 📅 pulse at an event tonight, ✨ sparks at a bar with >= 5 people,
 // 🌙 static night glow at quiet bars in its own GL layer), none with reduced motion, the 12-marker cap, pause on movestart,
 // the off switch, and the raster fallback (no token: DOM glows, <= 6).
 // Real Mapbox when MAPBOX_TEST_TOKEN is set (CI). Without it: a STUB Mapbox (blank style), the SAME GL layers run.
@@ -18,7 +18,7 @@ const iso = (min) => new Date(Date.now() + min * 60e3).toISOString();
 let id = 9000;
 const P = (ll, o = {}) => ({ id: id++, lat: ll[0], lng: ll[1], beer_count: 2, precise: true, created_at: iso(-30), is_mine: false, friend_name: null,
   skal_count: o.sk || 0, i_skaled: false, shot_count: 0 });
-// La Parma: 4 people, 3 skål taps -> clink. Pitchers: 6 people, no skål -> sparks. Lobbybaren: event tonight -> pulse. Grekiska: 1 -> nothing.
+// La Parma: 4 people, 3 old skål taps -> nothing stands there; a new tap -> glasses. Pitchers: 6 people, no skål -> sparks. Lobbybaren: event tonight -> pulse. Grekiska: 1 -> nothing.
 const BEERS = [P(BAR.parma, { sk: 2 }), P(BAR.parma, { sk: 1 }), P(BAR.parma), P(BAR.parma),
   P(BAR.pitch), P(BAR.pitch), P(BAR.pitch), P(BAR.pitch), P(BAR.pitch), P(BAR.pitch), P(BAR.grek)];
 const EV = [{ id: 501, title: "Pubquiz", kind: "quiz", starts_at: iso(30), ends_at: iso(180), place: "Lobbybaren", bar_id: "x-lobbybaren-ludvika",
@@ -61,17 +61,23 @@ const anim = (page, sel) => page.evaluate((s) => { const e = document.querySelec
       const { ctx, page, errs } = await open(b);
       await page.evaluate(() => ALIVE._run());
       const k = await kinds(page);
-      ok(k.skal === 1, "clink at La Parma (4 people, 3 skål taps)", k);
+      // lane crowd (owner 2 Jan 2027, I-191): an amber chip stood at the bar all evening, on the number of people. Nothing stands there now
+      ok(k.skal === 0, "La Parma (4 people, 3 old skål taps): no glasses stand on the map", k);
       ok(k.lively === 1, "sparks at Pitchers (6 people, no skål)", k);
       ok(k.event === 1, "event pulse at Lobbybaren (quiz in 30 min)", k);
       const ids = k.state.anim.join();
-      ok(/skal:x-la-parma-ludvika/.test(ids) && /lively:n3472634175/.test(ids) && /event:x-lobbybaren-ludvika/.test(ids), "each effect sits at the right bar: " + ids);
-      ok(!/n3777|grek/i.test(ids) && k.state.anim.length === 3, "no effect at a bar with 1 person (k rule)", k.state.anim);
-      // sweepC2 T-64 (13 Dec): the clink is ONE 20 px amber chip with the PNI cheers glyph; it clinks 3 times, then stands still
-      ok(await anim(page, ".al-skal .al-chip") === "running", "clink animates (CSS, running)");
-      const ch = await page.evaluate(() => { const c = document.querySelector(".al-skal .al-chip"), a = c.getAnimations()[0];
-        return { w: c.offsetWidth, h: c.offsetHeight, /* layout size: the clink tilt makes the screen box bigger */ svg: !!c.querySelector("svg"), mugs: document.querySelectorAll(".al-skal .al-g").length, it: a && a.effect.getComputedTiming().iterations }; });
-      ok(ch.w === 20 && ch.h === 20 && ch.svg && ch.mugs === 0 && ch.it === 3, "clink = one 20 px chip with the cheers glyph, 3 clinks (no clip-art mugs)", ch);
+      ok(/lively:n3472634175/.test(ids) && /event:x-lobbybaren-ludvika/.test(ids), "each effect sits at the right bar: " + ids);
+      ok(!/n3777|grek/i.test(ids) && k.state.anim.length === 2, "no effect at a bar with 1 person (k rule)", k.state.anim);
+      // somebody says skål now: two small glasses come up on a free place beside the sign, clink and go. Each skål once
+      await page.waitForFunction((id) => !!GLBARS._parts(id), "x-la-parma-ludvika", { timeout: 15000 }).catch(() => {});
+      const ch = await page.evaluate(([la, ln]) => { const b = PN.s.beers.find((x) => Math.abs(x.lat - la) < 1e-5 && Math.abs(x.lng - ln) < 1e-5); b.skal_count = (b.skal_count | 0) + 1; ALIVE._run();
+        const c = document.querySelector(".al-skal"), i = c && c.querySelector("i"), a = i && i.getAnimations()[0], o = __map.getContainer().getBoundingClientRect(), r = c && c.getBoundingClientRect(), hit = [];
+        if (c) ["x-la-parma-ludvika", "n3472634175", "x-lobbybaren-ludvika"].forEach((id) => { const v = GLBARS._parts(id); (v ? v.parts : []).forEach((q) => { if (r.left - o.left < q.r && r.right - o.left > q.l && r.top - o.top < q.b && r.bottom - o.top > q.t) hit.push(id + " " + q.sel); }); });
+        return { n: document.querySelectorAll(".al-skal").length, w: c && c.offsetWidth, svg: !!(c && c.querySelector("svg")), chip: document.querySelectorAll(".al-skal .al-chip").length, st: a && a.playState, it: a && a.effect.getComputedTiming().iterations, hit }; }, BAR.parma);
+      ok(ch.n === 1 && ch.w === 18 && ch.svg && ch.chip === 0 && ch.st === "running" && ch.it === 1, "a new skål at La Parma: two small glasses (18 px, no chip), one short clink", ch);
+      ok(ch.n === 1 && ch.hit.length === 0, "the glasses lie on no number, no name, no sign and no face", ch.hit);
+      await page.waitForFunction(() => !document.querySelector(".al-skal"), null, { timeout: 9000 }).catch(() => {}); await page.evaluate(() => ALIVE._run());
+      ok(await page.evaluate(() => !document.querySelector(".al-skal")), "3 s later the glasses are gone and stay away (the same skål is not shown two times)");
       const pe = await page.evaluate(() => getComputedStyle(document.querySelector(".al-m")).pointerEvents);
       ok(pe === "none", "effects never take a tap (pointer-events none)", pe);
 
@@ -101,8 +107,8 @@ const anim = (page, sel) => page.evaluate((s) => { const e = document.querySelec
         ALIVE.feed("skal", []); ALIVE.feed("event", []); ALIVE.feed("lively", []); ALIVE._run();
         return out;
       }, LUD);
-      // 12 on a normal phone (clink 3, event 5, lively 4); a 2-core machine (this CI box too) halves it: clink 3, event 3
-      ok(cap.all === cap.cap && cap.skal === 3 && cap.event === Math.min(5, cap.cap - 3), "cap: " + cap.cap + " animated markers at most (clink 3 first, then events)", cap);
+      // 12 on a normal phone (clink 3, event 5, lively 4); a 2-core machine (this CI box too) halves it: clink 3, event 3. Glasses with no free place are left out (I-191)
+      ok(cap.all <= cap.cap && cap.skal >= 1 && cap.skal <= 3 && cap.event === Math.min(5, cap.cap - 3), "cap: " + cap.cap + " animated markers at most (clink 3 first, then events)", cap);
 
       // 🌙 night glow: own GL source + layer under the bar layers; none by day
       const night = await page.evaluate(() => { ALIVE._clock(Date.parse("2026-11-13T21:00:00Z")); ALIVE._run();
@@ -121,7 +127,7 @@ const anim = (page, sel) => page.evaluate((s) => { const e = document.querySelec
         const r = { a0, a1: sw.getAttribute("aria-checked"), ls: localStorage.getItem("pn_alive_off"), n: document.querySelectorAll(".al-m").length, glow: ALIVE._state().glow };
         ALIVE._clock(null); sw.click(); ALIVE._run(); r.back = document.querySelectorAll(".al-m:not(.al-glow)").length; row.remove(); return r; });
       ok(off.a0 === "true" && off.a1 === "false" && off.ls === "1" && off.n === 0 && off.glow === 0, "Levande karta off: no effect, no glow", off);
-      ok(off.back === 3, "Levande karta on again: the 3 effects are back", off);
+      ok(off.back === 2, "Levande karta on again: the 2 effects are back", off);
       ok(!errs.length, "no page error from alive.js", errs);
       await ctx.close().catch(() => {});
     }
@@ -139,7 +145,7 @@ const anim = (page, sel) => page.evaluate((s) => { const e = document.querySelec
       const r = await page.evaluate(() => { ALIVE._clock(Date.parse("2026-11-13T21:00:00Z")); ALIVE._run(); const st = ALIVE._state();
         const g = document.querySelectorAll(".al-glow"); return { gl: st.gl, glow: g.length, anim: st.anim.length, still: g.length ? g[0].firstChild.getAnimations().length : 0 }; });
       ok(!r.gl && r.glow >= 1 && r.glow <= 6 && r.still === 0, "raster fallback: 1–6 static DOM glows (no GL)", r);
-      ok(r.anim >= 2, "raster fallback: the animated effects still show", r);
+      ok(r.anim >= 1, "raster fallback: the animated effects still show (the glasses need the GL map: it knows what is drawn there)", r);
       await ctx.close().catch(() => {});
     }
   } catch (e) { console.log("ERR " + e.stack); fail++; }

@@ -275,7 +275,7 @@ async function partMiss(b) {
   const { ctx, page, errs } = await open(b, "gl");
   const o = await mapOrigin(page);
   const cand = await page.evaluate(() => { const rs = GLBARS.rects() || [], v = GLBARS._view() || [];
-    return v.filter((x) => x.full).map((x) => { const im = rs.find((r) => String(r.id) === String(x.id) && !r.lbl); const pp = GLBARS._parts(x.id); return { id: x.id, name: x.name, x: x.x, y: x.y, im, parts: pp ? pp.parts : [] }; }); });
+    return v.filter((x) => x.full).map((x) => { const own = rs.filter((r) => String(r.id) === String(x.id) && !r.lbl), im = own.length ? { l: Math.min(...own.map((r) => r.l)), t: Math.min(...own.map((r) => r.t)), r: Math.max(...own.map((r) => r.r)), b: Math.max(...own.map((r) => r.b)) } : null;   /* lane crowd: a bar with my friends gives its real parts, not one box */ const pp = GLBARS._parts(x.id); return { id: x.id, name: x.name, x: x.x, y: x.y, im, parts: pp ? pp.parts : [] }; }); });
   // a point in the image box that no older rule takes: > 30 px from every bar centre (disc + 6, the 28 px "near" rule), outside
   // every part's 44 px area (glhit.js) — like the telem3 corners (-25, +-25) on La Parma
   let tgt = null;

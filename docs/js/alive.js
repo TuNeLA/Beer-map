@@ -1,9 +1,10 @@
 /* PintsNow — ✨ LEVANDE KARTA (lane alive, owner 13 Nov 2026: "the map feels dead; make it feel alive"). window.ALIVE.
    Small signals on the map from data the app ALREADY has. No new RPC, no new map load, no new style, no sound, no push.
    - Animated (DOM, own Leaflet pane "alive" under the bar panes, CSS transform/opacity only, no per-frame JS):
-       🍻 clink  = a 20 px amber chip (PNI cheers) that clinks 3 times at a bar with skål activity (T-64, 13 Dec): public skål taps (sum of skal_count of the pins at the
-                   bar ≥ 2, or a new tap since the last poll) AND ≥ 3 people there (K_MIN, the zone chip rule); or MY bar while
-                   one of MY groups runs Skåltimmen now (only I see it, it is my own position). Never a name.
+       🍻 clink  = two small glasses (PNI cheers, 18 px) that come up beside the sign, clink and are gone after 2.6 s: when somebody says skål at a bar NOW (a new tap
+                   since the last poll) AND ≥ 3 people are there (K_MIN, the zone chip rule); or at MY bar when Skåltimmen of one of MY groups begins (only I see it, it is my
+                   own position). Each skål is drawn once, and only on a free place. Never a name. Not in the store build.
+                   Owner 2 Jan 2027, I-191: before, an amber chip stood at the bar all evening, and it lay on the number of people.
        📅 pulse  = 2 soft rings at an event tonight (running now or starting within 4 h; events EVSHEET / EVENTS already load).
        ✨ lively = 3 small sparks that rise above a bar with ≥ 5 people (never under K_MIN).
      One effect per bar (clink > event > lively). Caps: clink 3, event 5, lively 6, total 12, in view only, zoom ≥ 13.
@@ -19,10 +20,10 @@
 (function () {
   "use strict";
   var W = window, D = W.document, PN = W.PN;
-  var LS = "pn_alive_off", K_MIN = 3, LIVELY_N = 5, SK_MIN = 2, RISE_MS = 90e3, MIN_Z = 13, GLOW_Z = 12.5;
+  var LS = "pn_alive_off", K_MIN = 3, LIVELY_N = 5, RISE_MS = 90e3, SK_MS = 2600, MIN_Z = 13, GLOW_Z = 12.5;
   var CAPS = { skal: 3, event: 5, lively: 6 }, CAP = 12, PRIO = { skal: 3, event: 2, lively: 1 }, GLOW_MAX = 60, DOM_GLOW = 6;
   var SRC = "pn-alive", LAY = "pn-alive-glow", EMPTY = { type: "FeatureCollection", features: [] };
-  var A = null, map = null, pane = null, css = null, marks = {}, glows = {}, prevSk = {}, rises = {}, feeds = {}, clock = null;
+  var A = null, map = null, pane = null, css = null, marks = {}, glows = {}, prevSk = {}, rises = {}, shown = {}, feeds = {}, clock = null;
   var moving = false, timer = 0, later = 0, glSig = "", glHooked = null, glBefore = "", warned = 0, rows = [], dead = false;
   var stats = { runs: 0, anim: 0, glow: 0, gl: false, night: false, skip: "" };
 
@@ -59,10 +60,10 @@
       if (was != null && sk > was) o.rises[b.id] = now;
       o.prevSk[b.id] = sk;
       var rose = now - (o.rises[b.id] || 0) < RISE_MS;
-      if (n >= K_MIN && (sk >= SK_MIN || rose)) out.push({ k: "skal", id: b.id, lat: b.lat, lng: b.lng, n: n });
+      if (n >= K_MIN && rose && !o.store) out.push({ k: "skal", id: b.id, lat: b.lat, lng: b.lng, n: n, r: o.rises[b.id] });
       else if (n >= Math.max(LIVELY_N, K_MIN)) out.push({ k: "lively", id: b.id, lat: b.lat, lng: b.lng, n: n });
     });
-    if (o.groupSkal && o.myBar) out.push({ k: "skal", id: o.myBar.id, lat: o.myBar.lat, lng: o.myBar.lng, mine: true });
+    if (o.groupSkal && o.myBar && !o.store) out.push({ k: "skal", id: o.myBar.id, lat: o.myBar.lat, lng: o.myBar.lng, mine: true, r: "hour" });
     (o.events || []).forEach(function (e) {
       var t0 = Date.parse(e.starts_at), t1 = e.ends_at ? Date.parse(e.ends_at) : t0 + 3 * 36e5;
       if (!isFinite(t0) || e.pending || !(t0 - now < 4 * 36e5 && t1 > now)) return;
@@ -142,38 +143,40 @@
   }
 
   /* ---------- drawing ---------- */
-  // T-64 (review 13 Dec, IC-09): the skål sign is ONE 20 px amber chip with the PNI "cheers" glyph (ink on amber) at the
-  // top-right of the bar, that clinks 3 times and then stands still. Was: two orange clip-art mugs 40 px above the bar,
-  // rocking forever (own colours, no meaning, read as emoji litter).
   function cheers() { var P = W.PNI; return P && P.svg && (!P.has || P.has("cheers")) ? P.svg("cheers", "al-ci") : ""; }
   var ICON = {
-    // lane polish: over the middle of the disc. At the top right ([-6, 34]) it lay on the number of people of the fullest bar; the number can stand
-    // on both sides now (js/bordet.js numberSide), and the crown stands beside it: only the middle is always free
-    skal: { html: function () { return '<i class="al-chip">' + cheers() + "</i>"; }, size: [20, 20], anchor: [10, 45] },
+    skal: { html: function () { return "<i>" + cheers() + "</i>"; }, size: [18, 18], anchor: [9, 9] },
     event: { html: "<i></i><i></i>", size: [46, 46], anchor: [23, 23] },
-    lively: { html: "<i></i><i></i><i></i>", size: [30, 26], anchor: [15, 46] },
+    lively: { html: "<i></i><i></i><i></i>", size: [24, 26], anchor: [26, 46] },   // crowd: at the left half of the sign, the number of people stands at the right
     glow: { html: "<i></i>", size: [40, 40], anchor: [20, 20] }
   };
-  // The glasses stand over the middle of the sign. Do the faces of my friends stand there (js/bordet.js: no room below), or the sign of
-  // another bar: then at the left of the sign. No room there either: no glasses. q = the signs near by, pt = latlng → screen px
-  var SIDE = { top: [0, -35], left: [-26, 0] };
-  function spot(s, q, pt, up) {
-    var p = pt(s), free = function (d) { return !q.some(function (b) { if (String(b.id) === String(s.id)) return false; var o = pt(b); return Math.abs(o.x - p.x - d[0]) < 26 && Math.abs(o.y - p.y - d[1]) < 26; }); };
-    return !up && free(SIDE.top) ? "top" : free(SIDE.left) ? "left" : "";
+  // Where the glasses may come up: their middle, from the middle of the sign (px at 100 %): left over the sign, over it, at its left, under the number. boxes = all that is drawn
+  // there (js/glmap.js taken: signs, numbers, names, faces, my own marker). Nothing free = no glasses
+  var SPOTS = [[-25, -23], [-5, -37], [-31, 2], [31, 16], [-29, 20]], HALF = 10, LIFT = 6;
+  function spot(p, k, boxes) {
+    return SPOTS.map(function (d) { return [Math.round(d[0] * k), Math.round(d[1] * k)]; }).filter(function (d) {
+      var x = p.x + d[0], y = p.y + d[1]; return !boxes.some(function (b) { return x - HALF < b[2] && x + HALF > b[0] && y - HALF - LIFT < b[3] && y + HALF > b[1]; });
+    })[0] || null;
   }
-  function seats(anim, bounds) {
-    var near = W.BARS && W.BARS.inBounds ? W.BARS.inBounds(bounds, 600) : [], B = PN && PN.bordet, pt = function (b) { return map.latLngToContainerPoint([+b.lat, +b.lng]); };
-    return anim.filter(function (s) { if (s.k !== "skal") return true; s.pos = spot(s, near, pt, !!(B && B.up && B.up(String(s.id)))); return !!s.pos; });
+  function seats(anim) {
+    var G = W.GLBARS, B = PN && PN.bordet, gl = !!(G && G.on && G.on() && G.taken && G.zk), t = now();
+    return anim.filter(function (s) {
+      if (s.k === "lively") return !(B && B.side && B.side(String(s.id)) === "u");   // my friends' faces stand over the sign there
+      if (s.k !== "skal") return true; if (!gl) return false;
+      var h = shown[s.id]; if (h && h.r === s.r) { s.pos = h.pos; return t - h.t < SK_MS; }   // each skål once
+      var p = map.latLngToContainerPoint([+s.lat, +s.lng]); s.pos = spot(p, G.zk(map.getZoom()), G.taken(p)); if (!s.pos) return false;
+      shown[s.id] = { r: s.r, t: t, pos: s.pos }; clearTimeout(later); later = setTimeout(function () { soon(0); }, SK_MS + 50); return true;
+    });
   }
   function marker(k, s, cls) {
-    var ic = ICON[k], L = W.L, at = s.pos === "left" ? [36, 10] : ic.anchor;
+    var ic = ICON[k], L = W.L, at = s.pos ? [ic.anchor[0] - s.pos[0], ic.anchor[1] - s.pos[1]] : ic.anchor;
     return L.marker([s.lat, s.lng], { pane: "alive", interactive: false, keyboard: false, bubblingMouseEvents: false,
       icon: L.divIcon({ className: "al-m al-" + k + (cls ? " " + cls : ""), html: typeof ic.html === "function" ? ic.html() : ic.html, iconSize: ic.size, iconAnchor: at }) });
   }
   function sync(store, want, cls) {   // keep markers that stay (no restart of their animation), add new, remove gone
     var keep = {};
     want.forEach(function (s) {
-      var key = s.k + ":" + s.id + (s.pos === "left" ? ":left" : ""); keep[key] = 1;
+      var key = s.k + ":" + s.id + (s.r ? ":" + s.r : ""); keep[key] = 1;
       var m = store[key];
       if (m) { var ll = m.getLatLng(); if (ll.lat !== s.lat || ll.lng !== s.lng) m.setLatLng([s.lat, s.lng]); return; }
       store[key] = marker(s.k, s, cls).addTo(map);
@@ -220,9 +223,9 @@
     var calm = isOff() || reduced() || saveData();
     stats.skip = isOff() ? "off" : reduced() ? "reduced" : saveData() ? "saveData" : z < MIN_Z ? "zoom" : "";
     var info = barsIn(bounds), anim = [];
-    var list = signals(info.list, { now: t, prevSk: prevSk, rises: rises, myBar: myBar(info.per), groupSkal: groupSkal(), events: eventRows(), feeds: feeds });
+    var list = signals(info.list, { now: t, prevSk: prevSk, rises: rises, myBar: myBar(info.per), groupSkal: groupSkal(), events: eventRows(), feeds: feeds, store: !!W.OLNU_STORE });
     if (!calm && z >= MIN_Z) {
-      anim = seats(pick(list, c, function (s) { return bounds.contains([s.lat, s.lng]); }, CAPS, capNow()), bounds);
+      anim = seats(pick(list, c, function (s) { return bounds.contains([s.lat, s.lng]); }, CAPS, capNow()));
     }
     sync(marks, anim);
     stats.anim = anim.length;
@@ -246,6 +249,7 @@
   function fail(e) { dead = true; try { clearAll(); } catch (x) {} if (!warned++) try { console.warn("alive off:", e && e.message || e); } catch (x) {} }
   function setMoving(on) {
     moving = on; if (pane) pane.classList.toggle("al-move", on);
+    if (on) Object.keys(marks).forEach(function (key) { if (key.indexOf("skal:") === 0) { map.removeLayer(marks[key]); delete marks[key]; shown[key.split(":")[1]].t = 0; } });   // the free place is for the map as it stands now
     if (!on) { soon(150); clearTimeout(later); later = setTimeout(function () { soon(0); }, 700); }   // once more when the rows of friends have found their new place
   }
 
@@ -253,13 +257,11 @@
   var CSS = ".leaflet-alive-pane{pointer-events:none!important}" +
     ".al-m{pointer-events:none!important;background:none!important;border:0!important}.al-m i,.al-m b{position:absolute;display:block;pointer-events:none}" +
     ".al-move .al-m *,html.is-moving .al-m *{animation-play-state:paused!important}" +
-    // 🍻 clink (T-64): a 20 px amber chip with the cheers glyph; it clinks (a small tilt) 3 times, then stands still
-    ".al-skal .al-chip{inset:0;display:grid!important;place-items:center;border-radius:50%;background:var(--ds-amber,#f5a623);color:var(--ds-on-amber,#241300);" +
-    "box-shadow:0 0 0 1.5px var(--ds-bg,#0a0f1c),0 1px 3px rgba(0,0,0,.6);transform-origin:50% 80%;animation:alClink 1.6s var(--e-io) 3 both}" +
-    ".al-skal .al-ci{width:14px;height:14px;display:block}" +
-    "@keyframes alClink{0%,40%,100%{transform:rotate(0)}12%{transform:rotate(-14deg)}24%{transform:rotate(10deg)}}" +
+    // 🍻 clink: two small glasses come up, clink two times and go. Nothing stays on the map
+    ".al-skal i{inset:0;color:var(--ds-amber-t,#ffc24d);filter:drop-shadow(0 0 1px var(--ds-bg,#0a0f1c)) drop-shadow(0 1px 1.5px rgba(0,0,0,.8));transform-origin:50% 80%;animation:alClink 2.6s var(--e-io) both}.al-skal .al-ci{width:18px;height:18px;display:block}" +
+    "@keyframes alClink{0%{opacity:0;transform:translateY(6px) scale(.7)}12%{opacity:1;transform:none}24%{transform:rotate(-14deg)}36%{transform:rotate(10deg)}48%{transform:rotate(-10deg)}60%,84%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}" +
     // 📅 event: two soft rings
-    ".al-event i{inset:0;border-radius:50%;border:2px solid var(--ds-blue-t,#8cc6ff);opacity:0;animation:alPu 2.8s var(--e-in) infinite}.al-event i+i{animation-delay:1.4s}" +
+    ".al-event i{inset:0;border-radius:50%;border:2px solid var(--ds-blue-t,#8cc6ff);opacity:0;animation:alPu 2.8s var(--e-in) infinite;-webkit-mask:conic-gradient(#000 0 8deg,transparent 14deg 88deg,#000 94deg);mask:conic-gradient(#000 0 8deg,transparent 14deg 88deg,#000 94deg)}.al-event i+i{animation-delay:1.4s}" +
     "@keyframes alPu{0%{transform:scale(.35);opacity:.85}100%{transform:scale(1.15);opacity:0}}" +
     // ✨ lively: 3 sparks rise and fade
     ".al-lively i{bottom:0;width:5px;height:5px;border-radius:50%;background:var(--ds-amber-t,#ffc24d);box-shadow:0 0 4px var(--ds-amber,#f5a623);opacity:0;animation:alUp 2.4s var(--e-lin) infinite}" +
@@ -295,7 +297,7 @@
   function setOff(off) {
     try { if (off) W.localStorage.setItem(LS, "1"); else W.localStorage.removeItem(LS); } catch (e) {}
     rows = rows.filter(function (r) { return r.isConnected; }); rows.forEach(paint);
-    soon(0);
+    soon(0); try { if (W.PNSeason && W.PNSeason.check) W.PNSeason.check(); } catch (e) {}   // the holiday signs, the ski tracks and the snow colours obey the switch at once (it took until the next full hour)
   }
 
   /* ---------- start ---------- */

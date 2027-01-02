@@ -237,12 +237,12 @@
   }
   function facesHTML(c) {
     var fr = friendsAt(c); if (!fr.length) return "";
-    // up to 4 faces, from 5 friends 3 + "+N" (mapart.js faceGeo). "+N" has the index after the last friend (app-crowd.js mapFaces = the list);
-    // with 4 friends it stands ready but hidden: when I sit in the GL row too, that row shows "+N"
-    var n = Math.min(4, fr.length), h = fr.slice(0, n).map(function (x, i) {
-      return '<span class="cm-face" data-fi="' + i + '" role="button"' + (i === 3 && fr.length > 4 ? " hidden" : "") + ' aria-label="' + U.esc(tl("Visa profil: ", "Show profile: ") + x.name) + '">' + faceAv(x) + "</span>";
+    // one node for each face that the GL map can draw (js/mapart.js faceGeo: up to 6) and one for "+N" / the line with the names (index after the last friend = the list,
+    // app-crowd.js mapFaces). The raster map shows 4 faces, or 3 and "+N": the others stand ready but hidden
+    var n = Math.min(6, fr.length), h = fr.slice(0, n).map(function (x, i) {
+      return '<span class="cm-face" data-fi="' + i + '" role="button"' + (i > 3 || (i === 3 && fr.length > 4) ? " hidden" : "") + ' aria-label="' + U.esc(tl("Visa profil: ", "Show profile: ") + x.name) + '">' + faceAv(x) + "</span>";
     }).join("");
-    return '<span class="cm-faces">' + (fr.length > 3 ? '<b class="cm-more" data-fi="' + fr.length + '" role="button"' + (fr.length === 4 ? " hidden" : "") + ' aria-label="' + U.esc(tl("Här nu: ", "Here now: ") + fr.length) + '">+' + Math.max(1, fr.length - 3) + "</b>" : "") + h + "</span>";
+    return '<span class="cm-faces">' + (fr.length > 1 ? '<b class="cm-more" data-fi="' + fr.length + '" role="button"' + (fr.length < 5 ? " hidden" : "") + ' aria-label="' + U.esc(tl("Här nu: ", "Here now: ") + fr.length) + '">+' + Math.max(1, fr.length - 3) + "</b>" : "") + h + "</span>";
   }
   // a tap on a face (DOM marker, or GL through glmap.js): never the bar card (capture phase: the marker's own click never runs)
   function faceTap(e) {
@@ -412,11 +412,20 @@
     requestAnimationFrame(function () {
       if (barSheet !== pp || performance.now() - flyAt < 1500) return;   // sweepG T-62: openBar's own flight already puts the bar there
       var ll = pp.getLatLng(); if (!ll) return;
-      var p = map.latLngToContainerPoint(ll), top = 150, bottom = window.innerHeight - root.getBoundingClientRect().height - 16;
-      var want = Math.max(top, Math.min(bottom, (top + bottom) / 2));
-      if (p.y > bottom || p.y < top) map.panBy([0, Math.round(p.y - want)], { animate: true, duration: (window.SMOOTH && SMOOTH.ms ? SMOOTH.ms("--m-6", 450) : 450) / 1000, easing: "--e-in", olnuSheet: true });   // T6 S6: card and map = one motion
+      var p = map.latLngToContainerPoint(ll), st = cardStrip(root, key ? key.slice(1) : ""), want = st.want;
+      if (p.y > st.bottom || p.y < st.top) map.panBy([0, Math.round(p.y - want)], { animate: true, duration: (window.SMOOTH && SMOOTH.ms ? SMOOTH.ms("--m-6", 450) : 450) / 1000, easing: "--e-in", olnuSheet: true });   // T6 S6: card and map = one motion
     });
   });
+  /* lane crowd (motion-a: "card open: friends hide behind the LIVE line or the card edge"): where may the point of the bar stand between the LIVE line and the card, so that its number,
+     my friends' faces and its name are all in sight? → { top, bottom, want } (px). The size of the group comes from the GL picture (js/glmap.js _parts). No room for all of it = the faces first */
+  function cardStrip(root, id) {
+    var t = document.querySelector(".ticker"), r = t && t.getBoundingClientRect(), y0 = (r && r.height ? r.bottom : 95) + 8, y1 = window.innerHeight - root.getBoundingClientRect().height - 8, q = null, up = 24, down = 24, name = 0;
+    try { q = window.GLBARS && window.GLBARS.on() && id ? window.GLBARS._parts(id) : null; } catch (e) {}
+    if (q && q.parts) { up = down = 0; q.parts.forEach(function (x) { up = Math.max(up, q.y - x.t); if (/cm-lbl/.test(x.sel)) name = Math.max(name, x.b - q.y); else down = Math.max(down, x.b - q.y); }); }
+    if (!q || y1 - y0 < 90) return { top: 150, bottom: y1 - 8, want: Math.max(150, Math.min(y1 - 8, (142 + y1) / 2)) };
+    if (y1 - y0 >= up + Math.max(down, name)) down = Math.max(down, name);
+    var top = y0 + up, bottom = Math.max(top, y1 - down); return { top: top, bottom: bottom, want: (top + bottom) / 2 };
+  }
   map.on("popupclose", function (e) {
     // mapfix I-109: a redraw takes the sheet away and puts it back in the same task. Without its sheet class the removed
     // element gets no "slides down" copy (pnds.js ghost(), it looks at the class after this task).
@@ -735,7 +744,7 @@
     openCard(bar, id);
     var root = barSheet && barSheet.getElement && barSheet.getElement();
     if (root) {   // the bottom sheet: aim so the bar lands in the map strip above it (the sheet's own pan would stop the flight)
-      var top = 150, bottom = window.innerHeight - root.getBoundingClientRect().height - 16, want = Math.max(top, Math.min(bottom, (top + bottom) / 2)), q = map.project(to, z);
+      var want = cardStrip(root, id).want, q = map.project(to, z);
       to = map.unproject([q.x, q.y + (map.getSize().y / 2 - want)], z); flyAt = performance.now();
     }
     map.flyTo(to, z, { sync: ms, easing: "--e-in" });   // T6 S6: a near bar = the time and the curve of the card; far = by distance (mbx.js _fly)

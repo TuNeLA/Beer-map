@@ -235,18 +235,19 @@ async function runGL(b) {
     // lane people (1 Jan 2027, R1 6.1 "friends first"): La Parma has 2 friends (Oskar, Lisa) and I stand on its sign: I sit in their row (no
     // second marker of me). The chip with the totals ("3 · 2 +1") is gone: faces with a green ring, one size table (mapart faceGeo).
     await meAt(BAR.parma, 16);
-    const st = await page.evaluate((id) => { const m = GLBARS._me(), g = __gm(), im = GLBARS._img(id), me = im && im.parts.find((q) => q.sel === ".cm-me"); return { row: m.row, drawn: g.queryRenderedFeatures({ layers: ["olnu-me-pin"] }).length, px: m.px, under: me ? me.bb[1] >= 16 : null,
+    const st = await page.evaluate((id) => { const m = GLBARS._me(), g = __gm(), im = GLBARS._img(id), me = im && im.parts.find((q) => q.sel === ".cm-me"); return { row: m.row, drawn: g.queryRenderedFeatures({ layers: ["olnu-me-pin"] }).length, px: m.px, under: me ? me.bb[1] >= 10 : null,   // the face lies 5 px over the edge of the sign (lane crowd, 2 Jan 2027)
+
       faces: im ? im.parts.filter((q) => /data-fi/.test(q.sel) && q.pri === 1).length : 0 }; }, PARMA);
-    ok(st.row === PARMA && st.drawn === 0 && !!st.px && st.under && st.faces === 2, "me at La Parma with 2 friends: I am the first face in their row, no second marker of me", st);
+    ok(st.row === PARMA && st.drawn === 0 && !!st.px && st.under && st.faces === 2, "me at La Parma with 2 friends: I am a face in their row (the last one), no second marker of me", st);
     const fr = await page.evaluate(() => { const K = PNTOKENS.col, G = PNPINS.faceGeo;
       const row = (n, more) => PNPINS.barOps({ k: "pub", p: { n: "9", f: true, ft: "2 · 1" }, hot: true }, "f", true, { lv: 2, faces: Array.from({ length: n }, () => ({})), more: more || 0 }).ops;
       const ring = (ops, d) => ops.filter((o) => o.o === "c" && o.fill === K.green && o.r === d / 2), ops = row(2), ops2 = row(3, 2), bb = PNPINS.bboxOf(ops);
       const lit = PNPINS.barOps({ k: "pub", lit: true }, "f", true, {}).ops, badge = PNPINS.barOps({ k: "pub", p: { n: "9", f: true } }, "f", true, { lv: 0 }).ops, f = ring(ops, G(2).d), f2 = ring(ops2, G(5).d);
-      return { faces: f.length, under: f.every((o) => o.y > 16), plus: ops2.some((o) => o.o === "t" && o.t === "+2") && f2.length === 3 && f2.every((o) => o.y > 16), w: Math.round(bb[2] - bb[0]), px14: Math.round(G(3).d * 0.833),
+      return { faces: f.length, under: f.every((o) => o.y > 16), plus: ops2.some((o) => o.o === "t" && o.t === "+2") && f2.length === 4 && f2.every((o) => o.y > 16), w: Math.round(bb[2] - bb[0]), px14: Math.round(G(3).d * 0.833),
         person: ops.some((o) => o.o === "c" && o.fill === K.green && o.r === 8), tot: ops.some((o) => o.o === "t" && /·/.test(o.t)),
         litGreen: lit.filter((o) => o.fill === K.green && o.o === "c" && o.x === 0 && o.y === 0).length, badgeGreen: badge.filter((o) => o.o === "rr" && o.fill === K.green).length }; });
-    ok(fr.faces === 2 && fr.under && fr.plus && !fr.tot, "friends: their faces (green ring) in the row under the disc, 3 faces + \"+2\" from 5 friends, no totals chip", fr);
-    ok(fr.px14 >= 28, "friends: three faces are at least 28 px each at zoom 14 (17 px before)", fr);
+    ok(fr.faces === 2 && fr.under && fr.plus && !fr.tot, "friends: their faces (green ring) in the row under the disc, 3 faces + \"+2\" from 5 friends (\"+2\" is a disc of its own), no totals chip", fr);
+    ok(fr.px14 >= 25 && fr.px14 <= 28, "friends: a face is 25 to 28 px at zoom 14 (owner 2 Jan 2027: 37 px was too big, 17 px before that too small)", fr);
     ok(fr.w < 85, "friends: the marker with 2 faces stays < 85 px wide (mbx: no long pill)", fr);
     ok(fr.litGreen === 0 && fr.badgeGreen === 0, "no green outline: a checked-in bar has no green disc ring, the count badge no green edge", fr);
     const nf = await page.evaluate(() => { const v = GLBARS._view() || []; return v.length; });
@@ -278,8 +279,8 @@ async function runGL(b) {
     ok(tw.drawn >= 1 && tw.own.length === 0 && tw.mp === true, "town view: the lantern is in the GL bar data (layer olnu-bar-crowd); its bars have no pin of their own (and count as drawn for mypins)", tw);
     ok(tw.grek, "town view: a bar that stands alone keeps its own pin (Grekiska)", tw);
     await page.screenshot({ path: require("./env.js").OUT + "maplight-town-z13.png" }).catch(() => {});
-    await view(page, LUD, 14.6, 2000);
-    ok(await page.evaluate(() => Object.keys(GLBARS._crowds ? GLBARS._crowds() : {}).length === 0), "street zoom (z14.6): no merged lantern");
+    await view(page, LUD, 15.1, 2000);   // (lane crowd, 2 Jan 2027: until zoom 14.9; at 14.6 three signs lay on each other)
+    ok(await page.evaluate(() => Object.keys(GLBARS._crowds ? GLBARS._crowds() : {}).length === 0), "street zoom (z15.1): no merged lantern");
     ok(errs.length === 0, "foam/heat/town: no page error", errs);
     await ctx.close();
   }

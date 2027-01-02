@@ -76,14 +76,14 @@ const ctx2d = new Proxy({}, { get: (_, k) => k === "measureText" ? (t) => ({ wid
 const art = loadScript("js/mapart.js", { document: { addEventListener() {}, documentElement: { lang: "sv" }, createElement: () => ({ getContext: () => ctx2d }) } }).PNPINS;
 const busy = (n, x) => Object.assign({ k: "pub", name: "", p: { n, l: 2 } }, x), part = (ops, sel) => ops.parts.filter((p) => p.sel === sel).map((p) => p.bb)[0];
 const touch = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
-test("the glasses on the map: free of the disc, of the number on either side and of the crown", () => {
-  const m = /skal: \{[^\n]*size: \[(\d+), (\d+)\], anchor: \[(-?\d+), (-?\d+)\]/.exec(read("js/alive.js")).slice(1).map(Number), chip = [-m[2], -m[3], m[0] - m[2], m[1] - m[3]];
-  for (const n of [4, 16, 120]) for (const cl of [0, 1]) for (const king of [0, 1]) {
-    const o = art.barOps(busy(n, { king }), "f", true, { cl, lv: 3 }), cy = (chip[1] + chip[3]) / 2, r = (chip[2] - chip[0]) / 2;
-    assert.ok(cy + r <= part(o, ".bar-ico")[1], "over the disc");
-    const b = part(o, ".pill"), dx = Math.max(b[0], Math.min(0, b[2])), dy = Math.max(b[1], Math.min(cy, b[3]));   // the chip is round: the nearest point of the number
-    assert.ok(Math.hypot(dx, dy - cy) >= r - 1, `n ${n} side ${cl}: ${Math.hypot(dx, dy - cy).toFixed(1)} px from the middle of the chip`);
+// lane crowd (2 Jan 2027, owner I-191): the glasses have no fixed place any more, js/alive.js spot() asks what is really drawn there
+test("the glasses on the map: free of the disc, of the number on either side, of the crown and of my friends", () => {
+  const S = loadScript("js/alive.js", { document: { getElementById: () => null, addEventListener() {} } }).ALIVE._spot, p = { x: 200, y: 200 }; let shown = 0;
+  for (const n of [4, 16, 120]) for (const cl of [0, 1]) for (const king of [0, 1]) for (const faces of [0, 1, 4]) {
+    const o = art.barOps(busy(n, { king }), "f", true, { cl, lv: 3, faces: Array.from({ length: faces }, (_, i) => ({ fi: i })) }), boxes = o.parts.map((q) => [p.x + q.bb[0], p.y + q.bb[1], p.x + q.bb[2], p.y + q.bb[3]]), d = S(p, 1, boxes);
+    if (!d) continue; shown++; const g = [p.x + d[0] - 9, p.y + d[1] - 9, p.x + d[0] + 9, p.y + d[1] + 9]; for (const b of boxes) assert.ok(!touch(g, b), `n ${n} side ${cl} king ${king} faces ${faces}`);
   }
+  assert.ok(shown > 24, "they do come up at most bars: " + shown + " of 36");
 });
 test("a bar beside my friends keeps its number: where it has room, else on the other side of the disc; no room at all = a dot", () => {
   const w = loadScript("js/bordet.js", { PNPINS: art, PN: {} }), B = w.PN.bordet, s = busy(4), p = { x: 100, y: 100 };

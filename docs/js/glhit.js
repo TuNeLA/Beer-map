@@ -133,6 +133,42 @@
       return { top: hr ? Math.max(0, hr.bottom - mr.top + g) : 0, left: rr && lh ? Math.max(0, rr.right - mr.left + g) : 0, bottom: dr ? Math.max(0, mr.bottom - dr.top + g) : 0, right: rr && !lh ? Math.max(0, mr.right - rr.left + g) : 0 };
     } catch (e) { return null; }
   }
+  /* lane crowd: all that is drawn near p (screen px) = the signs, numbers, faces and names of the bars, [x0, y0, x1, y1]. parts = glmap's parts, shown(id), pt([lat, lng]) → screen px, k = zoom scale */
+  function taken(parts, shown, pt, k, p) {
+    var out = [];
+    Object.keys(parts).forEach(function (id) {
+      var x = parts[id], q = pt(x.ll), kk = k * (x.sz || 1); if ((p && (Math.abs(q.x - p.x) > 170 || Math.abs(q.y - p.y) > 130)) || !shown(id)) return;   // p = only near this point
+      x.im.parts.forEach(function (b) { out.push([q.x + b.bb[0] * kk, q.y + b.bb[1] * kk, q.x + b.bb[2] * kk, q.y + b.bb[3] * kk]); });
+      if (x.lw) out.push([q.x - x.lw * kk / 2, q.y + x.lt * kk, q.x + x.lw * kk / 2, q.y + (x.lt + x.lh) * kk]);
+    });
+    return out;
+  }
+  /* my own face (people-b "my own pin cuts the O of Oskar", polish-b "my own face covers the start of La Parma"): it stands on its point. Would it lie there on a name, a number, a sign or a
+     friend, then it steps beside it, near or a little farther, and a small blue dot stays on the point (js/mapart.js meOps at). Nowhere free: where it covers least. g = the point in GL px (the
+     names that the map has really drawn are asked there), p = the same in screen px, all = taken(). Image px: [x, y] of the middle of my face; the "Du" tag hangs under it, over it when it stands over the point */
+  var ASIDE = { "": [0, 0], r: [27, 0], l: [-27, 0], d: [0, 27], u: [0, -27], R: [46, 0], L: [-46, 0], D: [0, 46], U: [0, -46] };
+  function aside(m, g, p, k, all, names) {
+    var best = "", bn = 1e9, r = 18 * k, lay = null;
+    try { lay = m && m.getLayer(names) ? { layers: [names] } : null; } catch (e) {}
+    Object.keys(ASIDE).some(function (sd, i) {
+      var x = ASIDE[sd][0] * k, y = ASIDE[sd][1] * k, up = ASIDE[sd][1] < 0, t0 = up ? y - r - 10 * k : y + r - 4 * k, n = i * 0.01;   // (i: the near steps first)
+      all.forEach(function (q) {   // q lies under my face (round) or under the tag
+        var dx = Math.max(q[0] - p.x - x, 0, x + p.x - q[2]), dy = Math.max(q[1] - p.y - y, 0, y + p.y - q[3]);
+        if (r - Math.sqrt(dx * dx + dy * dy) > 2 || (Math.min(p.x + x + 14 * k, q[2]) - Math.max(p.x + x - 14 * k, q[0]) > 2 && Math.min(p.y + t0 + 14 * k, q[3]) - Math.max(p.y + t0, q[1]) > 2)) n += 1;
+      });
+      try { if (lay) n += m.queryRenderedFeatures([[g.x + x - r + 2, g.y + y - r + 2], [g.x + x + r - 2, g.y + y + r - 2]], lay).length; } catch (e) {}
+      if (n < bn) { bn = n; best = sd; } return n < 0.5;
+    });
+    return best;
+  }
+  // lane crowd (motion-a: "card open: friends hide behind the LIVE line or the card edge"): what lies over the map, as boxes in the map's px: the LIVE line, the chips under it,
+  // the buttons at the side, the dock and an open card. js/bordet.js place() counts them as taken room. Read from the page itself (no second copy of its sizes)
+  function uiBoxes(c) {
+    var o = c.getBoundingClientRect(), out = [];
+    [].forEach.call(document.querySelectorAll("#live-count, .ticker, .hud-left > *, .pn-rail, .dock, .leaflet-popup.olnu-sheet, #sheet:not([hidden])"), function (e) {
+      var r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden") out.push([r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]); });
+    return out;
+  }
   var PN = window.PN = window.PN || {};
-  PN.glhit = { MIN: MIN, HALF: HALF, pick: pick, bar: bar, partAt: partAt, crowdFace: crowdFace, initialFace: initialFace, ownHit: ownHit, box: box, uiPad: uiPad, _reachBox: reachBox, _reachDisc: reachDisc };
+  PN.glhit = { MIN: MIN, HALF: HALF, pick: pick, bar: bar, partAt: partAt, crowdFace: crowdFace, initialFace: initialFace, ownHit: ownHit, box: box, uiPad: uiPad, uiBoxes: uiBoxes, taken: taken, aside: aside, ASIDE: ASIDE, _reachBox: reachBox, _reachDisc: reachDisc };
 })();

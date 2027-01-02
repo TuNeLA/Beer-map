@@ -107,7 +107,7 @@
       list = list.filter(function (p) { return p._nm || z >= MIN_Z; });
       list.sort(function (a, b) { return (b._nm ? 1 : 0) - (a._nm ? 1 : 0); });
     } else list.forEach(function (p) { p._nm = false; });
-    var ob = obstacles(cont), kept = [], labels = [], want = {}, n = 0, showLbl = z >= LABEL_Z;
+    var ob = obstacles(cont), few = [], kept = [], labels = [], want = {}, n = 0, showLbl = z >= LABEL_Z;
     var CAP = capFor(z), GAP_PX = gapFor(z);
     for (var i = 0; i < list.length && n < CAP; i++) {
       var p = list[i];
@@ -115,7 +115,7 @@
       var pt = map.latLngToContainerPoint([p.lat, p.lng]);
       var inView = pt.x >= -20 && pt.y >= -20 && pt.x <= W + 20 && pt.y <= H + 20;
       var dot = { l: pt.x - 11, t: pt.y - 11, r: pt.x + 11, b: pt.y + 11 };   // c2speed I-50: 22 px dot
-      if (ob.rects.some(function (o) { return hit(dot, o); })) continue;
+      if (ob.rects.some(function (o) { return hit(dot, o); })) { if (inView && few.length < 80 && !ob.rects.some(function (o) { return pt.x > o.l - 3 && pt.x < o.r + 3 && pt.y > o.t - 3 && pt.y < o.b + 3; })) few.push(p); continue; }   // crowd (a reader: "a restaurant is missing"): no room for its icon, but its point is free = a small dot
       if (kept.some(function (k) { return Math.abs(k.x - pt.x) < GAP_PX && Math.abs(k.y - pt.y) < GAP_PX; })) continue;
       kept.push(pt); if (inView) n++;
       var lbl = false;
@@ -136,7 +136,7 @@
     // glfix / mapart: on the Mapbox map the restaurant dots are GL symbols UNDER the bar pills (glmap.js; GL collision hides
     // one that would touch a pill or a name). The DOM markers are then removed.
     if (window.GLBARS && GLBARS.on() && GLBARS.places) {
-      var gl = Object.keys(want).map(function (id) { var x = want[id], p = x.p; return { id: p.id, lat: p.lat, lng: p.lng, type: ICON[p.type] ? p.type : "restaurant", name: p.name || "", lbl: x.lbl, nm: !!p._nm }; });
+      var gl = Object.keys(want).map(function (id) { var x = want[id], p = x.p; return { id: p.id, lat: p.lat, lng: p.lng, type: ICON[p.type] ? p.type : "restaurant", name: p.name || "", lbl: x.lbl, nm: !!p._nm }; }).concat(few.map(function (p) { return { id: p.id, lat: p.lat, lng: p.lng, dot: 1 }; }));
       if (GLBARS.places(gl, openPlace)) { Object.keys(drawn).forEach(function (id) { layer.removeLayer(drawn[id].m); delete drawn[id]; }); return; }
     }
     Object.keys(drawn).forEach(function (id) {
