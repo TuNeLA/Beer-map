@@ -101,7 +101,7 @@
     var N = P.map(function (p, j) { var q = P[(j + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; }), put = function (x, y, d) { out.push(x, y, d, k); };
     var turn = P.map(function (p, j) { var m = N[(j + n - 1) % n], e = N[j]; return Math.atan2(m[0] * e[1] - m[1] * e[0], m[0] * e[0] + m[1] * e[1]); }), L = P.map(function (p, j) { var q = P[(j + 1) % n]; return Math.hypot(q[0] - p[0], q[1] - p[1]); });
     for (i = 0; i < n; i++) {
-      var a = P[i], k2 = (i + 1) % n, b = P[k2], m = N[i], len = L[i], dx = -m[1], dy = m[0], in0 = turn[i] < 0 ? r * Math.tan(Math.min(1.5, -turn[i]) / 2) : 0, in1 = turn[k2] < 0 ? r * Math.tan(Math.min(1.5, -turn[k2]) / 2) : 0, q = in0 + in1 > len ? len / (in0 + in1) : 1;
+      var a = P[i], k2 = (i + 1) % n, b = P[k2], m = N[i], len = L[i], dx = -m[1], dy = m[0], in0 = turn[i] < 0 ? r * Math.tan(Math.min(2.6, -turn[i]) / 2) : 0, in1 = turn[k2] < 0 ? r * Math.tan(Math.min(2.6, -turn[k2]) / 2) : 0, q = in0 + in1 > len ? len / (in0 + in1) : 1;
       var A = [a[0] + m[0] * r * q + dx * in0 * q, a[1] + m[1] * r * q + dy * in0 * q], E = [b[0] + m[0] * r * q - dx * in1 * q, b[1] + m[1] * r * q - dy * in1 * q];   // dx, dy = along the wall; q < 1: a short wall in a notch, its light ends where the two lines meet
       put(a[0], a[1], 0); put(b[0], b[1], 0); put(E[0], E[1], q); put(a[0], a[1], 0); put(E[0], E[1], q); put(A[0], A[1], q);
       var dt = turn[k2]; if (dt < 0.05) continue; var t0 = Math.atan2(m[1], m[0]), s = Math.max(1, Math.ceil(dt / 0.5));
