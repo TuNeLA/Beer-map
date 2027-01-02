@@ -315,8 +315,10 @@
   // does this point [lng, lat] lie in an arena that is drawn here? (js/landmarks3d.js owns() asks: then our plain house steps aside)
   var rows = null;   // 0.01 degrees of latitude -> the arenas there: about 6000 houses ask at each rebuild
   function row(lat) { var l = list(); if (!rows || rows.n !== l.length) { rows = { n: l.length }; l.forEach(function (a) { var y = Math.floor(a.lat * 100); [y - 1, y, y + 1].forEach(function (k) { (rows[k] = rows[k] || []).push(a); }); }); } return rows[Math.floor(lat * 100)] || []; }
+  function mid(r) { var x = 0, y = 0; r.forEach(function (p) { x += p[0] / r.length; y += p[1] / r.length; }); return [x, y]; }
+  // c = the middle of the corners of a house. The middle of a curved front or of an L lies beside the house: so the hull of a part counts too
   function owns(c) {
-    if (!models || !able()) return false; return row(c[1]).some(function (a) { if (Math.abs(a.lat - c[1]) > 0.0015 || Math.abs(a.lng - c[0]) > 0.003) return false; var S = spec(a); if (!S) return false; var p = turned([metres(a)(c)], S.c, S.a)[0]; return inside(p, S.ring) || edge(p, S.ring) < 1.5 || S.blocks.some(function (b) { return inside(p, clean(b.r)); }); });
+    if (!models || !able()) return false; return row(c[1]).some(function (a) { if (Math.abs(a.lat - c[1]) > 0.0015 || Math.abs(a.lng - c[0]) > 0.003) return false; var S = spec(a); if (!S) return false; var p = turned([metres(a)(c)], S.c, S.a)[0]; return inside(p, S.ring) || edge(p, S.ring) < 1.5 || S.blocks.some(function (b) { return inside(p, b.hull || (b.hull = hull(b.r))); }) || (inside(p, S.hull || (S.hull = hull(S.ring))) && Math.hypot(p[0] - mid(S.ring)[0], p[1] - mid(S.ring)[1]) < 9); });
   }
   // the arena under a place on the screen: its outline on the ground and the same outline at the height of the roof
   function at(m, p) {

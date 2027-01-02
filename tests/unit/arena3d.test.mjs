@@ -61,6 +61,12 @@ test("the plain house under a hall steps aside, its neighbours stay", async () =
   assert.equal(near.filter((q) => t.A3.owns(q.c)).length, 0, "not loaded yet: the plain house is drawn"); t.A3.init({ map: {} }); await new Promise((r) => setTimeout(r, 20));
   const own = near.filter((q) => t.A3.owns(q.c)); assert.equal(own.length, 1); assert.equal(own[0].h, 11.5, "the hall itself"); t.w.localStorage.setItem("pn_arena3d", "0"); assert.equal(near.filter((q) => t.A3.owns(q.c)).length, 0, "switched off: the plain house is back");
 });
+// the houses of Lantmäteriet at Tegera Arena: middle of the corners in metres from the arena's point (east, north), area, is it a part of the hall?
+// Before: the middle of the curved front lies in front of its curve, so the plain house stood inside the model.
+test("Leksand: the plain houses of the hall and its curved front step aside, the houses next door stay", async () => {
+  const a = one("a-tegera-arena"), t = app([a]); t.A3.init({ map: {} }); await new Promise((r) => setTimeout(r, 20)); const k = 111320, at = (x, y) => [a.lng + x / (k * Math.cos(a.lat * Math.PI / 180)), a.lat + y / k];
+  for (const [x, y, m2, own] of [[0, 3, 6991, 1], [-28, -39, 759, 1], [-43, 30, 471, 1], [45, -23, 310, 1], [25, 40, 294, 1], [-22, 54, 275, 1], [-56, 86, 3110, 0], [-55, 47, 783, 0], [-67, 29, 626, 0], [97, -47, 2366, 0], [93, -93, 2324, 0], [-100, -25, 1322, 0], [-111, 22, 1217, 0]]) assert.equal(t.A3.owns(at(x, y)), !!own, m2 + " m2");
+});
 test("the halls stand on the lifted ground of the far view (real map, 2 Jan 2027: at zoom 14 they were under it)", () => {
   const src = fs.readFileSync(path.join(DOCS, "js/arena3d.js"), "utf8"); assert.match(src, /p\.z\*u_k\.x\+u_up/); assert.match(src, /queryTerrainElevation/); assert.match(fs.readFileSync(path.join(DOCS, "js/landmarks3d.js"), "utf8"), /a_p\.z\*u_k\.x\+u_up/);
 });
