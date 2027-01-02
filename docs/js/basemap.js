@@ -84,9 +84,12 @@
     return "#" + [1, 3, 5].map(function (i) { return Math.max(0, Math.min(255, Math.round(n(v, i) + (n(d[k], i) - n(e, i)) * sun))).toString(16).padStart(2, "0"); }).join("");
   }
   function lit(st) { var o = {}; asked = {}; Object.keys(st.cfg).forEach(function (k) { o[k] = tone(k, st.cfg[k], st); if (o[k] !== st.cfg[k] || (DAY[st.id] || {})[k]) asked[k] = st.cfg[k]; }); return o; }
-  // the sun at the middle of the map: starts at sunrise, full day when it stands 6 degrees high (a winter noon in Dalarna is a day too)
+  // the sun where the PERSON is: the place where the map started, and it follows small steps (a train ride), not a look at New York from a dark pub.
+  // It starts at sunrise, full day when it stands 6 degrees high (a winter noon in Dalarna is a day too)
+  var home = null;
   function sunNow() {
-    try { var s = window.PNSeason, c = map.getCenter(), t = (window.ALIVE._sunAlt(s && s.clock ? s.clock() : Date.now(), c.lat, c.lng) + 1.5) / 7.5; t = Math.max(0, Math.min(1, t)); return Math.round(t * t * (3 - 2 * t) * 16) / 16; } catch (e) { return 0; }
+    try { var s = window.PNSeason, c = map.getCenter(); if (!home || (Math.abs(c.lat - home.lat) < 4 && Math.abs(c.lng - home.lng) < 6)) home = { lat: c.lat, lng: c.lng };
+      var t = (window.ALIVE._sunAlt(s && s.clock ? s.clock() : Date.now(), home.lat, home.lng) + 1.5) / 7.5; t = Math.max(0, Math.min(1, t)); return Math.round(t * t * (3 - 2 * t) * 16) / 16; } catch (e) { return 0; }
   }
   var ALIAS = { mapbox: "mb-night" };   // anything else unknown → DEFAULT (Skymning)
 
@@ -419,7 +422,7 @@
         sun = sunNow(); if (st.cfg) opts.config = { basemap: lit(st) };
         var m = new window.mapboxgl.Map(opts); mbLoads++;
         mb = { getMapboxMap: function () { return m; } };
-        daylight(m); map._attachGL(m); m.on("moveend", shine); if (!sunT) sunT = setInterval(function () { if (!document.hidden) shine(); }, 60000);
+        daylight(m); map._attachGL(m); m.on("moveend", shine); if (!sunT) { sunT = setInterval(function () { if (!document.hidden) shine(); }, 60000); document.addEventListener("visibilitychange", function () { if (!document.hidden) shine(); }); }   // a phone that wakes up in the morning: at once
         m.on("load", function () { mbLoaded = true; if (isMb(cur)) { rastersOn(false); attrOnLoad(); } });
         m.on("style.load", function () {
           mbStyleBusy = false; lookSaved = null;

@@ -83,3 +83,7 @@ test("a module that asks for an evening colour by day gets it in daylight, and r
   m.setConfigProperty("basemap", "colorLand", "#484568"); assert.equal(got.colorLand, d.look("colorLand", "#484568")); assert.notEqual(got.colorLand, "#484568"); assert.equal(m.getConfigProperty("basemap", "colorLand"), "#484568", "js/seasonmap.js keeps this to go back later");
   m.setConfigProperty("basemap", "show3dLandmarks", false); assert.equal(got.show3dLandmarks, false); assert.equal(m.getConfigProperty("basemap", "show3dLandmarks"), false);
 });
+test("the light follows the sun where the person is, not the place she looks at", () => {
+  const d = day(); d.to("2027-01-10T22:00+01:00"); assert.equal(d.sun, 0); d.map = { getCenter: () => ({ lat: 40.7, lng: -74 }) }; assert.equal(d.to("2027-01-10T20:00+01:00"), 0, "New York has sun now, but she sits in a dark pub in Ludvika");
+  d.map = { getCenter: () => ({ lat: 59.3, lng: 18.1 }) }; assert.ok(d.to("2027-01-10T12:00+01:00") > 0.9); assert.ok(Math.abs(vm.runInContext("home.lng", d) - 18.1) < 1e-9, "a trip to Stockholm is a small step: the light follows");
+});
