@@ -369,9 +369,10 @@
   }
   // the middle [x, y] of each of n discs round a sign with radius R. side "b" = under it (the normal place) · "r" / "l" = beside it · "u" = over it.
   // sh = -1 … 1: the row hangs under the sign by its middle (0), by its first face (1, it goes to the right) or by its last one (-1)
-  function slots(n, side, R, sh) {
-    var out = [], off = R - TUCK + FACE_D / 2, half = (n - 1) / 2, i;
-    for (i = 0; i < n; i++) out.push(side === "r" ? [off + i * FACE_STEP, 2] : side === "l" ? [-off - (n - 1 - i) * FACE_STEP, 2] : [(i - half + (sh || 0) * half) * FACE_STEP, side === "u" ? -off : off]);
+  // rx = half the width of a town lantern: its number stands in the middle, so faces beside it only touch its edge
+  function slots(n, side, R, sh, rx) {
+    var out = [], off = R - TUCK + FACE_D / 2, by = rx ? rx - 1.5 + FACE_D / 2 : off, half = (n - 1) / 2, i;
+    for (i = 0; i < n; i++) out.push(side === "r" ? [by + i * FACE_STEP, 2] : side === "l" ? [-by - (n - 1 - i) * FACE_STEP, 2] : [(i - half + (sh || 0) * half) * FACE_STEP, side === "u" ? -off : off]);
     return out;
   }
   function face(ops, cx, cy, d, f) {
@@ -395,7 +396,7 @@
      All of it is one picture: the caption (the bar, under it the friends) stands on the map like the other names, with no box. */
   function friendRow(ops, parts, R, faces, more, o) {
     o = o || {};
-    var n = faces.length, side = o.side || "b", at = slots(n + (more > 0 ? 1 : 0), side, R, o.sh), d = FACE_D, low = [], i, x0 = -R, x1 = R, y1 = R;
+    var n = faces.length, side = o.side || "b", at = slots(n + (more > 0 ? 1 : 0), side, R, o.sh, o.rx), d = FACE_D, low = [], i, x0 = -R, x1 = R, y1 = R;
     [[0, 0, R]].concat(at.map(function (q) { return [q[0], q[1], d / 2]; })).forEach(function (q) { x0 = Math.min(x0, q[0] - q[2]); x1 = Math.max(x1, q[0] + q[2]); y1 = Math.max(y1, q[1] + q[2]);
       if (o.sel) low.unshift({ o: "c", x: q[0], y: q[1], r: q[2] + 5.5, fill: K.amber }); low.push({ o: "c", x: q[0], y: q[1], r: q[2] + 3, fill: K.ink, sh: !o.sel }); });
     ops.unshift.apply(ops, low);   // one dark outline round the sign and the faces (the card of this bar is open: amber)
@@ -460,20 +461,22 @@
     }
     // the corners: the number at the top right, the crown at the top left. Friends at the right (extra.side "r") or cl = they change places; friends over the
     // sign ("u") = the number goes to the bottom right. Nothing ever lies on the number
-    var fs = hasF ? extra.side || "b" : "", side = extra.cl || fs === "r" ? -1 : 1, vy = fs === "u" ? 1 : -1, nb = null;
+    var fs = hasF ? extra.side || "b" : "", side = (extra.cl && fs !== "l") || fs === "r" ? -1 : 1, vy = fs === "u" ? 1 : -1, nb = null;
     if (king && fs !== "u") { crown(ops, -side * r * 0.45, -r + 3, 14); parts.push({ sel: ".cm-king", bb: side > 0 ? [-r - 4, -r - 9, 2, -r + 3] : [-2, -r - 9, r + 4, -r + 3] }); }
     // my friends here (and I): small faces that touch the disc (friendRow above)
     if (hasF) friendRow(ops, parts, r, faces, extra.more | 0, Object.assign({}, extra, { num: s.p && !s.p.q ? numGeo(s.p, r * 0.78, false).x + numGeo(s.p, r * 0.78, false).w : 0 }));
     if (s.p && !s.p.q) nb = countBadge(ops, parts, side * r * 0.78, vy * r * 0.78, s.p, true, side < 0, extra.noMe);
     else if (s.p && s.p.f && !hasF) badge(ops, r * 0.78, -r * 0.78, 14, K.green, "person", K.greenInk);   // gw: < 3 people = no number; a friend keeps the dot
     if (mode === "x") return { ops: ops, parts: parts };
-    // the small extras: never on a face, never on the number. Friends under or over the sign = at its left; friends beside it = at the free lower corner
-    if (s.ev) { var ex = fs === "b" ? (king ? -r - 4 : -r * 0.78) : fs === "l" ? bo + 1 : -bo - 1, ey = fs === "b" ? (king ? 0 : -r * 0.78) : bo + 1; badge(ops, ex, ey, 15, K.ink, evGlyph(s.ev), K.foam); parts.push({ sel: ".bi-ev", bb: [ex - 9, ey - 9, ex + 9, ey + 9] }); }
-    var beside = fs === "r" || fs === "l", put = function (sel, x, y, g, n, col, o) { if (beside && s.ev) return; if (fs) { x = fs === "l" ? r - 3 : 0; y = beside ? 13 : 0; o.right = fs === "l" ? null : fs === "r" ? 3 - r : -r - 4; } chip(ops, parts, sel, x, y, g, n, col, o); };
+    // the small extras: never on a face, never on the number. Friends under or over the sign = at the side where the number is not; friends beside it = at the free lower corner.
+    // How many are checked in (.cm-ci) is not said where my friends are: their faces, the number and the card say it
+    var beside = fs === "r" || fs === "l", mir = side < 0 && !beside ? -1 : 1, ex = fs === "b" ? mir * (king ? -r - 4 : -r * 0.78) : fs === "l" ? bo + 1 : mir * (-bo - 1), ey = fs === "b" ? (king ? 0 : -r * 0.78) : bo + 1;
+    if (s.ev) { badge(ops, ex, ey, 15, K.ink, evGlyph(s.ev), K.foam); parts.push({ sel: ".bi-ev", bb: [ex - 9, ey - 9, ex + 9, ey + 9] }); }
+    var put = function (sel, x, y, g, n, col, o) { if (beside && s.ev) return; if (fs) { x = fs === "l" ? r - 3 : mir < 0 ? r + 4 : 0; y = beside ? 13 : 0; o.right = fs === "l" || mir < 0 ? null : fs === "r" ? 3 - r : -r - 4; } chip(ops, parts, sel, x, y, g, n, col, o); };
     if (s.rl) put(".cm-rally", r + 4, s.p ? 6 : 0, "helmet", s.rl[0], s.rl[1] ? K.green : "#FF8A1F", { gcol: s.rl[1] ? K.green : "#FFB36B" });
     var cf = s.cf || (s.fl ? (s.fl[1] ? 2 : 1) : 0);
     if (cf) put(".cm-flag", r - 2, r + 2, "castle", null, cf === 2 ? K.green : K.amber, { gcol: cf === 2 ? K.green : K.amberHi });
-    if (s.ci) put(".cm-ci", 0, 0, "pincheck", s.ci, "rgba(61,220,132,0.9)", { right: -r - 4, gcol: K.green });
+    if (s.ci && !fs) put(".cm-ci", 0, 0, "pincheck", s.ci, "rgba(61,220,132,0.9)", { right: -r - 4, gcol: K.green });
     if (s.tg && hi) {
       var tW = Math.ceil(tw(s.tg, 10, 700)) + 10, tx = Math.round(-tW / 2), ty = Math.round(r + 3);
       rrect(ops, tx - 1, ty - 1, tW + 2, S.tagH + 2, S.tagR + 1, { fill: K.edge, sh: true });
@@ -486,15 +489,15 @@
      the people glyph + the summed people count, lantern colours by the step of the sum. Under 3 people in all: no number. */
   function crowdOps(n, lv, extra) {
     extra = extra || {};
-    var ops = [], parts = [], LN = T.lantern[lv | 0] || null, r = lv >= 3 ? 22 : lv === 2 ? 20 : lv === 1 ? 18 : 14, body = LN ? LN.body[1] : K.navy;
+    var ops = [], parts = [], LN = T.lantern[lv | 0] || null, r = lv >= 3 ? 22 : lv === 2 ? 20 : lv === 1 ? 18 : 14, rx = r, body = LN ? LN.body[1] : K.navy;
     var fg = LN && LN.glyph ? LN.glyph : LN ? K.foam : K.amberHi;
     disc(ops, 0, 0, r, body, { ring: LN ? LN.ring : K.amber, rw: 2.5, grad: LN ? LN.body : [K.navy2, K.navy] });
     if (n >= 3) {
       var t = n > 999 ? "999+" : String(n), px = lv >= 3 ? 16 : 15, g = 11, w = g + 2 + Math.ceil(tw(t, px, 700)), x = Math.round(-w / 2);
-      if (w > 2 * r - 9) { rrect(ops, x - 6, -r, w + 12, 2 * r, r, { fill: body }); }   // 3 digits: the body grows sideways under the text
+      if (w > 2 * r - 9) { rrect(ops, x - 6, -r, w + 12, 2 * r, r, { fill: body }); rx = Math.max(r, w + x + 6, 6 - x); }   // 3 digits: the body grows sideways under the text
       glyph(ops, "people", x + g / 2, 0, g, fg, body); text(ops, x + g + 2, 0, t, px, 700, fg);
     } else glyph(ops, "people", 0, 0, 14, fg, body);
-    if ((extra.faces && extra.faces.length) || extra.more) friendRow(ops, parts, r, extra.faces || [], extra.more | 0, extra);
+    if ((extra.faces && extra.faces.length) || extra.more) friendRow(ops, parts, r, extra.faces || [], extra.more | 0, Object.assign({}, extra, { rx: rx }));
     return { ops: ops, parts: parts, r: r };
   }
   /* maplight — my own marker ("I am ALWAYS visible", owner 15 Nov): my face (the character from js/avatar.js) in a blue
@@ -694,7 +697,7 @@
     if (b[0] > b[2]) b = [-1, -1, 1, 1];
     return b;
   }
-  // a face = the middle square of its picture, never squeezed, whatever size the browser gives a drawing (crowd, I-196: an oval face in Firefox)
+  // a face = the middle square of its picture, never squeezed, whatever size the browser gives a drawing (crowd, I-196: an oval face on the owner's computer)
   function drawFace(g, im, x, y, r) {
     var w = im.naturalWidth || im.width || 0, h = im.naturalHeight || im.height || 0, q = Math.min(w, h);
     if (q) g.drawImage(im, (w - q) / 2, (h - q) / 2, q, q, x - r, y - r, r * 2, r * 2); else g.drawImage(im, x - r, y - r, r * 2, r * 2);

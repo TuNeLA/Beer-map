@@ -8,7 +8,7 @@ const canvas = () => ({ getContext: () => ({ set font(v) { this._f = v; }, measu
 const art = () => loadScript("js/mapart.js", { document: { createElement: canvas, addEventListener() {}, getElementById: () => null, documentElement: { lang: "sv" } }, Path2D: function () {} }).PNPINS;
 
 /* ---------- I-196: "the circle is an ellipse instead of a circle" ---------- */
-test("my character has a size of its own: a drawing with no width and height is 300 x 150 on a canvas in Firefox, and the face is squeezed", () => {
+test("my character has a size of its own: a drawing with no width and height may be 300 x 150 for a browser, and on a canvas the face is squeezed", () => {
   const AVATAR = { on: () => true, me: () => ({ spec: { v: 2 }, seed: "x", facts: { r: 1 } }), svg: () => '<svg viewBox="12 8 76 76" xmlns="http://www.w3.org/2000/svg"><circle r="5"/></svg>', _caches: () => [] };
   const W = loadScript("js/avpins.js", { AVATAR, setTimeout: () => 0, clearTimeout() {}, document: { getElementById: () => null, createElement: () => ({}), head: { appendChild() {} } } });
   const svg = decodeURIComponent(W.AVPINS.url({ is_mine: true }).replace(/^data:[^,]*,/, "")), w = /^<svg [^>]*\bwidth="(\d+)"/.exec(svg), h = /^<svg [^>]*\bheight="(\d+)"/.exec(svg);
@@ -28,6 +28,9 @@ const bordet = (o = {}) => {
   return { P, B: loadScript("js/bordet.js", W).PN.bordet, PN };
 };
 const hit = (a, b, g = 0) => a[0] < b[2] - g && a[2] > b[0] + g && a[1] < b[3] - g && a[3] > b[1] + g;
+// how deep lie two parts on each other (px)? round = a sign, a face, a lantern; the corner of a box round them is empty. Own code, not the one of bordet.js
+const near = (c, r, b) => r - Math.hypot(Math.max(b[0] - c[0], 0, c[0] - b[2]), Math.max(b[1] - c[1], 0, c[1] - b[3])), mid = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], rad = (b) => (b[2] - b[0]) / 2, round = (b) => Math.abs(b[2] - b[0] - b[3] + b[1]) < 0.5;
+const deep = (a, b) => (!hit(a, b) ? 0 : round(a) && round(b) ? rad(a) + rad(b) - Math.hypot(mid(a)[0] - mid(b)[0], mid(a)[1] - mid(b)[1]) : round(a) ? near(mid(a), rad(a), b) : round(b) ? near(mid(b), rad(b), a) : Math.min(a[2], b[2]) - Math.max(a[0], b[0]) < Math.min(a[3], b[3]) - Math.max(a[1], b[1]) ? Math.min(a[2], b[2]) - Math.max(a[0], b[0]) : Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 const people = (n, more, me) => ({ faces: Array.from({ length: n }, (_, i) => (me && i === n - 1 ? { me: true, tag: "Du", n: 2 } : { fi: i, n: 2 })), more: more || 0 });
 
 test("I-190: no orange line under the people, no light cone over it, at a bar, under a town lantern and in a row of free friends", () => {
@@ -48,10 +51,17 @@ test("I-191: nothing lies on the number of people: no face, no name, no small si
     }
   }
 });
+test("I-191: the number in the middle of a town lantern stays free too (faces beside it lay against the 20)", () => {
+  const P = art();
+  for (const [n, lv] of [[5, 1], [12, 2], [28, 3], [120, 3]]) for (const side of ["b", "r", "l", "u"]) for (const N of [1, 2, 4, 9]) {
+    const g = P.faceGeo(N, false), x = P.crowdOps(n, lv, Object.assign({ side }, people(g.faces, g.rest))), t = x.ops.find((o) => o.o === "t" && o.t === String(n)), gl = x.ops.find((o) => o.o === "g" && o.n === "people");
+    const no = [gl.x, -8, t.x + String(n).length * t.px * 0.56, 8]; for (const q of x.parts) assert.ok(!hit(q.bb, no, -1), q.sel + " lies on the number " + n + ", side " + side + ", " + N + " friends");
+  }
+});
 test("I-193, people-g: the faces touch the sign of their bar on every side: friends belong to their bar", () => {
   const P = art();
-  for (const side of ["b", "r", "l", "u"]) for (const sh of side === "b" ? [0, 0.5, -0.5, 1, -1] : [0]) for (const n of [1, 2, 3, 4, 6]) for (const R of [16, 22]) {
-    const near = Math.min(...Array.from(P.slots(n, side, R, sh), (c) => Math.hypot(c[0], c[1]))) - R - 31 / 2; assert.ok(near < 0 && near > -10, side + sh + " " + n + ": " + near);
+  for (const side of ["b", "r", "l", "u"]) for (const sh of side === "b" ? [0, 0.5, -0.5, 1, -1] : [0]) for (const n of [1, 2, 3, 4, 6]) for (const [R, rx] of [[16], [22, 22]]) {
+    const near = Math.min(...Array.from(P.slots(n, side, R, sh, rx), (c) => Math.hypot(c[0], c[1]))) - R - 31 / 2; assert.ok(near < 0 && near > -10, side + sh + " " + n + ": " + near);
   }
 });
 test("live-c: the small blue dot on a number only when nothing else on the map shows me", () => {
@@ -63,12 +73,14 @@ test("live-c: the small blue dot on a number only when nothing else on the map s
 const BAR = { parma: [60.15124, 15.18797, "La Parma Pub & Restaurang"], pitch: [60.14997, 15.18679, "Pitchers"], lobby: [60.15098, 15.18663, "Lobbybaren (Grand Hotel Elektra)"], grek: [60.15205, 15.18059, "Grekiska Grill & Bar"] };
 const ZK = (z) => (z >= 16 ? 1 : z >= 15 ? 0.875 + (z - 15) * 0.125 : 0.875);
 function town(z, who, o = {}) {
-  const { P, B } = bordet(o), k = ZK(z), mpp = 156543.03 * Math.cos(60.15 * Math.PI / 180) / 2 ** z, pt = (b) => ({ x: 195 + (b.lng - 15.1874) * 111320 * Math.cos(60.15 * Math.PI / 180) / mpp, y: 420 - (b.lat - 60.1506) * 111320 / mpp });
+  const { P, B } = bordet(o), k = ZK(z), mpp = 156543.03 * Math.cos(60.15 * Math.PI / 180) / 2 ** z; let pt = (b) => ({ x: 195 + (b.lng - 15.1874) * 111320 * Math.cos(60.15 * Math.PI / 180) / mpp, y: 420 - (b.lat - 60.1506) * 111320 / mpp });
   const fr = (names) => names.map((n, i) => (n === "Du" ? { key: "me", me: true, name: "Du", row: {} } : { key: n, name: n, fi: i, n: 2, row: {} }));
-  const list = Object.keys(BAR).map((id) => { const w = who[id] || [0, []]; return { c: { bar: { id, lat: BAR[id][0], lng: BAR[id][1] } }, s: { k: "pub", name: BAR[id][2], p: w[0] ? { n: String(w[0]), q: w[0] < 3 } : null }, row: fr(w[1]), full: true, pin: w[0] > 0, prio: w[0] }; });
-  const out = B.layAll({ list, groups: [], z, k, mode: "f", hi: z >= 16, at: pt, far: () => false, best: (a, b) => b.prio - a.prio, ext: (x, sd) => B.extra(x.row, z, () => ({ k: "x" }), sd), faceOf: () => ({ k: "x" }), tone: () => "", badges: () => "" });
-  const signs = list.map((x) => { const p = pt(x.c.bar); return { id: x.c.bar.id, b: [p.x - 16 * k, p.y - 16 * k, p.x + 16 * k, p.y + 16 * k] }; });
-  return { out, signs, k, side: (id) => B.side(id), box: (o) => o.pl.boxes.map((b) => [b[0], b[1], b[2], b[3]]) };
+  if (o.tilt) { const f = pt; pt = (b) => ({ x: f(b).x, y: 420 + (f(b).y - 420) * 0.5 }); }   // a tilted map: the same streets are half as high
+  const list = Object.keys(BAR).map((id) => { const w = who[id] || [0, []]; return { c: { bar: { id, lat: BAR[id][0], lng: BAR[id][1] } }, s: { k: "pub", name: BAR[id][2], p: w[0] ? { n: String(w[0]), q: w[0] < 3 } : null }, row: fr(w[1]), full: true, pin: w[0] > 0, prio: w[0], n: w[0] }; });
+  const groups = B.crowds ? B.crowds(list, z, { all: o.tilt ? 15.7 : 14.9, at: pt, step: (n) => (n >= 15 ? 3 : n >= 8 ? 2 : n >= 3 ? 1 : 0) }) : [];
+  const out = B.layAll({ list, groups, z, k, mode: "f", hi: z >= 16, at: pt, far: () => false, best: (a, b) => b.prio - a.prio, ext: (x, sd) => B.extra(x.row, z, () => ({ k: "x" }), sd), faceOf: () => ({ k: "x" }), tone: () => "", badges: () => "" });
+  const signs = list.filter((x) => !x.cg).map((x) => { const p = pt(x.c.bar); return { id: x.c.bar.id, b: [p.x - 16 * k, p.y - 16 * k, p.x + 16 * k, p.y + 16 * k] }; });
+  return { out, signs, groups, k, side: (id) => B.side(id), box: (o) => o.pl.boxes.map((b) => [b[0], b[1], b[2], b[3]]) };
 }
 const FRI = { parma: [16, ["Du", "Oskar", "Lisa", "Ida"]], pitch: [9, ["Maja"]], lobby: [4, []], grek: [2, []] }, TWO = { parma: [7, ["Lisa", "Oskar"]], pitch: [5, ["Du", "Ida"]], lobby: [3, []], grek: [1, []] };
 test("people-g: in Ludvika the friends stand under the sign of their bar at zoom 15, 16, 17 and 18, never on the sign, the number or the name of an other bar", () => {
@@ -77,6 +89,17 @@ test("people-g: in Ludvika the friends stand under the sign of their bar at zoom
     for (const a of t.box(A)) for (const b of t.box(B2)) assert.ok(!hit(a, b, 1), nm + " z" + z + ": two bars with friends lie on each other " + a + " / " + b);
     for (const o of [A, B2]) for (const s of t.signs) if (s.id !== o.id) for (const b of t.box(o).slice(1)) assert.ok(!hit(b, s.b, 4), nm + " z" + z + ": " + o.id + " lies on the sign of " + s.id);
   }
+});
+test("I-191: friends in all three bars round the square, from zoom 14.6 to 18, flat and tilted: nobody lies on the sign, the number, the name or the friends of an other bar", () => {
+  const FULL = { parma: [24, ["Ida", "Lisa", "Oskar", "Maja", "Elin", "Nisse"]], pitch: [12, ["Du", "Robban", "Sara"]], lobby: [4, ["Kim"]], grek: [2, []] };
+  for (const tilt of [false, true]) for (const [nm, who] of [["friday", FRI], ["two and two", TWO], ["full", FULL]]) for (let z = 14.6; z <= 18; z += 0.1) {
+    const t = town(z, who, { tilt }), at = nm + (tilt ? " tilted" : "") + " z" + z.toFixed(1) + ": ";
+    for (const a of t.out) { assert.ok(a.pl.cost < 9, at + a.id + " lies on something: " + a.pl.cost);
+      for (const b of t.out) if (a !== b) for (const p of a.pl.boxes) for (const q of b.pl.boxes) if (!p.small && !q.small) assert.ok(deep(p, q) < 1.6, at + a.id + " and " + b.id);
+      for (const s of t.signs) if (s.id !== a.id) for (const p of a.pl.boxes) assert.ok(p.small || deep(p, s.b) < 1.6, at + a.id + " lies on the sign of " + s.id); }
+  }
+  const t = town(15, FULL); assert.equal(Array.from(t.groups, (g) => Array.from(g.mem, (x) => x.c.bar.id).sort().join()).join("|"), "lobby,parma", "31 px apart and friends in both: one lantern, until there is room for two rows"); assert.equal(town(15.8, FULL).groups.length, 0);
+  assert.equal(town(15, FRI).groups.length, 0, "friends in only one of them: two signs");
 });
 test("no place goes away because of my friends: a restaurant right under the sign = the faces stand beside the sign; restaurants on all sides = they keep their one place", () => {
   const at = (dx, dy) => { const mpp = 156543.03 * Math.cos(60.15 * Math.PI / 180) / 2 ** 17; return { id: "r" + dx + dy, lat: BAR.grek[0] - dy * mpp / 111320, lng: BAR.grek[1] + dx * mpp / 111320 / Math.cos(60.15 * Math.PI / 180) }; }, G = { grek: [5, ["Lisa", "Oskar"]] };

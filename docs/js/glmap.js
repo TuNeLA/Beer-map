@@ -449,27 +449,11 @@
   }
   function BD() { return window.PN && PN.bordet; }   // lane people: who sits in the row at a bar, the order, the names and the time, the side = js/bordet.js
   function ext(x, side) { var e = BD() && BD().extra(x.row, map.getZoom(), faceOf, side) || {}; e.sel = x.sel; e.lv = x.lv; e.noMe = meOn; return e; }   // noMe (live-c): my face is on the map: no blue dot on a number
-  /* Town view ("it's hard to see where people are", owner 15 Nov): below Leaflet zoom 14.9 (crowd: 14.5 before, there three signs lay on each other) the bars with people whose
-     icons would sit on each other (centres closer than 36 px) become ONE lantern with the summed people count. A bar
-     that stands alone keeps its own pin. Zoom-only rule (a pan never regroups); the open bar is never grouped. */
-  var CROWD_Z = 14.9, CROWD_PX = 36, PLACE_MINZ = 12, ZONE_Z = 10.5;   // zonesfix: below Leaflet 10.5 (zones.js Z_OFF) the zones view shows the people: no pill / name / lantern (a stale one hid the busy Stockholm chip). Food icons: from Leaflet 13 (js/places.js NM_Z) = GL 12; an old tile kept six of them in the country view, under my marker, and "Stockholm 15 ute" had no room (1 January, real map)
+  // the town view (bars that lie on each other are one lantern) = js/bordet.js crowds(). Below zoom CROWD_Z all of them
+  var CROWD_Z = 14.9, PLACE_MINZ = 12, ZONE_Z = 10.5;   // zonesfix: below Leaflet 10.5 (zones.js Z_OFF) the zones view shows the people: no pill / name / lantern (a stale one hid the busy Stockholm chip). Food icons: from Leaflet 13 (js/places.js NM_Z) = GL 12; an old tile kept six of them in the country view, under my marker, and "Stockholm 15 ute" had no room (1 January, real map)
   function crowdGroups(list, z) {
-    var out = [], b = BL(), tilt = 0; try { tilt = gm.getPitch() > 20 ? 0.8 : 0; } catch (e) {} if (!b || z >= CROWD_Z + tilt || z < ZONE_Z) return out;   // tilted, the same streets are flatter: three signs lay on each other at zoom 15
-    var cand = list.filter(function (x) { return !x.sel && x.n > 0; });
-    cand.forEach(function (x) { x.pt = map.latLngToContainerPoint([+x.c.bar.lat, +x.c.bar.lng]); });
-    cand.sort(function (p, q) { return q.n - p.n || (String(p.c.bar.id) < String(q.c.bar.id) ? -1 : 1); });
-    cand.forEach(function (x) {
-      if (x.cg) return;
-      var mem = cand.filter(function (y) { return !y.cg && Math.abs(y.pt.x - x.pt.x) < CROWD_PX && Math.abs(y.pt.y - x.pt.y) < CROWD_PX && Math.sqrt((y.pt.x - x.pt.x) * (y.pt.x - x.pt.x) + (y.pt.y - x.pt.y) * (y.pt.y - x.pt.y)) < CROWD_PX; });
-      if (mem.length < 2) return;
-      var g = { id: "cr:" + x.c.bar.id, mem: mem, n: 0, lat: 0, lng: 0, fr: [], known: [], me: false, seen: {} };
-      mem.forEach(function (y) { y.cg = g; g.n += y.n; g.lat += +y.c.bar.lat * y.n; g.lng += +y.c.bar.lng * y.n;
-        if (y.me) g.me = true;
-        y.row.forEach(function (f) { if (g.seen[f.key]) return; g.seen[f.key] = 1; if (f.me) g.fr.unshift(f); else { g.known.push(f); g.fr.push(Object.assign({}, f, { fi: g.known.length - 1 })); } }); });
-      g.lat /= g.n; g.lng /= g.n; g.lv = b.step(g.n);
-      out.push(g);
-    });
-    return out;
+    var tilt = false; try { tilt = gm.getPitch() > 20; } catch (e) {}
+    return BD() && BL() && z >= ZONE_Z ? BD().crowds(list, z, { all: CROWD_Z + (tilt ? 0.8 : 0), at: function (b) { return map.latLngToContainerPoint([+b.lat, +b.lng]); }, step: BL().step }) : [];
   }
   function crowdImage(m, g) {
     var P = art(), ex = g.ex || {}, k = "cr|" + (g.n >= 3 ? g.n : 0) + "|" + g.lv + "|" + (ex.fk || ""), im = imgs[k];
@@ -494,9 +478,9 @@
         var c = mk.options && mk.options.olnuC, io = mk.options && mk.options.icon && mk.options.icon.options; if (!c || !c.bar || !io) return;
         var ic = mk.getElement && mk.getElement(), s = withVt(parse(io.html || "", io.className || ""), c.bar);   // map BR1
         var empty = !((c.beers && c.beers.length) || (c.rallies && c.rallies.length) || (c.cis && c.cis.length));
-        var row = BD() ? BD().rowOf(c) : []; list.push({ mk: mk, c: c, s: s, row: row, me: (c.cis || []).some(function (q) { return q && q.is_mine; }), full: mk._olnuTier === "f" || (row.length > 0 && !mk._olnuHud), sel: !!(ic && ic.classList.contains("cm-sel")), prio: (mk.options.olnuPrio || 0),
+        var row = BD() ? BD().rowOf(c) : []; list.push({ mk: mk, c: c, s: s, row: row, me: (c.cis || []).some(function (q) { return q && q.is_mine; }), full: mk._olnuTier === "f" || (!mk._olnuHud && (row.length > 0 || (z >= CROWD_Z && !!s.p && !s.p.q))), sel: !!(ic && ic.classList.contains("cm-sel")), prio: (mk.options.olnuPrio || 0),
           empty: empty, pin: !empty || !!s.king || !!s.ev,   // a1map I-27: a pin can be a full pill zoomed out: never clustered
-          n: lt ? lt.nOf(c.bar.id) : 0, lv: lt ? lt.lvOf(c.bar.id) : 0 });   // maplight: people, crowd step · row = the people I know there (a friend's bar is never a dot)
+          n: lt ? lt.nOf(c.bar.id) : 0, lv: lt ? lt.lvOf(c.bar.id) : 0 });   // maplight: people, crowd step · row = the people I know there (a friend's bar is never a dot) · full: js/tiers.js, and every bar with a number of people: below it is a dot only when its number has no room (a reader: "Lobbybaren loses its number 4")
       });
     });
     var myP = meLL ? map.latLngToContainerPoint(meLL) : null, sat = !!BD() && BD().seat(list, "row", myP, function (x) { return map.latLngToContainerPoint([+x.c.bar.lat, +x.c.bar.lng]); }), groups = crowdGroups(list, z);   // lane people: my live position stands on a sign where my friends are: I sit in their row

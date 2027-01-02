@@ -363,7 +363,7 @@
       var svg = ""; try { svg = AV.svg(spec, { size: 96 }); } catch (e) { res(null); return; }
       if (!/^<svg/.test(svg)) { res(null); return; }
       if (!/xmlns=/.test(svg)) svg = svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
-      svg = svg.replace(/^<svg (?![^>]*\swidth=)/, '<svg width="96" height="96" ');   // crowd I-196: no size = Firefox squeezes the face on a canvas
+      svg = svg.replace(/^<svg (?![^>]*\swidth=)/, '<svg width="96" height="96" ');   // crowd I-196: no size = a browser may take 300 x 150 and squeeze the face on the canvas
       var img = new Image(), done = false;
       img.onload = function () {
         try {
