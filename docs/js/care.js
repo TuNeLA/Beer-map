@@ -27,7 +27,7 @@
     alone: ["Lämna inte {n} ensam.", "Do not leave them alone."],                                                                  // [1] [2]
     warm: ["Ta med {n} in i värmen.", "Take them inside, into the warmth."],                                                       // [3] alcohol makes the body lose heat
     worse: ["Går {n} inte att väcka, eller är {n} frusen och förvirrad? Ring 112.", "Can they not be woken, or are they cold and confused? Call 112."],   // [2] [3]
-    unsure: ["Inte akut? ", "Not urgent? "], care: ["Ring 1177", "Call 1177"],                                                            // [1] [7]
+    unsure: ["Inte akut men orolig? ", "Not urgent, but worried? "], care: ["Ring 1177", "Call 1177"],                                                            // [1] [7]
     poison: ["Förgiftning, inte akut: ", "Poisoning, not urgent: "]                                                                 // [1] Giftinformationscentralen
   };
   function T(k, nm) { return L(LINES[k][0], LINES[k][1]).replace(/\{n\}/g, nm || "hen"); }   // nm = the friend's name when we know it
@@ -67,7 +67,7 @@
      m = the friend's pin. o = { A, claim(m), mine: I said that I check }. Plain facts, no joke line, no clink. */
   function sheet(m, o) {
     var A = o.A, nm = m.friend_name || L("din kompis", "your friend"), n = W.U.drinks(m), w = "", since = "", where;
-    if (m.precise !== false) try { w = PN.sos.words(+m.lat, +m.lng); } catch (e) {}
+    if (m.precise !== false) try { w = PN.where.of(+m.lat, +m.lng).near; } catch (e) {}
     // The pin has one time: the FIRST drink of the night (beers.created_at). "Sist ... kl 19:10" read as "nothing for six hours, she is fine".
     // js/sincewhen.js: "ute sedan 19:10", or "här sedan 21:35" when we know it. A rough pin has no place in words here: then only "ute sedan"
     try { since = PN.since.line(w ? m : Object.assign({}, m, { friend_name: "", precise: true })); } catch (e) {}
@@ -95,7 +95,7 @@
     return [L("Sätt dig inne i värmen, där någon ser dig.", "Sit inside where it is warm and somebody sees you."),                 // [3]
       L("Säg till en kompis att du mår dåligt.", "Tell a friend that you feel bad."),
       L("Ta taxi hem. Gå inte ensam.", "Take a taxi home. Do not walk alone."),
-      L("Blir det värre? Ring 112. Inte akut? Ring 1177.", "Does it get worse? Call 112. Not urgent? Call 1177.")];                       // [1] [7]
+      L("Blir det värre? Ring 112. Inte akut men orolig? Ring 1177.", "Does it get worse? Call 112. Not urgent, but worried? Call 1177.")];                       // [1] [7]
   }
   PN.care = { sheet: sheet, into: into, short: short, dizzy: dizzy, LINES: LINES, CHECKED: "2027-01-01" };
 })();

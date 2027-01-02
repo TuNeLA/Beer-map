@@ -1093,10 +1093,10 @@
     if (!isFinite(la) || !isFinite(ln) || !A.inSweden(la, ln)) { A.toast(t("linkGone"), { id: "link", urgent: true, ms: 5000 }); return; }
     var show = function () {
       if (sosMarker) A.map.removeLayer(sosMarker);
-      sosMarker = L.marker([la, ln], { zIndexOffset: 5000, keyboard: false, title: t("sosHere"),
+      sosMarker = L.marker([la, ln], { pane: A.map.getPane("sos") ? "sos" : "markerPane", zIndexOffset: 5000, keyboard: false, title: t("sosHere"),
         icon: L.divIcon({ className: "", iconSize: [0, 0], iconAnchor: [0, 0],
-          html: '<div class="sos-mk"><span class="sos-ring"></span><span class="sos-dot"></span><span class="sos-lbl">' + esc(t("sosHere")) + "</span></div>" }) });
-      sosMarker.on("click", function () { if (sosMarker) { A.map.removeLayer(sosMarker); sosMarker = null; } });
+          html: '<div class="sos-mk" data-s="' + esc(s) + '"><span class="sos-ring"></span><span class="sos-dot"></span><span class="sos-lbl">' + esc(t("sosHere")) + "</span></div>" }) });
+      sosMarker.on("click", function () { if (window.PN && PN.sos) PN.sos.link(s); });   // lane safe: her card again, with Ring Lisa. Before, a tap took the mark away, and there was no way back
       sosMarker.addTo(A.map);
       A.map.setView([la, ln], 16, { animate: false });
       setTimeout(function () { if (sosMarker) { A.map.removeLayer(sosMarker); sosMarker = null; } }, 60 * 60 * 1000);

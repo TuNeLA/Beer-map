@@ -27,7 +27,7 @@
   var ERR = {
     no_viewers: "Välj minst en kompis eller grupp.", too_many: "Max 30 personer åt gången.",
     slow_down: "Vänta en liten stund innan du frågar igen.", not_driving: "Hen kör int' längre ikväll.",
-    ended: "Förfrågan ä redan avslutad.", not_found: "Förfrågan finns int' längre.", not_member: "Du ä int' med i gruppen.",
+    ended: "Förfrågan är redan avslutad.", not_found: "Förfrågan finns inte längre.", not_member: "Du är inte med i gruppen.",
     invalid_answer: "Välj ett svar.", drinking: "Du har loggat dryck ikväll. Då kör du inte bil."   // fixB P-01 (0538 driver_set)
   };
   function esc(s) { return U.esc(s); }
@@ -171,7 +171,7 @@
     A.openSheet("🚘 Hämta mig", function (body) {
       var box = h("div", { class: "pk" });
       body.appendChild(box); foot112(body);
-      box.appendChild(h("p", { class: "pk-lead", text: "Skickar \"Kan nån hämta mig?\" och var du ä till dem du väljer. De kan svara \"Jag kommer\"." }));
+      box.appendChild(h("p", { class: "pk-lead", text: "Skickar ”Kan nån hämta mig?” och var du är till dem du väljer. De kan svara ”Jag kommer”." }));
       box.appendChild(h("h3", { class: "pk-h", text: "Vem ska få frågan?" }));
       var pick = h("div", { class: "pk-pick" }, [h("p", { class: "pk-muted", text: "…" })]);
       box.appendChild(pick);
@@ -185,7 +185,7 @@
       box.appendChild(seg);
       var go = h("button", { type: "button", class: "btn btn-amber btn-block pk-go", text: "🚘 Välj minst en", disabled: true });
       box.appendChild(go);
-      box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Bara de du väljer ser var du ä. Positionen raderas när du stoppar eller när tiden ä slut." }));
+      box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Bara de du väljer ser var du är. Positionen raderas när du stoppar eller när tiden är slut." }));
       var sel = {}, people = [], groups = [];
       if (opts.group) sel["g:" + opts.group.id] = true;
       function n() {
@@ -257,7 +257,7 @@
     var m = P && P.mine; box.innerHTML = "";
     if (!m) return;
     if (m.live) {
-      box.appendChild(h("p", { class: "pk-lead", text: m.kind === "skjuts" ? "🚗 Du har frågat " + (m.driver || "föraren") + " om skjuts." : "🚘 Din fråga ä skickad till " + (m.n | 0) + (m.n === 1 ? " person." : " personer.") }));
+      box.appendChild(h("p", { class: "pk-lead", text: m.kind === "skjuts" ? "🚗 Du har frågat " + (m.driver || "föraren") + " om skjuts." : "🚘 Din fråga är skickad till " + (m.n | 0) + (m.n === 1 ? " person." : " personer.") }));
       box.appendChild(h("p", { class: "pk-muted", text: (m.has_pos ? "📍 Din position delas till " : "Gäller till ") + hm(m.ends_at) + "." }));
       if (m.has_pos === false || sentBar) box.appendChild(h("p", { class: "pk-lead pk-where", text: m.has_pos === false ? LL("Vi vet inte var du är. Berätta det i chatten.", "We do not know where you are. Tell them in the chat.")
         : LL("Vi skickar " + sentBar + " som plats. Där checkade du in.", "We send " + sentBar + " as the place. You checked in there.") }));   // T17 spec B (a toast waits behind the sheet: nobody saw it)
@@ -267,7 +267,7 @@
       box.appendChild(h("button", { type: "button", class: "btn btn-block pk-stop", text: m.kind === "skjuts" ? "⏹ Avbryt frågan" : "⏹ Stoppa – jag har skjuts nu", onclick: function (e) { stop(e.currentTarget); } }));
       box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Håll appen öppen så uppdateras din position och du ser svaren." }));
     } else {
-      box.appendChild(h("p", { class: "pk-lead", text: "Avslutad. Positionen ä raderad." }));
+      box.appendChild(h("p", { class: "pk-lead", text: "Avslutad. Positionen är raderad." }));
       box.appendChild(answersEl(m));
     }
   }

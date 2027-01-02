@@ -89,7 +89,7 @@
   function ageWidget(cb, go) {
     var Y = thisYear(), had = null, pane = null, box = h("div", { class: "sf-age" });
     var inp = h("input", { class: "sf-age-in", id: "sf-age-year", type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "4", autocomplete: "bday-year", enterkeyhint: "go", "aria-describedby": "sf-age-msg sf-age-note" });
-    var cells = [0, 1, 2, 3].map(function () { return h("i", { "aria-hidden": "true" }); });
+    var cells = [0, 1, 2, 3].map(function () { return h("i", { "aria-hidden": "true", "data-ph": L("Å", "Y") }); });   // four pale Å: what goes in the boxes
     var bday = h("div", { class: "sf-age-bd", role: "group", "aria-labelledby": "sf-age-bq", hidden: true }, [
       h("span", { id: "sf-age-bq", text: L("Har du fyllt år i år?", "Have you had your birthday this year?") }),
       h("button", { type: "button", class: "btn", "data-bd": "1", text: L("Ja", "Yes") }),
@@ -502,25 +502,22 @@
       S.sosBlock.__sf = 1;
     }
   }
-  // d-home (I-114, proposal 03): the safety group of the "Ta dig hem" sheet. row = the sheet's ONE row builder (rundan.js
-  // homeRow). "Ring 112" is a tel: row. "SOS till gruppen" keeps the logic of social.js: its own button + question live in a
-  // holder under the list (the button is hidden by CSS, the row taps it, the question opens under the list).
-  function homeSafety(body, row) {
-    if (!body || typeof row !== "function") return;
-    var en = !!(window.I18N && window.I18N.lang === "en");
-    var list = h("div", { class: "ds-list hs-list hs-safe" });
-    list.appendChild(row({ icon: "phone", cls: "hs-red hs-112", href: "tel:112", title: en ? "Call 112" : "Ring 112",
-      sub: en ? "The app does not call for help by itself" : "Appen larmar inte själv" }));
-    var hold = h("div", { class: "hs-sos" }), sb = null;
+  // Lane safe (2 Jan 2027, reader "safety" 1): "Ring 112" and SOS are the FIRST things in "Ta dig hem", two big buttons side by side, and
+  // they stay in sight when the sheet scrolls. Before, they stood under up to seven taxi rows: with a saved home, or with big text, SOS was
+  // under the edge of the screen. The SOS logic is social.js sosBlock (js/sos.js): its button sits in a hidden holder and this one taps it.
+  // While my own SOS is open the button says so, and a tap opens its card.
+  function homeSafety(body) { var t = two112(); if (body && t) { body.insertBefore(t.hold, body.firstChild); body.insertBefore(t.two, body.firstChild); } }
+  // → { two: the two buttons, hold: the hidden SOS button of social.js }. Also for the Hem screen (js/bold-hem.js). go = what closes that screen first
+  function two112(go) {
+    var en = !!(window.I18N && window.I18N.lang === "en"), two = h("div", { class: "hs-two" }), hold = h("div", { class: "hs-sos" }), sb = null, open = "";
+    var inner = function (icon, big, small) { return '<span class="hs-two-t"><i aria-hidden="true">' + ic(icon, "") + "</i><b>" + U.esc(big) + "</b></span><small>" + U.esc(small) + "</small>"; };
+    two.appendChild(h("a", { class: "hs-b hs-112", href: "tel:112", html: inner("phone", en ? "Call 112" : "Ring 112", en ? "Police, ambulance" : "Polis, ambulans") }));
     try { wrapSos(); if (window.SOCIAL && window.SOCIAL.sosBlock) window.SOCIAL.sosBlock(hold); sb = hold.querySelector(".sos-btn"); } catch (e) { sb = null; }
-    if (sb) {
-      list.appendChild(row({ icon: "sos", cls: "hs-sosrow", title: en ? "SOS to my group" : "SOS till gruppen",
-        sub: en ? "Sends your exact location to your group" : "Skickar din exakta plats till gänget",
-        fn: function () { sb.click(); var q = hold.querySelector(".confirm"); try { if (q && q.scrollIntoView) q.scrollIntoView({ block: "nearest" }); } catch (e) {} } }));
-    }
-    body.appendChild(h("h3", { class: "hs-h", text: en ? "If something happens" : "Om något händer" }));
-    body.appendChild(list);
-    if (sb) body.appendChild(hold);
+    try { open = PN.sos.state(); } catch (e) {}
+    if (sb) two.appendChild(h("button", { type: "button", class: "hs-b hs-sosrow" + (open ? " hs-on" : ""),
+      html: inner("sos", open === "on" ? (en ? "SOS is on" : "SOS pågår") : "SOS", open === "wait" ? (en ? "Not sent yet" : "Inte skickat än") : open ? (en ? "Tap to show" : "Tryck för att visa") : (en ? "Alerts your groups" : "Larmar dina grupper")), onclick: function () { if (go) go(); sb.click(); } }));
+    else two.classList.add("hs-one");
+    return { two: two, hold: hold };
   }
 
   /* ---------- 🔢 own group sees counts; strangers never see a number ---------- */
@@ -670,7 +667,7 @@
     settingsSheet: settingsSheet,
     ageWidget: ageWidget, _ageStep: ageStep, ensureTerms: ensureTerms, showRules: showRules, rulesBody: rulesBody,
     report: reportSheet, block: blockSheet, contact: contactSheet, actions: actions, personActions: personActions,
-    blocked: blockedSheet, sos112: sos112, homeSafety: homeSafety, maskPins: maskPins, store: store, SUPPORT: SUPPORT, _state: function () { return stateCache; },
+    blocked: blockedSheet, sos112: sos112, homeSafety: homeSafety, two112: two112, maskPins: maskPins, store: store, SUPPORT: SUPPORT, _state: function () { return stateCache; },
     // left T-05b: true = this post RPC (or any post, fn empty) must wait for Regler first (app.js rpcNet1 + the post buttons ask ensureTerms())
     needTerms: function (fn) { return (!fn || !!POST_FNS[fn]) && !termsOk() && !off.terms; },
     _beers: function () { return A && A.beers ? A.beers() : []; }   // tests only

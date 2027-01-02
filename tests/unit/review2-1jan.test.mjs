@@ -14,7 +14,7 @@ const texts = (p) => p.toasts.map((x) => x.t).join(" | ");
 // Följ mig hem with the real js/hemfolj.js and a server that ends the walk. slow = ms on the way to walk_end
 async function walking(o = {}) {
   const S = { live: true, end: null, lines: [] }; let p; const mine = () => ({ id: 5, live: S.live, group_id: "g1", end_reason: S.end, n: 2 });
-  p = phone({ files: ["later", "alarm", "hemma", "sos", "care", "hemfolj"], ci: null, geo: { watchPosition: () => 1, clearWatch() {}, getCurrentPosition() {} }, fix: FAR, count: 3, store: o.store || {},
+  p = phone({ files: ["later", "alarm", "hemma", "where", "sos", "care", "hemfolj"], ci: null, geo: { watchPosition: () => 1, clearWatch() {}, getCurrentPosition() {} }, fix: FAR, count: 3, store: o.store || {},
     rpc: { walk_poll: () => ({ data: { mine: mine(), watching: [] } }), walk_end: (b) => new Promise((ok) => p.w.setTimeout(() => { if (S.live) { S.live = false; S.end = b.p_reason; if (b.p_reason === "home") S.lines.push("Lisa är hemma."); } p.w.setTimeout(() => ok(o.lost ? { error: { message: "timeout" } } : { data: mine() }), o.lost ? 15e3 : 0); }, o.slow || 0)) } });
   Object.assign(p.w.U, { esc: String, missing: () => false }); p.w.PN.airline = () => ({ addTo() { return this; } }); p.w.HEMFOLJ.init(p.A); p.w.HEMFOLJ.onAuthed(); await p.run(3000); assert.equal(p.w.HEMFOLJ._mine().live, true);
   return { p, S, live: () => !!(p.w.HEMFOLJ._mine() && p.w.HEMFOLJ._mine().live) };
@@ -65,10 +65,11 @@ test("a block that waits for the net goes before my 'hemma': the person whom I h
 test("'Jag är hemma' with no net until after 05:00: one line says that the group never heard it", async () => {
   const p = phone({ online: false }); p.PN.home.door().click(); await p.run(3.6 * 3600e3); await p.online(true); for (let i = 0; i < 3; i++) { p.w.PNHOME.onPoll(); await p.run(60e3); } assert.equal(p.toasts.filter((x) => /Gruppen fick inte veta att du kom hem i natt/.test(x.t)).length, 1, texts(p));
 });
-test("SOS with no place, then 'Stäng': the phone looks on, and my friends get the place when it comes. A new SOS can start", async () => {
+test("SOS with no place, then 'Stäng': the phone looks on, and my friends get the place when it comes. It is still open (lane safe, 2 Jan 2027): its own card comes back, and after 'Jag är okej nu' a new one can start", async () => {
   let ok; const p = phone({ beer: null, ci: null, fix: null, geo: { getCurrentPosition: (f) => { ok = f; } } }); p.PN.sos.open(); await p.settle(); p.btn(/^Skicka SOS/).click(); await p.run(4000); assert.equal(p.pushes("sos")[0].body.lat, 0);
   p.btn(/^Stäng/).click(); await p.run(6000); assert.equal(p.card(), null); ok({ coords: { latitude: LA_PARMA.lat, longitude: LA_PARMA.lng, accuracy: 12 } }); await p.run(200e3);
-  assert.ok(p.lines().some((x) => /Nu är jag här: .*60\.1511,15\.1876/.test(x)), p.lines().join("|")); assert.equal(p.pushes("sos").length, 2, "the alarm once more, with the place"); assert.equal(p.card(), null, "the card stays away"); p.PN.sos.open(); await p.settle(); assert.match(p.card().textContent, /Skicka SOS\?/);
+  assert.ok(p.lines().some((x) => /Nu är jag här: .*60\.1511,15\.1876/.test(x)), p.lines().join("|")); assert.equal(p.pushes("sos").length, 2, "the alarm once more, with the place"); assert.equal(p.card(), null, "the card stays away"); p.PN.sos.open(); await p.settle(); assert.match(p.card().textContent, /^Skickat till 4 telefoner/);
+  p.btn(/^Jag är okej nu/).click(); await p.settle(); p.PN.sos.open(); await p.settle(); assert.match(p.card().textContent, /Skicka SOS\?/);
 });
 test("a new drink after a 'hemma' that still waits in Följ mig hem: the walk ends, and nobody reads 'hemma'", async () => {
   const p = phone({ online: false, walk: { id: 5, live: true, group_id: "g1" }, fix: FAR }); p.PN.home.arrived("walk", { sure: true }); await p.run(3000); p.PN.home.drank(p.now()); assert.equal(p.PN.home.state().home, false); await p.online(true); await p.run(10e3);

@@ -19,20 +19,44 @@ test("one tap at home: my answer is Hemma, the group list, the pin, the check-in
   await p.PN.home.arrived("night"); await p.run(60000);
   assert.equal(p.pushes("home").length, 1, "a second tap sends no second push");
 });
-test("the door stands there all evening when I am out, and is amber when it is late", () => {
-  const late = phone().PN.home.door(), early = phone({ now: Date.parse("2026-11-20T18:00:00Z"), home: null }).PN.home.door();
-  assert.match(late.textContent, /Jag är hemma/); assert.ok(late.cls.has("hm1-now"));
-  assert.match(early.textContent, /Jag är hemma/); assert.ok(!early.cls.has("hm1-now"));
+// ---------- lane safe, 2 Jan 2027: the reader "safety", home-a and home-b ----------
+const at = (t) => Date.parse(t), PUB_130M = { lat: 60.15114, lng: 15.18679, acc: 12 };   // 130 m from Pitchers, where I am checked in
+test("'Jag är hemma' is big and first only from 22:00, near my home or on a walk. At 21:40 it is away", () => {
+  const evening = at("2027-01-15T20:40:00Z"), late = at("2027-01-15T21:00:00Z"), far = { ...FAR, acc: 20 };
+  assert.equal(phone({ now: evening, home: null, fix: far }).PN.home.door(), null, "21:40: it stood where 'Ute' and 'Kanske' stand in the app of today");
+  const d = phone({ now: late, home: null, fix: far }).PN.home.door(); assert.match(d.textContent, /Jag är hemma/); assert.ok(d.cls.has("hm1-now"), "22:00");
+  assert.ok(phone({ now: evening }).PN.home.door().cls.has("hm1-now"), "at my saved home"); assert.ok(phone({ now: evening, home: null, fix: far, walk: { id: 5, live: true } }).PN.home.door().cls.has("hm1-now"), "on a walk");
   assert.equal(phone({ beer: null, ci: null, count: 0 }).PN.home.door(), null, "not out tonight = no door");
 });
-test("doubt(): when may the app not believe it", () => {
+test("Min kväll never shows two 'Hemma': the small one is there only while the big one is away", () => {
+  const see = (o) => {
+    const p = phone(o), D = p.doc, hud = D.createElement("div"), sheet = D.createElement("div"); hud.className = "hud-left"; D.body.appendChild(hud); D.body.appendChild(sheet);
+    D.readyState = "complete"; D.getElementById = (id) => (id === "sheet" ? { hidden: false } : null); p.A.openSheet = (t, build) => { build(sheet); return true; }; p.PN.idle = { every() {} };
+    vm.runInContext(fs.readFileSync(DOCS + "/js/pnikv.js", "utf8"), p.w); p.w.PNIKV.open();
+    return [sheet.all().filter((e) => e.cls.has("hm1-b") || e.cls.has("hm1-done")).length, sheet.all().filter((e) => e.cls.has("pn-ikm-s")).map((e) => e.attr["data-st"])];
+  };
+  const far = { ...FAR, acc: 20 };
+  assert.deepEqual(see({ now: at("2027-01-15T20:40:00Z"), home: null, fix: far }), [0, ["ute", "kanske", "hemma"]], "21:40, as in the app of today");
+  assert.deepEqual(see({ now: at("2027-01-16T00:40:00Z"), home: null, fix: far }), [1, ["ute", "kanske"]], "01:40");
+});
+test("doubt(): one tap is enough only when the phone sees that I am at my saved home", () => {
   const d = phone().PN.home.doubt, fix = { lat: HOME.lat, lng: HOME.lng, acc: 20 }, far = { ...FAR, acc: 20 }, bar = { ...LA_PARMA };
   assert.equal(d({ via: "night", home: HOME, fix }), "");
   assert.equal(d({ via: "night", home: HOME, fix: far }), "far");
   assert.equal(d({ via: "night", home: null, fix: { ...LA_PARMA, acc: 20 }, bar }), "bar");
-  assert.equal(d({ via: "night", home: null, fix: far, bar }), "", "no saved home and not at the bar: my word is enough");
+  assert.equal(d({ via: "night", home: null, fix: far, bar }), "unknown", "no saved home: the phone can not know it");
+  assert.equal(d({ via: "night", home: HOME, fix: null }), "unknown", "no position: the phone can not know it");
   assert.equal(d({ via: "night", walk: true, home: null, fix: null }), "unknown", "it would switch the alarm off");
   assert.equal(d({ via: "seg", home: null, fix: null }), "unknown");
+  const near = { lat: LA_PARMA.lat + 0.0013, lng: LA_PARMA.lng };   // I live 145 m from the bar where I am checked in
+  assert.equal(d({ via: "night", home: near, fix: { ...LA_PARMA, acc: 20 }, bar }), "bar", "I still sit in the bar"); assert.equal(d({ via: "night", home: near, fix: { ...near, acc: 20 }, bar }), "", "and now I am at home");
+});
+test("no saved home and a wrong tap in the pub: nobody is told before I have answered, whatever button it was", async () => {
+  for (const via of ["night", "seg", "hs", "stop"]) {
+    const p = phone({ now: at("2027-01-15T20:40:00Z"), home: null, fix: PUB_130M }); p.PN.home.arrived(via); await p.run(3000);
+    assert.match(p.card().textContent, /Är du hemma nu\?.*Säger du ja får gruppen veta att du är hemma\./, via); assert.deepEqual([p.rpcs("mark_home").length, p.rpcs("stop_beer").length, p.pushes("home").length], [0, 0, 0], via);
+    p.btn(/^Nej, inte än/).click(); await p.run(3000); assert.equal(p.calls.filter((c) => c.rpc !== "my_groups").length, 0, via + ": 'Nej' leaves everything as it was");
+  }
 });
 test("the phone says 'not home': ONE question first; no = nobody is told, yes = it goes", async () => {
   for (const yes of [false, true]) {
@@ -47,7 +71,7 @@ test("the phone says 'not home': ONE question first; no = nobody is told, yes = 
 test("no network: it is kept, the card says so, and it is sent ONCE when the signal is back", async () => {
   const p = phone({ online: false });
   p.PN.home.door().click(); await p.settle();
-  assert.match(p.text(), /Sparat. Vi säger till gruppen när du har täckning/); assert.equal(p.rpcs("mark_home").length, 0);
+  assert.match(p.text(), /Inget nät\. Gruppen vet det inte än\. Håll appen öppen, eller skicka sms\./); assert.equal(p.rpcs("mark_home").length, 0);
   await p.online(true); await p.run(3000);
   assert.equal(p.rpcs("mark_home").length, 1); assert.equal(p.pushes("home").length, 1);
   await p.online(true); await p.run(3000); assert.equal(p.pushes("home").length, 1);
@@ -64,7 +88,7 @@ test("no answer: the round ends at the first step (five steps of 15 s each would
 const WALK = { id: 5, live: true, group_id: "g1" };
 const offlineHome = async (o) => { const p = phone({ online: false, walk: { ...WALK }, ...o }); p.PN.home.arrived("walk", { sure: true }); await p.settle(); return p; };
 test("'hemma' with no network in Följ mig hem, then the phone kills the app: the walk ends with the first contact, and the friends get their push", async () => {
-  const a = await offlineHome(); assert.match(a.text(), /Sparat. Vi säger till gruppen när du har täckning/); assert.equal(a.S.ended, 1, "the sharing is over on this phone at once");
+  const a = await offlineHome(); assert.match(a.text(), /Inget nät\. Gruppen vet det inte än\. Håll appen öppen, eller skicka sms\./); assert.equal(a.S.ended, 1, "the sharing is over on this phone at once");
   const b = phone({ now: a.now() + 20 * 60e3, end: a.S.end, store: Object.fromEntries(a.store), walk: null });   // the new start does not know the walk yet: no walk_poll has been answered
   b.w.PNHOME.onAuthed(); await b.run(4000);
   assert.deepEqual(b.rpcs("walk_end").map((c) => [c.body.p_id, c.body.p_reason]), [[5, "home"]]); assert.deepEqual(b.pushes("walk_home").map((c) => c.body.walk_id), [5]);
@@ -76,7 +100,7 @@ test("a new beer before the net is back: 'hemma' is forgotten, but the walk stil
   await p.online(true); await p.run(4000); assert.equal(p.rpcs("walk_end").length, 1); assert.equal(p.rpcs("mark_home").length, 0, "out again"); assert.equal(p.PN.home.state().home, false);
 });
 test("the card never says 'they know' while the end of the walk still waits: no contact is no contact", async () => {
-  const p = phone({ online: false, walk: { ...WALK } }); p.w.X8 = { off: () => false }; p.PN.home.arrived("walk", { sure: true }); await p.run(500); assert.match(p.text(), /Ingen kontakt med servern\. Vi försöker igen\./); assert.doesNotMatch(p.text(), /vet att du är hemma/);
+  const p = phone({ online: false, walk: { ...WALK } }); p.w.X8 = { off: () => false }; p.PN.home.arrived("walk", { sure: true }); await p.run(500); assert.match(p.text(), /Ingen kontakt med servern\. Håll appen öppen, eller skicka sms\./); assert.doesNotMatch(p.text(), /vet att du är hemma/);
   p.w.X8 = null; await p.online(true); await p.run(3000); assert.match(p.text(), /De som följde dig vet att du är hemma/);
   let open; const q = phone({ walk: { ...WALK }, wrongFlag: true, rpc: { walk_end: () => new Promise((r) => { open = () => r({ data: {} }); }) } }); q.w.X8 = { off: () => false }; q.PN.home.arrived("walk", { sure: true }); await q.run(500); assert.match(q.text(), /Säger till gruppen …/); open(); await q.settle(); assert.match(q.text(), /De som följde dig vet/);
 });
@@ -100,7 +124,7 @@ test("Ångra before the net is back: the walk goes on as before, its end never g
 test("Följ mig hem: every own tap goes to the one 'Jag är hemma' (js/hemma.js); only the arrival by itself at the door calls the server from hemfolj.js", async () => {
   const src = (f) => functionSource(fs.readFileSync(DOCS + "/js/hemfolj.js", "utf8"), f), dead = { error: { message: "timeout" }, status: 0 };
   const go = (code) => { const p = phone({ online: false, walk: { ...WALK } }), out = []; Object.assign(p.w, { mine: { ...WALK }, onMine: (m) => out.push(m), A: { toast: (t) => out.push(t) }, L: (x) => x, dead, call: (n) => { out.push(n); return new Promise(() => {}); } }); vm.runInContext(src("keepHome") + src("arrive") + code, p.w); return [p, out]; };
-  const [p, out] = go("; arrive(false, { sure: true })"); await p.settle(); assert.match(p.text(), /Skönt att du är hemmaSparat\. Vi säger till gruppen när du har täckning\..*Inget nät\?Skicka sms.*Inte hemma\?Ångra/); assert.equal(out.length, 0, "no second way out"); assert.ok(p.w.LATER.has("walk:5"));
+  const [p, out] = go("; arrive(false, { sure: true })"); await p.settle(); assert.match(p.text(), /Skönt att du är hemmaInget nät\. Gruppen vet det inte än\. Håll appen öppen, eller skicka sms\..*Skicka smsGodnattInte hemma\?Ångra/); assert.equal(out.length, 0, "no second way out"); assert.ok(p.w.LATER.has("walk:5"));
   p.btn(/Ångra/).click(); await p.settle(); assert.ok(!p.w.LATER.has("walk:5"), "a wrong tap: the walk goes on, nobody hears 'hemma'"); assert.ok(p.S.walk, "also on this phone");
   const [q, o2] = go("; arrive(true); keepHome(5, dead)"); await q.settle(); assert.deepEqual(o2.slice(0, 2), ["walk_end", null]); assert.ok(q.w.LATER.has("walk:5")); assert.match(String(o2[2]), /Hemma\. Gruppen får veta det när du har nät/);
 });
@@ -150,7 +174,7 @@ test("a drink AFTER 'Jag är hemma' = out again, also when it waits for the net;
 });
 test("no network: ONE message. My answer 'Hemma' waits with the rest, no red 'Det gick int'' over the card; 'Ångra' takes it back the same way", async () => {
   const src = functionSource(fs.readFileSync(DOCS + "/js/pnui.js", "utf8"), "setIkv"); assert.match(src, /if \(!\(o && o\.local\)\) call\("ikvall_set"/);
-  const st = (p) => p.rpcs("ikvall_set").map((c) => c.body.p_st), p = phone({ online: false }); p.PN.home.door().click(); await p.settle(); assert.equal(p.toasts.length, 0); assert.equal(p.ikv(), "hemma"); assert.match(p.text(), /Sparat/);
+  const st = (p) => p.rpcs("ikvall_set").map((c) => c.body.p_st), p = phone({ online: false }); p.PN.home.door().click(); await p.settle(); assert.equal(p.toasts.length, 0); assert.equal(p.ikv(), "hemma"); assert.match(p.text(), /Inget nät\. Gruppen vet det inte än/);
   await p.online(true); await p.run(3000); assert.deepEqual(st(p), ["hemma"]); assert.equal(p.PN.home.state().pend, false); await p.online(false); p.btn(/Ångra/).click(); await p.settle(); assert.equal(p.ikv(), "ute"); assert.ok(!p.toasts.some((t) => /Det gick int'/.test(t.t)));
   await p.online(true); await p.run(3000); assert.deepEqual(st(p), ["hemma", "ute"]); p.w.PNHOME.onPoll(); await p.run(60e3); assert.deepEqual(st(p), ["hemma", "ute"], "once");
   const a = phone({ online: false }); a.PN.home.quiet("hemma"); await a.settle(); assert.equal(a.toasts.length, 0, "auto-home: nobody tapped, so no red line"); assert.equal(a.ikv(), "hemma");
@@ -206,7 +230,7 @@ test("Ångra, or a new drink after 'hemma': the server forgets the 'hemma' too (
   const d = phone({ online: false }); d.PN.home.door().click(); await d.settle(); d.btn(/Ångra/).click(); await d.settle(); await d.online(true); await d.run(5000); assert.doesNotMatch(say(d), /(^| )mark_home/); assert.equal(d.lines().length, 0);   // "hemma" had been tried, and a lost answer looks like no network: taking it back does no harm
 });
 test("the real 'Jag är hemma' after an 'Ångra': the server sends its push once a night, so the group gets a line", async () => {
-  let n = 0; const p = phone({ push: (b) => ({ data: { sent: b.event === "home" && n++ ? 0 : 4 } }) }); p.PN.home.door().click(); await p.settle(); p.btn(/Ångra/).click(); await p.settle(); await p.run(H1); p.PN.home.door().click(); await p.settle();
+  let n = 0; const p = phone({ push: (b) => ({ data: { sent: b.event === "home" && n++ ? 0 : 4 } }) }); p.PN.home.door().click(); await p.settle(); p.btn(/Ångra/).click(); await p.settle(); await p.run(H1); p.w.FASTPOS.last.at = p.now(); p.PN.home.door().click(); await p.settle();   // a fresh position at home: one tap
   assert.deepEqual(p.lines().slice(2), ["Nu är jag hemma.", "Nu är jag hemma."]); assert.match(p.text(), /Gruppen vet att du är hemma/);
 });
 test("Ångra before anything went out: the group hears nothing at all; a new 'Jag är hemma' stops a line that still waits", async () => {
@@ -219,10 +243,9 @@ test("the chip asks 'Hemma?' when it is late, I was out and I do not stand at a 
   assert.equal(phone({ now: Date.parse("2026-11-20T21:00:00Z"), fix: { ...FAR, acc: 20 } }).PN.home.chip(), "", "22:00");
   assert.equal(phone({ beer: null, ci: null, count: 0, fix: { ...FAR, acc: 20 } }).PN.home.chip(), "", "not out");
 });
-test("Ta dig hem: first when I am there, else last, so that 112 and SOS keep their place", () => {
-  const at = (o) => { const h = phone(o).PN.home, mk = (x) => x.title; return [h.row(mk, true), h.row(mk, false), h.row(mk, "any")]; };
-  assert.deepEqual(at({}), ["Jag är hemma", null, "Jag är hemma"]);
-  assert.deepEqual(at({ fix: { ...LA_PARMA, acc: 20 } }), [null, "Jag är hemma", "Jag är hemma"]);
+test("Ta dig hem: first when I am there, else after the ways home. The Hem screen asks for the first one only: it has the row when I am there", () => {
+  const at = (o) => { const h = phone(o).PN.home, mk = (x) => x.title; return [h.row(mk, true), h.row(mk, false)]; };
+  assert.deepEqual(at({}), ["Jag är hemma", null]); assert.deepEqual(at({ fix: { ...LA_PARMA, acc: 20 } }), [null, "Jag är hemma"]);
 });
 test("Kom alla hem?: a name only where somebody else in the group used the button", () => {
   const missingOf = phone().PN.home.missing;
@@ -254,7 +277,7 @@ test("Ångra after Följ mig hem: it says that the sharing (and the alarm) is of
   p.btn(/Ångra/).click(); await p.settle(); assert.match(p.toasts[0].t, /Delningen är av/); assert.match(p.toasts[0].action.label, /Följ mig hem/); assert.equal(p.toasts.length, 1); assert.equal(p.lines().length, 2, "the groups are told");
 });
 test("a server that always fails: 4 quick tries, then only the minute poll; the card says the truth", async () => {
-  const p = phone({ rpc: { mark_home: { error: { message: "500" } } } }); p.PN.home.door().click(); await p.settle(); assert.match(p.text(), /Ingen kontakt med servern\. Vi försöker igen\./); await p.run(10 * 60e3); assert.equal(p.rpcs("mark_home").length, 4);
+  const p = phone({ rpc: { mark_home: { error: { message: "500" } } } }); p.PN.home.door().click(); await p.settle(); assert.match(p.text(), /Ingen kontakt med servern\. Håll appen öppen, eller skicka sms\./); await p.run(10 * 60e3); assert.equal(p.rpcs("mark_home").length, 4);
   p.PN.home.onPoll(); await p.settle(); assert.equal(p.rpcs("mark_home").length, 5);
 });
 test("the question without a saved home does not say that we cannot see you when we can", async () => {

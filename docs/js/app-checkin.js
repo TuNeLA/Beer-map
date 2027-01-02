@@ -96,11 +96,18 @@
     } catch (e) {}
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") ciTell(); });
-  function ciOut() {   // after "Ångra": the server forgets it too
+  function ciOut(back) {   // after "Ångra": the server forgets it too. back = the bar where I was before: the server knows one place at a time, so I check in there again
     rpc("check_out").then(function (r) {
       if (r.error) { ciGone = null; toast(tl("Kunde inte ångra. Försök igen.", "Could not undo. Try again."), { err: true, id: "ci" }); }
+      else if (back) moveCheckin(back, false, "back");
       refresh();
     }, function () { refresh(); });
+  }
+  // Safety text: calm, short, TRUE, no joke line (reader "safety" 5: the box said "Gruppen vet var du ä" with "Ångra" beside it, and the group heard of it 10 s later)
+  function ciText(name) {
+    var g = null; try { g = window.WARM.get("my_groups"); } catch (e) {}
+    var none = !PUSH_ON || (g && Array.isArray(g.data) && !g.data.length);   // no group = nobody is told
+    return tl("Incheckad på ", "Checked in at ") + name + "." + (none ? "" : tl(" Gruppen får veta om 10 s.", " Your group is told in 10 s."));
   }
   function doCheckin(button) {
     var bar = ciBarById[button.getAttribute("data-ci")];
@@ -130,14 +137,14 @@
         }
       } catch (e) {}
       if (!shown.length) button.textContent = t("ciDone");   // no storage on this phone: the old dead button
-      var lines = t("ciToasts") || [], t0 = Date.now(), cut = false, sent = false;
-      toast(lines.length ? lines[Math.floor(Math.random() * lines.length)](name) : t("ciDone"), { ms: CI_UNDO_MS, cls: "skal", id: "ci", action: { label: tl("Ångra", "Undo"), fn: function () {
+      var t0 = Date.now(), cut = false, sent = false, back = prev && prev.until > Date.now() && String(prev.id) !== id && isFinite(prev.lat) && isFinite(prev.lng) ? prev : null;
+      toast(ciText(name), { ms: CI_UNDO_MS, cls: "skal", id: "ci", kind: "safety", action: { label: tl("Ångra", "Undo"), fn: function () {
         if (cut || Date.now() - t0 > CI_UNDO_MS + 2000) return;
         cut = true; if (ciWait) { clearTimeout(ciWait.tm); ciWait = null; }
         ciGone = { id: id, t: Date.now() + 15000 };
-        undo(); U.ls.del(CI_KEY); updateCounts();   // the server knows one place at a time: the one before is gone too
-        toast(tl("Ångrat. Du är inte incheckad.", "Undone. You are not checked in."), { id: "ci", ms: 4000, upd: 1 });
-        if (sent) ciOut();
+        undo(); if (!back) { U.ls.del(CI_KEY); updateCounts(); }
+        toast(tl("Ångrat. Gruppen får inget veta.", "Undone. Your group is not told.") + (back ? tl(" Du är kvar på ", " You are still at ") + back.name + "." : ""), { id: "ci", ms: 4000, upd: 1, kind: "safety" });
+        if (sent) ciOut(back);
       } } });
       window.FX.sound.door(); window.FX.vibrate([18, 40, 18, 40, 60]);
       updateCounts();
@@ -163,7 +170,7 @@
       };
       rpc("check_in", { p_bar_id: id, p_bar_name: name, p_lat: bar.lat, p_lng: bar.lng }).then(function (r) {
         sent = !r.error;
-        if (cut) { if (sent) ciOut(); return; }   // "Ångra" came before the answer
+        if (cut) { if (sent) ciOut(back); return; }   // "Ångra" came before the answer
         if (r.error) {
           undo();
           if (U.missing(r.error)) { PN.s.checkinState = "missing"; toast(t("ciOff"), { err: true, id: "ci" }); return; }
@@ -195,9 +202,10 @@
   // The re-use of the last pick (no question) passes no pick: a hand "Checka ut" is never undone by the next ÖL!.
   function moveCheckin(bar, again, pick, prev0) {
     var ci = myCheckin();
+    if (again && !(ci && ci.id === String(bar.id))) return;   // in the two minutes of waiting I have checked out, or in at an other bar: the old pick must not win
     if ((!ci && !pick) || !bar || bar.id == null || !LIVE || !PN.s.authed || PN.s.checkinState === "missing") return;
     var canon = function (x) { try { return window.BARS && window.BARS.canonId ? window.BARS.canonId(String(x)) : String(x); } catch (e) { return String(x); } };
-    if ((ci && canon(ci.id) === canon(bar.id) && !again) || !isFinite(bar.lat) || !isFinite(bar.lng)) return;
+    if ((ci && canon(ci.id) === canon(bar.id) && !again && pick !== "back") || !isFinite(bar.lat) || !isFinite(bar.lng)) return;
     if (window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()) return;
     var name = String(bar.name || t("unnamedBar")).replace(/\s+/g, " ").trim().slice(0, 60), id = String(bar.id);
     var prev = again ? prev0 : U.ls.getJSON(CI_KEY, null);

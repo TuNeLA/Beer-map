@@ -29,7 +29,7 @@ test("no position at all: the SOS goes out, says 'unknown', and the card tells m
   const p = await send(phone({ fix: null, beer: null, ci: null, count: 0 }));
   const s = p.pushes("sos"); assert.equal(s.length, 1); assert.deepEqual([s[0].body.lat, s[0].body.lng], [0, 0]);
   assert.equal(p.lines().length, 2); for (const l of p.lines()) { assert.ok(l.startsWith(HEAD)); assert.match(l, /Jag vet inte var jag är\./); assert.doesNotMatch(l, /http/); }
-  assert.match(p.card().textContent, /SOS nådde 4 telefoner/); assert.match(p.card().textContent, /Telefonen hittar dig inte\. Det står i larmet\./);
+  assert.match(p.card().textContent, /Skickat till 4 telefoner/); assert.match(p.card().textContent, /Telefonen hittar dig inte\. Det står i larmet\./);
 });
 test("no position now, but a check-in: the bar and its time go out", async () => {
   const p = await send(phone({ fix: null, beer: null }));
@@ -62,17 +62,17 @@ test("my pin has the time of the last beer that the server got, not of a tap wit
 test("the clock of the phone is hours wrong: the check-in still counts, with the right time", async () => {
   for (const h of [7, -2]) {
     const p = phone({ now: NOW + h * H, beer: null, fix: null, ci: { id: "b1", name: "Pitchers", lat: 60.14997, lng: 15.18679, at: NOW - 50 * 60e3 } }); p.w.X8 = { off: () => false, server: () => ({ skew: -h * H }) };
-    await send(p); assert.match(p.lines()[0], /Jag checkade in på Pitchers kl 00:42/, h + " h"); assert.match(p.card().textContent, /Kl 01:3\d\. Din incheckning: Pitchers kl 00:42/);
+    await send(p); assert.match(p.lines()[0], /Jag checkade in på Pitchers kl 00:42/, h + " h"); assert.match(p.card().textContent, /SOS kl 01:3\d till Gänget och Jobbet\. Din incheckning: Pitchers kl 00:42/);
   }
 });
 test("'Jag är okej nu' with no network: the card stays and says that the group does not know it; it closes when a group has the line", async () => {
   const p = await send(phone({ fix: { ...OUTSIDE, acc: 10 } })); await p.online(false); p.btn(/^Jag är okej nu/).click(); await p.settle();
-  assert.match(p.card().textContent, /Gruppen vet det inte än.*De tror att du behöver hjälp/); assert.ok(p.btn(/^Försök igen nu/)); assert.ok(!p.toasts.some((t) => /okej/.test(t.t)));
+  assert.match(p.card().textContent, /Gruppen vet det inte än.*De tror att du behöver hjälp/); assert.ok(p.btn(/^Försök igen/)); assert.ok(!p.toasts.some((t) => /okej/.test(t.t)));
   await p.online(true); await p.settle(); assert.equal(p.card(), null); assert.match(p.toasts.at(-1).t, /Gruppen vet att du är okej/); assert.ok(p.lines().some((l) => /^Jag är okej nu/.test(l)));
 });
 test("it tries again by itself and the card does not move: 'Ring 112' is never replaced under the finger", async () => {
   const p = phone({ online: false, fix: { ...OUTSIDE, acc: 10 } }); await send(p); const b = p.btn(/^Ring 112/), n = p.tries("sos").length; await p.run(35e3); assert.ok(p.tries("sos").length >= n + 3); assert.ok(b.isConnected);
-  const q = await send(phone({ fix: { ...OUTSIDE, acc: 10 } })); await q.online(false); q.btn(/^Jag är okej nu/).click(); await q.settle(); const c = q.btn(/^Försök igen nu/); await q.run(35e3); assert.ok(c.isConnected); c.click(); await q.settle(); assert.match(q.card().textContent, /Gruppen vet det inte än/);
+  const q = await send(phone({ fix: { ...OUTSIDE, acc: 10 } })); await q.online(false); q.btn(/^Jag är okej nu/).click(); await q.settle(); const c = q.btn(/^Försök igen/); await q.run(35e3); assert.ok(c.isConnected); c.click(); await q.settle(); assert.match(q.card().textContent, /Gruppen vet det inte än/);
 });
 test("the better place did not get through: my friends still have the old one, so it goes again until it arrives", async () => {
   let ok = false; const { p, geo } = await sent({ rpc: { post_group_msg: (b) => (ok || /checkade in/.test(b.p_body) ? { data: { id: 1 } } : { error: { message: "timeout" }, status: 0 }) } });
@@ -91,21 +91,21 @@ test("no network: the truth and 112 at once, and it goes by itself when the sign
   const p = phone({ online: false, fix: { ...OUTSIDE, acc: 10 } }); await send(p);
   assert.match(p.card().textContent, /Inget nät/); assert.match(p.card().textContent, /Ditt SOS är inte skickat/); assert.ok(p.btn(/^Ring 112/)); assert.ok(p.btn(/^Sms:a din plats/)); assert.equal(p.pushes("sos").length, 0);
   await p.online(true); await p.run(4000);
-  assert.equal(p.pushes("sos").length, 1); assert.match(p.card().textContent, /SOS nådde 4 telefoner/);
+  assert.equal(p.pushes("sos").length, 1); assert.match(p.card().textContent, /Skickat till 4 telefoner/);
 });
 test("the phone says 'offline' but the network works (WebKit bug): the SOS goes out, and the answers of the friends come in", async () => {
   const p = await send(phone({ wrongFlag: true, fix: { ...OUTSIDE, acc: 10 }, rpc: { group_msgs: (b) => ({ data: b.p_group_id === "g1" && !b.p_after_id ? [{ id: 9, name: "Ida", is_me: false, created_at: new Date(NOW + 5000).toISOString(), body: "Jag går till dig nu." }] : [] }) } }));
-  assert.equal(p.nav.onLine, false); assert.equal(p.pushes("sos").length, 1); assert.match(p.card().textContent, /SOS nådde 4 telefoner/);
+  assert.equal(p.nav.onLine, false); assert.equal(p.pushes("sos").length, 1); assert.match(p.card().textContent, /Skickat till 4 telefoner/);
   await p.run(9000); assert.match(p.card().textContent, /Ida.*Jag går till dig nu/);
 });
-test("no network for a long time: it goes on trying as long as the card is open, because the card says so", async () => {
+test("no network for a long time: it goes on trying as long as the app is open, because the card says so", async () => {
   const p = phone({ online: false, fix: { ...OUTSIDE, acc: 10 } }); await send(p); await p.run(15 * 60e3); const n = p.tries("sos").length; await p.run(60e3);
-  assert.ok(p.tries("sos").length > n); assert.match(p.card().textContent, /Vi försöker igen så länge den här rutan är öppen/); assert.equal(p.pushes("sos").length, 0);
+  assert.ok(p.tries("sos").length > n); assert.match(p.card().textContent, /Vi fortsätter försöka så länge appen är öppen/); assert.equal(p.pushes("sos").length, 0);
 });
 test("the server does not answer: it says so and tries again every 10 s", async () => {
   let n = 0; const p = phone({ fix: { ...OUTSIDE, acc: 10 }, rpc: { post_group_msg: { error: { message: "x" } } }, push: (b) => (b.event === "sos" && ++n < 3 ? { error: { message: "500" } } : { data: { sent: 2 } }) });
-  await send(p); assert.match(p.card().textContent, /gick inte iväg/); assert.ok(p.btn(/^Försök igen nu/));
-  await p.run(25000); assert.equal(n, 3); assert.match(p.card().textContent, /SOS nådde 2 telefoner/);
+  await send(p); assert.match(p.card().textContent, /Ditt SOS är inte skickatServern svarar inte/); assert.ok(p.btn(/^Försök igen/));
+  await p.run(25000); assert.equal(n, 3); assert.match(p.card().textContent, /Skickat till 2 telefoner/);
 });
 test("nobody was reached = the card never says that it worked", async () => {
   const no = phone({ groups: [] }); no.PN.sos.open(); await no.settle(); assert.match(no.card().textContent, /Ingen att larma/); assert.ok(no.btn(/^Ring 112/)); assert.equal(no.btn(/^Skicka SOS/), null);
@@ -124,7 +124,7 @@ const friend = async (link, o = {}) => {
 test("the friend's card: who, when, how far, and clear buttons", async () => {
   const p = await friend("60.15110,15.18760"), t = p.card().textContent;
   assert.match(t, /Lisa behöver hjälp/); assert.match(t, /Larm kl 01:29/); assert.match(t, /370 m från dig|3[5-9]0 m från dig/); assert.match(t, /La Parma/);
-  for (const b of [/^Jag går dit/, /^Visa vägen/, /^Ring 112/]) assert.ok(p.btn(b), String(b)); assert.match(t, /Säg till 112: .*60\.15110, 15\.18760/); assert.equal(p.btn(/^Ring Lisa/), null, "no number known = no dead button");
+  for (const b of [/^Jag går dit/, /^Visa vägen/, /^Ring 112/]) assert.ok(p.btn(b), String(b)); assert.match(t, /Ring 112Säg: La Parma, Ludvika/); assert.match(t, /Koordinater: 60\.15110, 15\.18760$/); assert.equal(p.btn(/^Ring Lisa/), null, "no number known = no dead button");
 });
 test("Ring Lisa shows only with a number that the group already sees", async () => {
   const p = await friend("60.15110,15.18760", { tel: "0701234567" }); const b = p.btn(/^Ring Lisa/); assert.ok(b); assert.match(b.href, /^tel:\+?\d+$/); assert.doesNotMatch(b.href, /0701111111/);
@@ -179,7 +179,7 @@ test("Lisa is okay, Oskar is not: her green card does not lie over his alarm", a
 });
 test("her phone finds a better place after the alarm: the friend's card and 'Visa vägen' follow it; 'hemma hos mig' takes the wrong place away", async () => {
   const go = async (body) => { const p = await friend("60.15110,15.18760", { later: () => [{ id: 41, name: "Lisa", is_me: false, created_at: new Date(NOW).toISOString(), body: HEAD + body }] }); await p.run(7000); return p; };
-  const a = await go("Nu är jag här: https://maps.google.com/?q=60.158,15.20001 Ring mig."); assert.match(a.btn(/^Visa vägen/).href, /destination=60\.15800,15\.20001/); assert.match(top(a), /Ny plats kl 01:32/); assert.match(top(a), /Säg till 112: .*60\.15800, 15\.20001/);
+  const a = await go("Nu är jag här: https://maps.google.com/?q=60.158,15.20001 Ring mig."); assert.match(a.btn(/^Visa vägen/).href, /destination=60\.15800,15\.20001/); assert.match(top(a), /Ny plats kl 01:32/); assert.match(top(a), /Koordinater: 60\.15800, 15\.20001/);
   const b = await go("Jag behöver hjälp hemma hos mig, inte på La Parma. Ring mig."); assert.match(top(b), /Lisa skriver att hen är hemma hos sig/); assert.equal(b.btn(/^Visa vägen/), null, "the way to the bar is gone"); assert.ok(b.btn(/^Jag går dit/)); assert.doesNotMatch(top(b), /60\.15/);
 });
 test("her second alarm with the right place, 3 minutes later: the same card, with the new place and a new sound", async () => {
@@ -195,7 +195,7 @@ test("the right chat line: two friends at the same bar, and a rough place whose 
 });
 test("the metres on the card are real: an old place is no place, and a rough reading says 'Ungefär'", async () => {
   const wait = [], p = phone({ fix: null, geo: { getCurrentPosition: (ok) => wait.push(ok) } }); p.A.lastLoc = () => ({ lat: 60.4856, lng: 15.4371 }); p.nav.permissions = { query: () => Promise.resolve({ state: "granted" }) };
-  p.PN.sos.link("60.15110,15.18760", rec("Lisa", NOW, "60.15110,15.18760")); await p.run(1500); assert.match(top(p), /vid La Parma/); assert.doesNotMatch(top(p), /från dig/); const b = p.btn(/^Jag går dit/);
-  wait[0]({ coords: { latitude: 60.1529, longitude: 15.1876, accuracy: 12 } }); await p.settle(); assert.match(top(p), /200 m från dig · vid La Parma/); assert.ok(b.isConnected, "no button moves under the finger");
+  p.PN.sos.link("60.15110,15.18760", rec("Lisa", NOW, "60.15110,15.18760")); await p.run(1500); assert.match(top(p), /Vid La Parma/); assert.doesNotMatch(top(p), /från dig/); const b = p.btn(/^Jag går dit/);
+  wait[0]({ coords: { latitude: 60.1529, longitude: 15.1876, accuracy: 12 } }); await p.settle(); assert.match(top(p), /Vid La ParmaLudvika · 200 m från dig/); assert.ok(b.isConnected, "no button moves under the finger");
   const q = phone({ fix: { lat: 60.1529, lng: 15.1876, acc: 300 } }); q.PN.sos.link("60.15110,15.18760", rec("Lisa", NOW, "60.15110,15.18760")); await q.settle(); assert.match(top(q), /Ungefär 200 m från dig/);
 });

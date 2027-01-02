@@ -70,7 +70,8 @@
 
 /* ---------- "Ta dig hem" sheet (d-home, I-114 proposal 03) ----------
    ONE amber button (call the local taxi, or the map search when no number is known), then rows of ONE style (.ds-row from
-   ds.css / pnds.css, built by RUNDAN.homeRow for rundan.js, hemfolj.js and safety.js), then the safety group. No emoji.
+   ds.css / pnds.css, built by RUNDAN.homeRow for rundan.js, hemfolj.js and hemma.js). "Ring 112" and SOS stand on top of it
+   all, two big buttons side by side (safety.js homeSafety, safety.css .hs-two). No emoji.
    Every target is at least 44 px (rows 64, the amber button 56). */
 #sheet-body .hs{margin:0;padding:0;border:0}
 #sheet-body .hs-lead{margin:0 0 var(--sp-4);font:400 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text-2)}
@@ -80,7 +81,6 @@
 #sheet-body .hs-call-i .pi{width:20px;height:20px}
 #sheet-body .hs-call small{font:600 var(--fs-14)/20px var(--ds-sans);letter-spacing:0}
 #sheet-body .hs-list{margin:0 0 var(--sp-5);border-radius:var(--r-lg)}
-#sheet-body .hs-safe{margin-bottom:0}
 #sheet-body .hs-row{box-sizing:border-box;min-height:64px;text-align:left;text-decoration:none;color:var(--ds-text);cursor:pointer}
 #sheet-body .hs-row[hidden]{display:none !important}
 #sheet-body .hs-row .ds-row-t>span{overflow-wrap:anywhere}
@@ -88,7 +88,6 @@
 #sheet-body .hs-more[aria-expanded="true"] .ds-chev{transform:rotate(90deg)}
 #sheet-body .hs-sub{background:var(--ds-raised)}
 #sheet-body .hs-red,#sheet-body .hs-red .ds-row-i,#sheet-body .hs-red .ds-row-t>span{color:var(--ds-red-t)}
-#sheet-body h3.hs-h{margin:0 0 var(--sp-2) !important}
 /* SOS keeps the logic of social.js: its button is here but not shown (the row taps it); its question opens under the list */
 #sheet-body .hs-sos .sos-btn,#sheet-body .hs-sos .sf-112{display:none !important}
 #sheet-body .hs-sos .confirm{margin:var(--sp-3) 0 0}

@@ -944,7 +944,7 @@
       // lane:after: the Ikväll panel shows every chip; the closed pill picks the urgent one (app.js), so 🚑 stays first
       var a2 = window.AFTER2 && window.AFTER2.chipHTML ? window.AFTER2.chipHTML() : "";   // A2: Kvällsrapporten ä klar
       var mo = window.MOMENTS && window.MOMENTS.chipHTML ? window.MOMENTS.chipHTML() : "";   // GM7: a moment card
-      if (m) return '<button type="button" class="hx-chip af-chip-med" data-hx="afmed" aria-label="' + esc(fill(medAsk()[0], { name: m.friend_name })) + '">🚑 ' + esc(m.friend_name) + "</button>" + a2 + mo;
+      if (m) return '<button type="button" class="hx-chip af-chip-med" data-hx="afmed" aria-label="' + esc(L("Kolla till ", "Check on ") + m.friend_name + L(". Öppna Kompisvakt", ". Open the buddy check")) + '">🚑 ' + esc(m.friend_name) + "</button>" + a2 + mo;
       if (a2 || mo) return a2 + mo;
       if (lateNight() && (ctx && ctx.n | 0) >= 1) return '<button type="button" class="hx-chip af-chip-kebab" data-hx="afkebab" aria-label="' + esc(L("Öppet nu: mat nära dig", "Open now: food nearby")) + '">🌯 ' + esc(L("Mat nu", "Food now")) + '</button>';
       return "";

@@ -240,8 +240,8 @@ async function safetyMocks(page, st, calls) {
       const w = c.querySelector(".sos-block"); const first = w && w.firstElementChild; const r = { first: first ? first.textContent : "", href: first ? first.querySelector("a,.sf-112-btn") && (first.querySelector("a") || {}).getAttribute("href") : "", text: c.textContent }; c.remove(); return r; });
     ok("SOS: 📞 Ring 112 first + 'Appen larmar inte själv.'", /Ring 112/.test(sos.first) && sos.href === "tel:112" && /Appen larmar inte själv\./.test(sos.text), sos);
     await page.evaluate(() => window.HEMFOLJ && window.HEMFOLJ.open ? window.HEMFOLJ.open() : null); await wait(page, 1000);
-    const hf = await page.evaluate(() => { const s = document.querySelector("#sheet"); const f = s && s.querySelector(".sf-112"); return f ? [f.textContent, f === s.querySelector("#sheet-body, .sheet-body, .sheet-content") ? 1 : 0] : null; });
-    ok("Följ mig hem sheet starts with Ring 112", !!hf && /Ring 112/.test(hf[0]), hf);
+    const hf = await page.evaluate(() => { const s = document.querySelector("#sheet"); const f = s && s.querySelector("#sheet-body").firstElementChild; return f && f.classList.contains("hs-two") ? [f.textContent, f.querySelectorAll(".hs-b").length] : null; });
+    ok("Följ mig hem sheet starts with Ring 112 and SOS, as Ta dig hem", !!hf && /Ring 112/.test(hf[0]) && /SOS/.test(hf[0]) && hf[1] === 2, hf);
     await shot(page, "folj-112");
     // full-screen effects: 5 / 10 / 15 – same takeover, tease + care words
     const fx = [];

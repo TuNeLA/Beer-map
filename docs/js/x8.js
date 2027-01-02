@@ -425,7 +425,7 @@
   // "pn.wipe" (not an olnu.* key: account deletion removes those) marks an unfinished wipe: wipeBoot() finishes it on the next start.
   var WIPE_LS = [SNAP, LAST, KEY, "olnu.beerQueue", "olnu.otherQueue", "olnu.warm.d1", "olnu.warm.r1", "olnu.ffNames", "olnu.squadLast",
     "olnu.rallyHeads", "olnu.kingOf", "olnu.newsRanks", "olnu.gact", "olnu.pinFolj", "olnu.pinFolj.last", "olnu.walkMine", "olnu.walkBack",
-    "olnu.homeSaid", "olnu.homeLate", "olnu.sosSeen"];   // lane home: what I said tonight (it has my bar), and the alarms that I have seen
+    "olnu.homeSaid", "olnu.homeLate", "olnu.sosSeen", "olnu.sosOpen", "olnu.sosOff", "olnu.sosPick"];   // lane home: what I said tonight (it has my bar), and the alarms that I have seen
   var WIPE_PEND = /\/__(face\/.*|pnq|pnlog_ntf|badge|pending_open|sos)$/, WIPE_DB = ["olnu-photos", "olnu-film-q"], WIPE_MARK = "pn.wipe";
   function idbEmpty(name) {
     return new Promise(function (done) {
@@ -500,6 +500,7 @@
     // the names of the old queue (now js/outbox.js)
     add: function (s, ghost, at, sentAt, kind, oc) { s = s || {}; return window.OUTBOX.add({ kind: kind, lat: s.lat, lng: s.lng, precise: s.precise, home: s.home, ghost: ghost, at: at, sentAt: sentAt, oc: oc }); },
     list: function () { return window.OUTBOX.list(); }, count: function () { return window.OUTBOX.count(); }, flush: function (w) { return window.OUTBOX.flush(w); },
+    asOf: function () { var at = snapOn ? snapTime : lastGood; return at && now() - at > 120e3 ? hhmm(at) : ""; },   // "21:40" when what stands on the screen is older than 2 minutes, else ""
     pollOk: pollOk, pollFail: pollFail, stale: function () { return staleOn; }, staleShow: show, delay: delay,
     netSeen: netSeen, busy: busyMode, hold: hold, busyLeft: function () { return busyN >= 2 ? Math.max(0, busyUntil - now()) : 0; },
     _busy: function (o) { if (o && o.min != null) { BUSY_MIN = +o.min; BUSY_JIT = +(o.jit || 0); } return { n: busyN, until: busyUntil, hits: busyHits, probeAt: probeAt }; },

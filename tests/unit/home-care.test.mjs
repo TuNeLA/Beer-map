@@ -9,7 +9,7 @@ import { DOCS, loadFunctions } from "./load.mjs";
 
 const src = (f) => fs.readFileSync(path.join(DOCS, "js", f), "utf8"), care = () => src("care.js");
 const sheet = (o = {}, m = {}) => {
-  const p = phone({ files: ["later", "alarm", "hemma", "sos", "care", "sincewhen"], ...o }); p.PN.U = { haversine, timeHM: (iso) => p.PN.home.hhmm(Date.parse(iso)) }; let title = ""; const body = p.doc.createElement("div"); p.doc.body.appendChild(body); const A = { openSheet: (t, f) => { title = t; f(body); }, closeSheet() {}, flyTo() {}, btn: (t, c, f) => { const b = p.doc.createElement("button"); b.className = c; b.textContent = t; b.addEventListener("click", f); return b; } };
+  const p = phone({ files: ["later", "alarm", "hemma", "where", "sos", "care", "sincewhen"], ...o }); p.PN.U = { haversine, timeHM: (iso) => p.PN.home.hhmm(Date.parse(iso)) }; let title = ""; const body = p.doc.createElement("div"); p.doc.body.appendChild(body); const A = { openSheet: (t, f) => { title = t; f(body); }, closeSheet() {}, flyTo() {}, btn: (t, c, f) => { const b = p.doc.createElement("button"); b.className = c; b.textContent = t; b.addEventListener("click", f); return b; } };
   const claimed = []; p.PN.care.sheet({ id: 5, friend_name: "Oskar", beer_count: 11, lat: 60.1511, lng: 15.1876, created_at: "2026-11-20T23:52:00Z", ...m }, { A, claim: (x) => claimed.push(x), mine: !!o.mine });
   return { p, body, title, claimed, link: () => body.all().find((e) => e.tagName === "A" && e.href === "tel:112") };
 };
@@ -29,8 +29,12 @@ test("wine and cider count too: the number in the card, and the card itself from
 });
 test("No, or not sure: 112 at once, stay, and where WE are (my own good place, never the friend's old pin)", () => {
   const s = sheet({ fix: { lat: 60.14997, lng: 15.18679, acc: 15 } }); assert.equal(s.link(), undefined, "no 112 button before the answer: one filled button"); s.p.btn(/^Nej, eller jag är osäker/).click();
-  assert.match(s.link().textContent, /Ring 112 nu/); assert.match(s.body.textContent, /Stanna hos Oskar\./); assert.match(s.body.textContent, /Säg var ni är: vid Pitchers, Ludvika\. 60\.14997, 15\.18679/);
+  assert.match(s.link().textContent, /Ring 112 nu/); assert.match(s.body.textContent, /Stanna hos Oskar\./); assert.match(s.body.textContent, /Säg var ni är: Pitchers, Ludvika\. 60\.14997, 15\.18679/);
   const r = sheet({ fix: { lat: 60.14997, lng: 15.18679, acc: 900 } }); r.p.btn(/^Nej/).click(); assert.ok(r.link()); assert.doesNotMatch(r.body.textContent, /Säg var ni är/, "a rough place would send the ambulance to the wrong street");
+});
+test("'osäker' has one meaning on the card: 112. 1177 is for a person who is worried when it is not urgent (reader 'safety' 4, 2 Jan 2027)", () => {
+  const s = sheet(), t = () => s.body.textContent; assert.match(t(), /Inte akut men orolig\? Ring 1177/); s.p.btn(/^Nej, eller jag är osäker/).click(); assert.match(t(), /Ring 112 nu/);
+  assert.doesNotMatch(t(), /Osäker\?/); assert.equal((t().match(/osäker/gi) || []).length, 1, "only on the button that leads to 112"); assert.match(s.p.PN.care.dizzy().at(-1), /Blir det värre\? Ring 112\. Inte akut men orolig\? Ring 1177\./);
 });
 test("Yes: do not leave them, take them into the warmth, and when to call 112", () => {
   const s = sheet(); s.p.btn(/^Ja$/).click(); for (const t of ["Lämna inte Oskar ensam.", "Ta med Oskar in i värmen.", "Går Oskar inte att väcka, eller är Oskar frusen och förvirrad? Ring 112."]) assert.ok(s.body.textContent.includes(t), t);

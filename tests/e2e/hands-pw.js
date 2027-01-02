@@ -123,7 +123,7 @@ async function start(b) {
   await tap(page, "#intro-body .btn-amber"); await wait(page, 300);
   const s1 = await look(page, sel); ok("a tap with no year: 'Skriv året med fyra siffror.' right under the year (four digits: lane groupslib), no toast, the page stays", s1.line === "Skriv året med fyra siffror." && s1.under && !s1.toast && s1.year && s1.age === null, s1);
   await page.fill("#sf-age-year", "1990"); await wait(page, 200);
-  const s2 = await look(page, sel); ok("born 1990: the line goes, Kör! is amber, nothing is decided before the button", !s2.grey && s2.line === "" && s2.age === null, s2);
+  const s2 = await look(page, sel); ok("born 1990: the line says my age and asks if it is right, Kör! is amber, nothing is decided before the button", !s2.grey && /^Du fyller \d\d i år\. Stämmer det\?$/.test(s2.line) && s2.age === null, s2);
   await page.click("#intro-body .btn-amber"); await wait(page, 700);
   ok("… and Kör! goes on", await page.evaluate(() => !document.getElementById("sf-age-year"))); ok("no errors", errs.length === 0, errs); await ctx.close();
   // the invite page
@@ -212,10 +212,10 @@ async function checkin(b) {
   const press = async () => { nr++; await page.evaluate((i) => { localStorage.removeItem("olnu.checkin"); document.getElementById("toasts").innerHTML = ""; const h = document.createElement("div"); h.id = "ci-test" + i; h.innerHTML = PN.checkinBtnHTML({ id: "n3472634175", name: "Pitchers", lat: 60.14997, lng: 15.18679 }); document.body.appendChild(h); PN.doCheckin(h.querySelector(".ci-btn")); }, nr); await wait(page, 500); return Date.now(); };
   const st = () => page.evaluate(() => ({ here: !!localStorage.getItem("olnu.checkin"), toast: [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent.replace(/\s+/g, " ").trim()).join(" | "), undo: [...document.querySelectorAll("#toasts .toast .btn")].map((x) => x.textContent).join() }));
   const undo = () => page.evaluate(() => { const x = [...document.querySelectorAll("#toasts .toast .btn")].find((e) => e.textContent === "Ångra"); if (x) x.click(); return !!x; });
-  await press(); const c0 = await st(); ok("Checka in: checked in at once, one line with 'Ångra'", c0.here && c0.undo === "Ångra", c0);
+  await press(); const c0 = await st(); ok("Checka in: checked in at once, one TRUE line with 'Ångra'", c0.here && c0.undo === "Ångra" && /^Incheckad på Pitchers\. Gruppen får veta om 10 s\./.test(c0.toast), c0);
   await wait(page, 4500); const asks = () => (calls.live_checkins || []).length, a0 = asks(), hit = await undo(); await wait(page, 700); const c1 = await st();
   for (let i = 0; i < 30 && asks() === a0; i++) await wait(page, 200); await wait(page, 400); c1.here = c1.here || (await st()).here; c1.asks = asks() - a0;
-  ok("Ångra after 5 s: not checked in any more (also when an old answer of the server comes in after it), the server hears it, one calm line", hit && !c1.here && c1.asks > 0 && (calls.check_out || []).length === 1 && /Ångrat\. Du är inte incheckad\./.test(c1.toast), { c1, out: calls.check_out });
+  ok("Ångra after 5 s: not checked in any more (also when an old answer of the server comes in after it), the server hears it, one calm line", hit && !c1.here && c1.asks > 0 && (calls.check_out || []).length === 1 && /Ångrat\. Gruppen får inget veta\./.test(c1.toast), { c1, out: calls.check_out });
   await wait(page, 6500); ok("… and the group never hears of it", sent.length === 0, sent);
   const t1 = await press(); await wait(page, 7000); const early = sent.length, c2 = await st(); await wait(page, 5500);
   ok("no Ångra: the line stays for 10 s and the group hears of it once, after about 10 s (not at once)", early === 0 && c2.undo === "Ångra" && (pushOn ? sent.length === 1 && sent[0].at - t1 > 8000 && sent[0].bar === "Pitchers" : true), { pushOn, early, sent: sent.map((x) => x.at - t1), c2 });

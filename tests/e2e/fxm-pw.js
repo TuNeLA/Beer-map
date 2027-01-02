@@ -233,7 +233,7 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     await p.evaluate(() => document.querySelector('#pn-vis [data-vis="alla"]').click()); await wait(p, 400); await H.closeSheet(p); await wait(p, 600);
     // Följ mig hem on iPhone
     await p.evaluate(() => window.HEMFOLJ.open({})); await wait(p, 1000);
-    ok(await p.evaluate(() => !!document.querySelector("#sheet-body .hf-ios") && /håll skärmen på/.test(document.querySelector("#sheet-body .hf-ios").textContent)), "Följ mig hem (iPhone): 'håll skärmen på' note up front");
+    ok(await p.evaluate(() => !!document.querySelector("#sheet-body .hf-ios") && /ha skärmen tänd/.test(document.querySelector("#sheet-body .hf-ios").textContent)), "Följ mig hem (iPhone): 'ha skärmen tänd' note up front");
     await H.closeSheet(p); await wait(p, 400);
     // ÖL! without GPS: the browser denies the position
     await t.ctx.clearPermissions(); await p.evaluate(() => { if (window.FASTPOS) window.FASTPOS.last = null;   /* I-104: no kept fix, else the tap uses it and never asks */ navigator.geolocation.getCurrentPosition = (ok, bad) => setTimeout(() => bad({ code: 1, message: "denied" }), 50); localStorage.removeItem("olnu.checkin"); localStorage.setItem("olnu.night", JSON.stringify({ count: 6, expires: Date.now() + 3600e3, lastTap: Date.now() - 3600e3 })); });
@@ -241,7 +241,7 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     // lane messages (1 Jan 2027, T3): counted at once. Before: "Räkna ölen ändå?" for 9 s, and with no answer the beer was lost
     await p.evaluate(() => document.getElementById("btn-beer").click()); await p.waitForFunction(() => /Räknad utan plats/.test(document.getElementById("toasts").textContent), null, { timeout: 8000 }).catch(() => {});
     const tb = await p.evaluate(() => document.getElementById("toasts").textContent);
-    ok(/Räknad utan plats/.test(tb) && /Slå på plats/.test(tb), "ÖL! without GPS: it counts at once, one line says 'Räknad utan plats' with the help one tap away " + JSON.stringify(tb));
+    ok(/Räknad utan plats/.test(tb) && /Slå på/.test(tb), "ÖL! without GPS: it counts at once, one line says 'Räknad utan plats' with the help one tap away " + JSON.stringify(tb));
     const pb = calls(t.srv, "post_beer_v2").pop();
     ok(pb && pb.body.p_hidden === true, "ÖL! without GPS: posted with NO pin (p_hidden) " + JSON.stringify(pb && pb.body));
     await t.ctx.close();

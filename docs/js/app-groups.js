@@ -77,7 +77,7 @@
         var got = function (r) {
           if (r && r.error && !tries++) { setTimeout(function () { if (list.isConnected) rpc("my_groups").then(got, gotErr); }, 1200); return; }
           list.innerHTML = "";
-          if (!r || r.error) { list.appendChild(el("li", { class: "muted", text: t("fail") })); return; }
+          if (!r || r.error) { PN.fill.say(list, r || "server", { t: ["Kunde inte hämta dina grupper", "Could not get your groups"], fn: showGroups }); return; }   // a real button "Försök igen" (it was dead text)
           fillGroups(list, r.data || []); make.classList.toggle("pn-demote", !!(r.data || []).length);
           list.__filled = 1;
           if (list.__fresh && list.isConnected && !list.__one && list.__fresh.length > 1) { var fr = list.__fresh, tp = el("ul", { class: list.className }); fillGroups(tp, fr); if (window.WARM) window.WARM.patch(list, tp); }
@@ -119,11 +119,11 @@
     window.WARM.patch(groupsList, tmp);   // only the changed values move (count, "● 3 av 5"), no list rebuild
   });
   function groupCard(g) {
-    var n = g.active_count | 0;
+    var old = PN.friendList ? PN.friendList.old() : "", n = old ? 0 : g.active_count | 0, m = g.member_count | 0;   // lane safe: no number of people out when we do not know it (the card above says so)
     var li = el("li", { class: "gitem gcard", role: "button", tabindex: "0", "aria-label": g.name }, [
       el("div", { class: "gcard-main" }, [
         el("div", { class: "gname", text: g.name }),
-        el("div", { class: "gsub", html: (n ? '<span class="gcard-live">● </span>' : "") + t("drinkingOf", n, g.member_count | 0) })
+        el("div", { class: "gsub", html: old ? m + (m === 1 ? I18N.L(" medlem", " member") : I18N.L(" medlemmar", " members")) : (n ? '<span class="gcard-live">● </span>' : "") + t("drinkingOf", n, m) })
       ]),
       el("span", { class: "gcard-go", "aria-hidden": "true", text: "›" })
     ]);

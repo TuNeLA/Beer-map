@@ -70,9 +70,10 @@
     var m = mine(), drv = driving(), w = walk();
     var rx0 = box.querySelector(".rd-in"), rxv = rx0 ? rx0.value : null, rxf = !!rx0 && document.activeElement === rx0;   // sweepH: a redraw keeps the typed car note
     box.innerHTML = "";
-    try { var hd = PN.home.door(); if (hd) box.appendChild(hd); } catch (x) {}   // lane home: "Jag är hemma" first (js/hemma.js)
+    var hd = null; try { hd = PN.home.door(); if (hd) box.appendChild(hd); } catch (x) {}   // lane home: "Jag är hemma" first (js/hemma.js)
     var seg = el("div", "gm-seg pn-ikm-seg"); seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", L("Min status ikväll", "My status tonight"));
     ["ute", "kanske", "hemma"].forEach(function (k) {
+      if (hd && k === "hemma") return;   // lane safe: never two "Hemma" in one sheet
       var b = el("button", "pn-ikm-s", ic(ST[k][0], "") + "<span>" + ST[k][1] + "</span>");
       b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(m === k)); b.setAttribute("data-st", k);
       b.addEventListener("click", function (e) {
