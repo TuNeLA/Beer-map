@@ -2333,7 +2333,7 @@ No new map buttons. A missing RPC (old server) = that part hides.
   every line true and sourced in the file header; no repeat until all are seen). Add a town = add a key.
   Storage (phone only): `olnu.calm = { night, radar, day, town, mem: {place: ms}, seen: {town: [i]} }`.
 - **3D bars on Mapbox styles** (map3d.js, `HOUSES3D.own()`; owner 2 Jan 2027: no box, the building itself in orange): a house up to 450 m² is warm as a
-  whole (with a ridge and no measured roof: up to 1 000 m²). A bigger one: a drawn ✏️ area cut to the house, else the bar's own wing (measured roofs), else a piece of
+  whole (one compact block: up to 900 m²; with a ridge and no measured roof: up to 1 000 m²). A bigger one: a drawn ✏️ area cut to the house, else a piece of
   about 350 m² from the wall at the bar straight through, cut at real corners; a rest of less than 6 m goes with it. The rest of the house has its normal colour.
   Bar point > 15 m from its house = only a soft ground glow under the pin (layer `olnu-bars-glow`). No Mapbox highlight
   for bars (arenas unchanged). The 2D barlit pane never shows on a Mapbox style (`html[data-bmmb]`), except in ✏️ BAREA.

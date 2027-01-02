@@ -220,7 +220,7 @@
       var m2 = hr.reduce(function (n, r) { return n + ringArea(r); }, 0), h = lm ? lm.properties.h : Math.max(BAR_MIN_H, Math.min(byArea(m2), 14), hAdj[id] || 0), top = lm ? h : mbH[id] || h, b = null;
       if (H && (man || mDist(pt, hr) <= NEAR_M)) {
         var ring = hr.slice().sort(function (p, q) { return mDist(pt, [p]) - mDist(pt, [q]); })[0], r = lm ? lm.properties.r || 3 : mbH[id] || m2 > 260 ? 3 : 1, slope = r === 1 || r === 2;
-        var o = man ? { ring: H.within(ring, man), whole: false, through: false } : H.own(ring, pt, slope, lm && lm.x && H.layer(glMap()) !== H.ROOFS ? lm.x : null), mid = centre(o.ring);
+        var o = man ? { ring: H.within(ring, man), whole: false, through: false } : H.own(ring, pt, slope, !!(lm && lm.x) && H.layer(glMap()) !== H.ROOFS), mid = centre(o.ring);
         if (!bodies.some(function (q) { return inRing(mid, q.ring) || inRing(centre(q.ring), o.ring); }))
           b = { id: id, s: x.s, st: x.st, h: top, r: o.whole || !slope ? r : o.through ? 1 : 3, ring: o.ring, whole: o.whole ? null : ring, e: mbH[id] && !lm ? 0.35 : o.whole ? 0 : H.COAT, f: lm && o.whole ? lm : null, solid: lm || null };
         else b = false;   // in a part that is warm already

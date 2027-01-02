@@ -753,7 +753,7 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 ## Houses on the map (owner 1 Jan 2027)
 - One building = one solid. Parts that share a wall are merged; a lower part (a garage) keeps its height but never stands inside the house.
 - **The house of a bar is warm orange: walls and roof, the real building** (owner 2 Jan 2027: "the building where this bar is, is actually colored in this yellow or
-  orange color"). No slab, no box, no orange square on a roof. A big building: only the bar's own part, with straight cuts at real corners, or its own wing; never a circle.
+  orange color"). No slab, no box, no orange square on a roof. A big building: only the bar's own part, with straight cuts at real corners; never a circle.
   Nearly all its windows are lit, the street floor has shop windows, and a soft light lies on the ground along its walls (no rays, no circle). Strength: restaurant weak,
   bar strong, more people = brighter. Never another hue for a state. Far away the same house is a plain block in the same orange.
 - **Real colours for all other houses** (owner: "some buildings are actually colored, which I love it"): Falu red, pale ochre, white, grey blue, sage, black stain, brick,

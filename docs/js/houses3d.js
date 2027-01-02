@@ -148,8 +148,8 @@
   // yellow or orange". A house up to WHOLE m2 = all of it. A bigger one: a piece with straight walls, from the wall at the bar straight
   // through to the wall behind it (26 m at most, else 20 m deep), about AIM m2. A cut goes to a corner of the outline when there is one within
   // 6 m: at a step of the outer wall there is nearly always an inner wall. Never a circle, never a piece that sticks out of the house.
-  // A house with a ridge is warm as a whole up to WHOLE_R: a piece of it would get a ridge of its own that does not fit.
-  var WHOLE = 450, WHOLE_R = 1000, AIM = 360;
+  // A house with a ridge is warm as a whole up to WHOLE_R: a piece of it would get a ridge of its own that does not fit. One compact block: as a whole up to WHOLE_B.
+  var WHOLE = 450, WHOLE_R = 1000, WHOLE_B = 900, AIM = 360;
   function area2(P) { for (var a = 0, i = 0, n = P.length; i < n; i++) { var p = P[i], q = P[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
   function inside(p, P) { for (var c = false, i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }
   // no double points (20 cm), no points on a straight wall (4 cm), no spikes (a corner under 14 degrees is a splinter of a cut, not a wall)
@@ -199,23 +199,17 @@
     });
     return best;
   }
-  // the wing in which the bar is, when the house has measured wings (f.x of js/housetiles.js): a real part of the building with a roof of its own
-  function wing(ring, pt, x) {
-    var X = (pt[0] - x.w) * x.kx - x.o[0], Y = (pt[1] - x.s) * KY - x.o[1], co = Math.cos(x.th), si = Math.sin(x.th), u = X * co + Y * si, v = Y * co - X * si, best = null;
-    x.list.forEach(function (b) {
-      var m2 = (b.u1 - b.u0) * (b.v1 - b.v0), d = Math.hypot(Math.max(b.u0 - u, 0, u - b.u1), Math.max(b.v0 - v, 0, v - b.v1)); if (m2 < 70 || m2 > WHOLE * 1.3 || d > 3) return;
-      if (!best || d < best.d - 0.3 || (d < best.d + 0.3 && m2 > best.m2)) best = { d: d, m2: m2, b: b };
-    });
-    if (!best) return null; var b = best.b, e = 0.1, at = function (p, q) { return [x.w + (x.o[0] + p * co - q * si) / x.kx, x.s + (x.o[1] + p * si + q * co) / KY]; }, R = [at(b.u0 - e, b.v0 - e), at(b.u1 + e, b.v0 - e), at(b.u1 + e, b.v1 + e), at(b.u0 - e, b.v1 + e)];
-    R.push(R[0].slice()); var W2 = within(ring, R); return W2 === R ? null : W2;
+  // one compact block (nearly a rectangle, not longer than 2.8 x its width): a tower or a town house. An orange slice out of the middle of it looks wrong
+  function compact(P, A) {
+    var L = 0, u = [1, 0]; P.forEach(function (a, i) { var b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > L) { L = l; u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } });
+    var X = P.map(function (p) { return p[0] * u[0] + p[1] * u[1]; }), Y = P.map(function (p) { return p[1] * u[0] - p[0] * u[1]; }), w = Math.max.apply(0, X) - Math.min.apply(0, X), h = Math.max.apply(0, Y) - Math.min.apply(0, Y); return A > 0.82 * w * h && Math.max(w, h) < 2.8 * Math.min(w, h);
   }
   // ring (closed, lng lat) + the bar's point -> { ring, m2, whole, through }. pitched: the house has a ridge, so a piece always goes through it.
-  // x = the measured roof (js/houses-gl.js draws it): a piece is then cut out of the true roof, so a house with a ridge needs no rule of its own
-  function own(ring, pt, pitched, x) {
+  // cuts = the piece is cut out of the true roof (js/houses-gl.js), so a house with a ridge needs no rule of its own
+  function own(ring, pt, pitched, cuts) {
     var kx = 111320 * Math.cos(pt[1] * RAD), P = tidy(ring.slice(0, -1).map(function (q) { return [(q[0] - pt[0]) * kx, (q[1] - pt[1]) * KY]; })), A = area2(P), w = null;
-    if (A < 0) { P.reverse(); A = -A; } if (x) pitched = false;
-    var all = { ring: ring, m2: A, whole: true, through: true, lines: [] }, lines = []; if (A <= (pitched ? WHOLE_R : WHOLE) || P.length < 3) return all;
-    if (x) { var wg = wing(ring, pt, x), wa = wg ? Math.abs(area2(wg.map(function (q) { return [(q[0] - pt[0]) * kx, (q[1] - pt[1]) * KY]; }))) : 0; if (wa > 60 && wa < A * 0.85) return { ring: wg, m2: wa, whole: false, through: true, lines: [] }; }
+    if (A < 0) { P.reverse(); A = -A; } if (cuts) pitched = false;
+    var all = { ring: ring, m2: A, whole: true, through: true, lines: [] }, lines = []; if (A <= (pitched ? WHOLE_R : WHOLE) || P.length < 3 || (A <= WHOLE_B && compact(P, A))) return all;
     P.forEach(function (a, i) {
       var b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1.5) return;
       var t = Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / L / L)), q = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(q[0], q[1]); if (!w || d < w.d - 0.01) w = { d: d, q: q, u: [dx / L, dy / L] };

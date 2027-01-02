@@ -45,7 +45,7 @@ test("one huge roof (a mall of 90 x 70 m): only the piece at the bar, 20 m deep,
   assert.equal(P.length, 4); assert.ok(Math.abs(Math.max(...ys) - 20) < 0.1 && Math.min(...ys) < 0.1, ys.join()); assert.ok(Math.min(...xs) > 30 && Math.max(...xs) < 60 && Math.min(...xs) < 45 && Math.max(...xs) > 45, xs.join());
 });
 test("a small house and a house with a ridge up to 1 000 m2 are warm as a whole", () => {
-  assert.ok(H.own(box(0, 0, 20, 12), at(5, -1), false).whole); assert.ok(H.own(box(0, 0, 47, 17), at(20, 18), true).whole); assert.ok(!H.own(box(0, 0, 47, 17), at(20, 18), false).whole);
+  assert.ok(H.own(box(0, 0, 20, 12), at(5, -1), false).whole); assert.ok(H.own(box(0, 0, 47, 17), at(20, 18), true).whole); assert.ok(!H.own(box(0, 0, 60, 14), at(20, 15), false).whole);
 });
 test("La Parma: the small bay beside the cut line is the bar's too (it stayed as a grey strip in the warm wall)", () => {
   const f = solidAt(60.15124, 15.18797), pt = [15.18797, 60.15124], Q = metres(H.own(f.geometry.coordinates[0], pt, false).ring, pt), has = (x, y) => Q.some((q) => Math.hypot(q[0] - x, q[1] - y) < 0.06);
@@ -54,13 +54,11 @@ test("La Parma: the small bay beside the cut line is the bar's too (it stayed as
   const o = [[0, 0], [60, 0], [60, 40], [45, 40], [45, 14], [2, 14], [2, 15], [0, 15]], ring = o.concat([o[0]]).map((p) => at(p[0], p[1])), w = H.own(ring, at(20, -1), false), R = metres(w.ring, at(0, 0)); assert.ok(!w.whole && w.m2 < 600, w.m2); for (const q of R) assert.ok(q[1] < 15.1, "nothing of the wing at the back: " + q);
 });
 test("a rest of less than 6 m at the end of a house is not left over as a strip", () => {
-  const o = [[0, 1], [3.5, 1], [3.5, 0], [36, 0], [36, 17], [0, 17]], w = H.own(o.concat([o[0]]).map((p) => at(p[0], p[1])), at(13.6, -1), false), xs = metres(w.ring, at(0, 0)).map((p) => p[0]); assert.ok(!w.whole); assert.ok(Math.min(...xs) < 0.1, "to the end: " + xs); assert.ok(Math.max(...xs) < 30.1);
+  const o = [[0, 1], [3.5, 1], [3.5, 0], [60, 0], [60, 12], [0, 12]], w = H.own(o.concat([o[0]]).map((p) => at(p[0], p[1])), at(17.5, -1), false), xs = metres(w.ring, at(0, 0)).map((p) => p[0]); assert.ok(!w.whole); assert.ok(Math.min(...xs) < 0.1, "to the end: " + xs); assert.ok(Math.max(...xs) < 40);
 });
-test("laser data knows the wings: the bar gets its own wing with its own roof, not the whole L and not a piece across two roofs", () => {
-  const o = [[0, 0], [12, 0], [12, 25], [44, 25], [44, 40], [0, 40]], ring = o.concat([o[0]]).map((p) => at(p[0], p[1])), x = { w: 15.19, s: 60.15, kx: kxOf(60.15), o: [0, 0], th: 0, rim: false, list: [{ u0: 0, v0: 0, u1: 12, v1: 26, k: 2, va: 0, e: 6, t: 9 }, { u0: 0, v0: 25, u1: 44, v1: 40, k: 1, va: 0, e: 6, t: 10 }] };
-  const a = H.own(ring, at(6, -1), true, x), A = metres(a.ring, at(0, 0)); assert.ok(!a.whole && a.m2 > 290 && a.m2 < 330, String(a.m2)); for (const q of A) assert.ok(q[0] < 12.15 && q[1] < 26.2, q.join()); assert.ok(H.own(ring, at(6, -1), true).whole, "without the wings (old data): a house with a ridge is warm as a whole");
-  const b = H.own(ring, at(40, 41), true, x); assert.ok(!b.whole && b.m2 < 560, String(b.m2));   // the long wing has 660 m2: a piece of it, straight through
-  assert.ok(H.own(box(0, 0, 47, 12), at(20, -1), true, { ...x, list: [{ u0: 0, v0: 0, u1: 47, v1: 12, k: 1, va: 0, e: 6, t: 9 }] }).m2 < 400, "one long roof: a piece cut out of the true roof");
+test("with true roofs a house with a ridge is cut like all others (the piece comes out of the real roof); one compact block up to 900 m2 stays whole", () => {
+  const o = [[0, 0], [12, 0], [12, 25], [44, 25], [44, 40], [0, 40]], ring = o.concat([o[0]]).map((p) => at(p[0], p[1])); assert.ok(H.own(ring, at(6, -1), true).whole, "Mapbox's roof maker: as a whole"); const a = H.own(ring, at(6, -1), true, true), A = metres(a.ring, at(0, 0)); assert.ok(!a.whole && a.m2 > 200 && a.m2 < 420, String(a.m2)); for (const q of A) assert.ok(q[0] < 15.1, "only the wing at the bar: " + q);
+  assert.ok(H.own(box(0, 0, 45, 17), at(20, -1), false).whole, "a tower of 45 x 17 m (Blackstone): no orange slice out of it"); const slab = H.own(box(0, 0, 60, 12), at(20, -1), false); assert.ok(!slab.whole && slab.m2 < 400, "a long block of flats: a piece"); assert.ok(!H.own(box(0, 0, 45, 30), at(20, -1), false).whole, "too big");
 });
 test("the coat over a house that Mapbox draws is higher than the rim of that house (in Stockholm only thin orange lines were seen)", () => {
   assert.ok(H.coatH(0.35) > 1 && H.coatH(0.35) < 1.5); assert.ok(H.coatH(H.COAT) > 0 && H.coatH(H.COAT) < 0.3); assert.equal(H.coatH(0), 0);
