@@ -62,3 +62,48 @@ test("more map comes: the wires stay where they are, and the street goes on", ()
   const houses = LUDVIKA(), a = plan({ lines: [STOR[3], STOR[4]], houses }), b = plan({ lines: STOR, houses, from: a.from }), k = (w) => [w.a[0], w.a[1], w.b[0], w.b[1]].map((v) => v.toFixed(1)).join(), B = b.wires.map(k);
   assert.ok(b.wires.length > a.wires.length); assert.ok(a.wires.filter((w) => B.includes(k(w))).length >= a.wires.length * 0.8, "the same wires as before");
 });
+
+/* ---------- life: a flat fake map and a fake graphics card that counts ---------- */
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), FEATS = () => JSON.parse(fs.readFileSync(path.join(DOCS, "buildings3d/lm-3007_379.json"), "utf8")).features;
+const LINES = [[[15.184962, 60.149366], [15.185981, 60.150143], [15.187048, 60.150912]], [[15.187048, 60.150912], [15.18811, 60.1517], [15.188679, 60.152175]], [[15.184962, 60.149366], [15.18398, 60.148597]]];
+function start(o = {}) {
+  const draws = [], gl = new Proxy({ drawingBufferWidth: 780, drawingBufferHeight: 1688 }, { get: (t, k) => (k in t ? t[k] : k === "isContextLost" ? () => false : k === "drawArraysInstanced" ? (...a) => draws.push(a) : k === "getShaderParameter" ? () => true : k === "getProgramParameter" ? () => 0 : /^[A-Z_0-9]+$/.test(String(k)) ? 1 : () => ({})) });
+  const layers = {}, ev = {}, src = { "olnu-houses": { _data: { features: o.feats || FEATS() } } }, clicks = [], cards = []; let clock = 1000;
+  const m = { layers, ev, src, painted: 0, moved: 0, style: { _order: [] }, zoom: 16, pitch: 0, getZoom: () => m.zoom, getPitch: () => m.pitch, getBearing: () => 0, getCenter: () => ({ lng: 15.1865, lat: 60.1502 }), getContainer: () => ({ clientWidth: 390, clientHeight: 844 }), getSource: (id) => src[id],
+    getLayer: (id) => layers[id], addLayer(l) { layers[l.id] = l; m.style._order.push(l.id); }, removeLayer(id) { delete layers[id]; }, moveLayer(id) { m.moved++; m.style._order = m.style._order.filter((x) => x !== id).concat(id); }, on(e, f) { (ev[e] = ev[e] || []).push(f); }, fire(e) { (ev[e] || []).forEach((f) => f()); }, triggerRepaint() { m.painted++; }, isMoving: () => false };
+  const kit = Object.assign({}, loadScript("js/trees3d.js", { Math, Float32Array }).TREES3D.kit, { map: () => m, std: () => true });
+  const w = loadScript("js/strings3d.js", { Math, Float32Array, Date, setTimeout, clearTimeout, TREES3D: { kit }, performance: { now: () => clock }, BASEMAP: { current: () => "mb-night" }, PNSeason: { reduced: () => !!o.reduced }, PNHoliday: { tap: (k) => cards.push(k) } });
+  w.STRINGS3D.init({ map: { on: (e, f) => clicks.push(f) } });
+  const street = (x) => Object.assign({ key: "Storgatan0", lines: LINES, roads: [], bars: [], tree: null, lanterns: false, tiles: () => [] }, x);
+  const frame = () => { draws.length = 0; const a = m.painted; layers["olnu-strings"].render(gl, kit ? matrix(m) : null); return { draws: draws.slice(), again: m.painted > a }; };
+  return { w, m, S3: w.STRINGS3D, street, frame, tick: (ms) => { clock += ms; }, clicks, cards, draws };
+}
+// the matrix that mapbox-gl gives a custom layer for a flat view: mercator 0-1 -> clip
+function matrix(m) { const W = 512 * 2 ** m.zoom, c = m.getCenter(), x = mx(c.lng), y = my(c.lat); return [2 * W / 390, 0, 0, 0, 0, -2 * W / 844, 0, 0, 0, 0, 0.001, 0, -x * 2 * W / 390, y * 2 * W / 844, 0, 1]; }
+
+test("drawing: one layer under the bars with the depth of the houses, 2 draw calls, little data; the street lights up once, then no repaint", async () => {
+  const { m, S3, street, frame, tick } = start(); S3.show([street()]); await wait(60); const l = m.layers["olnu-strings"], s = S3._state(); assert.ok(l && l.type === "custom" && l.renderingMode === "3d" && l.slot === "middle");
+  assert.ok(s.on && s.wires > 20 && s.walls > s.wires / 2 && s.bytes < 60000 && s.err === "", JSON.stringify(s)); let f = frame(); assert.equal(f.draws.length, 2); assert.deepEqual(f.draws.map((d) => d[3]), [s.wires + s.poles, s.wires]); assert.ok(f.draws.reduce((n, d) => n + d[2] / 3 * d[3], 0) < 12000, "triangles"); assert.ok(f.again, "it lights up");
+  tick(800); assert.ok(frame().again); tick(900); assert.ok(!frame().again, "1.6 s later it is lit"); tick(5000); assert.ok(!frame().again && frame().draws.length === 2, "still: no repaint");
+  m.zoom = 14.5; assert.equal(frame().draws.length, 0, "not from far away"); m.zoom = 16; S3.hide(); assert.equal(frame().draws.length, 0, "the season is over"); assert.equal(S3._state().on, false);
+});
+test("reduced motion: the lights are on at once", async () => { const { S3, street, frame } = start({ reduced: true }); S3.show([street()]); await wait(60); assert.ok(!frame().again); });
+test("no work while nothing changes, and a worse look at the town never takes wires away", async () => {
+  const { m, S3, street } = start(); S3.show([street()]); await wait(60); const a = S3._state(); for (let i = 0; i < 4; i++) { S3.show([street()]); await wait(25); } assert.equal(S3._state().plans, a.plans, "the same street is not planned again");
+  m.src["olnu-houses"]._data = { features: FEATS() }; m.fire("idle"); await wait(120); assert.equal(S3._state().plans, a.plans, "the same houses came again"); m.src["olnu-houses"]._data = { features: [] }; m.fire("idle"); await wait(120); assert.equal(S3._state().wires, a.wires, "the house files went away: the wires stay");
+});
+test("the houses come later than the streets: no poles that turn into walls", async () => {
+  const { m, S3, street, tick } = start({ feats: [] }); S3.show([street()]); await wait(80); assert.equal(S3._state().on, false, "it waits"); m.src["olnu-houses"]._data = { features: FEATS() }; tick(1000); await wait(1000); const s = S3._state(); assert.ok(s.on && s.walls > 10, JSON.stringify(s));
+});
+test("Mapbox's own houses are used where we have none; a house of 3 m gets a pole", async () => {
+  const H = FEATS().map((f) => ({ geometry: f.geometry, properties: { height: 12, min_height: 0, underground: "false" } })), a = start({ feats: [] }); a.S3.show([a.street({ tiles: (l) => (l === "building" ? H : []) })]); await wait(80); assert.ok(a.S3._state().walls > 10); assert.match(a.S3._state().streets[0], /mapbox$/);
+  const L3 = H.map((f) => ({ geometry: f.geometry, properties: { height: 3 } })), b = start({ feats: [] }); b.S3.show([b.street({ tiles: () => L3 })]); await wait(80); assert.equal(b.S3._state().walls, 0); assert.ok(b.S3._state().poles > 10);
+});
+test("the layer stays the last one in its slot: houses or trees that come later do not hide the lights", async () => {
+  const { m, S3, street } = start(); S3.show([street()]); await wait(60); m.addLayer({ id: "olnu-trees", slot: "middle" }); m.fire("idle"); assert.equal(m.style._order.at(-1), "olnu-strings"); const n = m.moved; m.fire("idle"); assert.equal(m.moved, n, "not moved again");
+});
+test("Lunar New Year: lanterns on the same wires; a tap on one opens the card once, and not from above", async () => {
+  const { m, S3, street, frame, clicks, cards } = start({ reduced: true }); S3.show([street({ lanterns: true })]); await wait(60); assert.ok(S3._state().lanterns); frame(); const w = S3._now().wires[10], W = 512 * 2 ** m.zoom / (CIRC * Math.cos(60.1502 * D)), p = [(w.a[0] + w.b[0]) / 2 * W + 195, 422 - (w.a[1] + w.b[1]) / 2 * W], e = () => ({ originalEvent: {}, containerPoint: { x: p[0], y: p[1] } });
+  clicks[0](e()); assert.equal(cards.length, 0, "flat map: no lanterns, no card"); m.pitch = 40; frame(); const used = e(); used.originalEvent._olnuGl = 1; clicks[0](used); assert.equal(cards.length, 0, "a bar took this tap"); const q = e(); clicks[0](q); assert.deepEqual(cards, ["lanterns"]); assert.equal(q.originalEvent._olnuGl, 1); clicks[0](e()); assert.equal(cards.length, 1, "one text");
+  const at = S3.where(); assert.ok(Math.abs(at[0] - 15.1865) < 0.004 && Math.abs(at[1] - 60.1505) < 0.003, "Visa på kartan: " + at); S3.show([street()]); await wait(60); assert.ok(!S3._state().lanterns && S3._state().on, "the next season: bulbs again");
+});

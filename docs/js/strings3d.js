@@ -126,8 +126,8 @@
   }
 
   /* ---------- the houses beside the street: ours (js/map3d.js draws them from this source), and Mapbox's own where we have none ---------- */
-  // the wall ends where the roof begins: a gable or a hip is the upper 3.6 m (js/houses3d.js wallH), a rim 1 m
-  function wallTop(p) { return p.r === 1 || p.r === 2 ? p.h - 3.6 : p.r === 4 ? p.h - 1 : p.h; }
+  // the wall ends where the roof begins: e = measured (the new house files), else a gable or a hip is the upper 3.6 m (js/houses3d.js wallH), a rim 1 m
+  function wallTop(p) { return p.e > 0 ? p.e : p.r === 1 || p.r === 2 ? p.h - 3.6 : p.r === 4 ? p.h - 1 : p.h; }
   function collect(m, P, o, e) {
     var H = [], cell = {}, B = [180, 90, -180, -90], D = 30;
     o.lines.forEach(function (l) {
@@ -158,16 +158,16 @@
     "float m=u_v.w/c.w,w=i_c.x<.5?max(.3*u_v.z,.02*m):max(.5*u_v.z,.07*m),h=i_c.x<.5?max(4.5*u_v.z,.6*m):w+1.5;v_d=vec4(a_v.y*h,w,h,i_c.x);v_g=i_c.x<.5?lit():0.;" +
     "c.xy+=vec2(-s.y,s.x)*a_v.y*h*2./u_v.xy*c.w;gl_Position=c.w<1e-4||u_t.x<.01?vec4(2.,2.,2.,1.):c;}";
   var FSW = HEAD + "in vec4 v_d;in float v_g;uniform vec4 u_t;uniform vec3 u_warm,u_wire,u_pole;out vec4 o;void main(){float d=abs(v_d.x),a=(1.-smoothstep(v_d.y-.5,v_d.y+.5,d))*(v_d.w<.5?.75:.9),g=max(0.,1.-d/v_d.z);" +
-    "o=vec4(mix(u_wire,u_pole,v_d.w)*a+u_warm*(g*g*g*.3*v_g*(1.-a)),a)*u_t.x;}";
+    "o=vec4(mix(u_wire,u_pole,v_d.w)*a+u_warm*(g*g*g*.38*v_g*(1.-a)),a)*u_t.x;}";
   // 15 bulbs: 1 in the middle, then 2, 4 and 8 between them. A wire shows as many as have room on the screen, so it looks the same at each zoom.
   // u_t.z = lanterns (0-1): the 3 middle bulbs are red paper lanterns, 2.2 m wide, a little under the wire
-  var VSB = VIN + "out vec2 v_q;out vec4 v_r;void main(){vec4 A=u_m*vec4(i_a.xyz,1.),B=u_m*vec4(i_b.xyz,1.);float L=length((B.xy/B.w-A.xy/A.w)*u_v.xy)*.5/u_v.z,k=log2(max(L,.1)/3.6);" +
+  var VSB = VIN + "out vec2 v_q;out vec4 v_r;void main(){vec4 A=u_m*vec4(i_a.xyz,1.),B=u_m*vec4(i_b.xyz,1.);float L=length((B.xy/B.w-A.xy/A.w)*u_v.xy)*.5/u_v.z,k=log2(max(L,.1)/4.4);" +
     "float y=a_v.y,ln=y<1.5?u_t.z:0.,on=lit()*mix(smoothstep(y+.4,y+.95,k),smoothstep(y*1.3+1.5,y*1.3+2.1,k),step(.01,ln));vec3 p=P(a_v.x);p.z-=ln>.01?1.55:.15;vec4 c=nearer(p,1.);" +
-    "float m=u_v.w/c.w,r=max(.9*u_v.z,.1*m),R=max(5.*u_v.z,.75*m),s=max(m,3.1*u_v.z);if(ln>.01){v_q=a_v.zw*2.2;R=2.2*s;v_r=vec4(s,0.,on*ln,2.);}else{v_q=a_v.zw*R;v_r=vec4(r,R,on,i_c.y);}" +
+    "float m=u_v.w/c.w,r=max(1.1*u_v.z,.1*m),R=max(5.8*u_v.z,.75*m),s=max(m,3.1*u_v.z);if(ln>.01){v_q=a_v.zw*2.2;R=2.2*s;v_r=vec4(s,0.,on*ln,2.);}else{v_q=a_v.zw*R;v_r=vec4(r,R,on,i_c.y);}" +
     "c.xy+=a_v.zw*R*2./u_v.xy*c.w;gl_Position=min(A.w,min(B.w,c.w))<1e-4||i_c.x>.5||v_r.z*u_t.x<.01?vec4(2.,2.,2.,1.):c;}";
   // a lantern: where does the line of sight meet a ball that is 2.2 m wide and 1.9 m high? So it is round from each side, with 10 ribs, gold caps, a tassel
   var FSB = HEAD + "in vec2 v_q;in vec4 v_r;uniform vec4 u_t;uniform vec3 u_warm,u_core,u_cam,u_r,u_u;out vec4 o;void main(){float d=length(v_q);if(v_r.w<1.5){float c=1.-smoothstep(v_r.x-.6,v_r.x+.7,d),h=max(0.,1.-d/v_r.y);h*=h;" +
-    "o=vec4(u_core*c+u_warm*(h*h*.62+h*.17)*(1.-c),c)*v_r.z*u_t.x;return;}" +
+    "o=vec4(u_core*c+u_warm*(h*h*.8+h*.22)*(1.-c),c)*v_r.z*u_t.x;return;}" +
     "vec3 q=v_q.x*u_r+v_q.y*u_u,E=vec3(.826,.826,1.108);float A=dot(u_cam*E,u_cam),B=dot(q*E,u_cam),C=dot(q*E,q)-1.,D=B*B-A*C,e=smoothstep(0.,fwidth(D)*1.4+1e-4,D);" +
     "vec3 p=q+u_cam*((sqrt(max(D,0.))-B)/A);float g=max(dot(normalize(p*E),u_cam),0.),rib=abs(sin(atan(p.y,p.x)*5.)),cap=smoothstep(.7,.76,abs(p.z)),w=max(.07,.7/v_r.x),b=-.95*u_u.z;" +   // i18n: keys (shader code: "sin" is not Swedish here)
     "vec3 c=mix(vec3(.5,.01,.05),vec3(.95,.12,.1),g)*(.72+.28*smoothstep(0.,.4,rib))+vec3(.2,.17,.05)*g*g*g;c=mix(c,vec3(1.,.74,.28)*(.6+.4*g),cap);" +
@@ -227,10 +227,11 @@
   function due(m, q) { var e = base.streets[q.key]; return !e || (W.performance.now() > e.wait && (e.len !== points(q.lines) || e.tree !== String(q.tree) || e.lan !== !!q.lanterns || e.D !== ours(m) || e.again)); }
   function update() {   // one street at a time, so that it never stops the map for long
     var k = K(), m = k && k.map(); if (!m || !m.style || !want || !want.length) return; hook(m); order(m);
-    var c = m.getCenter(), x = k.mx(c.lng), y = k.my(c.lat), q; if (!base || hyp(x - base.O[0], y - base.O[1]) * base.C > 15000) { base = { O: [x, y], C: k.CIRC * Math.cos(c.lat * RAD), streets: {} }; now = null; }
+    var c = m.getCenter(), x = k.mx(c.lng), y = k.my(c.lat), here, q; if (!base || hyp(x - base.O[0], y - base.O[1]) * base.C > 15000) { base = { O: [x, y], C: k.CIRC * Math.cos(c.lat * RAD), streets: {} }; now = null; }
     Object.keys(base.streets).forEach(function (i) { var e = base.streets[i]; if (!!want[0].lanterns !== e.lan) delete base.streets[i]; });
-    q = want.filter(function (o) { return due(m, o); }); if (q.length) street(m, k, q[0]); if (q.length > 1) { soon(30); return; }
-    gather(); if (now) m.triggerRepaint(); if (want.some(function (o) { return !base.streets[o.key].plan; })) soon(900);
+    here = want.filter(function (o) { var p = o.lines[0] && o.lines[0][0]; return p && hyp(k.mx(p[0]) - base.O[0], k.my(p[1]) - base.O[1]) * base.C < 15000; });   // the map is in an other town already, and js/seasonmap.js has not looked yet
+    q = here.filter(function (o) { return due(m, o); }); if (q.length) street(m, k, q[0]); if (q.length > 1) { soon(30); return; }
+    gather(); if (now) m.triggerRepaint(); if (here.some(function (o) { return !base.streets[o.key].plan; })) soon(900);
   }
   function street(m, k, q) {
     var e = base.streets[q.key] || (base.streets[q.key] = { key: q.key, seen: {}, tries: 0, wait: 0, score: 0, lan: !!q.lanterns }), O = base.O, C = base.C, t0 = W.performance.now();
@@ -239,7 +240,7 @@
     if (!H.length && !e.plan && ++e.tries < 6) { e.wait = t0 + 850; e.D = 0; return; }   // the houses come a little after the streets: no poles that turn into walls
     sum = [e.len, e.tree, H.own, H.length, Math.round(H.reduce(function (n, h) { return n + h.h; }, 0))].join("|"); if (sum === e.sum) return; e.sum = sum;
     p = plan({ lines: q.lines.map(all), houses: H, roads: q.roads.map(all), cross: want.slice(0, want.indexOf(q)).reduce(function (l, o) { return l.concat(o.lines.map(all)); }, []), bars: all(q.bars), tree: q.tree ? P(q.tree) : null, from: e.from });
-    v = p.wires.length + p.walls; if (!e.plan || v >= e.score || H.own !== e.own || e.was !== e.tree) { e.plan = p; e.from = p.from; e.score = v; e.own = H.own; e.was = e.tree; e.houses = H.length; }   // a look from farther away knows less: the better plan stays
+    v = p.wires.length + p.walls; if (!e.plan || v >= e.score || (H.own && !e.own) || e.was !== e.tree) { e.plan = p; e.from = p.from; e.score = v; e.own = H.own; e.was = e.tree; e.houses = H.length; }   // a look from farther away knows less: the better plan stays
     stats.plans++; stats.ms = Math.round((W.performance.now() - t0) * 10) / 10;
   }
   function gather() {
