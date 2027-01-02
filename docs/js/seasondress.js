@@ -33,12 +33,12 @@
   // things (Blender, scripts/art/: cloth that falls, fur, one light from the upper left; the ball of the button hides their back and takes
   // their shadow). season/art/<name>.webp, 3x, cut to what is drawn; its BOX line comes from scripts/art/pack.py. Loaded only on its days.
   // A picture that does not load = the button without a hat (and the holiday badge of js/after.js comes back).
-  var PIC = { santa: 1, star: 1, goat: 1, beanie: 1, semla: 1, hearts: 1, party: 1, easter: 1 };
+  var PIC = { santa: 1, star: 1, goat: 1, beanie: 1, semla: 1, hearts: 1, party: 1, easter: 1, lion: 1, crown: 1, cap: 1, leaves: 1 };
   // when it snows and the look of the day has flakes: the same hat with snow on it (season/art/<name>-snow.webp, same place)
   var SNOWY = { santa: 1 };
   function pic(k) { return '<img class="ss-g" src="./season/art/' + k + '.webp" alt="" draggable="false">'; }
-  var BOX = { santa: [-39.3, -77.6, 107.9, 69.1], party: [-33.9, -120.8, 77.0, 98.8], cap: [-62, -96, 124, 74], leaves: [-62, -96, 124, 74],
-    crown: [-62, -78, 124, 62], star: [-43.7, -124.9, 87.1, 104.1], goat: [-58.0, -110.3, 115.8, 90.2], lion: [-62, -124, 124, 102], pouch: [-62, -112, 124, 90], semla: [-41.9, -83.8, 85.2, 62.9], hearts: [-40.0, -95.4, 80.1, 66.1], beanie: [-40.6, -101.9, 86.9, 81.6], frost: [-62, -62, 124, 124], fl: [-62, -130, 124, 112], easter: [-44.0, -101.2, 103.9, 81.0] };
+  var BOX = { santa: [-39.3, -77.6, 107.9, 69.1], party: [-33.9, -120.8, 77.0, 98.8], cap: [-39.3, -67.7, 82.0, 46.8], leaves: [-46.9, -67.2, 93.8, 47.0],
+    crown: [-42.1, -63.3, 85.6, 41.8], star: [-43.7, -119.8, 87.1, 99.0], goat: [-58.0, -110.3, 115.8, 90.2], lion: [-43.5, -114.9, 87.1, 93.8], pouch: [-62, -112, 124, 90], semla: [-41.9, -83.8, 85.2, 62.9], hearts: [-40.0, -95.4, 80.1, 66.1], beanie: [-40.6, -101.9, 86.9, 81.6], frost: [-62, -62, 124, 124], fl: [-62, -130, 124, 112], easter: [-44.0, -101.2, 103.9, 81.0] };
   // a point on the circle of radius r, a degrees from the top (clockwise): [x, y]
   function pt(r, a) { var t = a * Math.PI / 180; return [+(r * Math.sin(t)).toFixed(1), +(-r * Math.cos(t)).toFixed(1)]; }
   // an arc of radius r from -a to +a over the top (left to right)
@@ -277,8 +277,8 @@
   function drawn(im) {
     var r = im.getBoundingClientRect(), b = btn().getBoundingClientRect(), w = 120, h = Math.max(1, Math.round(w * r.height / r.width)), c = D.createElement("canvas"), d, mid = b.left + b.width / 2, k = r.width / w, fl = el.classList.contains("ss-flip");
     c.width = w; c.height = h; try { var x = c.getContext("2d"); x.drawImage(im, 0, 0, w, h); d = x.getImageData(0, 0, w, h).data; } catch (e) { return [r.toJSON()]; }
-    return [[-1e9, -0.38], [-0.38, 0.38], [0.38, 1e9]].map(function (z) {
-      var q = null; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { if (d[(yy * w + xx) * 4 + 3] < 140) continue;   // not the soft shadow var px = r.left + (fl ? w - 1 - xx : xx) * k, u = (px + k / 2 - mid) / b.width; if (u < z[0] || u >= z[1]) continue;
+    return [[-1e9, -0.38], [-0.38, 0.38], [0.38, 1e9]].map(function (z) {   // alpha under 140 = the soft shadow: it does not count
+      var q = null; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { if (d[(yy * w + xx) * 4 + 3] < 140) continue; var px = r.left + (fl ? w - 1 - xx : xx) * k, u = (px + k / 2 - mid) / b.width; if (u < z[0] || u >= z[1]) continue;
         var py = r.top + yy * k; q = q ? { left: Math.min(q.left, px), right: Math.max(q.right, px + k), top: Math.min(q.top, py), bottom: Math.max(q.bottom, py + k) } : { left: px, right: px + k, top: py, bottom: py + k }; }
       if (q) { q.width = q.right - q.left; q.height = q.bottom - q.top; } return q;
     }).filter(Boolean);

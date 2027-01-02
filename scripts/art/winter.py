@@ -6,8 +6,8 @@ from kit import *
 import hats as Hh
 
 SNOW = False   # tried: snow on the knitted hat looks like noise beside the white stitches
-BOXES = {"star": [-62, -128, 124, 112], "goat": [-62, -122, 124, 114], "beanie": [-62, -112, 124, 98], "party": [-62, -134, 124, 118], "semla": [-62, -114, 124, 100], "hearts": [-62, -112, 124, 98], "easter": [-62, -106, 124, 92], "lion": [-62, -126, 124, 112], "cap": [-62, -96, 124, 82], "crown": [-62, -92, 124, 80], "leaves": [-62, -98, 124, 86]}
-ELEV = {"star": 8, "goat": 8, "beanie": 8, "party": 8, "semla": 12, "hearts": 8, "easter": 14, "lion": 8, "cap": 12, "crown": 14, "leaves": 14}
+BOXES = {"star": [-62, -128, 124, 112], "goat": [-62, -122, 124, 114], "beanie": [-62, -112, 124, 98], "party": [-62, -134, 124, 118], "semla": [-62, -114, 124, 100], "hearts": [-62, -112, 124, 98], "easter": [-62, -106, 124, 92], "lion": [-62, -126, 124, 112], "cap": [-62, -96, 124, 82], "crown": [-62, -92, 124, 78], "leaves": [-62, -98, 124, 84]}
+ELEV = {"star": 8, "goat": 8, "beanie": 8, "party": 8, "semla": 12, "hearts": 8, "easter": 14, "lion": 8, "cap": 12, "crown": 9, "leaves": 9}
 
 
 def act(): return bpy.context.object
@@ -34,16 +34,16 @@ def brass(c="#f2b136", r=0.27): return mat("brass", c, r, metal=1.0)
 
 def star():
     # the star of the star singers: folded paper, every point has a light and a dark side; on a stick with silk ribbons
-    room(ELEV["star"]); c = np.array([0, -4, 90.0]); gold = mat("goldpaper", "#f6b83c", 0.34, metal=0.85); red = mat("redpaper", "#c8202c", 0.5, coat=0.2); white = mat("wpaper", "#fff3da", 0.6)
+    room(ELEV["star"]); c = np.array([0, -4, 88.0]); gold = mat("goldpaper", "#f6b83c", 0.34, metal=0.85); red = mat("redpaper", "#c8202c", 0.5, coat=0.2); white = mat("wpaper", "#fff3da", 0.6)
     def points(n, R, r, d, rot_, m, y=0.0, back=-3.0):
         V, F = [tuple(c + np.array([0, y - d, 0])), tuple(c + np.array([0, y - back, 0]))], []
         for i in range(2 * n): a = math.radians(rot_ + i * 180 / n); q = R if i % 2 == 0 else r; V.append(tuple(c + np.array([q * math.sin(a), y, q * math.cos(a)])))
         for i in range(2 * n): F += [(0, 2 + i, 2 + (i + 1) % (2 * n)), (1, 2 + (i + 1) % (2 * n), 2 + i)]
         return facet(V, F, m)
-    points(8, 25.5, 12.5, 7, 22.5, red, 2.5); points(4, 24, 13, 9, 45, gold, 1.0); points(4, 33.5, 11, 11, 0, gold, -1.0)
+    points(8, 23.5, 11.6, 6.6, 22.5, red, 2.5); points(4, 22.4, 12, 8.6, 45, gold, 1.0); points(4, 30.5, 10.4, 10.5, 0, gold, -1.0)   # 30.5: at 360 px the left point must stay free of Annat
     bpy.ops.mesh.primitive_torus_add(major_radius=8.6, minor_radius=1.7, major_segments=64, minor_segments=16, location=tuple(c + np.array([0, -9.5, 0])), rotation=(math.pi / 2, 0, 0)); act().data.materials.append(red); bpy.ops.object.shade_smooth()
     bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=8.4, depth=3, location=tuple(c + np.array([0, -8.5, 0])), rotation=(math.pi / 2, 0, 0)); act().data.materials.append(mat("green", "#14613f", 0.45, coat=0.2)); c2 = c.copy(); c = c + np.array([0, -10.2, 0]); points(8, 7.0, 3.2, 2.2, 0, white); c = c2
-    for i in range(4): a = math.radians(90 * i); sph(c + np.array([33.5 * math.sin(a), -1, 33.5 * math.cos(a)]), 2.7, white)
+    for i in range(4): a = math.radians(90 * i); sph(c + np.array([30.5 * math.sin(a), -1, 30.5 * math.cos(a)]), 2.6, white)
     wood = mat("stick", "#8a5527", 0.6, coat=0.1); tube([(0, -2, 46), (0, -3, 64)], 2.3, wood)
     # the gold cap of the ball, ribbons to both sides
     b = brass(); n = 72; V, F = [], []
@@ -187,10 +187,10 @@ def lion():
         c = np.array([s_ * 14.0, -28.0, 58.5]); sph(c, 10.2, cream); sph(c + np.array([-s_ * 1.2, -5.4, 0.3]), 6.9, ink); sph(c + np.array([-s_ * 1.2 - 2.4, -11.7, 3.2]), 1.7, cream); sph(c + np.array([-s_ * 1.2 + 2.4, -11.9, -1.8]), 0.8, cream)
         bpy.ops.mesh.primitive_torus_add(major_radius=9.3, minor_radius=1.5, major_segments=64, minor_segments=16, location=tuple(c + np.array([0, 0.5, 0])), rotation=(math.pi / 2, 0, 0)); act().data.materials.append(gold); bpy.ops.object.shade_smooth()
         # eyebrow: a tuft of yellow fur that sweeps up and out
-        u = np.linspace(0, 1, 24); L = np.stack([s_ * (3.5 + 23.5 * u), -32.5 + 15 * u ** 2, 69.0 + 6.8 * np.sin(np.pi * (0.10 + 0.86 * u)) - 3.5 * u], 1); o = tube([tuple(q) for q in L], 2.6 * np.sin(np.pi * np.clip(u * 0.9 + 0.08, 0, 1)) ** 0.6, mat("brow", "#ffc23a", 0.9), 4); bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.convert(target="MESH"); o = bpy.context.object; p_, n_ = surface(o, 5200, seed=3); strands("brf", p_, n_, 4.2, 0.17, hairmat("bf", "#ffc63f", glow=0.08), lean=(s_ * 0.25, -0.1, 0.45), clump=0.9, clump_scale=0.3); bpy.ops.object.select_all(action="DESELECT")
+        u = np.linspace(0, 1, 24); L = np.stack([s_ * (3.5 + 19.5 * u), -32.5 + 15 * u ** 2, 69.0 + 6.8 * np.sin(np.pi * (0.10 + 0.86 * u)) - 3.5 * u], 1); o = tube([tuple(q) for q in L], 2.6 * np.sin(np.pi * np.clip(u * 0.9 + 0.08, 0, 1)) ** 0.6, mat("brow", "#ffc23a", 0.9), 4); bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.convert(target="MESH"); o = bpy.context.object; p_, n_ = surface(o, 5200, seed=3); strands("brf", p_, n_, 4.2, 0.17, hairmat("bf", "#ffc63f", glow=0.08), lean=(s_ * 0.05, -0.1, 0.5), clump=0.9, clump_scale=0.3); bpy.ops.object.select_all(action="DESELECT")
         # ear
-        e = np.array([s_ * 26.5, -3, 76]); o = sph(e, 10.5, red, sc=(0.66, 0.34, 1.0), rt=(0, s_ * 34, 0)); sph(e + np.array([0, -2.0, 0]), 7.6, paint("#ffb9a8"), sc=(0.58, 0.32, 0.95), rt=(0, s_ * 34, 0)); p_, n_ = surface(o, 4200, seed=2); q = n_[:, 1] > -0.35; strands("ef", p_[q], n_[q], 3.4, 0.15, w, clump=1.0, clump_scale=0.3)
-        for k, (x, zz, col) in enumerate(((11, 86.5, "#1f9d5a"), (20, 81.5, "#2f6fd6"))): Hh.pompom(np.array([s_ * x, -9, zz]), 2.6, 2.6, hairmat("pp%d" % k, col if s_ > 0 else ("#2f6fd6", "#1f9d5a")[k], glow=0.06), 2600, 0.16)
+        e = np.array([s_ * 20.5, -2, 81]); o = sph(e, 9.2, red, sc=(0.66, 0.34, 1.0), rt=(0, s_ * 24, 0)); sph(e + np.array([0, -2.0, 0]), 6.7, paint("#ffb9a8"), sc=(0.58, 0.32, 0.95), rt=(0, s_ * 24, 0)); p_, n_ = surface(o, 4200, seed=2); q = n_[:, 1] > -0.35; strands("ef", p_[q], n_[q], 3.4, 0.15, w, clump=1.0, clump_scale=0.3)
+        for k, (x, zz, col) in enumerate(((8.5, 88.0, "#1f9d5a"), (28.0, 70.5, "#2f6fd6"))): Hh.pompom(np.array([s_ * x, -9, zz]), 2.6, 2.6, hairmat("pp%d" % k, col if s_ > 0 else ("#2f6fd6", "#1f9d5a")[k], glow=0.06), 2600, 0.16)
     c = np.array([0, -24.5, 76.5]); bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=5.6, depth=2.4, location=tuple(c), rotation=(math.radians(62), 0, 0)); act().data.materials.append(mat("mirror", "#dcecff", 0.08, metal=0.9)); bpy.ops.mesh.primitive_torus_add(major_radius=6.1, minor_radius=1.4, major_segments=64, minor_segments=16, location=tuple(c + np.array([0, -0.8, 0.5])), rotation=(math.radians(62), 0, 0)); act().data.materials.append(gold); bpy.ops.object.shade_smooth()
     t = np.linspace(0, 1, 30); tube([(0, -6 + 3 * math.sin(x * 2.4), 82 + 27 * x) for x in t], 5.6 * (1 - t) ** 0.8 + 0.8, gold, 6)   # the horn
     Hh.pompom(np.array([0, -4.5, 110.5]), 2.9, 3.0, hairmat("top", "#ff5a4a", glow=0.06), 3000, 0.17)
@@ -231,8 +231,8 @@ MAPLE = [(x / 20, -y / 20) for x, y in ((0, -20), (4, -10), (11, -14), (9, -6), 
 def crown():
     # the wreath of Midsummer: birch leaves, daisies, cornflowers, clover, buttercups
     g = np.random.default_rng(12); gr = [mat("lf%d" % i, c, 0.55, sss=0.1, coat=0.1) for i, c in enumerate(("#3f9a3c", "#2f7f35", "#63b548"))]; z0, r0 = 46.5, 30.0
-    for i in range(86):
-        a = -104 + 208 * i / 85 + g.normal() * 3; p, n = onring(a, z0 + g.normal() * 3.0, r0 + 3.5 + g.random() * 2); n = n + np.array([0, 0, 0.45 + 0.5 * g.normal()]); leafmesh(BIRCH, p, n, np.array([math.cos(math.radians(a)) * (1 if i % 2 else -1), math.sin(math.radians(a)) * (1 if i % 2 else -1), 0.5 * g.normal()]), 11.5 + g.random() * 3, gr[i % 3], 0.02)
+    for i in range(140):   # all round the head: one sees the ones behind it over its top
+        a = 360 * i / 140 + g.normal() * 3; p, n = onring(a, z0 + g.normal() * 3.0, r0 + 3.5 + g.random() * 2); n = n + np.array([0, 0, 0.45 + 0.5 * g.normal()]); leafmesh(BIRCH, p, n, np.array([math.cos(math.radians(a)) * (1 if i % 2 else -1), math.sin(math.radians(a)) * (1 if i % 2 else -1), 0.5 * g.normal()]), 11.5 + g.random() * 3, gr[i % 3], 0.02)
     def flower(a, dz, size, kind):
         p, n = onring(a, z0 + dz, r0 + 7.2); n = n + np.array([0, -0.25, 0.42 + dz * 0.05]); n /= np.linalg.norm(n); q = Vector(tuple(n)).to_track_quat("Z", "Y"); R_ = np.array(q.to_matrix()); N_, L_, W_, col, cc, cr = {"daisy": (13, 1.0, 0.19, "#fffdf6", "#ffc62e", 0.36), "corn": (9, 0.95, 0.30, "#3f6ff0", "#24356b", 0.24), "clover": (16, 0.7, 0.16, "#ff7fb2", "#ff9fc6", 0.42), "butter": (5, 0.78, 0.44, "#ffd21c", "#f2a900", 0.24)}[kind]; m = paint(col, rough=0.6, coat=0.05, sss=0.15); mc = paint(cc, rough=0.7, coat=0.0); V, F, k = [], [], 0
         for i in range(N_):
@@ -242,13 +242,13 @@ def crown():
                     th, ph = math.pi * y / nv, TAU * x / nu; l = L_ * size * (0.5 - 0.5 * math.cos(th)); w_ = W_ * size * math.sin(th) ** (0.75 if kind != "corn" else 0.5) * math.cos(ph); h = 0.09 * size * math.sin(th) * math.sin(ph) + size * (0.16 if kind != "clover" else 0.55) * (l / size) ** 1.5; V.append((l * math.cos(b) - w_ * math.sin(b), l * math.sin(b) + w_ * math.cos(b), h))
             F += [(k + y * nu + x, k + y * nu + (x + 1) % nu, k + (y + 1) * nu + (x + 1) % nu, k + (y + 1) * nu + x) for y in range(nv) for x in range(nu)]; k += (nv + 1) * nu
         mesh("fl", np.array(V) @ R_.T + p, F, m); sph(p + n * size * (0.10 if kind != "clover" else 0.3), cr * size, mc, sc=(1, 1, 0.62)).rotation_euler = q.to_euler()
-    for a, dz, s_, k in ((0, 0.5, 11, "daisy"), (-21, 1.2, 8.6, "corn"), (20, 0.2, 9.2, "butter"), (-41, 0, 10, "clover"), (40, 1.0, 10.4, "daisy"), (-62, 1, 10.2, "daisy"), (60, 0.3, 8.8, "corn"), (-82, 0, 9, "butter"), (80, 0.6, 9.6, "clover"), (-100, 1, 9, "corn"), (99, 1, 9.5, "daisy"), (10, 7.5, 6.4, "clover"), (-10, 7.2, 6.2, "butter"), (-31, 7.5, 6.6, "daisy"), (31, 7.4, 6.2, "corn"), (-52, 7.2, 6, "corn"), (51, 7.4, 6.2, "butter")): flower(a, dz, s_, k)
+    for a, dz, s_, k in ((0, 0.5, 11, "daisy"), (-21, 1.2, 8.6, "corn"), (20, 0.2, 9.2, "butter"), (-41, 0, 10, "clover"), (40, 1.0, 10.4, "daisy"), (-62, 1, 10.2, "daisy"), (60, 0.3, 8.8, "corn"), (-82, 0, 9, "butter"), (80, 0.6, 9.6, "clover"), (-100, 1, 9, "corn"), (99, 1, 9.5, "daisy"), (10, 7.5, 6.4, "clover"), (-10, 7.2, 6.2, "butter"), (-31, 7.5, 6.6, "daisy"), (31, 7.4, 6.2, "corn"), (-52, 7.2, 6, "corn"), (51, 7.4, 6.2, "butter")) + tuple((118 + 20.7 * i, 1.0 + 3.5 * (i % 2), 8.8 + (i % 3) * 0.7, ("daisy", "corn", "butter", "clover")[i % 4]) for i in range(7)): flower(a, dz, s_, k)
 
 
 def leaves():
     # October: a wreath of maple leaves, rowan berries, two acorns and a chanterelle
     g = np.random.default_rng(21); cols = [mat("m%d" % i, c, 0.6, sss=0.12, coat=0.12) for i, c in enumerate(("#f0722a", "#d23420", "#ffb62e", "#e24a1e", "#f7931f"))]; z0, r0 = 47.0, 29.0; vein = mat("vein", "#7a2a10", 0.7)
-    for i in range(17):
+    for i in range(29):   # all round the head
         a = -90 + 180 * i / 16 + g.normal() * 2; hi = (i % 2 + (i % 4 == 1)) if 2 < i < 14 else 0; p, n = onring(a, z0 + (hi - 1) * 3.4 + g.normal() * 0.8, r0 + 4.5 + 2.2 * (1 - hi % 2) + g.random() * 2.0); n = n + np.array([0, 0, 0.35 + hi * 0.28 + 0.25 * g.normal()]); sz = (16.0, 19.5, 18.0)[hi] + g.random() * 2.0; tw = g.normal() * 0.45 - math.radians(a) * 0.35; V, u = leafmesh(MAPLE, p, n, np.array([0.25 * g.normal(), 0, 1.0]), sz, cols[i % 5], 0.02, tw); nn = n / np.linalg.norm(n); tube([tuple(V[11] + nn * 0.9), tuple(V[0] + nn * 1.2), tuple(V[1] * 0.85 + V[0] * 0.15 + nn * 0.6)], (0.5, 0.45, 0.15), vein, 2)
         for k in (5, 17): tube([tuple(V[0] + nn * 1.1), tuple(V[k] * 0.8 + V[0] * 0.2 + nn * 0.6)], (0.35, 0.12), vein, 2)
     berry = paint("#d2232f", rough=0.25, coat=0.5); nut, shell = paint("#b8772e", rough=0.35), mat("cupule", "#7a5230", 0.9, bump=(1.2, 0.6, 0.8)); st = mat("st", "#6b4528", 0.8)
