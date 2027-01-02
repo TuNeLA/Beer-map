@@ -46,7 +46,7 @@ async function towns(b) {
   const { ctx, page, errs, view, shot } = await open(b, "2027-02-05T21:00", "mb-dusk");
   for (const [n, ll] of [["stockholm", [59.3275, 18.0686]], ["uppsala", [59.8586, 17.6389]], ["goteborg", [57.7045, 11.967]], ["falun", [60.6065, 15.631]], ["borlange", [60.4845, 15.434]]].slice(0, PICS ? 5 : 2)) {
     await view(ll, 14.4, 0, 0, 4500); await page.waitForFunction(([a, o]) => { const w = window.PNMapObj && PNMapObj.where("lunar"); return !window.PNMapObj || (w && Math.abs(w[1] - a) < 0.05 && Math.abs(w[0] - o) < 0.1); }, ll, { timeout: 15000 }).catch(() => {});
-    const s = await sign(page, "lunar"); ok(!s || (s.on && s.bar >= 85 && Math.abs(s.p[1] - ll[0]) < 0.05), n + ": the sign stands on free water or in a park", s); if (s && s.p) await view([s.p[1], s.p[0]], 14.6, 0, 0, 3500); await shot("town-" + n + "-dusk");
+    const s = await sign(page, "lunar"); const see = s && s.p && (await page.evaluate((w) => { const q = BASEMAP.mapbox().getMapboxMap().project(w), c = __map.getContainer(); return { x: Math.round(q.x), y: Math.round(q.y), in: q.x > 8 && q.y > 60 && q.x < c.clientWidth - 30 && q.y < c.clientHeight - 200 }; }, s.p)); ok(!s || (s.on && s.bar >= 50 && see && see.in && Math.abs(s.p[1] - ll[0]) < 0.05), n + ": the sign stands on free water or in a park, 50 m or more from each bar, and one sees it at once", [s, see]);   // 2 Jan 2027 (owner: "what about other cities?"): in the middle of a large town each park lies beside a pub, so 50 m and not 85 if (s && s.p) await view([s.p[1], s.p[0]], 14.6, 0, 0, 3500); await shot("town-" + n + "-dusk");
   }
   ok(errs.length === 0, "towns: no page errors", errs); await ctx.close();
 }

@@ -140,7 +140,7 @@
   function start(sc) {
     if (!sc || !allowed() || !ensure()) return null;
     scenes = scenes.filter(function (x) { return x.id !== sc.id; });
-    follow(); sc.t0 = W.performance.now(); sc.rm = S().reduced(); scenes.push(sc); stats.scenes++; stats.started.push(sc.id);
+    follow(); rode = false; sc.t0 = W.performance.now(); sc.rm = S().reduced(); scenes.push(sc); stats.scenes++; stats.started.push(sc.id);
     if (sc.rm) { paint(sc.t0); W.setTimeout(function () { stop(sc.id); }, sc.dur * 1000); return sc; }   // one still frame
     if (!raf) { last = 0; raf = W.requestAnimationFrame(frame); }
     return sc;
