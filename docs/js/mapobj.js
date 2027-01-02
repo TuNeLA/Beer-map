@@ -80,8 +80,8 @@
 
   /* ---------- where ----------
      The ground round the bars as a picture of 12 m squares: 1 = free water or free grass. A summed table says at once if a rectangle is free; the best one has
-     the most points: log2(width / 100 m) + 0.5 on water + 2 when one sees all of it (in the free part of the screen; not behind the card "Inga pins här just
-     nu" that comes in each town without friends) - 0.7 when the edge of the screen cuts it - 0.4 for each bar that lies on it at this zoom (3 at most)
+     the most points: log2(width / 100 m) + 0.5 on water + 2 when one sees all of it in the free part of the screen - 0.5 behind the card "Inga pins här just
+     nu" (it comes in each town without friends) - 0.7 when the edge of the screen cuts it - 0.4 for each bar that lies on it at this zoom (3 at most)
      - (distance to the bars / 900 m) squared. So a small sign that one sees wins against a large one that one must look for, and a lake in front of the
      town against both.
      Cost: once for each town, on a map that stands still: 3 to 40 ms on this machine for the real tiles of 22 towns. */
@@ -115,7 +115,7 @@
       var s = w / o.box[0], h = o.box[1] * s, a = Math.ceil((w + 10) / CELL), b = Math.ceil((h + 10) / CELL), top = Math.log(w / 100) / Math.LN2 + bonus, W2 = Math.max(w, m) / 2, H2 = W2 * h / w; if (best && top + SEEN <= best.sc) return best;
       for (j = 0; j + b <= n; j++) for (i = 0; i + a <= n; i++) { if (T[(j + b) * N + i + a] - T[j * N + i + a] - T[(j + b) * N + i] + T[j * N + i] !== a * b) continue;
         var x = (i + a / 2) * CELL - R, y = (j + b / 2) * CELL - R, sc = top - (x * x + y * y) / (FAR * FAR);
-        if (B) sc += x - W2 > B[0] && y - H2 > B[1] && x + W2 < B[2] && y + H2 < B[3] ? (hits(K, x, y, W2, H2) ? 0 : SEEN) : hits(E, x, y, W2, H2) ? -CUT : 0;
+        if (B) sc += x - W2 > B[0] && y - H2 > B[1] && x + W2 < B[2] && y + H2 < B[3] ? (hits(K, x, y, W2, H2) ? -0.5 : SEEN) : hits(E, x, y, W2, H2) ? -CUT : 0;
         if (best && sc <= best.sc) continue; if (P && m) sc -= Math.min(3, inBox(P, x, y, W2 + m * 0.32, H2 + m * 0.2)) * PIN;   // the sign of a bar is 40 x 25 px: it would lie on ours
         if (!best || sc > best.sc) best = { sc: sc, x: x, y: y, s: s, w: w, h: h }; }
     }
