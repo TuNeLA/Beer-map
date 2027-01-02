@@ -204,6 +204,7 @@
       else if (act === "save1") sharePage(st.i, true);
       else if (act === "shareAll") openShare();
       else if (act === "shx") closeShare();
+      else if (act === "to") shareTo(b.getAttribute("data-k"));
       else if (act === "send") sendShare(false, b);
       else if (act === "nshare") sendShare(false, null, true);   // fixMo N-14: the native share sheet / download (other apps)
       else if (act === "save") sendShare(true);
@@ -239,11 +240,14 @@
       try { if (window.PNLOG) window.PNLOG.event("after2.open", { n: m.nOut, c: m.cards.length }); } catch (e) {}
       try { if (window.AVATAR && window.AVATAR.forGroup && m.gid) window.AVATAR.forGroup(m.gid).then(function () { facesIn(m); }, function () {}); } catch (e) {}
     }
+    if (m.friends && window.AVATAR && window.AVATAR.forFriends) window.AVATAR.forFriends().then(function () { facesIn(m); }, function () {});
     paint();
   }
   // the characters of the group came after the page was drawn: only the picture changes, the page does not move
   function facesIn(m) {
-    var e = st && st.m === m && root.querySelector(".a2-pic"); if (e) { e.classList.add("a2-calm"); e.innerHTML = picHTML(m.cards[st.i], m); }
+    var e = st && st.m === m && root.querySelector(".a2-pic"), t = document.createElement("div"); if (!e) return;
+    if (m.html) t.innerHTML = m.html(m.cards[st.i], m); var p = m.html ? t.querySelector(".a2-pic") : null, h = p ? p.innerHTML : m.html ? "" : picHTML(m.cards[st.i], m);
+    if (h) { e.classList.add("a2-calm"); e.innerHTML = h; }
   }
   var nav = null;   // its step in the back stack (sheetnav.js)
   function close() {
@@ -275,11 +279,26 @@
     o = Object.assign({ shadow: false, dry: 2 }, o || {});
     return x ? F.svg(x.a, Object.assign({ r: x.r }, o)) : F.blank({ c: nav ? INK[nav.col(p.name)] : INK[1], letter: initial(p.name), shadow: false });
   }
-  // nobody we know: n ready-made people (js/avatar-looks.js) in the dark against the light (.a2-dark). They say how many, never who
-  function crowd(n) {
-    var PN = window.PN || {}, F = PN.figure, L = PN.looks && PN.looks.PEOPLE, h = []; n = Math.min(n, 9);
-    for (var i = 0; F && window.AVATAR && i < n; i++) h.push(L && L.length ? F.svg(L[(i * 5 + 1) % L.length].a, { pose: poseAt(i, n), dry: 2, shadow: false }) : F.blank({ c: "#33467c", shadow: false }));
-    return h;
+  // the gang of the night, whole, in their own clothes, I in the middle (reader 2 Jan 2027: "who are they?", there stood four ready-made strangers). All who were out =
+  // the people of the first page: this picture never tells who was at which place
+  function gang(m) {
+    var l = m.people.slice(0, 10), n = l.length, back = n > 5 ? Math.floor(n / 2) : 0, i = 0, me; while (i < n && !l[i].me) i++;
+    if (i < n) { me = l.splice(i, 1)[0]; l.splice(back + Math.floor((n - back) / 2), 0, me); }
+    return l.map(function (p, j) { var end = j === n - 1 || j === back - 1; return figure(p, m, { pose: end ? "vinka" : p.me ? "sta" : ["hoft", "ficka", "sta"][j % 3], mood: j % 2 ? "glad" : "jubel" }); });
+  }
+  // for an other app: me, and the others as shapes in the colour of the ground. No face, no clothes, no hair that one could know. They say how many, never who
+  function shape(i) { return window.PN.figure.svg({ v: 2, sk: 9, fs: 1, ey: 0, br: 5, mt: 0, hr: [2, 5, 1, 8][i % 4], hc: 0, fh: 0, hw: 0, gl: 0, up: 1, uc: 9, bg: 5 }, { pose: ["hoft", "sta", "ficka", "vinka"][i % 4], dry: 2, shadow: false }); }
+  function shapes(m) {
+    var me = m.people.filter(function (p) { return p.me; })[0], n = Math.min(m.people.length, 9), l = [], i; if (!(window.PN && window.PN.figure && window.AVATAR)) return [];
+    for (i = 0; i < n; i++) l.push(me && i === Math.floor(n / 2) ? { s: figure(me, m, { pose: "sta", mood: "jubel" }), me: 1 } : { s: shape(i), ink: 1 });
+    return l;
+  }
+  // two of my friends, for my own pages (js/yearstory.js): one on each side of me, whole, a little behind. at = the first one. Who has no character yet = the person in
+  // the chat colour with the letter. No friends = nobody, never a stranger
+  function friends(at) {
+    var V = window.AVATAR, F = window.PN && window.PN.figure, l = F && V && V.friends ? V.friends() : []; if (l.length <= at) at = 0;
+    l = l.slice(at, at + 2).map(function (p, i) { return p.a ? F.svg(p.a, { r: p.r, pose: i ? "hoft" : "ficka", mood: i ? "jubel" : "glad", dry: 2, shadow: false }) : figure(p, { gid: "" }); });
+    return l.length ? '<div class="a2-behind">' + l.map(function (h) { return '<span class="a2-fig">' + h.replace(/viewBox="[^"]*"/, 'viewBox="52 -14 96 214"') + "</span>"; }).join("") + "</div>" : "";
   }
   function face(p, m, sz) {
     var nav = window.PN && window.PN.pnav;
@@ -297,7 +316,7 @@
   function tiles(l) { return '<div class="a2-stats" data-n="' + l.length + '">' + l.map(function (s) { return '<div class="a2-stat">' + pni(s[2]) + "<b>" + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; }).join("") + "</div>"; }
   function picHTML(c, m) {
     if (c.type === "intro") return rowOf(m.people.slice(0, 10).map(function (p, i, all) { return figure(p, m, { pose: poseAt(i, all.length), mood: i % 2 ? "glad" : undefined }); }));
-    if (c.type === "we") return rowOf(crowd(Math.max.apply(null, c.items.map(function (x) { return x.n; }))), " a2-dark");
+    if (c.type === "we") return rowOf(gang(m));
     if (c.type === "hero") { var z = POSE[c.p.aw.id] || POSE.lugn; return '<div class="a2-solo">' + figure(c.p, m, { pose: z[0], mood: z[1], prop: z[2] }) + "</div>" + badge(c.icon); }
     return "";
   }
@@ -357,7 +376,8 @@
   }
 
   /* ---------- a picture to share: 1080 x 1920, made on this phone ----------
-     It never has a name, the face of a friend, a home, one person's time or a number of drinks. Only my own medal shows me (never my name).
+     It never has a name, a home, one person's time or a number of drinks. For the group's own chat (opt.to "group"): our own characters, as on the first page,
+     which the whole group can open. For an other app: only I have a face, the others are shapes.
      270 px at the top and 340 px at the bottom stay free: there a story app puts its own buttons. */
   var W = 1080, H = 1920, TOP = 300, END = 1580;
   var F_UI = '"Chakra Petch", system-ui, sans-serif', F_ST = '"Black Ops One", Impact, sans-serif';
@@ -369,10 +389,10 @@
       ["amber", "--ds-amber", "#f5a623"], ["on", "--ds-on-amber", "#241300"]].forEach(function (k) { var v = cs.getPropertyValue(k[1]).trim(); o[k[0]] = /^(#|rgb)/.test(v) ? v : k[2]; });
     e.remove(); return o;
   }
-  // one person in the dark against the light: the same as .a2-dark on the page (Safari has no filter on a canvas)
-  function dark(im, w, h, ink) {
+  // one person as a shape: all in one colour (Safari has no filter on a canvas)
+  function shadow(im, w, h, ink) {
     var c = document.createElement("canvas"), x = c.getContext("2d"); c.width = Math.round(w); c.height = Math.round(h);
-    x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = "source-atop"; x.globalAlpha = 0.84; x.fillStyle = ink; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = "source-in"; x.fillStyle = ink; x.fillRect(0, 0, c.width, c.height);
     return c;
   }
   function fontsReady() {
@@ -423,11 +443,12 @@
     var d = new Date(Date.parse(String(m.d.evening || "") + "T12:00:00Z")).getUTCDay();
     return { title: o.group ? m.group : T("after.r2.sh.our" + (isFinite(d) ? d : 5)), sub: [longDate(m.d.evening), T("after.r2.sh.out", { n: m.nOut }), m.allHome ? T("after.r2.allHome") : ""].filter(Boolean).join(" · "),
       rows: c.type === "num" ? c.stats.slice(1).map(function (x) { return [x[0], x[1], ""]; }) : o.places ? m.tog.slice(0, 3).map(function (x) { return [String(x.n), T("after.r2.we.at", { place: x.name }), T("after.r2.we.t", { t: clock(x.t) })]; }) : [],
-      figs: crowd(m.nOut) };
+      figs: o.to === "group" ? gang(m) : shapes(m) };
   }
   function paintPic(cv, x) {
-    var n = Math.max(1, x.figs.length), low = Math.min(1210, END - 200 - (x.rows || []).length * 104), cw = x.solo ? Math.min(720, (low - 500) / 1.03) : Math.min(300, 1180 / (n + 0.4)), step = x.solo ? 0 : Math.min(230, 940 / n), ch = Math.round(cw * (x.solo ? 1.07 : 214 / 120));
-    return Promise.all([fontsReady()].concat(x.figs.map(function (f) { return img(x.solo ? f : f.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"'), Math.round(cw), ch); }))).then(function (r) {
+    var figs = x.figs.map(function (f) { return f.s ? f : { s: f }; }), all = Math.max(1, figs.length), back = !x.solo && all > 5 ? Math.floor(all / 2) : 0, n = all - back;   // more than 5 = two rows, as on the page
+    var low = Math.min(1210, END - 200 - (x.rows || []).length * 104), cw = x.solo ? Math.min(720, (low - 500) / 1.03) : Math.min(300, 1180 / (n + 0.4)), step = x.solo ? 0 : Math.min(230, 940 / n), ch = Math.round(cw * (x.solo ? 1.07 : 214 / 120));
+    return Promise.all([fontsReady()].concat(figs.map(function (f) { return img(x.solo ? f.s : f.s.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"'), Math.round(cw * 1.14), Math.round(ch * 1.14)); }))).then(function (r) {
       var c = cv.getContext("2d"), ims = r.slice(1), rows = x.rows || [], base = low, i, K = colours(x.sky || "lamp");
       cv.width = W; cv.height = H;
       var g = c.createLinearGradient(0, 0, 0, base + 40);
@@ -438,9 +459,10 @@
       c.strokeStyle = K.ground; c.lineWidth = 5; c.beginPath(); c.moveTo(-10, 440); c.quadraticCurveTo(W / 2, 600, W + 10, 440); c.stroke();
       for (i = 0; i < 10; i++) { var u = (i + 0.5) / 10, yy = 440 + 320 * u * (1 - u) + 20; c.fillStyle = K.lamp; c.globalAlpha = 0.3; c.beginPath(); c.arc(u * W, yy, 30, 0, 7); c.fill(); c.globalAlpha = 1; c.beginPath(); c.arc(u * W, yy, 12, 0, 7); c.fill(); }
       c.fillStyle = K.ground; c.beginPath(); c.moveTo(0, base + 24); c.quadraticCurveTo(W / 2, base - 52, W, base + 24); c.lineTo(W, H); c.lineTo(0, H); c.fill();
-      ims.forEach(function (im, k) {
-        if (!im) return; var mx = W / 2 + (k - (n - 1) / 2) * step, t = mx / W, foot = (1 - t) * (1 - t) * (base + 24) + 2 * t * (1 - t) * (base - 52) + t * t * (base + 24) + 8;   // they stand on the hill
-        c.drawImage(x.solo ? im : dark(im, cw, ch, K.ground), mx - cw / 2, foot - ch * 0.962, cw, ch);
+      ims.map(function (im, k) { return k; }).sort(function (a, b) { return (figs[a].me | 0) - (figs[b].me | 0) || a - b; }).forEach(function (k) {   // I stand in front of the shapes
+        var im = ims[k], f = figs[k], far = k < back, q = far ? k : k - back, len = far ? back : n, z = far ? 0.9 : f.me ? 1.14 : 1; if (!im) return;
+        var mx = W / 2 + (q - (len - 1) / 2) * step, t = mx / W, foot = (1 - t) * (1 - t) * (base + 24) + 2 * t * (1 - t) * (base - 52) + t * t * (base + 24) + 8 - (far ? ch * 0.22 : 0);   // they stand on the hill
+        c.drawImage(f.ink ? shadow(im, cw * 1.14, ch * 1.14, K.ground) : im, mx - cw * z / 2, foot - ch * z * 0.962, cw * z, ch * z);
       });
       if (x.medal) { c.fillStyle = K.amber; c.beginPath(); c.arc(W * 0.8, base - 470, 84, 0, 7); c.fill(); c.strokeStyle = K.lamp; c.lineWidth = 8; c.stroke(); icon(c, x.medal, W * 0.8 - 46, base - 516, 92, K.on, 2); }
       c.textAlign = "center"; c.textBaseline = "alphabetic";
@@ -491,17 +513,25 @@
     var box = document.createElement("div"), m = st.m;
     box.className = "a2-sh";
     box.innerHTML = '<div class="a2-sh-card" role="dialog" aria-label="' + esc(T("after.r2.shareAll")) + '">' +
-      '<div class="a2-sh-head"><span>' + esc(T("after.r2.sh.lead")) + '</span><button type="button" class="a2-x" data-a2="shx" aria-label="' + esc(T("after.r2.close")) + '">' + pni("x") + "</button></div>" +
+      '<div class="a2-sh-head"><span class="a2-sh-lead"></span><button type="button" class="a2-x" data-a2="shx" aria-label="' + esc(T("after.r2.close")) + '">' + pni("x") + "</button></div>" +
+      '<div class="ds-seg a2-sh-to" role="radiogroup" aria-label="' + esc(T("after.r2.shareAll")) + '">' + ["group", "other"].map(function (k) { return '<button type="button" role="radio" data-a2="to" data-k="' + k + '">' + esc(T("after.r2.sh.to." + k)) + "</button>"; }).join("") + "</div>" +
       '<canvas class="a2-sh-cv" width="1080" height="1920" role="img" aria-label="' + esc(T("after.r2.title")) + '"></canvas>' +
       '<div class="a2-sw-list">' +
       ["group"].concat(m.tog.length ? ["places"] : []).map(function (k) {
         return '<button type="button" class="a2-sw-row" role="switch" data-a2="sw" data-k="' + k + '" aria-checked="' + !!st.opt[k] + '"><span>' + esc(T("after.r2.sh." + k)) + '</span><i class="a2-sw" aria-hidden="true"></i></button>';
       }).join("") + "</div>" +
-      '<div class="a2-row"><button type="button" class="a2-btn a2-pri" data-a2="send">' + pni("chat") + "<span>" + esc(T("after.r2.shareAll")) + "</span></button>" +
-      '<button type="button" class="a2-btn a2-sq" data-a2="nshare" aria-label="' + esc(T("after.r2.shareOther")) + '">' + pni("share") + "</button>" +
-      '<button type="button" class="a2-btn a2-sq" data-a2="save" aria-label="' + esc(T("after.r2.save")) + '">' + pni("download") + "</button></div></div>";
+      '<div class="a2-row a2-sh-do"></div></div>';
     root.appendChild(box);
     st.sh = box;
+    shareTo("group");
+  }
+  // where the picture goes decides who has a face on it: what I see is what I send
+  function shareTo(to) {
+    var s = st && st.sh; if (!s) return; st.opt.to = to;
+    s.querySelectorAll('[data-a2="to"]').forEach(function (b) { b.setAttribute("aria-checked", String(b.getAttribute("data-k") === to)); });
+    s.querySelector(".a2-sh-lead").textContent = T(to === "group" ? "after.r2.sh.lead" : "after.r2.sh.leadOther");
+    s.querySelector(".a2-sh-do").innerHTML = to === "group" ? '<button type="button" class="a2-btn a2-pri" data-a2="send">' + pni("chat") + "<span>" + esc(T("after.r2.shareAll")) + "</span></button>"
+      : '<button type="button" class="a2-btn a2-pri" data-a2="nshare">' + pni("share") + "<span>" + esc(T("after.r2.sh.go")) + '</span></button><button type="button" class="a2-btn a2-sq" data-a2="save" aria-label="' + esc(T("after.r2.save")) + '">' + pni("download") + "</button>";
     drawPreview();
   }
   function drawPreview() {
@@ -509,10 +539,10 @@
     turn = s0.turn = (s0.turn | 0) + 1; s0.blob = null;
     return paintPic(cv, picOf(s0.m.cards.length - 1)).then(toBlob).then(function (b) { if (s0.turn === turn) s0.blob = b; return b; }, function () { return null; });
   }
-  function closeShare() { if (st && st.sh) { st.sh.remove(); st.sh = null; } }
+  function closeShare() { if (st && st.sh) { st.sh.remove(); st.sh = null; st.opt.to = ""; } }
   /* fixMo N-14: "Skicka till gruppchatten" really posts the share card in the group's own chat: the photo path (post_photo, migration
      0028: JPEG max 1024 px via PHOTO._shrink, Regler first, the caption = the share text). Regler "Int' nu" = nothing sent, the
-     sheet stays. No chat photo (old server, an error, no PHOTO) = the old share sheet / download, with a toast. */
+     sheet stays. No chat photo (old server, an error, no PHOTO) = a toast, and the sheet stays too. */
   function b64(blob) {
     return new Promise(function (res, rej) {
       var fr = new FileReader();
@@ -544,8 +574,7 @@
         try { if (window.PNLOG) window.PNLOG.event("after2.share", { how: how || "chat_fail" }); } catch (e) {}
         if (how === "posted") { if (A) A.toast(T("after.r2.sent", { group: m.group }), { cls: "skal", ms: 5000 }); closeShare(); return "posted"; }
         if (how === "terms") return "terms";
-        if (A) A.toast(T("after.r2.sendFail"), { err: true, ms: 5000 });
-        return deliver(blob, nm, shareText(m), false);
+        if (A) A.toast(T("after.r2.sendFail"), { err: true, ms: 5000 }); return "fail";   // the sheet stays: try again, or the other picture for an other app (this one shows my friends)
       });
     });
   }
@@ -638,7 +667,7 @@
     // test hooks
     when: clock,
     // the same full-screen pages for an other story (js/yearstory.js, js/morningpaper.js): open(m) above, and the drawing
-    story: open, closeStory: close, picture: paintPic, art: { mine: function (o) { return figure({ name: window.PN && PN.getName ? PN.getName() : "", me: true, k: "me" }, { gid: "" }, o); }, row: rowOf, crowd: crowd, medal: badge, tiles: tiles, ic: pni },
+    story: open, closeStory: close, picture: paintPic, art: { mine: function (o) { return figure({ name: window.PN && PN.getName ? PN.getName() : "", me: true, k: "me" }, { gid: "" }, o); }, row: rowOf, friends: friends, medal: badge, tiles: tiles, ic: pni },
     _model: model, _awards: function (ps) { return awards(people({ people: ps })).map(function (p) { return { k: p.k, id: p.aw.id, name: p.aw.name }; }); },
     _card: cardHTML, _picFor: picFor, _paint: paintPic, _st: function () { return st; }
   };
