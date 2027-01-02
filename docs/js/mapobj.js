@@ -49,13 +49,16 @@
   /* ---------- data → GeoJSON ---------- */
   function load(name) {   // one file per object, only when it is needed
     var u = name.charAt(0) === "#" ? "digits" : "obj/" + name; if (!files[u]) files[u] = W.fetch("./season/" + u + ".json").then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }).catch(function (e) { delete files[u]; throw e; });
-    return files[u].then(function (j) { return name.charAt(0) === "#" ? word(name.slice(1), j) : j.parts; });
+    return files[u].then(function (j) { return name.charAt(0) === "#" ? word(name.slice(1), j) : ring(j.parts); });
   }
+  // The golden rim is a ring round the plate, not a gold sheet under it. Between the two tops there are 20 to 40 cm: in the town view the camera is 6 km up, the
+  // chip could not say which one is higher, and parts of the plate were gold: one could not read "2027" (Göteborg, Borlänge: 2 Jan 2027)
+  function ring(parts) { var a = parts[0], b = parts[1]; if (a && b && !a.b && !b.b && a.h < b.h && b.h - a.h < 1 && a.r.length === 1) { a = Object.assign({}, a, { r: [a.r[0], b.r[0]] }); return [a].concat(parts.slice(1)); } return parts; }
   function rrect(w, h, r, n) { var o = [], c = [[w / 2 - r, h / 2 - r, 0], [r - w / 2, h / 2 - r, 90], [r - w / 2, r - h / 2, 180], [w / 2 - r, r - h / 2, 270]]; c.forEach(function (q) { for (var i = 0; i <= n; i++) { var a = (q[2] + 90 * i / n) * PI / 180; o.push([q[0] + r * Math.cos(a), q[1] + r * Math.sin(a)]); } }); return o; }
   function word(txt, J) {   // the year: plate + digits + lamps + stars, from the recipe in digits.json
     var out = [], L = {}, w = -J.gap, x; J.layers.forEach(function (l) { L[l.k] = l; }); txt.split("").forEach(function (c) { w += J.digits[c].adv + J.gap; }); x = -w / 2;
     function add(l, r, c, fx) { out.push({ r: r, b: l.base, h: l.height, c: c || l.color, e: l.emissive, x: fx || 0, fg: l.floodGroundRadius, fw: l.floodWallRadius }); }
-    add(L.rim, [rrect(w + 30, 130, 24, 6)]); add(L.plate, [rrect(w + 26, 126, 22, 6)]);
+    add(L.rim, [rrect(w + 30, 130, 24, 6)]); add(L.plate, [rrect(w + 26, 126, 22, 6)]); out = ring(out);
     txt.split("").forEach(function (ch) { ["body", "cap", "shine"].forEach(function (k) { var d = J.digits[ch][k], mv = function (q) { return [q[0] + x, q[1] - 50]; }; add(L[k], [d.outer.map(mv)].concat(d.holes.map(function (h) { return h.map(mv); }))); }); x += J.digits[ch].adv + J.gap; });
     var g = rrect(w + 28, 128, 23, 8), per = 0, i, acc = 0, n = 0; g.push(g[0]); for (i = 1; i < g.length; i++) per += Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]);
     var st = per / Math.round(per / 22.6); for (i = 1; i < g.length; i++) { var a = g[i - 1], b = g[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); while (acc < d && n * st < per - 1) { var u = acc / d, o = []; for (var j = 0; j < 8; j++) o.push([a[0] + (b[0] - a[0]) * u + 1.8 * Math.cos(j * PI / 4), a[1] + (b[1] - a[1]) * u + 1.8 * Math.sin(j * PI / 4)]); add(L.lamp, [o], L.lamp.color[n % 3], 1 + n % 3); n++; acc += st; } acc -= d; }
