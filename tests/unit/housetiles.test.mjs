@@ -44,3 +44,25 @@ test("house tile: a garage knows the villa that it belongs to, also in the app",
   for (const [x, y] of [[h, (q) => q.of], [f, (q) => q.x.of]]) { const k = x.filter((q) => y(q)); assert.equal(k.length, 2); assert.equal(y(k[0]), y(k[1])); } const m = h.find((x) => x.sub).of, g = (r) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)); assert.ok(Math.abs(g(m.ring) - g(T[3].ring)) < 8);
 });
 test("no address for the tiles = null, and the app goes on with its old files", async () => { const w = loadScript("js/housetiles.js"); assert.equal(await w.HOUSETILES.index(), null); });
+
+/* ---------- what stays on the phone (owner 2 Jan 2027, 00:45: "will it get saved on their device so they don't have to download it again?") ---------- */
+function phone({ files, ls = {}, kept = new Map() }) {   // a fake network and a fake Cache; kept = what the phone had before
+  const asked = [], R = (b) => ({ ok: true, clone: () => R(b), json: async () => JSON.parse(Buffer.from(b).toString()), arrayBuffer: async () => new Uint8Array(b).buffer }), T = [], on = {};
+  const c = { match: async (k) => (kept.has(k) ? R(kept.get(k)) : undefined), put: async (k, r) => { kept.set(k, Buffer.from(r.text !== undefined ? r.text : await r.arrayBuffer())); }, delete: async (k) => kept.delete(k) };
+  const w = loadScript("js/housetiles.js", { OLNU_CONFIG: { HOUSES_URL: "https://x.test/houses" }, performance, localStorage: { getItem: (k) => (k in ls ? ls[k] : null) }, document: { addEventListener: (n, f) => { on[n] = f; } }, Response: class { constructor(t) { this.text = t; } }, caches: { open: async () => c, delete: async () => kept.clear() },
+    setTimeout: (f, ms) => { T.push([f, ms]); return T.length; }, clearTimeout: (i) => { if (i) T[i - 1] = null; }, fetch: async (u) => { asked.push(u); const f = files[u.replace("https://x.test/houses/", "")]; if (!f) throw new Error("no network"); return R(f); } });
+  return { H: w.HOUSETILES, asked, kept, on, run: async (min) => { const l = T.splice(0).filter((x) => x && x[1] >= min); for (const x of l) await x[0](); await new Promise((r) => setTimeout(r, 20)); } };
+}
+const tick = () => new Promise((r) => setTimeout(r, 20));
+const index = (set, keys) => Buffer.from(JSON.stringify({ v: 1, d: [0.02, 0.04], n: 5, lm: { src: "x" }, sets: [[set, keysText(keys)]] }));
+test("phone: a tile comes one time from the net, then always from the phone, also without network", async () => {
+  const files = { "index.json": index("a", ["3007_379"]), "a/3007_379.bin": encodeTile(town(40)) }, p = phone({ files }), ix = await p.H.index(); assert.equal(ix.t["3007_379"], 1); assert.equal((await p.H.load("3007_379")).features.length, 40); await tick(); assert.deepEqual(p.asked.map((u) => u.split("houses/")[1]), ["index.json", "a/3007_379.bin"]);
+  const q = phone({ files: {}, kept: p.kept }); await q.H.index(); assert.equal((await q.H.load("3007_379")).features.length, 40, "flight mode"); assert.deepEqual(q.asked, []); await q.run(7000); assert.equal(q.asked.length, 1, "only the index is asked for news, later, and a failure does nothing");
+});
+test("phone: the place of the last visit is read at the start, before the map asks", async () => { const files = { "index.json": index("a", ["3007_379", "3007_380"]), "a/3007_379.bin": encodeTile(town(9)), "a/3007_380.bin": encodeTile(town(9)) }, p = phone({ files, ls: { "olnu.cam": JSON.stringify({ lat: 60.1499, lng: 15.1868, z: 16, at: 1 }) } }); await tick(); assert.ok(p.asked.some((u) => u.endsWith("3007_379.bin"))); });
+test("phone: a new version of the set replaces the old files; over 50 MB the oldest town goes and the home town stays; log out forgets all", async () => {
+  const home = { "olnu.htPos": JSON.stringify({ lat: 60.15, lng: 15.19, at: 1 }) }, big = Object.fromEntries([...Array(60)].map((_, i) => ["a/3100_" + (400 + i) + ".bin", [1e6, 100 + i]])), kept = new Map([["https://x.test/houses/meta.json", Buffer.from(JSON.stringify({ ...big, "a/3007_379.bin": [1e6, 1], "old/3007_380.bin": [900, 200] }))]]); for (const k of Object.keys({ ...big, "a/3007_379.bin": 1, "old/3007_380.bin": 1 })) kept.set("https://x.test/houses/" + k, Buffer.from("x"));
+  const files = { "index.json": index("a", ["3007_379", "3007_380", "3007_381", ...Object.keys(big).map((k) => k.slice(2, -4))]), "a/3007_381.bin": encodeTile(town(5)) }, p = phone({ files, ls: home, kept }); await p.H.index(); await p.H.load("3007_381"); await tick(); await p.run(5000); const names = [...kept.keys()].map((k) => k.split("houses/")[1]);
+  assert.ok(names.includes("a/3007_379.bin"), "the home town stays although it is the oldest"); assert.ok(!names.includes("old/3007_380.bin"), "the old version goes"); assert.ok(!names.includes("a/3100_400.bin") && names.includes("a/3100_459.bin"), "the oldest other town goes first"); assert.ok(names.filter((k) => k.startsWith("a/")).length <= 53);
+  p.on["pn:forget-place"](); await tick(); assert.equal(kept.size, 0);
+});
