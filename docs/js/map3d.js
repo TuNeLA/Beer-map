@@ -211,7 +211,7 @@
         var ring = hr.slice().sort(function (p, q) { return mDist(pt, [p]) - mDist(pt, [q]); })[0], r = lm ? lm.properties.r || 3 : mbH[id] || m2 > 260 ? 3 : 1, slope = r === 1 || r === 2;
         var o = man ? { ring: H.within(ring, man), whole: false, through: false } : H.own(ring, pt, slope), mid = centre(o.ring);
         if (!bodies.some(function (q) { return inRing(mid, q.ring) || inRing(centre(q.ring), o.ring); }))
-          b = { id: id, s: x.s, st: x.st, h: top, r: o.whole || !slope ? r : o.through ? 1 : 3, ring: o.ring, whole: o.whole ? null : ring, e: mbH[id] && !lm ? 0.35 : o.whole ? 0 : H.COAT, f: lm && o.whole ? lm : null };
+          b = { id: id, s: x.s, st: x.st, h: top, r: o.whole || !slope ? r : o.through ? 1 : 3, ring: o.ring, whole: o.whole ? null : ring, e: mbH[id] && !lm ? 0.35 : o.whole ? 0 : H.COAT, f: lm && o.whole ? lm : null, solid: lm || null };
         else b = false;   // in a part that is warm already
       }
       if (!lm && !mbH[id]) {   // the normal house of a bar that no other set draws: left out when all of it is warm
@@ -288,7 +288,8 @@
     var H = window.HOUSES3D, hc = houseCol();
     if (hc !== colNow) { colNow = hc; var fc = farCol(); ["olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d"].forEach(function (id) { if (m.getLayer(id)) m.setPaintProperty(id, "fill-extrusion-color", id === "olnu-bars-3d" ? hc : fc); }); }   // the weather or the daylight came after the map
     if (!H || (!lmList.length && !bodies.length) || cur() === "mb-sat") { showBars(m, false); return showRoofs(m, false); }
-    if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: baseCol(), dark: darkNow(), day: sunNow() })) {
+    if (!H.check(function () { dirtyH = true; soon(); }, m) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: baseCol(), dark: darkNow(), day: sunNow(),
+      done: function () { if (glMap() === m) roofsIdle(m); }, fail: function () { if (glMap() === m) { showBars(m, false); showRoofs(m, false); dirtyH = dirtyB = true; soon(); } } })) {
       var w = H.wait(); if (w) { clearTimeout(rpT); rpT = setTimeout(function () { if (on && glMap() === m) { roofs(m); roofsIdle(m); } }, w + 100); }   // a pause: the next try comes by itself, also on a map that stands still
       showBars(m, false); return showRoofs(m, false);
     }
@@ -301,7 +302,7 @@
   // Swap the plain blocks for the roofs as soon as roofs are drawn in this view; go back when none came.
   var rfT = 0, rfN = 0, rpT = 0;
   function roofsIdle(m) {
-    var H = window.HOUSES3D; clearTimeout(rfT); if (!H || !m.getLayer(H.ROOFS) || m.getZoom() < H.Z_MIN || cur() === "mb-sat") return;
+    var H = window.HOUSES3D; clearTimeout(rfT); if (!H || !m.getLayer(H.layer ? H.layer(m) : H.ROOFS) || m.getZoom() < H.Z_MIN || cur() === "mb-sat") return;
     var warm = H.barsSeen(m); if (warm !== null && warm !== barsOn) showBars(m, warm);
     var ok = H.verify(m); if (ok !== null) { rfN = 0; if (ok !== roofsOn) showRoofs(m, ok); return; }
     if (((!roofsOn && H.expect(m)) || (!barsOn && bodies.length)) && ++rfN < 24) rfT = setTimeout(function () { if (glMap() === m) roofsIdle(m); }, 500);   // not drawn yet: look again, 12 s at most
@@ -522,6 +523,15 @@
   }
 
   /* ---------- tap: a lit 3D house = that bar's sheet ---------- */
+  // the warm house under a point of the screen: its ground, its walls or its roof (js/houses-gl.js draws it, so the map cannot be asked)
+  function bodyAt(m, p) {
+    var q = [p.x, p.y], hit = null; if (m.getZoom() < HOUSE_Z - 1) return null;
+    bodies.forEach(function (b) {
+      if (hit) return; var at = function (h) { return b.ring.map(function (c) { var s = m.project(c, h); return [s.x, s.y]; }); }, lo = at(0), hi = at(b.h);
+      if (inRing(q, lo) || inRing(q, hi)) { hit = b; return; } for (var i = 0; i + 1 < lo.length; i++) if (inRing(q, [lo[i], lo[i + 1], hi[i + 1], hi[i], lo[i]])) { hit = b; return; }
+    });
+    return hit;
+  }
   function onClick(e) {
     var m = glMap(); if (!on || !m || !e || !e.latlng) return;
     if (e.originalEvent && e.originalEvent._olnuGl) return;   // glmap: a GL bar marker took this tap
@@ -529,6 +539,7 @@
     try {
       var p = m.project([e.latlng.lng, e.latlng.lat]);
       var hit = m.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: ["olnu-arena-3d", "olnu-bar-house", "olnu-bars-body", "olnu-bars-3d", "olnu-bars-glow"].filter(function (l) { return m.getLayer(l); }) }).filter(function (f) { return f.properties && f.properties.id; })[0];
+      if (!hit) { var wb = bodyAt(m, p); if (wb) hit = { properties: { id: wb.id, k: "bar" } }; }
       if (!hit && mbStates.length) {   // a bar / arena in Mapbox's own (highlighted) house
         var tgt = isStd(m) ? { target: { featuresetId: "buildings", importId: "basemap" } } : { layers: ["olnu-mb3d"] };
         var fs = m.queryRenderedFeatures([[p.x - 2, p.y - 2], [p.x + 2, p.y + 2]], tgt);

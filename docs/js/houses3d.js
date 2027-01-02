@@ -49,8 +49,8 @@
     return true;
   }
   // "" = not asked, "wait", "ok", "no" (this phone cannot or must not). done() runs when the answer comes. No network = asked again after the pause.
-  function check(done) {
-    if (wait() > 0) return false; if (state) return state === "ok";
+  function check(done, m) {
+    if (wait() > 0) return false; if (mesh(m)) return true; if (state) return state === "ok";
     var gl = W.mapboxgl, u = gl && gl.buildingGenUrl;
     if (!u || !allowed() || !wasm()) { state = "no"; return false; }
     state = "wait"; url = /^https?:/.test(u) ? u : "https://api.mapbox.com" + u;
@@ -59,6 +59,20 @@
       .catch(function () { state = ""; pause(null, "no roof file"); });
     return false;
   }
+
+  /* ---------- true roofs (js/houses-gl.js): the first way. Mapbox's building layer below is the second, plain blocks the last ---------- */
+  function mesh(m) { var g = W.HOUSESGL; try { return allowed() && g && g.ok(m) ? g : null; } catch (e) { return null; } }
+  function live(m) { return !wait() && (state === "ok" || !!mesh(m)); }
+  var want = {}, warm = [], pend = null, dirty = false, hook = {};
+  function flush() { var g = mesh(hook.m); if (!dirty || !g || !hook.m) return; dirty = false; g.feed(want, warm); }
+  function later() { dirty = true; if (W.setTimeout) W.setTimeout(flush, 0); else flush(); }
+  // all cells are made: now the plain blocks outside them, and when those are on the map the swap
+  function ready() {
+    var g = W.HOUSESGL, m = hook.m, p = pend, n = 0; pend = null; if (!m) return;
+    var go = function () { if (n++) return; try { m.off("sourcedata", on); } catch (e) {} g.commit(); if (fed) fed.seen = true; fails = 0; if (hook.done) hook.done(); }, on = function (e) { if (e && e.sourceId === RST && e.isSourceLoaded) go(); };
+    if (!p || !m.getSource(RST)) return go(); m.getSource(RST).setData(p.rest); if (m.getSource(SHD)) m.getSource(SHD).setData(p.shade); if (m.on) m.on("sourcedata", on); W.setTimeout(go, 900);
+  }
+  function broken() { fed = null; want = {}; warm = []; barSig = ""; stats.why = "mesh: " + W.HOUSESGL.why(); try { if (W.PNLOG) W.PNLOG.event("err.js", { m: "roofs " + stats.why.slice(0, 90), f: "houses-gl.js" }); } catch (e) {} if (hook.m) W.HOUSESGL.drop(hook.m); if (hook.fail) hook.fail(); }
 
   /* ---------- light ---------- */
   // A cool light from the south-west, dusk and night. A window without a lamp shows lamp colour x this light: a warm sun made brown
@@ -250,16 +264,16 @@
   function pick(list, x) { var n = 0, i; for (i = 0; i < list.length; i++) n += list[i][0]; x *= n; for (i = 0; i < list.length - 1; i++) { x -= list[i][0]; if (x < 0) break; } return list[i]; }
   // f.properties gets cw (wall), cr (roof: 0-4 TILE, 5-9 a flat one), cb (white boards). Once for each house.
   function look(f) {
-    var p = f.properties; if (p.cw !== undefined) return p; if (f.x && f.x.of && f.x.of !== f) { var q = look(f.x.of); p.cw = q.cw; p.cr = q.cr; p.cb = q.cb; if (pitch(f) !== q.cr < 5) p.cr = pitch(f) ? 1 : 5; return p; }
+    var p = f.properties; if (p.cw !== undefined) return p; if (f.x && f.x.of && f.x.of !== f) { var q = look(f.x.of); p.cw = q.cw; p.cr = q.cr; p.cb = q.cb; if (pitch(f) !== q.cr < 5) p.cr = pitch(f) || p.c === "k" ? 1 : 5; return p; }
     var c = f.geometry.coordinates[0][0], x = Math.round(c[0] * 1e5), y = Math.round(c[1] * 1e5), qx = Math.floor(c[0] / 0.0022), qy = Math.floor(c[1] / 0.0011), flats = p.c === "b" && p.h > 9.5, own = steady(x, y, 1) > (flats ? 0.8 : p.c === "b" ? 0.3 : 0.1);
-    var church = p.c === "s" && p.r === 1 && !f.x, row = church ? [1, 2, "4", 0] : pick(p.c === "k" || p.c === "e" ? SHED : flats ? FLATS : p.c === "b" ? HOME : p.c === "i" ? WORKS : CITY, own || !(flats || p.c === "b") ? steady(x, y, 2) : steady(qx, qy, 2));
-    p.cw = row[1]; p.cb = row[3] || 0; p.cr = pitch(f) ? +row[2].charAt(Math.floor(steady(flats ? qx : x, flats ? qy : y, 3) * row[2].length)) : 5 + Math.floor(steady(x, y, 4) * 5); return p;
+    var church = p.c === "s" && p.r === 1 && p.h >= 10 && !f.x && f.geometry.coordinates[0].length === 5, row = church ? [1, 2, "4", 0] : pick(p.c === "k" || p.c === "e" ? SHED : flats ? FLATS : p.c === "b" ? HOME : p.c === "i" ? WORKS : CITY, own || !(flats || p.c === "b") ? steady(x, y, 2) : steady(qx, qy, 2));
+    p.cw = row[1]; p.cb = row[3] || 0; p.cr = pitch(f) ? +row[2].charAt(Math.floor(steady(flats ? qx : x, flats ? qy : y, 3) * row[2].length)) : p.c === "k" ? (steady(x, y, 4) < 0.7 ? 1 : 3) : 5 + Math.floor(steady(x, y, 4) * 5); return p;   // a garage: black or grey roofing felt
   }
   function pitch(f) { var l = f.x && f.x.list; return l ? l.some(function (b) { return b.k; }) : f.properties.r === 1 || f.properties.r === 2; }
   // a real colour in the light of this map: a part of the map's own house colour in it (dusk 40 %, night 50 %; by day less: day 0-1 from BASEMAP.sun())
   function shown(c, base, dark, day) { return mix(mix(c, base, !dark ? 0.15 : (dark === "night" ? 0.5 : 0.4) * (1 - 0.45 * (day || 0))), C.ink, !dark ? 0 : (dark === "night" ? 0.16 : 0.1) * (1 - (day || 0))); }
   // the roof as one sees it from above: a pitched one has its tiles, a flat one is a shade of the map's house colour; snow on the ground = snow on it
-  function roofSeen(i, base, dark, day) { var top = dark ? blockTop(base) : base, c = i < 5 ? shown(TILE[i], base, dark, day) : FLAT[i - 5] < 0 ? mix(top, C.ink, -FLAT[i - 5]) : mix(top, C.light, FLAT[i - 5]); return snowNow() ? mix(c, C.snow, dark ? 0.52 : 0.8) : c; }
+  function roofSeen(i, base, dark, day) { var top = dark ? blockTop(base) : base, c = i < 5 ? shown(TILE[i], base, dark, day) : FLAT[i - 5] < 0 ? mix(top, C.ink, -FLAT[i - 5]) : mix(top, C.light, FLAT[i - 5]); return snowNow() ? mix(i < 5 ? mix(c, top, 0.62) : c, C.snow, dark ? 0.52 : 0.8) : c; }   // under the snow nearly nothing of the tiles is seen (red tiles made pink snow)
   function byKey(key, n, f, other) { var e = ["match", ["get", key]]; for (var i = 0; i < n; i++) e.push(i, f(i)); e.push(other); return e; }
   // snow on the ground = snow on the roofs: a calm grey white, near (here) and far (the plain blocks of js/map3d.js use tint() and blocks() too)
   function tint(base, dark) { return snowNow() ? mix(base, C.snow, dark ? 0.4 : 0.8) : base; }
@@ -268,7 +282,7 @@
   // o: { base, dark: "dusk" | "night" | "", snow, day: 0-1, hour, bar: -1 or the strength of a warm house 0-4 }
   function skin(f, o) {
     var base = o.base, d = o.dark, day = o.day || 0, p = look(f), c = f.geometry.coordinates[0][0], w = steady(Math.round(c[0] * 1e5), Math.round(c[1] * 1e5), 5), lit = litPart(o.hour === undefined ? new Date().getHours() : o.hour);
-    if (o.bar >= 0) return { wall: rgb(warmWall(base, o.bar)), roof: rgb(warmRoof(base, d, o.bar)), foot: rgb(mix(warmWall(base, o.bar), "#ffd896", 0.35)), lamp: 3, lit: d ? [0.7, 0.8, 0.86, 0.92, 0.97][o.bar] : 0.3, glow: d ? [0.42, 0.52, 0.72, 0.84, 1][o.bar] : 0.25 };
+    if (o.bar >= 0) return { wall: rgb(warmWall(base, o.bar)), roof: rgb(warmRoof(base, d, o.bar)), foot: rgb(mix(warmWall(base, o.bar), "#ffd896", 0.35)), lamp: 4, lit: d ? [0.7, 0.8, 0.86, 0.92, 0.97][o.bar] : 0.3, glow: d ? [0.3, 0.45, 0.72, 0.84, 1][o.bar] : 0.25 };
     var wall = shown(WALL[p.cw], base, d, day), dim = !d || p.c === "k" || w < 0.38;
     return { wall: rgb(wall), roof: rgb(roofSeen(p.cr, base, d, day)), foot: rgb(mix(wall, C.ink, 0.35)), trim: p.cb ? rgb(shown("#ece6da", base, d, day)) : null, lamp: dim ? 0 : 1 + Math.floor(w * 97) % 3, lit: dim ? 0 : lit * (0.75 + w), glow: 0 };
   }
@@ -283,14 +297,14 @@
   }
   // The warm house: walls and roof in one orange, nearly all windows lit, brighter at the street (light falls out of the door and the shop
   // windows), and a soft light on the ground that follows its walls. s: 0 restaurant ... 4 full bar; a restaurant has the same colour, weaker.
-  var WARM = [0.5, 0.66, 1, 1, 1], LIFT = [0, 0, 0, 0.1, 0.2];
+  var WARM = [0.74, 0.84, 1, 1, 1], LIFT = [0, 0, 0, 0.1, 0.2];
   function bySt(f) { var e = ["match", ["get", "s"]]; for (var i = 0; i < 4; i++) e.push(i, f(i)); e.push(f(4)); return e; }
   function warmRoof(base, dark, i) { return mix(mix(base, C.warmRoof, WARM[i]), "#ffd27a", LIFT[i]); }   // also the colour of the plain block far away
   function warmWall(base, i) { return mix(mix(mix(base, C.ink, 0.1), C.warm, WARM[i]), "#ffc061", LIFT[i]); }
   function barPaint(base, dark) {
     var wall = bySt(function (i) { return warmWall(base, i); }), roof = bySt(function (i) { return warmRoof(base, dark, i); });
     return { color: ["match", PART, "roof", roof, "window", C.glowIn, "door", C.glowIn, wall],
-      glow: ["match", PART, "roof", bySt(function (i) { return [0.5, 0.58, 0.72, 0.78, 0.84][i]; }), "window", bySt(function (i) { return [0.8, 0.9, 1, 1, 1][i]; }), "door", 1, bySt(function (i) { return [0.42, 0.48, 0.56, 0.6, 0.64][i]; })],
+      glow: ["match", PART, "roof", bySt(function (i) { return [0.46, 0.56, 0.72, 0.78, 0.84][i]; }), "window", bySt(function (i) { return [0.8, 0.9, 1, 1, 1][i]; }), "door", 1, bySt(function (i) { return [0.42, 0.48, 0.56, 0.6, 0.64][i]; })],
       chance: dark ? 0.82 : 0.3, flood: dark ? 0.72 : 0.25 };
   }
   // part of the windows that is lit: most in the evening, few at night. Nobody's real lamp.
@@ -299,16 +313,17 @@
 
   /* ---------- layers ---------- */
   function ensure(m, o) {   // o: { std, before, base, dark ("dusk" | "night" | ""), day (0-1), sat }
-    if (state !== "ok" || wait() > 0) return false; if (!sun(m, o.dark)) { state = "no"; stats.why = "no light"; return false; }
+    var g = mesh(m); if (!live(m)) return false; if (!g && !sun(m, o.dark)) { state = "no"; stats.why = "no light"; return false; }
     try {
       var P = paint(o.base, o.dark, o.day), far = blocks(o.base, o.dark, o.day), lit = o.dark ? litPart(new Date().getHours()) : 0, add = function (l) { if (m.getLayer(l.id)) return; if (o.std) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, o.before); };
-      if (!m.getSource(SRC)) { m.addSource(SRC, { type: "geojson", data: EMPTY, minzoom: 14, maxzoom: 14, buffer: 256, tolerance: 0 }); fed = null; }
       if (!m.getSource(RST)) m.addSource(RST, { type: "geojson", data: EMPTY, minzoom: 13, maxzoom: 15, buffer: 32, tolerance: 0.25 });
       add({ id: L_REST, type: "fill-extrusion", source: RST, minzoom: Z_MIN, paint: { "fill-extrusion-color": far, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.92,
         "fill-extrusion-vertical-gradient": true, "fill-extrusion-emissive-strength": o.dark ? 0.25 : 0.1 } });   // the same look as olnu-houses-far in js/map3d.js
       if (!m.getSource(SHD)) m.addSource(SHD, { type: "geojson", data: EMPTY, minzoom: 13, maxzoom: 15, buffer: 32, tolerance: 0.2 });
       add({ id: L_SHADE, type: "fill-extrusion", source: SHD, minzoom: Z_MIN, paint: { "fill-extrusion-color": C.ink, "fill-extrusion-height": 0.06, "fill-extrusion-base": 0, "fill-extrusion-vertical-gradient": false,
         "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], Z_MIN, 0, Z_MIN + 0.5, o.dark ? 0.3 : 0.18] } });
+      if (g) return ensureMesh(g, m, o, far);
+      if (!m.getSource(SRC)) { m.addSource(SRC, { type: "geojson", data: EMPTY, minzoom: 14, maxzoom: 14, buffer: 256, tolerance: 0 }); fed = null; }
       add({ id: L_FOOT, type: "fill-extrusion", source: SRC, minzoom: Z_MIN, filter: ["all", ["==", ["geometry-type"], "Polygon"], ["==", ["get", "b"], FOOT]],
         paint: { "fill-extrusion-color": P.foot, "fill-extrusion-height": FOOT + 0.06, "fill-extrusion-base": 0, "fill-extrusion-vertical-gradient": false } });
       add({ id: L_ROOF, type: "building", source: SRC, minzoom: Z_MIN,
@@ -332,9 +347,19 @@
       return true;
     } catch (e) { return pause(m, e && e.message || "layer"); }
   }
+  function ensureMesh(g, m, o, far) {
+    [L_BAR, L_ROOF, L_FOOT].forEach(function (id) { if (m.getLayer(id)) m.removeLayer(id); }); m.setPaintProperty(L_REST, "fill-extrusion-color", far); [L_REST, L_SHADE].forEach(function (id) { m.setLayoutProperty(id, "visibility", o.sat ? "none" : "visible"); });
+    hook = { m: m, done: o.done, fail: o.fail }; if (m.style && m.style._pnHs !== hsId) { m.style._pnHs = hsId; if (!g.drawn()) barSig = ""; }
+    var n = function (h) { return rgb(h).map(function (v) { return v / 255; }); }, hour = new Date().getHours(), snow = snowNow(), sk = { base: o.base, dark: o.dark, day: o.day || 0, snow: snow, hour: hour, bar: -1 }, S = W.HOUSES3D.skin;
+    var ok = g.ensure(m, { slot: o.std ? "middle" : "", before: o.before, zMin: Z_MIN, sig: [o.base, o.dark, o.day || 0, snow, litPart(hour)].join("|"), skin: sk, fn: function (f, q) { return S(f, f._s >= 0 ? Object.assign({}, q, { bar: f._s }) : q); },
+      // the same sun as the layer above, but in full light a house shows its own colour (that layer needs a weak blue sun for its windows); the shade is cool
+      amb: o.dark === "night" ? [0.075, 0.09, 0.16] : [0.1, 0.11, 0.17], dir: o.dark === "night" ? [0.78, 0.82, 0.95] : [0.95, 0.94, 0.98], glow: o.dark === "night" ? 0.36 : 0.42, dark: o.dark, sky: n(mix(o.base, C.sky, 0.22)), lamps: [].concat.apply([], C.lamp.concat(C.glowIn).map(n)), warm: n("#ffb04d"), ready: ready, fail: broken });
+    if (ok && meshLook !== g.sig()) { meshLook = g.sig(); later(); } return ok;
+  }
+  var hsId = 1, meshLook = "";
   // all = the sources too: the next try then goes to a new worker of the map library (one that could not load the roof maker never tries again)
   function drop(m, all) {
-    [L_BAR, L_ROOF, L_FOOT, L_SHADE, L_REST].forEach(function (id) { try { if (m.getLayer(id)) m.removeLayer(id); } catch (e) {} }); fed = null; barSig = "";
+    [L_BAR, L_ROOF, L_FOOT, L_SHADE, L_REST].forEach(function (id) { try { if (m.getLayer(id)) m.removeLayer(id); } catch (e) {} }); fed = null; barSig = ""; if (W.HOUSESGL) W.HOUSESGL.drop(m);
     if (all) [SRC, SHD, RST, BRS].forEach(function (id) { try { if (m.getSource(id)) m.removeSource(id); } catch (e) {} });
   }
 
@@ -359,13 +384,15 @@
   }
   var barSig = "", barN = 0;
   function bars(m, list) {
-    if (state !== "ok" || wait() > 0 || !m.getSource(BRS)) return false;
+    var g = mesh(m); if (!live(m) || (!g && !m.getSource(BRS))) return false;
     var sig = list.map(function (x) { return [x.id, x.s, x.h, x.r, x.e, x.ring.length, x.ring[0]].join(); }).join("|"); if (sig === barSig) return false;
-    barSig = sig; barN = list.length; stats.bars = barN; m.getSource(BRS).setData({ type: "FeatureCollection", features: barSet(list) }); return true;
+    barSig = sig; barN = list.length; stats.bars = barN;
+    // for the mesh: the whole house with its true roof, and the piece of it that is the bar; a house of another data set gets a plain shape of the same height
+    if (g) { warm = list.map(function (x) { var f = x.solid || { properties: { h: x.h, r: x.r, c: "v" }, geometry: { type: "Polygon", coordinates: [x.e > 0.2 ? outset(x.whole || x.ring, x.e - COAT) : x.whole || x.ring] } }, w = { type: "Feature", properties: f.properties, geometry: f.geometry, _s: x.s }; if (f.x) w.x = f.x; return { f: w, bar: x.s, part: x.whole ? outset(x.ring, 0.25) : undefined }; }); later(); return true; }   // 25 cm wider: the walls on the edge of the piece belong to it m.getSource(BRS).setData({ type: "FeatureCollection", features: barSet(list) }); return true;
   }
   // are the warm houses drawn? true = yes, null = none in the picture (or wait), false = a pause
   function barsSeen(m) {
-    if (state !== "ok" || wait() > 0) return false; if (!barN || !m.getLayer(L_BAR) || m.getZoom() < Z_MIN) return null;
+    if (!live(m)) return false; if (mesh(m)) return barN && W.HOUSESGL.drawn() && !dirty ? true : null; if (!barN || !m.getLayer(L_BAR) || m.getZoom() < Z_MIN) return null;
     try { return m.queryRenderedFeatures({ layers: [L_BAR] }).length ? true : null; } catch (e) { return null; }
   }
 
@@ -386,15 +413,24 @@
     return d > (fed.R - Math.min(R[0], fed.R) * 0.55) || fed.R < R[0] * 0.8 || (fed.R > R[0] * 1.4 && d > 300);
   }
   function feed(m, list, c, z, key) {
-    if (state !== "ok" || wait() > 0 || !m.getSource(SRC) || !due(c, z, key, m)) return false;
+    var g = mesh(m); if (!live(m) || !m.getSource(g ? RST : SRC) || !due(c, z, key, m)) return false;
     var far = !!fed && away(c) > fed.R;   // a long jump: the old set does not reach here, no house is drawn until the new one is ready
-    var t0 = performance.now(), R = radius(z, m, c[1]), fc = build(list, c, R[0], R[1]);
+    var t0 = performance.now(), R = radius(z, m, c[1]), weak = false; try { weak = !!(W.PNSeason && W.PNSeason.light()); } catch (e) {}
+    if (g) { meshFeed(g, list, c, R, weak); fed = { c: c, R: R[0], key: key, at: [], seen: false }; fedAt = performance.now(); stats.ms = Math.round((performance.now() - t0) * 10) / 10; stats.feeds++; return far ? "far" : true; }
+    var fc = build(list, c, R[0], R[1]);
     m.getSource(SRC).setData(fc.houses); if (m.getSource(SHD)) m.getSource(SHD).setData(fc.shade); if (m.getSource(RST)) m.getSource(RST).setData(fc.rest); fed = { c: c, R: R[0], key: key, at: fc.at, seen: false }; fedAt = performance.now(); misses = 0; stats.ms = Math.round((performance.now() - t0) * 10) / 10; stats.feeds++; stats.feats = fc.houses.features.length; stats.rest = fc.rest.features.length;
     return far ? "far" : true;
+  }
+  function meshFeed(g, list, c, R, weak) {
+    var kx = 111320 * Math.cos(c[1] * RAD), near = function (p, r) { return Math.max(Math.abs((p[0] - c[0]) * kx), Math.abs((p[1] - c[1]) * KY)) < r; }, rest = [], dark = []; want = g.plan(list.filter(function (x) { return !x.bar; }), c, R[0], weak);
+    // the plain blocks behind them: to 2.5 km from the middle (a big town has 4 000 houses in one file), without the sheds
+    list.forEach(function (x) { var ring = x.f.geometry.coordinates[0]; if (!x.bar && !want[g.key(ring[0])] && near(ring[0], 2500) && (x.f.properties.c !== "k" || near(ring[0], R[0] * 1.3))) rest.push(x.f); if (near(ring[0], R[1] * 1.25)) dark.push(shade(ring, x.f.properties.h, kx)); });
+    pend = { rest: { type: "FeatureCollection", features: rest }, shade: { type: "FeatureCollection", features: dark } }; stats.houses = list.length; stats.rest = rest.length; later();
   }
   // How many of the houses that got a roof stand in the picture now? Counts to 4 (that is enough). A house far from the middle is a plain
   // block (rest), so it says nothing about the roofs: counting those was the fault of 2 Jan 2027.
   function expect(m) {
+    if (mesh(m)) return fed && !fed.seen ? 4 : 0;
     var n = 0, a = fed && fed.at || [], cv, w, h; try { cv = m.getCanvas(); w = cv.clientWidth; h = cv.clientHeight; } catch (e) { return 0; }
     for (var i = 0; i < a.length && n < 4; i++) { var p = m.project(a[i]); if (p.x > 8 && p.x < w - 8 && p.y > 8 && p.y < h - 8) n++; }
     return n;
@@ -402,7 +438,7 @@
   // Is a roof drawn in this view? true = yes, null = wait or nothing to see here, false = no: the generator can fail in the worker without a word.
   // At least 4 houses with a roof in the picture, all tiles loaded, 4 s after the feed and still none drawn, seen twice = a pause with plain blocks.
   function verify(m) {
-    if (state !== "ok" || wait() > 0) return false; if (!fed || !m.getLayer(L_ROOF) || m.getZoom() < Z_MIN) return null;
+    if (!live(m)) return false; if (mesh(m)) return fed && fed.seen ? true : null; if (!fed || !m.getLayer(L_ROOF) || m.getZoom() < Z_MIN) return null;
     if (fed.seen) return true;
     var n = 0; try { n = m.queryRenderedFeatures({ layers: [L_ROOF] }).length; } catch (e) { return null; }
     if (n) { misses = 0; fails = 0; return (fed.seen = true); }
@@ -413,9 +449,9 @@
 
   W.HOUSES3D = {
     SRC: SRC, ROOFS: L_ROOF, BARS: L_BAR, BAR_SRC: BRS, Z_MIN: Z_MIN, own: own, outset: outset, within: within, bars: bars, barsSeen: barsSeen, warmRoof: warmRoof, COAT: COAT, COAT_H: COAT_H,
-    check: check, ok: function () { return state === "ok" && !wait(); }, wait: wait, ensure: ensure, feed: feed, verify: verify, expect: expect, tint: tint, blocks: blocks, look: look, skin: skin,
-    reset: function () { fed = null; misses = 0; barSig = ""; },   // a new style: the source is gone
-    _state: function () { return Object.assign({ state: state, fed: fed && { c: fed.c, R: fed.R } }, stats); }
+    check: check, ok: function () { return live(); }, layer: function (m) { return mesh(m) ? W.HOUSESGL.LAYER : L_ROOF; }, wait: wait, ensure: ensure, feed: feed, verify: verify, expect: expect, tint: tint, blocks: blocks, look: look, skin: skin,
+    reset: function () { fed = null; misses = 0; barSig = ""; hsId++; },   // a new style: the source is gone
+    _state: function () { return Object.assign({ state: mesh() ? "ok" : state, way: mesh() ? "mesh" : state === "ok" ? "building" : "blocks", fed: fed && { c: fed.c, R: fed.R }, mesh: W.HOUSESGL ? W.HOUSESGL._state() : null }, stats); }
   };
   if (W.PN && W.PN.mod) W.PN.mod("HOUSES3D");
 })();
