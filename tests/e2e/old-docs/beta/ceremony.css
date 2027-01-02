@@ -1,0 +1,66 @@
+/* Öl Nu v27 — Medaljceremonin (js/ceremony.js) */
+.gitem .cer-gi>.cer-gbtn,.cer-gbtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left}
+.cer-gs{max-width:100%}
+.cer-gl{font-weight:700;white-space:nowrap}
+.cer-gs{font-family:var(--hud);font-size:var(--fs-xs,12px);color:var(--amber-2,#ffc35a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cer-gbtn.cer-hot{box-shadow:inset 0 0 0 1px rgba(255,196,64,.55)}
+.hx-chip.cer-chip{color:var(--on-amber,#241300);background:var(--gold,#e8b84a);border-color:var(--gold,#e8b84a);font-weight:700}
+
+.cer-head{text-align:center;padding:4px 0 10px}
+.cer-kick{font-family:var(--hud);font-size:var(--fs-12);letter-spacing:.12em;text-transform:none;color:var(--muted,#a3aca8)}
+.cer-gname{font-size:var(--fs-18);font-weight:700;margin:2px 0}
+.cer-phase{font-size:var(--fs-14);color:var(--amber-2,#ffc35a)}
+.cer-note{background:var(--s2,#172134);border:1px solid var(--hair,rgba(255,255,255,.09));border-radius:var(--r-m,14px);padding:12px 14px;line-height:1.45}
+.cer-prog{text-align:center;margin:0 0 8px;font-size:var(--fs-14)}
+.cer-prog b{color:var(--gold,#e8b84a);font-variant-numeric:tabular-nums}
+.cer-cats{display:flex;flex-direction:column;gap:8px}
+.cer-cat{background:var(--s2,#172134);border:1px solid var(--hair,rgba(255,255,255,.09));border-radius:var(--r-m,14px);padding:10px 12px}
+.cer-cat.cer-voted{border-color:rgba(232,184,74,.45)}
+.cer-ct{display:flex;align-items:center;gap:10px}
+.cer-ce{font-size:var(--fs-28);line-height:1;width:34px;text-align:center;flex:0 0 auto}
+.cer-ct b{display:block;font-size:var(--fs-16)}
+.cer-ct small{display:block;color:var(--muted,#a3aca8);font-size:var(--fs-12);line-height:1.35}
+.cer-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-left:44px}
+.cer-pick{border-radius:var(--r-pill,999px)}
+.cer-pick.on{background:var(--gold,#e8b84a);border-color:var(--gold,#e8b84a);color:var(--ds-on-amber)}
+.cer-who{margin-top:10px;font-size:var(--fs-14)}
+.cer-fine{font-size:var(--fs-12)}
+.cer-win.cer-me{border-color:var(--gold,#e8b84a);background:linear-gradient(180deg,rgba(232,184,74,.14),rgba(232,184,74,.04))}
+
+/* ceremony card: a medal certificate */
+.cer-card{position:relative;margin:0 0 10px;padding:16px 14px 14px;text-align:center;border-radius:var(--r-l,20px);
+  background:radial-gradient(circle at 50% 0,rgba(232,184,74,.25),transparent 60%),linear-gradient(180deg,#2a2412,#151208);
+  border:2px solid var(--gold,#e8b84a);box-shadow:0 0 0 4px rgba(232,184,74,.12),0 10px 30px rgba(0,0,0,.45)}
+.cer-card-k{font-family:var(--hud);font-size:var(--fs-12);letter-spacing:.28em;color:var(--gold,#e8b84a)}
+.cer-card-m{font-size:var(--fs-44);line-height:1.2;margin:6px 0;animation:cerSettle var(--m-6) var(--e-spring) backwards}
+.cer-card-t{font-weight:700;font-size:var(--fs-16)}
+.cer-card-l{margin-top:6px;font-size:var(--fs-14);color:var(--text-2,#c4cbc8);line-height:1.4}
+.cer-card-f{margin-top:8px;font-family:var(--hud);font-size:var(--fs-12);color:var(--muted,#a3aca8);letter-spacing:.08em}
+/* motion19b: one calm settle on the badge (was two 2.4 s shine pulses with a filter) */
+@keyframes cerSettle{from{transform:scale(.8);opacity:0}}
+@media (prefers-reduced-motion: reduce){.cer-card-m{animation:none}}
+
+/* the reveal (lane party): one medal at a time in the middle of the sheet, mine last */
+.cer-rv{display:flex;flex-direction:column;gap:var(--sp-3);text-align:center}
+.cer-rv-s{min-height:366px;display:grid;place-items:center}
+.cer-rv-c{display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);width:100%;animation:cerIn var(--m-5) var(--e-out) both}
+.cer-rv-n{font:600 var(--ds-fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+.cer-rv-e{display:grid;place-items:center;width:112px;height:112px;margin:var(--sp-2) 0;border-radius:50%;font-size:60px;line-height:1;
+  background:radial-gradient(circle at 50% 34%,var(--cer-gold-1),var(--cer-gold-2) 72%);box-shadow:0 0 0 3px var(--gold),0 0 34px var(--cer-gold-1);animation:cerDrop var(--m-6) var(--e-out) both}
+.cer-rv-t{font:700 var(--ds-fs-22)/28px var(--ds-sans);color:var(--ds-text)}
+.cer-rv-c p{margin:0;font-size:var(--ds-fs-14);line-height:20px;color:var(--ds-muted)}
+.cer-rv-w{display:flex;flex-direction:column;align-items:center;min-height:132px;margin-top:var(--sp-4)}
+.cer-rv-f{display:flex;gap:var(--sp-1);margin-bottom:var(--sp-2);animation:cerPop var(--m-5) var(--e-out) both}
+.cer-rv-w>b{font:700 var(--ds-fs-22)/28px var(--ds-sans);color:var(--ds-text);animation:cerIn var(--m-5) var(--m-2) var(--e-out) both}
+.cer-rv-w>small{font-size:var(--ds-fs-14);line-height:20px;color:var(--ds-muted);animation:cerIn var(--m-5) var(--m-3) var(--e-out) both}
+.cer-rv-c.me .cer-rv-w>b{color:var(--gold)}
+.cer-rv-i{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--ds-raised);font:700 28px/1 var(--ds-sans)}
+.cer-rv-d{display:flex;justify-content:center;gap:var(--sp-2)}
+.cer-rv-d i{width:8px;height:8px;border-radius:50%;background:var(--ds-border-2);transition:background var(--m-4) var(--e-std)}
+.cer-rv-d i.on{background:var(--gold)}
+.cer-rv-skip,.cer-again{min-height:48px;margin-top:var(--sp-2)}
+:root{--cer-gold-1: rgba(232,184,74,.5);--cer-gold-2: rgba(232,184,74,.1)}
+@keyframes cerIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes cerDrop{0%{opacity:0;transform:scale(1.7) rotate(-12deg)}60%{opacity:1;transform:scale(.94) rotate(2deg)}100%{transform:none}}
+@keyframes cerPop{0%{opacity:0;transform:scale(.4)}65%{opacity:1;transform:scale(1.08)}100%{transform:none}}
+@media (prefers-reduced-motion: reduce){.cer-rv *{animation:none !important}}

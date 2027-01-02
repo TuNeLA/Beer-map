@@ -1,0 +1,80 @@
+/* PintsNow — 🍺 MYCOUNT (I-102, owner 14 Nov 2026: B + D). See docs/js/mycount.js. */
+:root{--pm-ink: #1a0f02;--pm-amber: #ffb43a;--pm-cream: #fff3d6;--pm-white: #fff;--pm-back: rgba(8,5,1,.78);--pm-back-2: rgba(8,5,1,.5)}
+
+/* B: the count button, 4th in the right rail (under ⋯ Mer). Grows to the left for 2 digits. */
+#pn-mine{padding:0 !important;top:calc(var(--pn-r2, calc(var(--sat) + 96px)) + var(--pn-gap) + 3 * (var(--pn-rail) + var(--pn-gap))) !important;
+  display:inline-flex;align-items:center;justify-content:center;gap:2px;padding:0;min-width:44px;
+  border:2px solid var(--ds-amber-t,var(--pm-amber)) !important;color:var(--ds-text,var(--pm-white))}
+body.mn-rail-lbl #pn-mine{padding:0 !important;top:calc(var(--pn-r2, calc(var(--sat) + 96px)) + var(--pn-gap) + 3 * (var(--pn-rail) + 18px + var(--pn-gap))) !important}
+#pn-mine[hidden]{display:none !important}
+/* the mug above the number: the rail stays one 44 px column (nothing next to the rail moves, also at 99+) */
+#pn-mine{flex-direction:column;gap:0}
+#pn-mine .pm-e{font-size:13px;line-height:1}
+#pn-mine.pm-wide .pm-n{letter-spacing:-.02em}
+#pn-mine .pm-n{font:800 15px/1 var(--ds-sans,system-ui);color:var(--ds-amber-t,var(--pm-amber));font-variant-numeric:tabular-nums}
+#pn-mine.pm-bump{animation:pmBump var(--m-5,300ms) var(--e-std,ease-out)}   /* uifix4 D2: 450 → 300 ms */
+@keyframes pmBump{0%{transform:scale(1)}30%{transform:scale(1.32)}55%{transform:scale(.92)}100%{transform:scale(1)}}
+
+/* D: the count burst at the middle of the map. Never takes taps. */
+.pm-burst{position:fixed;left:50%;top:42%;z-index:2400;width:0;height:0;pointer-events:none}
+.pm-num{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:grid;place-items:center}
+.pm-num>span{grid-area:1/1;font:400 150px/1 var(--display,Impact,system-ui);color:var(--pm-amber);
+  -webkit-text-stroke:5px var(--pm-ink);paint-order:stroke fill;
+  text-shadow:0 6px 0 var(--pm-ink),0 0 28px rgba(255,170,40,.75),0 0 70px rgba(255,120,20,.45)}
+.pm-new{animation:pmSlam var(--m-5,300ms) var(--e-spring,ease-out) both}
+.pm-old{animation:pmRoll var(--m-4,200ms) var(--e-out,ease-in) both;color:var(--pm-cream) !important}
+/* d-beer (I-114): a soft dark round backdrop (no box, no edge) behind the number and "ikväll": they read over pins and
+   pin labels (motion audit 6: "the IKVÄLL label lands on top of map pin labels"). Fades in with the number, out with the fly. */
+.pm-back{position:absolute;left:-190px;top:-145px;width:380px;height:330px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,var(--pm-back) 0,var(--pm-back) 38%,var(--pm-back-2) 62%,transparent 100%);animation:pmFade var(--m-3,150ms) var(--e-in,ease-out) both}
+.pm-calm .pm-back{left:-150px;top:-112px;width:300px;height:250px}
+.pm-burst.pm-fly .pm-back{animation:none;opacity:0;transition:opacity var(--m-4,200ms) var(--e-std)}
+/* uifix4 D2 (motion audit 6, owner list): "ikväll" was a loose 22 px ALL-CAPS word that sat on top of the map's pin labels.
+   Now it is a solid chip (the map float colour, no see-through) right under the number: it never mixes with a pin label,
+   and it is sentence case (DESIGN ds13). */
+.pm-sub{position:absolute;left:0;top:80px;transform:translateX(-50%);white-space:nowrap;
+  padding:var(--sp-1,4px) var(--sp-3,12px);border-radius:var(--r-pill,999px);background:var(--pn-float-2,var(--pm-back));
+  border:1px solid var(--ds-border,transparent);box-shadow:var(--ds-sh-1,none);
+  font:700 var(--fs-16,16px)/22px var(--ds-sans,system-ui);color:var(--ds-text,var(--pm-white));
+  animation:pmSub var(--m-5,300ms) var(--m-2,100ms) var(--e-in,ease-out) both}
+.pm-ring{position:absolute;left:0;top:0;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;
+  border:6px solid rgba(255,190,70,.9);box-shadow:0 0 30px rgba(255,150,30,.6),inset 0 0 20px rgba(255,150,30,.5);
+  animation:pmRing var(--m-6,450ms) var(--m-1,50ms) var(--e-out,ease-out) both}   /* uifix4 D2: one ring (was 2, 700 + 800 ms) */
+.pm-p{position:absolute;left:0;top:0;font-style:normal;font-size:calc(30px * var(--s,1));line-height:1;margin:-.5em 0 0 -.5em;
+  animation:pmFly var(--m-8) var(--t,0ms) var(--e-in) both}
+/* no filter:blur in the slam (motion audit 6: it repainted a 150 px stroked text every frame); in from 2.2x, not 3.2x (2 digits stay on screen) */
+/* uifix4 D2: in from 1.6x and at most 6 degrees (motion audit 6), 300 ms */
+@keyframes pmSlam{0%{transform:scale(1.6) rotate(-6deg);opacity:0}55%{transform:scale(.94) rotate(2deg);opacity:1}
+  100%{transform:scale(1) rotate(0)}}
+@keyframes pmRoll{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-120px) scale(.6);opacity:0}}
+@keyframes pmSub{0%{transform:translate(-50%,8px);opacity:0}100%{transform:translate(-50%,0);opacity:1}}
+@keyframes pmRing{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.6);opacity:0}}
+@keyframes pmFly{0%{transform:rotate(var(--a)) translateY(0) rotate(calc(-1 * var(--a))) scale(.3);opacity:0}
+  15%{opacity:1}
+  100%{transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) rotate(calc(-1 * var(--a))) scale(1);opacity:0}}
+/* the screen edges flash amber → red once (owner 13 Nov: coloured edges, not a pulsing map) */
+.pm-edge{position:fixed;inset:0;margin:0;pointer-events:none;
+  box-shadow:inset 0 0 0 0 rgba(255,150,30,0),inset 0 0 90px 30px rgba(255,120,20,.55),inset 0 0 160px 60px rgba(230,40,30,.28);
+  animation:pmEdge var(--m-6,450ms) var(--e-out,ease-out) both}
+@keyframes pmEdge{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+/* the whole number flies into the 🍺 button */
+.pm-burst.pm-fly .pm-num{transition:transform var(--m-5,300ms) var(--e-out,ease-in),opacity var(--m-5,300ms) var(--e-out,ease-in);
+  transform:translate(calc(-50% + var(--fx,0px)),calc(-50% + var(--fy,0px))) scale(.16);opacity:.35}
+.pm-burst.pm-fly .pm-sub,.pm-burst.pm-fly .pm-ring,.pm-burst.pm-fly .pm-edge{animation:none !important;opacity:0;transition:opacity var(--m-3,150ms) var(--e-std)}
+/* calm (8+): number only, smaller, no ring, no burst */
+.pm-calm .pm-ring{display:none}
+.pm-calm .pm-num>span{font-size:110px}
+.pm-calm .pm-sub{top:60px}
+/* reduced motion: fade in, fade out, no fly */
+.pm-rm .pm-new,.pm-rm .pm-sub{animation:pmFade var(--m-2,100ms) var(--e-std) both}
+.pm-rm .pm-old{display:none}
+.pm-rm .pm-back{animation:pmFade var(--m-2,100ms) var(--e-std) both}
+.pm-burst.pm-out{opacity:0;transition:opacity var(--m-4,200ms) var(--e-std)}
+@keyframes pmFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#pn-mine.pm-bump{animation:none}}
+/* the mug and the burst bits (CSS, not JS strings: quality rule "no new emoji in docs/js") */
+#pn-mine .pm-e::before{content:"🍺"}
+.pm-p[data-k="0"]::before,.pm-p[data-k="3"]::before{content:"🍺"}
+.pm-p[data-k="1"]::before,.pm-p[data-k="4"]::before{content:"🫧"}
+.pm-p[data-k="2"]::before{content:"✨"}
+.pm-p[data-k="5"]::before{content:"⭐"}
