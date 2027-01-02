@@ -23,7 +23,7 @@
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN = W.PN || {};
-  var KEY = "olnu.homeSaid", A = null, mem, sending = false, more = false, backing = false, redo = null, ownIkv = false, cardUi = null, stored = true;
+  var KEY = "olnu.homeSaid", A = null, mem, sending = false, more = false, backing = false, redo = null, hurry = null, soon = [], ownIkv = false, cardUi = null, stored = true;
   var IN = "hemma", OUT = "ute";   // i18n: keys (the answers that PNUI.setIkv stores)
   var NEAR_M = 250, FIX_MS = 5 * 60e3, ROUGH_M = 150, MAX_GROUPS = 6;
 
@@ -35,6 +35,13 @@
   function log(x) { safe(function () { W.PNLOG.event("home", x); }); }   // never a place
   function api() { return A || (A = safe(function () { return W.PNDS._A(); }, null)); }
   function off() { return W.X8 && W.X8.off ? W.X8.off() : navigator.onLine === false; }   // the phone's flag can be wrong: it chooses the words, it never stops a call
+  // A phone stops a page that is not on the screen: no timer runs, and no call that waits for the answer of an other one. What is sent at that moment goes in
+  // a way that outlives the page (js/util.js lastCall). Else the normal way. fn = "notify-group" or a function of the database (hunt-safety-13, 2 Jan 2027)
+  var leaving = false;
+  function call(fn, body) {
+    var a = api(), p = leaving || D.visibilityState === "hidden" ? safe(function () { return W.U.lastCall(fn, body); }, null) : null;
+    return p || (fn === "notify-group" ? a.invoke(fn, body) : a.rpc(fn, body));
+  }
   function live() { var a = api(); return !!(a && a.LIVE && (!a.authed || a.authed())); }
   function hhmm(ms) { return safe(function () { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" }).format(new Date(ms)); }, ""); }
   function minute(ms) { var p = hhmm(ms == null ? Date.now() : ms).split(":"); return (+p[0] || 0) * 60 + (+p[1] || 0); }
@@ -119,7 +126,10 @@
     var s = said(); if (s && walkWaits(s)) safe(function () { W.LATER.put("walk", { id: s.wid, stop: 1 }); });   // the end of my walk still waits: it must not say "hemma" when it arrives
     save(null); if (!s) return;
     ls(KEY, { n: s.n, at: Date.now(), undone: 1, mark: went(s, "mark"), back: s.told > 0 || s.may || s.back ? 1 : 0 }); takeBack();
+    safe(function () { W.AUTOHOME.again(); });   // I am really out again: when I come home, auto-home may say it once more (hunt-safety-3)
   }
+  // Följ mig hem has started (js/hemfolj.js): who walks home is not home. The group list must not go on saying "hemma 01:20" (hunt-safety-15). My old pin stays away
+  function walkOut() { if (!said()) return; outAgain(); API.quiet(OUT); }
 
   /* ---------- I said it ---------- */
   function ask(why) {
@@ -152,7 +162,7 @@
     var now = ikv(); if (now === (st || null)) return false;
     ownIkv = true; safe(function () { W.PNUI.setIkv(st || now, { local: true }); }); ownIkv = false; return true;
   }
-  function sendIkv(st) { return api().rpc("ikvall_set", { p_st: st || null }); }
+  function sendIkv(st) { return call("ikvall_set", { p_st: st || null }); }
   // PNUI.setIkv asks here first: "Hemma" while I am out tonight = the real thing. true = handled here.
   function onIkv(st) {
     if (ownIkv) return false;
@@ -185,14 +195,14 @@
   }
   var STEP = {
     ikv: function () { return sendIkv(IN).then(chk); },
-    mark: function (a) { return a.rpc("mark_home").then(chk); },
-    pin: function (a) { return a.rpc("stop_beer").then(chk); },
-    ci: function (a) { return a.rpc("check_out").then(chk).then(function () { safe(function () { W.U.ls.del("olnu.checkin"); }); }); },
+    mark: function () { return call("mark_home").then(chk); },
+    pin: function () { return call("stop_beer").then(chk); },
+    ci: function () { return call("check_out").then(chk).then(function () { safe(function () { W.U.ls.del("olnu.checkin"); }); }); },
     push: function (a) {
       if (!a.PUSH_ON) return Promise.resolve();
-      var s = said(); if (s) { s.may = 1; ls(KEY, s); }   // from now on my friends can have it, also when no answer comes
-      return a.invoke("notify-group", { event: "home" }).then(function (r) { if (r && r.error) throw r; var d = (r && r.data) || {}; if (s && said() === s) {
-        s.told = +d.sent > 0 ? d.sent | 0 : 0; s.may = 0; ls(KEY, s);
+      var s = said(), had = s && s.may; if (s) { s.may = 1; ls(KEY, s); }   // from now on my friends can have it, also when no answer comes
+      return call("notify-group", { event: "home" }).then(function (r) { if (r && r.error) throw r; var d = (r && r.data) || {}; if (s && said() === s) {
+        s.told = +d.sent > 0 ? d.sent | 0 : 0; s.may = had && !s.told ? 1 : 0; ls(KEY, s);   // "sent 0" after a lost answer: the server sends it once a night, and the first one can have arrived (hunt-safety-17)
         if (!s.told && s.back && (s.lines = (s.lines | 0) + 1) < 6) return tell(L("Nu är jag hemma.", "I am home now.")).then(function (n) {   // the server sends this push once a night
           if (!n) throw { error: { message: "network" } };   // this step stays in the list
           if (said() === s) { s.told = n; s.back = 0; ls(KEY, s); }
@@ -210,11 +220,17 @@
     if (s && !blocked && safe(function () { return W.LATER.waiting("block"); }, 0) > 0) { var go1 = function () { flush(fresh, true); }; W.LATER.flush("online").then(go1, go1); return; }
     if (!s || !s.todo || !s.todo.length || sending || !live()) { if (fresh) paintCard(); return; }
     sending = true;
-    var left = [], i = 0, list = s.todo.slice();
+    var left = [], i = 0, list = s.todo.slice(), run = {};
+    var start = function (k) {
+      if (run[k]) return run[k];
+      s.went = s.went || {}; if (!s.went[k]) { s.went[k] = 1; ls(KEY, s); }   // it may arrive although no answer comes back: "Ångra" must take it back too
+      run[k] = Promise.resolve().then(function () { return STEP[k] ? STEP[k](a) : null; }); run[k].then(null, function () {}); return run[k];
+    };
+    hurry = function () { if (said() === s) list.slice(i).forEach(start); };   // the phone is locked now: the steps do not need each other, all go at once
     (function next() {
-      if (i >= list.length || said() !== s) { sending = false; if (said() === s) end(left.length, left); else { overtaken(s, list[i - 1]); flush(); } return; }   // else: "Ångra", and perhaps "Jag är hemma" again, in the meantime
-      var k = list[i++]; s.went = s.went || {}; if (!s.went[k]) { s.went[k] = 1; ls(KEY, s); }   // it may arrive although no answer comes back: "Ångra" must take it back too
-      Promise.resolve().then(function () { return STEP[k] ? STEP[k](a) : null; }).then(next, function (r) { left.push(k); if (noNet(r)) { left = left.concat(list.slice(i)); i = list.length; } next(); });
+      if (i >= list.length || said() !== s) { sending = false; hurry = null; if (said() === s) end(left.length, left); else { overtaken(s, list[i - 1]); flush(); } return; }   // else: "Ångra", and perhaps "Jag är hemma" again, in the meantime
+      var k = list[i++];
+      start(k).then(next, function (r) { left.push(k); if (noNet(r)) { left = left.concat(list.slice(i)); i = list.length; } next(); });
     })();
     function end(n, l) {
       s.todo = l; save(s);
@@ -290,29 +306,43 @@
     return a.rpc("my_groups").then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data.filter(function (g) { return g && g.id && !g.dm && !g.ev && !g.evg; }).slice(0, max || MAX_GROUPS) : null; }, function () { return null; });
   }
   // One plain line in each of my groups + its chat push. Never stops for "Regler" (an unread rules sheet must not hold a safety line).
-  // → how many groups have the line now (0 = nobody: no network, or the rules are not accepted). o = { noPush, groups: a list that is known }
+  // → how many groups have the line now (0 = nobody: no network, or the rules are not accepted). o = { noPush, groups: a list that is known,
+  // left: [] = here come the groups that do not have it yet (no answer, or "not now"): "the group knows" is true only when it is empty (hunt-safety-10) }
   function tell(text, o) {
     var a = api(), quiet = !!(o && o.noPush);
     if (!live() || safe(function () { return W.SAFETY.needTerms("post_group_msg"); }, false)) return Promise.resolve(0);
     return (o && o.groups ? Promise.resolve(o.groups) : groups()).then(function (gs) {
       return Promise.all((gs || []).map(function (g) {
-        return a.rpc("post_group_msg", { p_group_id: g.id, p_body: text }).then(function (r) { if (!r || r.error) return 0; safe(function () { if (a.PUSH_ON && !quiet) a.invoke("notify-group", { event: "msg", group_id: g.id }); }); return 1; }, function () { return 0; });
+        var push = function () { var i = soon.indexOf(push); if (i < 0) return; soon.splice(i, 1); if (a.PUSH_ON && !quiet) nudge(g.id, 0); };
+        var no = function (r) { var i = soon.indexOf(push); if (i >= 0) soon.splice(i, 1); if (o && o.left && noNet(r)) o.left.push(g); return 0; };
+        soon.push(push);   // the phone is locked before the answer of the line is in: the push goes at that moment (leave)
+        return call("post_group_msg", { p_group_id: g.id, p_body: text }).then(function (r) { if (!r || r.error) return no(r); push(); return 1; }, function () { return no(null); });
       }));
     }).then(function (l) { return l.reduce(function (x, y) { return x + y; }, 0); });
+  }
+  // The push of such a line. The server takes one in 30 s for a group. "Not now" = the same push once more when they are over: who runs to me with the phone in the pocket must hear "okej" (hunt-safety-18)
+  function nudge(gid, n) {
+    safe(function () { call("notify-group", { event: "msg", group_id: gid }).then(function (r) { if (r && r.data && r.data.reason === "slow_down" && n < 2) setTimeout(function () { nudge(gid, n + 1); }, 31e3); }, function () {}); });
+  }
+  function leave() {   // the phone is locked, or an other app is in front
+    leaving = true; soon.slice().forEach(function (f) { f(); });
+    if (!hurry && said() && said().todo.length) flush(); if (hurry) hurry();
+    Promise.resolve().then(function () {}).then(function () { leaving = false; });
   }
   function say(text, o) { var a = api(); if (a) a.toast(text, Object.assign({ id: "home-undo", kind: "safety", ms: 5000 }, o)); }   // one line: the newer one takes its place
   var NOT_HOME = ["Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake."];
   function walkOn() { return { ms: 15000, action: { label: L("Följ mig hem", "Walk me home"), fn: function () { safe(function () { W.HEMFOLJ.open({}); }); } } }; }
   // js/hemfolj.js gone(): I took "hemma" back while it was on its way, and the server had it all the same. The walk has ended, its alarm is off and the group
   // reads "hemma". The phone went on as if my friends still followed me. Now I am told, with the way back in one tap, and the group gets the line.
-  function walkGone() {
-    if (said()) return;
+  // then() = it is written down here now (olnu.homeSaid .text): from then on the note of js/hemfolj.js is not needed (hunt-safety-19)
+  function walkGone(then) {
+    then = then || function () {}; if (said()) { then(); return; }
     say(L("Delningen är av, och dina vänner tror att du är hemma. Går du vidare? Starta den igen.", "Sharing is off, and your friends think that you are home. Do you walk on? Start it again."), Object.assign({ err: true, urgent: 1 }, walkOn()));
     (function put() {
       if (backing) { setTimeout(put, 500); return; }   // the first part of "Ångra" is on its way: after it
-      if (said()) return;
+      if (said()) { then(); return; }
       var r = ls(KEY) || {}; if (!(r.n > Date.now())) r = { n: night() || Date.now() + 6 * 3600e3 };
-      ls(KEY, Object.assign(r, { at: Date.now(), undone: 1, over: 0, back: 1, late: 0, text: L(NOT_HOME[0], NOT_HOME[1]) })); takeBack();
+      ls(KEY, Object.assign(r, { at: Date.now(), undone: 1, over: 0, back: 1, late: 0, tg: null, text: L(NOT_HOME[0], NOT_HOME[1]) })); then(); takeBack();
     })();
   }
   function undo(o) {
@@ -347,19 +377,19 @@
     if (!(r.n > Date.now())) { ls(KEY, null); return Promise.resolve(null); }
     var spoke = function () { return (r.pin || r.ci) && safe(function () { return W.EXTRAS.ghostOn(); }, false); };
     if (spoke()) { r.pin = 0; r.ci = null; ls(KEY, r); }   // Spökläge came on in the meantime: "Ångra" never shows my pin or my bar again
-    backing = true;
+    backing = true; var miss = [];
     var step = function (on, fn) { return on ? (typeof fn === "string" ? a.rpc(fn) : fn(on)).then(function (x) { return !(x && x.error && noNet(x)); }, function () { return false; }) : true; };
     return Promise.all([step(r.pin, "show_pin"),
-      r.text ? groups().then(function (g) { return g && !g.length ? -1 : g ? tell(r.text, { groups: g }) : 0; }) : -1, step(r.mark, "unmark_home"), step(r.st, sendIkv), step(r.ci, backIn)]).then(function (v) {
+      r.text ? groups().then(function (g) { if (g && r.tg) g = g.filter(function (x) { return r.tg.indexOf(String(x.id)) >= 0; }); return g && !g.length ? -1 : g ? tell(r.text, { groups: g, left: miss }) : 0; }) : -1, step(r.mark, "unmark_home"), step(r.st, sendIkv), step(r.ci, backIn)]).then(function (v) {
       backing = false; if (spoke()) safe(function () { W.LATER.put("out", {}); W.LATER.put("ghost", {}); });   // it came on while these calls were on their way
       var c = kept(), added = redo; redo = null; if (!c) { drinksIn(); return null; }   // "Jag är hemma" again in the meantime: these calls may have come in after its own. Once more
       if (v[0] && c.pin || v[4] && c.ci) safe(function () { a.refresh(); });
-      if (v[0]) c.pin = 0; if (v[4]) c.ci = null; if (v[1]) c.text = ""; if (v[2]) c.mark = 0; if (v[3]) c.st = "";
+      if (v[0]) c.pin = 0; if (v[4]) c.ci = null; if (v[1] && !miss.length) { c.text = ""; c.tg = null; } else if (v[1]) c.tg = miss.map(function (g) { return String(g.id); }); if (v[2]) c.mark = 0; if (v[3]) c.st = "";
       if (added) { Object.assign(c, added); setTimeout(takeBack, 0); }   // overtaken() added something while this was on its way
       var left = c.pin || c.text || c.mark || c.st || c.ci; ls(KEY, left ? c : { over: 1, n: c.n, at: c.at, back: c.back ? 1 : 0 });   // stays for the night: outSince(), and the next "hemma"
-      if (r.late && r.text && v[1] > 0) say(L("Nu vet gruppen att du inte är hemma.", "Now your group knows that you are not home."), { ms: 8000, urgent: 1 });
+      if (r.late && r.text && v[1] > 0 && !miss.length) say(L("Nu vet gruppen att du inte är hemma.", "Now your group knows that you are not home."), { ms: 8000, urgent: 1 });
       if (c.text && !c.late) { c.late = 1; ls(KEY, c); }
-      return v[1];
+      return miss.length ? 0 : v[1];   // one of my groups does not know it yet: "we try again"
     }, function () { backing = false; return 0; });
   }
 
@@ -474,8 +504,9 @@
 
   function wake() { setTimeout(function () { if (said()) flush(); else takeBack(); }, 800); }
   W.addEventListener("online", wake);
-  D.addEventListener("visibilitychange", function () { if (!D.hidden) wake(); });
-  var API = PN.home = { arrived: arrived, done: done,  undo: undo, walkGone: walkGone, onIkv: onIkv, quiet: function (st) { if (quietIkv(st)) safe(function () { sendIkv(st); }); }, question: question, door: door, row: row, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
+  D.addEventListener("visibilitychange", function () { if (D.hidden) leave(); else wake(); });
+  W.addEventListener("pagehide", leave);
+  var API = PN.home = { arrived: arrived, done: done,  undo: undo, walkGone: walkGone, walkOut: walkOut, call: call, onIkv: onIkv, quiet: function (st) { if (quietIkv(st)) safe(function () { sendIkv(st); }); }, question: question, door: door, row: row, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
     drinksIn: drinksIn, drank: drank,
     _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = more = backing = false; chipAt = 0; cardClose(); },
     init: function (a) { A = a; }, onAuthed: wake,
