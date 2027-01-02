@@ -32,7 +32,7 @@ html.msg-top body #toasts>.toast.msg-who{padding-left:var(--sp-3,12px) !importan
    button with the time in it · a cross. They were blue, gold and brown, with emoji, and the report lay on Annat, 3D and the position button. */
 html body .msg-sign{bottom:var(--pn-ban-b) !important;left:calc(var(--sal,0px) + var(--pn-edge,12px)) !important;right:calc(var(--sar,0px) + var(--pn-edge,12px)) !important;align-items:center;gap:var(--sp-2);min-height:64px;
   padding:var(--sp-2) 0 var(--sp-2) var(--sp-3);border:1px solid var(--ds-border-2) !important;border-radius:var(--r-lg) !important;background:var(--ds-card) !important;color:var(--ds-text);box-shadow:0 8px 24px rgba(0,0,0,.45) !important}
-html body.sk-on .sk-banner.msg-sign{bottom:var(--pn-ban-b) !important}
+html body.sk-on .sk-banner.msg-sign{bottom:var(--pn-ban-b) !important;border-color:var(--ds-amber) !important}   /* polish2: a party moment, so a little gold */
 .msg-sign::after{content:none !important}
 .msg-sign>.sg-i{flex:0 0 40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--ds-amber);color:var(--ds-on-amber)}
 .sg-i>svg{width:24px;height:24px}
@@ -57,7 +57,7 @@ html body.sk-on .hf-banner,html body.chief-on .hf-banner,html body.fm-on .hf-ban
 #rally .rl-txt{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:0;-webkit-line-clamp:unset;color:var(--ds-text)}
 #rally .rl-txt b{font:600 var(--fs-14)/18px var(--ds-sans);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 #rally .rl-txt small{font:400 var(--fs-12)/16px var(--ds-sans);color:var(--ds-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rally .rl-a{align-items:center;gap:var(--sp-1);padding:0 var(--sp-3);border:0;border-radius:var(--r-md) !important;background:var(--ds-amber-soft);color:var(--ds-amber-t);font:600 var(--fs-14)/18px var(--ds-sans)}
+#rally .rl-a{align-items:center;gap:var(--sp-1);padding:0 var(--sp-3);border:0;border-radius:var(--r-md) !important;background:var(--ds-amber);color:var(--ds-on-amber);font:600 var(--fs-14)/18px var(--ds-sans)}
 #rally .rl-a.on{background:var(--ds-green-soft);color:var(--ds-green-t)}
 #rally .rl-yes,#rally .rl-btns:has(.on) .rl-a.on{display:inline-flex}
 #rally .rl-btns:has(.on) .rl-a:not(.on),#rally .rl-a:not(.on)>svg{display:none}

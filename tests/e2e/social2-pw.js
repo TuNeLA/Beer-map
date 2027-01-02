@@ -82,7 +82,7 @@ const shot = (page, n) => page.screenshot({ path: SP + "ui-testshots/social2-" +
     // + menu
     await page.click(".gpg-plus"); await wait(page, 600);
     const plusVis = await page.evaluate(() => [...document.querySelectorAll(".gpg > *")].filter((e) => e.getBoundingClientRect().height > 0).map((e) => (e.textContent || "").trim().slice(0, 22)));
-    ok("+: [ui-build] Kalla in visible (fixD P-09: Spel is a card on home now), Bjud in only in ⋯", ["Kalla in"].every((w) => plusVis.some((t) => t.indexOf(w) >= 0)) && !plusVis.some((t) => /Bjud in till/.test(t)), plusVis);
+    ok("+: [ui-build] Kalla in visible (fixD P-09: Spel is a card on home now), Bjud in only in ⋯", ["Samla gänget"].every((w) => plusVis.some((t) => t.indexOf(w) >= 0)) && !plusVis.some((t) => /Bjud in till/.test(t)), plusVis);
     ok("+: groupActions item (Jag bjöd)", plusVis.some((t) => /Jag bjöd/.test(t)), plusVis);
     ok("+: Nu/chat/bar hidden", !(await vis(page, ".gpg-now")) && !(await vis(page, ".gpg-chat")) && !(await vis(page, ".gpg-bar")));
     ok("+: [ui-build] one list, no fold: no Mer… button; [d2group] no Gänget row (it is a section of the Spel hub)", !plusVis.some((t) => /^Gänget/.test(t)) && !(await vis(page, ".gpg-fold")), plusVis);
@@ -97,7 +97,7 @@ const shot = (page, n) => page.screenshot({ path: SP + "ui-testshots/social2-" +
     await page.click(".gpg-dots"); await wait(page, 600);
     const infoVis = await page.evaluate(() => [...document.querySelectorAll(".gpg > *")].filter((e) => e.getBoundingClientRect().height > 0).map((e) => (e.textContent || "").trim().slice(0, 26)));
     ok("⋯: members, leave; [d2group move 8] no Kod / Bjud in row (the code is on the top card)", infoVis.some((t) => /Medlemmar/.test(t)) && !(await page.evaluate(() => { const c = document.querySelector(".gpg-code-v"); return !!(c && c.getBoundingClientRect().height > 0); })) && infoVis.some((t) => /Lämna/.test(t)), infoVis);
-    ok("⋯: no game tiles", !infoVis.some((t) => /Lek|Förfest|Kalla in/.test(t)), infoVis);
+    ok("⋯: no game tiles", !infoVis.some((t) => /Lek|Förfest|Kalla in|Samla gänget/.test(t)), infoVis);
     await shot(page, "info");
     await page.click("#pn-back"); await wait(page, 300);
     // ds52: no 🍺 on the group page (ÖL! lives on the map): Bjud in opens the invite instead

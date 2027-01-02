@@ -128,26 +128,24 @@
           body.appendChild(el("p", { class: "muted", style: "font-size:12px", text: t("flyttSecret") }));
         }
       } else if (U.isIOS()) {
-        var steps = PN.getapp.list({ open: LIVE && storedAuth() && !PN.s.movedState ? "me" : "" });   // lane start: one list for all places
-        if (LIVE && storedAuth() && !PN.s.movedState) {
-          // Step 1: put the account in the URL (iOS may keep it as the start URL) and on the clipboard
-          // (the home-screen app asks for it). The move finishes when this page comes back (finishExport).
-          steps.setAttribute("start", "2");   // the steps stay visible: a new friend must see them at once
-          var box = el("div", { class: "flytt-step" });
-          box.appendChild(el("p", { html: "1. " + t("flyttIos1") }));
+        var mine = LIVE && storedAuth() && !PN.s.movedState;
+        if (mine) {
+          // Step 1: put the account in the URL (iOS may keep it as the start URL) and on the clipboard (the home-screen app asks for it). The
+          // move finishes when this page comes back (finishExport). polish2: the same round number as the rows under it, which go on with 2
+          // (there were two steps with the number 1), and no "Hoppa över": the steps stand there all the time, so that link did nothing.
+          var box = el("div", { class: "flytt-step flytt-1" });
+          box.appendChild(el("p", { html: '<span class="mn-inst-n" aria-hidden="true">1</span><span>' + t("flyttIos1") + "</span>" }));
           var prep = btn(t("flyttPrep"), "btn-amber btn-block", function () {
             var code = prepareExport("home"); if (!code) return;
             try { history.replaceState(null, "", location.pathname + "?flytt=" + code + location.hash); } catch (e) {}
             copyFlytt(flyttLink(code));   // inside the tap: iOS allows the clipboard only here
             prep.disabled = true; prep.textContent = t("flyttPrepped");
-            skip.hidden = true; steps.hidden = false;
           });
-          var skip = el("button", { type: "button", class: "flytt-skip", text: t("flyttSkip"), onclick: function () { skip.hidden = true; steps.hidden = false; } });
           box.appendChild(prep);
-          box.appendChild(el("p", { class: "muted", style: "font-size:12px;margin:8px 0 0", text: t("flyttSecret") }));
+          box.appendChild(el("p", { class: "muted flytt-key", text: t("flyttSecret") }));
           body.appendChild(box);
-          body.appendChild(skip);
         }
+        var steps = PN.getapp.list({ open: mine ? "me" : "", from: mine ? 2 : 1 });   // lane start: one list for all places
         body.appendChild(steps);
       } else if (deferredPrompt) {
         body.appendChild(el("p", { text: t("guideAndroidOne") }));

@@ -1,6 +1,6 @@
 // sweepF-pw.js — lane sweepF (review sweep 13 Dec 2026, source: pn-scratch/review13/TRIAGE.md lane F).
 // T-06 Kalla in: "Skicka med min exakta plats" is OFF until the user ticks it; a rough fix (> 100 m) is never sent as a spot;
-//      a neutral placeholder ("Alla till skyttegraven!", no "män").
+//      a neutral placeholder ("Vi är här. Kom!", no "män").
 // T-15 Min kväll: "Senaste ölen HH:MM · Ångra" on TOP while the server's 2 min are open; it goes when the window closes;
 //      the driver sheet says the real rule (2 minutes after the tap).
 // T-41 LÄSK! leaves a trace: Min kväll counts my driver sodas (my_soft_tonight.lask_drv, 0545; else the phone's own count).
@@ -61,7 +61,7 @@ const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toa
       };
       let f = await form();
       ok("T-06 the location box is OFF when the form opens (exact spot only by an act)", f.checked === false, f);
-      ok("T-06 neutral placeholder: 'Alla till skyttegraven!' (no 'män')", f.ph === "Alla till skyttegraven!" && !/män/.test(f.ph), f);
+      ok("T-06 neutral placeholder: 'Vi är här. Kom!' (no 'män')", f.ph === "Vi är här. Kom!" && !/män/.test(f.ph), f);
       ok("T-06 the box says it is the EXACT spot", /exakta plats/.test(f.label), f);
       await shot(page, "rally-form");
       // no tick → no position in the post

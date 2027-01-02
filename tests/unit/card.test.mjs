@@ -55,7 +55,7 @@ test("what: at home or not out = no Skål and no 'Jag kommer'", () => {
 });
 // polish2 (2 Jan 2027, an independent reader: "the friend who drives us home gets the poorest card"): she had only "Skriv"
 test("what: a friend who only checked in (she drives) gets a greeting without a glass, 'Jag kommer' and 'Skriv'", () => {
-  assert.deepEqual(plain(F.plan({ ci: true, write: true })), { kind: "ci", main: "hej", come: true, write: true });
+  assert.deepEqual(plain(F.plan({ ci: true, write: true })), { kind: "ci", main: "greet", come: true, write: true });
   assert.deepEqual(plain(F.plan({ ci: true, write: false })), { kind: "ci", main: null, come: false, write: false }, "no chat possible: no button that fails");
 });
 test("where: a rough pin never names a bar; the line says only the town", () => {

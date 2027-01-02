@@ -3,7 +3,7 @@
       Before: four own copies, and on two of three iPhones they named a button that is not there, because Safari 26 and 27 still write
       "iPhone OS 18" in their name. U.iosDoor() (js/util.js) says where "Dela" is on this phone. Over the steps stands a small drawing of
       Safari's bar with that button in a ring. No arrow that jumps any more: with the bars of today it pointed at the wrong place.
-      o.open = "group" | "ev" | "me": the account comes along (the cookie ticket of js/handover.js), so a last row says what to open.
+      o.from = the number of the first row (default 1). o.open = "group" | "ev" | "me": the account comes along (the cookie ticket of js/handover.js), so a last row says what to open.
    2. leave(o) = "Öppna i Safari" inside Messenger, Instagram, Facebook: U.leave() opens the phone's own browser. Meta can block that, and a
       page can not see if it worked. So: still here after WAIT_MS = plan B comes up (the menu of that app, or copy the link). We never say
       that it worked. Snapchat and TikTok have no known way: plan B at once.
@@ -21,7 +21,7 @@
     dots: svg('<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.4"/>'),
     share: svg('<path d="M12 15V3.5M8 7.5l4-4 4 4M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7a1.5 1.5 0 0 0-1.5-1.5H16"/>'),
     plussq: svg('<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/>'),
-    back: svg('<path d="M15 5l-7 7 7 7"/>'), fwd: svg('<path d="M9 5l7 7-7 7"/>'), tabs: svg('<rect x="4" y="8" width="12" height="12" rx="2.5"/><path d="M8 4h9.5A2.5 2.5 0 0 1 20 6.5V16"/>'),
+    back: svg('<path d="M15 5l-7 7 7 7"/>'), fwd: svg('<path d="M9 5l7 7-7 7"/>'), more: svg('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 10.5l3.5 3.5 3.5-3.5"/>'), tabs: svg('<rect x="4" y="8" width="12" height="12" rx="2.5"/><path d="M8 4h9.5A2.5 2.5 0 0 1 20 6.5V16"/>'),
     book: svg('<path d="M12 7c-2-1.5-5-2-8-1.5v12c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-12c-3-.5-6 0-8 1.5zm0 0v12"/>')
   };
   function h(tag, cls, kids, at) {
@@ -40,7 +40,7 @@
       door === "top" ? [L("Tryck på {share} Dela vid adressen", "Tap {share} Share next to the address")] : [L("Tryck på {share} Dela nere i mitten", "Tap {share} Share at the bottom")]];
     if (inMenu) { r[0].push(L("Ser du den inte? Tryck på adressen först.", "Can\u2019t see it? Tap the address first.")); r.push([L("Tryck på {share} Dela", "Tap {share} Share")]); }
     r.push([L("Tryck på {plussq} Lägg till på hemskärmen", "Tap {plussq} Add to Home Screen"), door === "share" ? L("Scrolla ner i listan.", "Scroll down the list.") :
-      L("Syns den inte? Scrolla ner, eller tryck på den runda pilen.", "Not there? Scroll down, or tap the round arrow.")]);
+      L("Syns den inte? Scrolla ner, eller tryck på {more}.", "Not there? Scroll down, or tap {more}.")]);
     r.push([L("Tryck Lägg till", "Tap Add"), L("Låt ”Öppna som webbapp” vara på.", "Keep Open as Web App on.") + (o.open ? "" : " " + L("Öppna sedan PintsNow från hemskärmen.", "Then open PintsNow from the home screen."))]);
     if (o.open) r.push([L("Öppna PintsNow från hemskärmen", "Open PintsNow from the home screen"), (o.open === "group" ? L("Namn och grupp följer med.", "Your name and group come along.") :
       o.open === "ev" ? L("Ditt svar följer med.", "Your answer comes along.") : L("Namn och grupper följer med.", "Your name and groups come along.")) + " " +
@@ -55,7 +55,13 @@
     });
     return b;
   }
-  function row(x, i) { return h("li", "mn-inst-step", [h("span", "mn-inst-n", String(i + 1), { "aria-hidden": "true" }), h("span", "mn-inst-tx", [words(x[0]), x[1] ? h("small", "", x[1]) : null])]); }
+  // the small line: the round arrow is drawn, not described (polish2: "den runda pilen, what is that?")
+  function small(text) {
+    var s = h("small"), p = text.split("{more}"); s.appendChild(D.createTextNode(p[0]));
+    if (p.length > 1) { s.appendChild(pic("more", "ga-k")); s.appendChild(h("span", "sr-only", L("den runda pilen", "the round arrow"))); s.appendChild(D.createTextNode(p[1])); }
+    return s;
+  }
+  function row(x, i) { return h("li", "mn-inst-step", [h("span", "mn-inst-n", String(i + 1), { "aria-hidden": "true" }), h("span", "mn-inst-tx", [words(x[0]), x[1] ? small(x[1]) : null])]); }
   // the bar of Safari: where to look. A drawing, not a button.
   function bar(door) {
     var url = h("span", "ga-url", (W.location && W.location.hostname) || "pintsnow"), ring = function (n) { return pic(n, "ga-ring"); }, f = function (n) { return pic(n, "ga-f"); };
@@ -76,7 +82,8 @@
   function list(o) {
     o = o || {};
     var door = o.door || U.iosDoor(), ol = h("ol", "mn-inst-steps"), box = h("div", "ga", [bar(door), ol], { "data-door": door });
-    rows(door, o).forEach(function (x, i) { ol.appendChild(row(x, i)); });
+    var from = o.from || 1; if (from > 1) ol.setAttribute("start", String(from));   // Inställningar has its own step 1 over this list ("Tryck här först"): the list goes on with 2
+    rows(door, o).forEach(function (x, i) { ol.appendChild(row(x, i + from - 1)); });
     back(box);
     if (door === "menu" || door === "dots") box.appendChild(h("p", "ga-note", L("Ser du en Dela-knapp i Safari? Tryck på den först.", "Does your Safari have its own Share button? Start there.")));
     return box;

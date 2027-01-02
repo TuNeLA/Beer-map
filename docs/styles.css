@@ -630,6 +630,10 @@ body.ghost-chip-on .locate-btn{top:calc(var(--sat) + 192px + var(--chaos-h,0px) 
 /* ---------- Flytta konto (flyttkod) ---------- */
 .flytt-step{padding:12px;margin:4px 0 10px;background:rgba(245,166,35,.08);border:1px solid var(--line);border-left:3px solid var(--amber)}
 .flytt-step p{margin:0 0 8px}
+/* Inställningar > hemskärmen, step 1: the same card and the same round number as the steps under it */
+.flytt-step.flytt-1{display:grid;gap:var(--sp-3);margin:0 0 var(--sp-4);padding:var(--sp-4);border:1px solid var(--ds-amber);border-radius:var(--r-lg);background:var(--ds-card)}
+.flytt-1 p{display:flex;align-items:center;gap:var(--sp-3);margin:0;font:400 var(--fs-16)/22px var(--ds-sans)}
+.flytt-1 .flytt-key{display:block;font:400 var(--fs-12)/18px var(--ds-sans)}
 .flytt-warn{border-color:rgba(255,59,59,.45);background:rgba(255,59,59,.08)}
 .flytt-link{font-family:var(--hud);font-size:var(--fs-12);color:var(--muted);text-align:center;word-break:break-all;max-height:3.6em;overflow:hidden;margin:4px 0}
 .flytt-paste{margin-top:10px;display:flex;flex-direction:column;gap:8px}

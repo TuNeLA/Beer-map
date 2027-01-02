@@ -49,3 +49,7 @@
 .jf-i .pi{width:24px;height:24px;display:block}
 .jf-go>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jn-done-h:focus{outline:0}   /* js/joinfirst.js puts the focus here for a screen reader; it is no button */
+
+/* the round arrow in a small line (js/getapp.js small) */
+.ga-k{display:inline-block;width:18px;height:18px;margin:0 2px;vertical-align:-4px;color:var(--ds-text)}
+.ga-k .pi{display:block;width:18px;height:18px}

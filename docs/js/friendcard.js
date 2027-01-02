@@ -75,7 +75,7 @@
 
   /* ---------- 2. what (pure) ----------
      s = { pin, ci, precise, n (drinks), skaled, home, write }   home = said "Hemma", write = a chat is possible
-     → { kind: out | ci | home | away, main: skal | skaled | hej | check | write | null, come, write, care }
+     → { kind: out | ci | home | away, main: skal | skaled | greet | check | write | null, come, write, care }
      ci (polish2): she drives or drinks water and checked in. We know her bar, so she gets the same card as the others: a greeting with no
      glass, "Jag kommer", "Skriv". The server takes a skål and a "coming" only for a pin, so these two go as a line in our chat (say1) */
   function plan(s) {
@@ -86,7 +86,7 @@
       if (care) return { kind: "out", main: s.write ? "check" : null, come: !!s.precise, write: false, care: true };
       return { kind: "out", main: s.skaled ? "skaled" : "skal", come: !!s.precise, write: !!s.write };
     }
-    if (s.ci) return { kind: "ci", main: s.write ? "hej" : null, come: !!s.write, write: !!s.write };
+    if (s.ci) return { kind: "ci", main: s.write ? "greet" : null, come: !!s.write, write: !!s.write };
     return { kind: "away", main: s.write ? "write" : null, come: false, write: false };
   }
 
@@ -322,8 +322,8 @@
       c.skB.addEventListener("click", function () { skal(c); });
       haptic(c.skB); a.appendChild(c.skB);
       if (p.main === "skaled") skalMark(c, "on");
-    } else if (p.main === "hej") {
-      c.skB = big("fc-skal fc-hej", ic("hand"), T("Säg hej till {n}", "Say hi to {n}", n)); if (said["hej" + norm(n)]) hejMark(c);
+    } else if (p.main === "greet") {
+      c.skB = big("fc-skal fc-hej", ic("hand"), T("Säg hej till {n}", "Say hi to {n}", n)); if (said["greet" + norm(n)]) hejMark(c);
       c.skB.addEventListener("click", function () { hej(c); }); haptic(c.skB); a.appendChild(c.skB);
     } else if (p.main) {
       c.skB = big("fc-skal fc-talk pc-dm", ic("chat"), p.main === "check" ? T("Hör av dig till {n}", "Check on {n}", n) : T("Skriv till {n}", "Message {n}", n));
@@ -352,14 +352,14 @@
     return Promise.resolve(k || keyFor(c.name)).then(function (key) { return key && W.DM && W.DM.tipBeer ? W.DM.tipBeer([{ key: key }], text) : null; }).then(function (r) { return !!(r && r.sent > 0); }, function () { return false; });
   }
   // the same greeting from a row of "Ute nu" (js/friendlist.js)
-  function greet(name) { return say1({ name: name, o: {}, v: {} }, HEJ()).then(function (ok) { if (ok) said["hej" + norm(name)] = 1; return ok; }); }
+  function greet(name) { return say1({ name: name, o: {}, v: {} }, HEJ()).then(function (ok) { if (ok) said["greet" + norm(name)] = 1; return ok; }); }
   function HEJ() { return L("Hej! Kul att du är ute.", "Hi! Nice that you are out."); }
   function hejMark(c) { var b = c.skB; b.classList.add("done"); b.disabled = true; icon(b, "check"); label(b, L("Hälsat", "Said hi")); }
   function hej(c) {
     var b = c.skB; if (!b || b.disabled) return;
     b.disabled = true; b.classList.add("wait"); label(b, L("Skickar…", "Sending…")); log("card.hej");
     say1(c, HEJ()).then(function (ok) {
-      b.classList.remove("wait"); if (ok) { said["hej" + norm(c.name)] = 1; hejMark(c); say(c, T("{n} har fått ett hej i er chatt", "{n} got a hi in your chat", c.name), "good"); return; }
+      b.classList.remove("wait"); if (ok) { said["greet" + norm(c.name)] = 1; hejMark(c); say(c, T("{n} har fått ett hej i er chatt", "{n} got a hi in your chat", c.name), "good"); return; }
       b.disabled = false; label(b, T("Säg hej till {n}", "Say hi to {n}", c.name)); say(c, L("Det gick inte iväg. Försök igen.", "It did not go through. Try again."), "bad", true);
     });
   }
@@ -698,7 +698,7 @@
 
   PN.friendCard = {
     open: open, boot: boot, focus: focus, act: act, route: route, quickOk: quickOk, top: top, step: function (d) { return step(d); }, pinTap: pinTap, onPoll: onPoll, person: person, known: known, bare: bare, mapOn: mapOn, mapOff: mapOff, swipe: swipe, cur: function () { return cur && alive(cur) ? cur : null; },
-    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, away: awayText, shortBar: shortBar, order: order, outList: outList, ciList: ciList, farOf: farOf, greet: greet, greeted: function (n) { return !!said["hej" + norm(n)]; }, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
+    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, away: awayText, shortBar: shortBar, order: order, outList: outList, ciList: ciList, farOf: farOf, greet: greet, greeted: function (n) { return !!said["greet" + norm(n)]; }, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
     came: function (id) { came[String(id)] = 1; var c = cur; if (c && alive(c) && c.id === String(id)) comeMark(c); },
     say: function (t, kind, keep) { if (cur && alive(cur)) { say(cur, t, kind, keep); return true; } return false; },
     skalMark: function (st) { if (cur && alive(cur)) skalMark(cur, st); }, closed: function () { mapOff(); cur = null; }, EVENT: KEY

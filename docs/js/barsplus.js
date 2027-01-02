@@ -625,12 +625,12 @@
   var ETX = {
     sv: {
       head: "🏃 På väg hit", btn: "🏃 Jag är på väg", q: "Hur långt bort är du?", chip: "{n} min",
-      mine: "⏱️ Du är framme om ", get mineLate() { return DIALEKT.v("barsplus.mineLate", 0, null, "⏱️ ETA:n har passerat – är du framme?"); }, mineElse: "Du är på väg till {bar} ({min}).",
-      get mineArr() { return DIALEKT.v("barsplus.mineArr", 0, null, "✅ Du är framme. Bra marscherat, soldat!"); }, arrived: "✅ {namn} ä framme", soon: "snart",
-      here: "✅ Framme!", cancel: "✖️ Avbryt", wait: "Lugn i stegen! Ny ETA om {s} s.",
-      fail: "ETA:n gick int' fram. Försök igen.", noGroup: "Ingen grupp att säga till. Gå med i en grupp så ser kompisarna din ETA.",
-      gone: "Inkallelsen ä över.", rallyQ: "Hur långt bort är du?", rallyOnWay: "🏃 ETA: {list}", get rallyNone() { return DIALEKT.v("barsplus.rallyNone", 0, null, "🏃 Ingen har angett ETA än."); },
-      rallyBtn: "⏱️ Ange ETA", rallyMine: "Din ETA: ", you: "Du", place: "samlingsplatsen",
+      mine: "⏱️ Du är framme om ", mineLate: "⏱️ Tiden har gått. Är du framme?", mineElse: "Du är på väg till {bar} ({min}).",
+      mineArr: "✅ Du är framme.", arrived: "✅ {namn} är framme", soon: "snart",
+      here: "✅ Framme!", cancel: "✖️ Avbryt", wait: "Vänta {s} s, sen kan du ändra tiden.",
+      fail: "Det gick inte fram. Försök igen.", noGroup: "Ingen grupp att säga till. Gå med i en grupp, så ser kompisarna när du kommer.",
+      gone: "Samlingen är över.", rallyQ: "Hur långt bort är du?", rallyOnWay: "🏃 Framme: {list}", rallyNone: "🏃 Ingen har sagt när de kommer än.",   // polish2: no army words on a button
+      rallyBtn: "⏱️ Hur lång tid?", rallyMine: "Du är framme ", you: "Du", place: "samlingsplatsen",
       set: DIALEKT.list({0: "barsplus.set#0#35", 1: "barsplus.set#1#35", 2: "barsplus.set#2#35", 3: "barsplus.set#3#35", 5: "barsplus.set#4#35", 6: "barsplus.set#5#35", 7: "barsplus.set#6#35", 8: "barsplus.set#7#35", 9: "barsplus.set#8#35", 10: "barsplus.set#9#35", 11: "barsplus.set#10#35", 12: "barsplus.set#11#35", 13: "barsplus.set#12#35", 14: "barsplus.set#13#35", 15: "barsplus.set#14#35", 16: "barsplus.set#15#35", 19: "barsplus.set#16#35", 20: "barsplus.set#17#35", 21: "barsplus.set#18#35", 22: "barsplus.set#19#35", 23: "barsplus.set#20#35", 24: "barsplus.set#21#35", 25: "barsplus.set#22#35", 26: "barsplus.set#23#35", 27: "barsplus.set#24#35", 28: "barsplus.set#25#35", 30: "barsplus.set#26#35", 31: "barsplus.set#27#35", 32: "barsplus.set#28#35", 33: "barsplus.set#29#35", 35: "barsplus.set#30#35", 36: "barsplus.set#31#35", 37: "barsplus.set#32#35", 38: "barsplus.set#33#35", 39: "barsplus.set#34#35"}, [
         "🪖 Marschorder given! {bar} om {min} min. Kompisarna är varskodda.",
         "📡 ETA {min} min skickad. Truppen på {bar} håller en stol.",

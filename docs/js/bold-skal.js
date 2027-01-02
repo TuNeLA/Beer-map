@@ -37,7 +37,7 @@
   function secTxt(s) { s = Math.max(0, s | 0); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
 
   /* ---------- copy ---------- */
-  function alert() { return on() ? "Skåltimmen! 3 min – visa var ni är" : null; }
+  function alert() { return null; }   // polish2: js/skal.js says "visa var ni är" to everybody now
 
   /* ---------- camera: back, then front, one photo ---------- */
   function hasCam() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }

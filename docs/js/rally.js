@@ -1,5 +1,5 @@
 /* Öl Nu — Inkallelse (rally / call-out), CONTRACT "v9 INKALLELSE".
-   A member calls the group ("🪖 Alla till skyttegraven!"). Others answer yes / maybe / no.
+   A member calls the group ("Vi är här. Kom!"). Others answer yes / maybe / no.
    Banner under the HUD from my_rallies() (polled with the normal poll). Missing RPCs → feature off, UI hidden.
    v22 (owner, 2026-10-18): call-outs of ONE group that point to the same place (same bar id, or ≤ 60 m, or the same
    place text when neither has a position) are drawn as ONE "stack": one row / card / flag / banner with every sender,
@@ -594,10 +594,11 @@
       other.hidden = true;
       var loc = el("input", { type: "checkbox", id: "rally-loc" });
       var opts = [], spot = null, cen = A.lastLoc && A.lastLoc() || A.map.getCenter();
-      if (bar) opts.push(["bar", t("rallyBarX", bar), bar]);
+      var nm = function (n) { var K = window.PN && window.PN.barkit; return K ? K.short(n) : n; };   // polish2: "La Parma", "Lobbybaren": four chips in two rows, not in four
+      if (bar) opts.push(["bar", t("rallyBarX", nm(bar)), bar]);
       // Bars near me (or the map centre): picking one sends its exact spot, so everyone gets the route.
       var near = window.BARS && window.BARS.nearby ? window.BARS.nearby(cen.lat, cen.lng, 3000, 6) : [];
-      near.forEach(function (x) { if (x.bar.name !== bar) opts.push(["spot", "🍺 " + x.bar.name, x.bar.name, x.bar]); });
+      near.forEach(function (x) { if (x.bar.name !== bar) opts.push(["spot", "🍺 " + nm(x.bar.name), x.bar.name, x.bar]); });
       opts.push(["home", t("rallyHome"), t("rallyHomeVal")]);
       opts.push(["other", t("rallyOther"), null]);
       opts.forEach(function (o, i) {

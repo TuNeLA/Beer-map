@@ -260,7 +260,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const T = await text(page, "#toasts"); ok("small: no to a call-out = a warm no, nobody is a deserter", /vi ses nästa gång/i.test(T || "") && !/desert/i.test(T || ""), T);
       await pic(page, "07-kan-inte"); await noToasts(page);
       await grupper(page); await groupPage(page); await page.evaluate(() => document.querySelector(".gpg-plus").click()); await wait(page, 900);
-      const sec = await page.evaluate(() => { const c = [...document.querySelectorAll(".gpg > .row")].find((x) => /^(Kalla in|Samla gruppen)$/.test(x.textContent.trim())); return c ? c.getAttribute("data-gp") : null; });
+      const sec = await page.evaluate(() => { const c = [...document.querySelectorAll(".gpg > .row")].find((x) => /^(Kalla in|Samla gruppen|Samla gänget)$/.test(x.textContent.trim())); return c ? c.getAttribute("data-gp") : null; });
       ok("small: the call-out row stands under Ikväll, not last under Gruppen", sec === "1", sec);
       await pic(page, "08-ikvall");
       await page.evaluate(() => { const b = document.querySelector('.gpg-ga[data-ga="gpg-ev"] button'); if (b) b.click(); }); await page.waitForSelector(".inv-form .inv-pk-g", { timeout: 8000 }); await wait(page, 500);

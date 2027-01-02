@@ -21,7 +21,7 @@
   // what one row may do: the same rules as the card (friendCard.plan)
   function act(x) {
     var b = x.b, p = F().plan({ pin: !!b, ci: !!x.ci, precise: b ? b.precise : false, n: b ? W.U.drinks(b) : 0, skaled: !!(b && b.i_skaled), write: !!(W.DM && W.DM.openWith) });
-    return p.main === "hej" && F().greeted && F().greeted(x.name) ? "hejat" : p.main;
+    return p.main === "greet" && F().greeted && F().greeted(x.name) ? "greeted" : p.main;
   }
   function left(fr) { return fr.filter(function (x) { return act(x) === "skal"; }); }
   // the friends who are out now, newest first (never by the number of drinks)
@@ -35,7 +35,7 @@
     b.addEventListener("click", function () {
       var a = act(x);
       if (a === "skal") send(x, b.closest(".fl-row"), false);
-      else if (a === "hej") {
+      else if (a === "greet") {
         b.disabled = true; b.querySelector("span").textContent = L("Skickar…", "Sending…");
         F().greet(x.name).then(function (ok) { paintGo(b, x); var t = b.closest(".fl-row"), s = t && t.querySelector(".fl-t small"); if (s) s.replaceWith(sub(x, ok ? "" : L("Det gick inte iväg. Försök igen.", "It did not go through. Try again."))); });
       }
@@ -47,9 +47,9 @@
   }
   function paintGo(b, x) {
     var a = act(x), n = x.name;
-    if (a === "hej" || a === "hejat") {   // no glass for a friend who does not drink
-      b.className = "fl-go" + (a === "hejat" ? " done" : ""); b.disabled = a === "hejat"; b.hidden = false;
-      b.innerHTML = ic(a === "hejat" ? "check" : "hand") + "<span>" + esc(a === "hejat" ? L("Hälsat", "Said hi") : L("Hej", "Hi")) + "</span>"; b.setAttribute("aria-label", a === "hejat" ? L("Du har hälsat på ", "You said hi to ") + n : L("Säg hej till ", "Say hi to ") + n);
+    if (a === "greet" || a === "greeted") {   // no glass for a friend who does not drink
+      b.className = "fl-go" + (a === "greeted" ? " done" : ""); b.disabled = a === "greeted"; b.hidden = false;
+      b.innerHTML = ic(a === "greeted" ? "check" : "hand") + "<span>" + esc(a === "greeted" ? L("Hälsat", "Said hi") : L("Hej", "Hi")) + "</span>"; b.setAttribute("aria-label", a === "greeted" ? L("Du har hälsat på ", "You said hi to ") + n : L("Säg hej till ", "Say hi to ") + n);
       return;
     }
     b.className = "fl-go" + (a === "skaled" ? " done" : a === "skal" ? "" : " fl-plain"); b.disabled = a === "skaled"; b.hidden = !a;
@@ -125,6 +125,13 @@
     setTimeout(F().late, 250);
     return sec;
   }
+  // the face, the name and since when in a friend's row of the bar card (js/pnds.js friendRows): a tap opens the friend card (js/friendcard.js reads
+  // data-fcopen). polish2, user test 2 Jan 2027: "Lisa 2 ikväll. I tap on her face and name. Nothing happens". av = the face (html), ci = only checked in
+  function barFace(n, id, av, ci, b) {
+    var t = ""; try { t = PN.since.line({ b: b || null, ci: ci || undefined, name: n }); } catch (e) {}
+    t = t ? t.charAt(0).toUpperCase() + t.slice(1) : ci ? L("Incheckad", "Checked in") : L("Här nu", "Here now");
+    return '<button type="button" class="pn-bs-fo" data-fcopen="' + id + '" data-fcname="' + esc(n) + '">' + av + '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs">' + (ci ? ic("pin-check") : "") + "<span>" + esc(t) + "</span></small></span></button>";
+  }
   // nobody is out: say it, and one way forward (tonight's answers of the gang). No network, or the last polls failed: we do not know who is
   // out, and then we say that (lane offline's rule; its helper PN.fill.say draws the line when it is there)
   // old() = do the pins tell how it is NOW? "" = yes · "off" = no network · "slow" = the last polls failed, or no poll ever worked since the
@@ -154,5 +161,5 @@
     body.appendChild(c);
     return c;
   }
-  PN.friendList = { fill: fill, out: out, empty: empty, left: left, act: act, old: old };
+  PN.friendList = { fill: fill, out: out, empty: empty, left: left, act: act, old: old, barFace: barFace };
 })();
