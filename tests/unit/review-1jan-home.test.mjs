@@ -17,7 +17,7 @@ test("alarm box on a phone without popovers: after the last card nothing of it s
 test("SOS goes out although the phone says that it is offline", async () => {
   const p = phone({ online: false }); p.A.invoke = (n, b) => { p.calls.push({ push: b.event, body: b }); return Promise.resolve({ data: { sent: 4 } }); };
   p.PN.sos.open(); await p.settle(); p.btn(/^Skicka SOS/).click(); await p.run(8000);
-  assert.equal(p.pushes("sos").length, 1); assert.match(p.card().textContent, /SOS nådde 4/);
+  assert.equal(p.pushes("sos").length, 1); assert.match(p.card().textContent, /Skickat till 4/);
 });
 test("two friends need help: the second SOS waits under the first and comes after it, also with two unknown places", async () => {   // changed: a button with his name in place of "Ett SOS till väntar"
   for (const [a, b] of [["60.15110,15.18761", "60.16001,15.20003"], ["0.00000,0.00000", "0.00000,0.00000"]]) {

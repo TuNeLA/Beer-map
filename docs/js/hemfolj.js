@@ -78,7 +78,7 @@
   function soft(f) { if (!isRough(f.acc)) return f; var b = window.PN.sos.blur(f.lat, f.lng, f.acc); return { lat: b.lat, lng: b.lng, acc: f.acc, at: f.at }; }
   function ringOf(w) { var b = window.PN.sos.blur(w.lat, w.lng, w.acc); b.dy = b.r / 111320; b.dx = b.dy / Math.max(0.1, Math.cos(b.lat * Math.PI / 180)); return b; }   // + the half size of the ring in degrees
   // "inom 500 m · för 2 min sedan": how wrong the place can be, rounded up, and how old it is (reader "safety", home-i: a huge ring with no time)
-  function roughly(w) { var r = ringOf(w).r, k = r < 1000 ? 100 : 1000, a = w.age_s; return L("inom ", "within ") + dist(Math.ceil(r / k) * k).replace(/[.,]0 km/, " km") + (a == null ? "" : " · " + (a < 60 ? L("nyss", "just now") : L("för " + Math.round(a / 60) + " min sedan", Math.round(a / 60) + " min ago"))); }
+  function roughly(w) { var r = ringOf(w).r, k = r < 1000 ? 100 : r < 5000 ? 500 : 1000, a = w.age_s; return L("inom ", "within ") + dist(Math.ceil(r / k) * k).replace(/[.,]0 km/, " km") + (a == null ? "" : " · " + (a < 60 ? L("nyss", "just now") : L("för " + Math.round(a / 60) + " min sedan", Math.round(a / 60) + " min ago"))); }
   function aboutHTML(w) { return "<span><b>" + esc(w.name + L(", ungefär här", ", about here")) + "</b><small>" + esc(roughly(w)) + "</small></span>"; }
   function softPos(pos) {   // the same for a GeolocationPosition
     var c = pos && pos.coords; if (!c || !isRough(c.accuracy)) return pos;

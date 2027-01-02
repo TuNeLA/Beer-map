@@ -124,7 +124,7 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
     await page.evaluate(() => { const b = document.querySelector('#hf-banner [data-home][data-sure]'); if (b) b.click(); }); const card = () => page.evaluate(() => (document.querySelector(".hm1-card") || {}).textContent || ""); await until(page, async () => /Skicka sms/.test(await card()), 6000); await wait(page, 400);
     const a = { t: await card(), more: await toasts(page), line: await line(page), banner: await page.evaluate(() => !document.getElementById("hf-banner").hidden) }; await shot(page, "05-hemma-no-net");
     // lane fixhome (1 Jan 2027): the same facts on the ONE card of "Jag är hemma" (with "Ångra"), and no second message that says the opposite
-    ok(/(Ingen kontakt med servern\. Vi försöker igen|Sparat\. Vi säger till gruppen när du har täckning)\./.test(a.t) && /Skicka sms/.test(a.t) && /Ångra/.test(a.t) && !a.more && !a.banner && /^Hemma väntar på nät/.test(a.line), "Hemma with no network: kept, said once, a text message as the way around, the sharing stops here", a);
+    ok(/(Ingen kontakt med servern|Inget nät\. Gruppen vet det inte än)\. Håll appen öppen, eller skicka sms\./.test(a.t) && /Skicka sms/.test(a.t) && /Ångra/.test(a.t) && !a.more && !a.banner && /^Hemma väntar på nät/.test(a.line), "Hemma with no network: kept, said once, a text message as the way around, the sharing stops here", a);
     await clean(page); srv.net = "up"; await page.evaluate(() => PN.refresh()); await until(page, async () => srv.calls.filter((c) => c === "walk_end").length > 1 && srv.walk.live === false, 8000);
     let told = ""; await until(page, async () => !!(told = await page.evaluate(() => (/[^.]*vet att du är hemma/.exec(document.body.innerText) || [""])[0].trim())), 8000);   // my line, or the card of lane home
     ok(srv.walk.live === false && !!told, "Hemma: the network is back, the server knows, the person is told", { live: srv.walk.live, told }); await ctx.close();
@@ -135,7 +135,7 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
     await page.evaluate((g) => SAFETY.block({ kind: "person", group: g, k: "0123456789abcdef", name: "Lisa" }), G); await wait(page, 400); await page.evaluate(() => [...document.querySelectorAll(".sf-card button")].find((b) => /^Blockera$/.test(b.textContent.trim())).click());
     const at = await names(); await until(page, async () => (await toasts(page)).length > 0, 4000); await wait(page, 400); const t = await toasts(page); await shot(page, "06-block-no-net");
     ok(at === "Ida,Oskar", "Blockera with no network: the person is gone from this phone in the same moment", at);
-    ok(/^Lisa är dold här\. Vi blockerar så fort du har nät\./.test(t), "Blockera: it says the truth (hidden here, blocked when there is a network)", t);
+    ok(/^Lisa är dold för dig\. Blockeringen går igenom när du har nät\./.test(t), "Blockera: it says the truth (hidden here, blocked when there is a network)", t);
     await clean(page); srv.net = "up"; await page.evaluate(() => PN.refresh()); await until(page, () => srv.blocked.length > 0, 8000); await wait(page, 900);
     ok(srv.blocked.length === 1 && /Lisa är blockerad/.test(await toasts(page)) && (await names()) === "Ida,Oskar", "Blockera: sent when the network is back, and only then 'är blockerad'", { n: srv.blocked.length, t: await toasts(page), names: await names() }); await ctx.close();
   });

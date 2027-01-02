@@ -83,8 +83,9 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
     if (want("B")) {   // the phone is 800 m from home; then the SOS
       const { ctx, page, errs } = await open(b, { home: AWAY, geo: { latitude: HERE.lat, longitude: HERE.lng, accuracy: 12 } });
       await taxi(page);
-      const r = await page.evaluate(() => { const q = (s) => document.querySelector("#sheet-body " + s), t = (e) => (e ? Math.round(e.getBoundingClientRect().top) : -1); const rows = [...document.querySelectorAll("#sheet-body .hs-row")].map((e) => (e.querySelector(".ds-row-t span") || e).textContent); return { rows, y112: t(q(".hs-112")), home: !!q(".hs-athome") }; });
-      ok("A Ta dig hem: 'Jag är hemma' is there but last; Ring 112 is in the first 844 px as before", r.home && r.rows[r.rows.length - 1] === "Jag är hemma" && r.y112 > 0 && r.y112 < 800, r);
+      const r = await page.evaluate(() => { const box = (s) => { const e = document.querySelector("#sheet-body " + s), q = e && e.getBoundingClientRect(); return q ? [Math.round(q.top), Math.round(q.bottom), Math.round(q.height)] : null; }; const rows = [...document.querySelectorAll("#sheet-body .hs-row")].filter((e) => !e.hidden).map((e) => (e.querySelector(".ds-row-t span") || e).textContent); return { rows, c112: box(".hs-112"), sos: box(".hs-sosrow"), first: document.querySelector("#sheet-body").firstElementChild.className }; });
+      ok("A Ta dig hem with a saved home: 112 and SOS first, side by side, 80 px, in sight; 'Ändra hemadress' and 'Fler taxibolag' last", /hs-two/.test(r.first) && r.c112 && r.sos && r.c112[0] === r.sos[0] && r.c112[2] >= 80 && r.sos[1] < 844 / 2 && r.rows.includes("Jag är hemma") && /^Ändra hemadress,Fler taxibolag$/.test(r.rows.slice(-2).join()), r);
+      await page.evaluate(() => { document.getElementById("sheet-body").scrollTop = 9999; }); await wait(page, 200); const st = await page.evaluate(() => { const q = document.querySelector("#sheet-body .hs-sosrow").getBoundingClientRect(); return [q.top > 0 && q.bottom < innerHeight, document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2).closest(".hs-sosrow") !== null]; }); ok("A 112 and SOS stay when the sheet is scrolled", st[0] && st[1], st);
       await js(page, "#sheet-body .hs-athome");
       let c = await cardWith(page, /Är du hemma nu/);
       ok("A 800 m from home: one question on top of the sheet, it does not say where home is", !!c && /Är du hemma nu\?/.test(c.t) && c.top && min44(c) && !/\d ?(m|km)\b/.test(c.t), c);
@@ -92,26 +93,31 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       ok("A 'Nej, inte än': nobody is told", n("mark_home") === 0 && n("push") === 0 && !(await card(page)));
       /* ---------- B. SOS, me ---------- */
       await page.evaluate(() => { const s = document.getElementById("sheet"); if (s.hidden) document.getElementById("btn-taxi").click(); }); await wait(page, 700);
-      await js(page, "#sheet-body .hs-sosrow"); c = await cardWith(page, /2 grupper/);
-      ok("B SOS 1: a question over the sheet: whom it alerts, where I am, 112; nothing is sent yet", !!c && /Skicka SOS\?/.test(c.t) && /grupp/.test(c.t) && /var du är/.test(c.t) && c.b.some((x) => x.href === "tel:112") && min44(c) && c.top && n("push") === 0, c);
-      await tap(page, "^Skicka SOS"); c = await cardWith(page, /SOS nådde/); await until(page, () => n("post_group_msg") === 2); const p = last("push", (x) => x.event === "sos"), L = calls.filter((x) => x.fn === "post_group_msg").map((x) => x.body.p_body);
+      await js(page, "#sheet-body .hs-sosrow"); c = await cardWith(page, /alla i .+ och /);
+      ok("B SOS 1: a question over the sheet: whom it alerts, where I am, 112; nothing is sent yet", !!c && /Skicka SOS\?/.test(c.t) && /Vi larmar alla i Ludvika Lager och /.test(c.t) && /var du är/.test(c.t) && c.b.some((x) => x.href === "tel:112") && min44(c) && c.top && n("push") === 0, c);
+      await tap(page, "^Skicka SOS"); c = await cardWith(page, /Skickat till/); await until(page, () => n("post_group_msg") === 2); const p = last("push", (x) => x.event === "sos"), L = calls.filter((x) => x.fn === "post_group_msg").map((x) => x.body.p_body);
       ok("B SOS 2: the alert goes out with my place, and a line stands in both group chats", !!p && Math.abs(p.body.lat - HERE.lat) < 1e-4 && L.length === 2 && L.every((t) => t.startsWith(HEAD) && /Ring mig\./.test(t)), { p, L });
-      ok("B SOS 2: the card says how many phones it reached, with 112 and 'Jag är okej nu'", !!c && /SOS nådde 4 telefoner/.test(c.t) && c.b.some((x) => x.href === "tel:112") && c.b.some((x) => /Jag är okej nu/.test(x.t)), c);
+      ok("B SOS 2: the card says how many phones it reached, with 112 and 'Jag är okej nu'", !!c && /Skickat till 4 telefoner/.test(c.t) && c.b.some((x) => x.href === "tel:112") && c.b.some((x) => /Jag är okej nu/.test(x.t)), c);
       RPC.group_msgs = (x) => (x.p_group_id === G ? [{ id: 900, name: "Oskar", is_me: false, created_at: new Date(Date.now() + 5000).toISOString(), body: "Jag går till Anton nu." }] : []);
       let heard = ""; for (let i = 0; i < 24 && !/Jag går till Anton/.test(heard); i++) { await wait(page, 500); heard = ((await card(page)) || { t: "" }).t; }
       ok("B SOS 3: the answer of a friend shows on my card", /Oskar ?Jag går till Anton nu/.test(heard), heard);
       await tap(page, "^Jag är okej nu"); await until(page, () => n("post_group_msg", (x) => /^Jag är okej nu/.test(x.p_body)) === 2); await gone(page); ok("B 'Jag är okej nu' tells the groups and closes", n("post_group_msg", (x) => /^Jag är okej nu/.test(x.p_body)) === 2 && !(await card(page)));
       // the phone says "offline", but the network works (WebKit bug 227113): the SOS goes out
-      await page.evaluate(() => { Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false }); window.PN.sos.open(); }); await cardWith(page, /Skicka SOS/); let was = n("push", (x) => x.event === "sos"); await tap(page, "^Skicka SOS"); c = await cardWith(page, /SOS nådde/);
-      ok("B a wrong offline flag does not stop the SOS", !!c && /SOS nådde 4 telefoner/.test(c.t) && n("push", (x) => x.event === "sos") === was + 1 && await page.evaluate(() => navigator.onLine === false), c);
+      await page.evaluate(() => { Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false }); window.PN.sos.open(); }); await cardWith(page, /Skicka SOS/); let was = n("push", (x) => x.event === "sos"); await tap(page, "^Skicka SOS"); c = await cardWith(page, /Skickat till/);
+      ok("B a wrong offline flag does not stop the SOS", !!c && /Skickat till 4 telefoner/.test(c.t) && n("push", (x) => x.event === "sos") === was + 1 && await page.evaluate(() => navigator.onLine === false), c);
       await page.evaluate(() => { delete navigator.onLine; }); await tap(page, "^Stäng"); await gone(page);
+      // "Stäng" takes only the card: a red sign stays on the map, one tap opens the card again (lane safe, 2 Jan 2027)
+      await js(page, "#sheet-close"); const sign = () => page.evaluate(() => { const e = document.querySelector(".hud-left .so-chip"), q = e && e.getBoundingClientRect(); return e && q.width > 0 ? { t: e.textContent.trim(), h: Math.round(q.height), top: !!document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2).closest(".so-chip"), bg: getComputedStyle(e).backgroundColor } : null; });
+      const sg = await until(page, sign); ok("B after 'Stäng': the red sign 'SOS pågår' is on the map, 44 px, nothing lies over it", !!sg && /^SOS pågår/.test(sg.t) && sg.h >= 44 && sg.top && /^rgb\((1[5-9]\d|2\d\d), [0-5]?\d, [0-9]?\d\)$/.test(sg.bg), sg);
+      await js(page, ".hud-left .so-chip"); c = await cardWith(page, /Skickat till 4/); ok("B one tap on the sign: my SOS again, no second alarm", !!c && /Jag är okej nu/.test(c.t) && n("push", (x) => x.event === "sos") === was + 1, c);
+      await tap(page, "^Jag är okej nu"); await gone(page); ok("B 'Jag är okej nu': the sign is gone", !!(await until(page, async () => !(await sign()))));
       // no network
       await page.evaluate(() => window.PN.sos.open()); await cardWith(page, /Skicka SOS/); await net(ctx, false); await tap(page, "^Skicka SOS"); c = await cardWith(page, /Inget nät/);
       ok("B no network: the truth at once, 112 first, an sms with the place", !!c && /Inget nät/.test(c.t) && /inte skickat/.test(c.t) && c.b[0].href === "tel:112" && c.b.some((x) => /^sms:/.test(x.href) && /maps\.google/.test(decodeURIComponent(x.href))), c);
       was = n("push", (x) => x.event === "sos"); await net(ctx, true); await until(page, () => n("push", (x) => x.event === "sos") > was, 15000);
-      ok("B the signal is back: it goes by itself", n("push", (x) => x.event === "sos") === was + 1); await cardWith(page, /SOS nådde/);
+      ok("B the signal is back: it goes by itself", n("push", (x) => x.event === "sos") === was + 1); await cardWith(page, /Skickat till/);
       // "Jag är okej nu" with no network: the friends go on looking, so the card stays and says it
-      await net(ctx, false); await tap(page, "^Jag är okej nu"); c = await cardWith(page, /Gruppen vet det inte än/); ok("B 'Jag är okej nu' does not get through: the card stays, with 'Försök igen nu'", !!c && /De tror att du behöver hjälp/.test(c.t) && c.b.some((x) => /^Försök igen nu/.test(x.t)) && min44(c), c);
+      await net(ctx, false); await tap(page, "^Jag är okej nu"); c = await cardWith(page, /Gruppen vet det inte än/); ok("B 'Jag är okej nu' does not get through: the card stays, with 'Försök igen'", !!c && /De tror att du behöver hjälp/.test(c.t) && c.b.some((x) => /^Försök igen/.test(x.t)) && min44(c), c);
       const okays = () => n("post_group_msg", (x) => /^Jag är okej nu/.test(x.p_body)), ok0 = okays(); await net(ctx, true); await until(page, () => okays() >= ok0 + 2, 15000); ok("B the signal is back: the groups get it, and the card closes", okays() === ok0 + 2 && await gone(page), { ok0, now: okays() });
       ok("B no page errors", errs.length === 0, errs); await ctx.close();
     }
@@ -163,7 +169,7 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       let over = false; const walk = { id: 9, live: true, n: 3, watching: 2, ends_at: iso(-100), started_at: iso(20), group_id: G };
       const { ctx, page, errs } = await open(b, { home: { ...HERE, r: 300 }, geo: { latitude: HERE.lat, longitude: HERE.lng, accuracy: 12 }, rpc: { mark_home: { ok: true }, walk_poll: () => ({ v: 1, now: new Date().toISOString(), mine: over ? null : walk, watching: [] }), walk_end: () => { over = true; return { ...walk, live: false, end_reason: "home" }; } } });
       await page.evaluate(() => window.HEMFOLJ.openWalkLink("0")); await until(page, () => page.evaluate(() => !!(window.HEMFOLJ._mine() || {}).live)); await net(ctx, false); await page.evaluate(() => window.PN.home.arrived("walk", { sure: true }));
-      const t = () => page.evaluate(() => (document.querySelector(".hm1-card") || {}).textContent || ""), c = await until(page, async () => { const x = await t(); return /Sparat|Ingen kontakt/.test(x) ? x : ""; }, 20000);
+      const t = () => page.evaluate(() => (document.querySelector(".hm1-card") || {}).textContent || ""), c = await until(page, async () => { const x = await t(); return /Inget nät|Ingen kontakt/.test(x) ? x : ""; }, 20000);
       ok("H 'hemma' with no network: the card says that it waits, with an sms and 'Ångra'", /Skicka sms/.test(c) && /Ångra/.test(c) && n("walk_end") === 0, c);
       await page.goto("about:blank"); await net(ctx, true); await page.goto(BASE); await until(page, () => n("walk_end") > 0 && n("push", (x) => x.event === "walk_home") > 0, 25000);
       ok("H the next start: the walk ends and the friends who followed are told (once)", n("walk_end", (x) => x.p_id === 9 && x.p_reason === "home") > 0 && n("push", (x) => x.event === "walk_home" && x.walk_id === 9) === 1, calls.filter((x) => /walk_end|push/.test(x.fn)));

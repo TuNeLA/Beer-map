@@ -33,9 +33,9 @@ const snap = (page) => page.evaluate(() => {
   const text = s.innerText || "";
   return { open: !s.hidden, title: document.getElementById("sheet-title").textContent.trim(), calls: call.length, amber: [...b.querySelectorAll(".btn-amber")].filter(vis).length,
     callHref: call[0] && call[0].getAttribute("href"), callText: call[0] && call[0].textContent.replace(/\s+/g, " ").trim(), callTarget: call[0] && call[0].getAttribute("target"),
-    rows: [...b.querySelectorAll(".hs .hs-list .hs-row")].map(row), safe: [...b.querySelectorAll(".hs-safe .hs-row")].map(row),
-    safeH: (b.querySelector("h3.hs-h") || {}).textContent || "", old: b.querySelectorAll(".rnd-taxirow, .hf-taxi-row, details.rnd-more, .sf-112-btn, .taxi-row").length,
-    looks: [...new Set([...b.querySelectorAll("a,button")].filter(vis).map((e) => e.classList.contains("hs-row") ? "row" : e.classList.contains("hs-call") ? "call" : "other:" + e.className))],
+    rows: [...b.querySelectorAll(".hs .hs-list .hs-row")].map(row), safe: [...b.querySelectorAll(".hs-two .hs-b")].map((e) => { const r = e.getBoundingClientRect(); return { tag: e.tagName, t: (e.querySelector("b") || {}).textContent || "", sub: (e.querySelector("small") || {}).textContent || "", href: e.getAttribute("href"), icon: !!e.querySelector("svg"), vis: vis(e), h: Math.round(r.height), top: Math.round(r.top), seen: r.top >= 0 && r.bottom <= innerHeight }; }), first: (b.firstElementChild || {}).className || "",
+    old: b.querySelectorAll(".rnd-taxirow, .hf-taxi-row, details.rnd-more, .sf-112-btn, .taxi-row").length,
+    looks: [...new Set([...b.querySelectorAll("a,button")].filter(vis).map((e) => e.classList.contains("hs-row") ? "row" : e.classList.contains("hs-call") ? "call" : e.classList.contains("hs-b") ? "big" : "other:" + e.className))],
     emoji: (text.match(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{20E3}]/gu) || []).join(""), text: text.replace(/\s+/g, " ").slice(0, 400),
     small: tap.filter((x) => x.h < 44 || x.w < 44), out: tap.filter((x) => x.l < 0 || x.r > innerWidth), hscroll: [b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - innerWidth] };
 });
@@ -52,25 +52,25 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
       // sweepE T-30/T-35 (owner O-7): the door moved from "⋯ Mer" (now Lager = layers only) to Min kväll › Ta dig hem
       "Min kväll → Ta dig hem": async () => { await page.evaluate(() => window.PNIKV.open()); await wait(page, 900);
         await page.evaluate(() => { const r = document.querySelector("#sheet-body .pn-ikm-home"); if (r) r.click(); }); } };
-    const WANT = ["Följ mig hem", "Dela taxin", "Spara hemadress", "Fler taxibolag"];
+    const WANT = ["Följ mig hem", "Dela taxin", "Jag är hemma", "Spara hemadress", "Fler taxibolag"];   // lane safe (2 Jan 2027): the address and more taxi firms last
     let s = null;
     for (const [name, go] of Object.entries(ways)) {
       await go(); await wait(page, 900);
       s = await snap(page);
       ok(`entry ${name}: new sheet, ONE amber call button with a tel: href`, s.open && /^Ta dig hem/.test(s.title) && s.calls === 1 && s.amber === 1 && s.callHref === "tel:+4624013900" && s.old === 0, s);
-      ok(`entry ${name}: rows = ${WANT.join(" · ")} + safety Ring 112 · SOS till gruppen`, JSON.stringify(titles(s.rows)) === JSON.stringify(WANT) && JSON.stringify(titles(s.safe)) === JSON.stringify(["Ring 112", "SOS till gruppen"]), { rows: titles(s.rows), safe: titles(s.safe) });
+      ok(`entry ${name}: rows = ${WANT.join(" · ")} + on top Ring 112 · SOS`, JSON.stringify(titles(s.rows)) === JSON.stringify(WANT) && JSON.stringify(titles(s.safe)) === JSON.stringify(["Ring 112", "SOS"]), { rows: titles(s.rows), safe: titles(s.safe) });
       await close(page);
     }
     await ways["#btn-taxi"](); await wait(page, 900); s = await snap(page);
     ok("primary says who and the number: Ring Ludvikataxi 0240-139 00", /^Ring Ludvikataxi\s*0240-139 00$/.test(s.callText), s.callText);
-    ok("one row style: every row has an icon, a title, one sub-line and a chevron; only 'call' and 'row' looks in the sheet", s.rows.concat(s.safe).every((r) => r.icon && r.t && r.sub && r.chev) && s.looks.sort().join() === "call,row", { looks: s.looks, rows: s.rows });
-    ok("safety is a group of its own: 'Om något händer', Ring 112 = tel:112", s.safeH === "Om något händer" && s.safe[0].href === "tel:112" && s.safe[0].tag === "A", s.safe);
+    ok("one row style: every row has an icon, a title, one sub-line and a chevron; only 'big' (112, SOS), 'call' and 'row' looks in the sheet", s.rows.every((r) => r.icon && r.t && r.sub && r.chev) && s.looks.sort().join() === "big,call,row", { looks: s.looks, rows: s.rows });
+    ok("112 and SOS are the first thing in the sheet: two big buttons side by side, in sight, Ring 112 = tel:112", /hs-two/.test(s.first) && s.safe.length === 2 && s.safe[0].top === s.safe[1].top && s.safe.every((x) => x.h >= 80 && x.seen && x.icon) && s.safe[0].href === "tel:112" && s.safe[0].tag === "A", s.safe);
     ok("no emoji in the sheet's visible text", s.emoji === "", { emoji: s.emoji, text: s.text });
     ok("every target is at least 44 px", s.small.length === 0, s.small);
     ok("390: nothing outside the screen, no sideways scroll", s.out.length === 0 && s.hscroll.every((v) => v <= 0), { out: s.out, hs: s.hscroll });
     // function count: before = Följ mig hem, taxi, Spara hemadress, Fler taxibolag (2 numbers), Dela taxin, Ring 112, SOS = 9 controls
     const all = s.calls + s.rows.length + s.safe.length;
-    ok("same 9 functions as the old sheet (1 call + 4 rows + 2 more numbers + 112 + SOS)", all === 9, { all, rows: s.rows.map((r) => r.t) });
+    ok("the same functions as the old sheet, none is lost (1 call + 5 rows + 2 more numbers + 112 + SOS)", all === 10, { all, rows: s.rows.map((r) => r.t) });
 
     // each row does its old job
     const more = await page.evaluate(() => {
@@ -81,7 +81,7 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
     ok("Fler taxibolag: says the towns, a tap opens 2 more numbers as tel: rows (44 px+)", more.sub === "Borlänge, Hedemora" && more.a.every((x) => x.hid) && more.ex === "true" && more.b.length === 2 && more.b.every((x) => !x.hid && x.h >= 44) &&
       more.b[0].href === "tel:+4624313100" && more.b[1].href === "tel:+4622680400" && /0243-131 00/.test(more.b[0].t), more);
     s = await snap(page);
-    ok("Fler taxibolag open: still no emoji, 44 px, one row style", s.emoji === "" && s.small.length === 0 && s.looks.sort().join() === "call,row", { e: s.emoji, small: s.small, looks: s.looks });
+    ok("Fler taxibolag open: still no emoji, 44 px, one row style", s.emoji === "" && s.small.length === 0 && s.looks.sort().join() === "big,call,row", { e: s.emoji, small: s.small, looks: s.looks });
     const again = await page.evaluate(() => { const m = document.querySelector("#sheet-body .hs-more"); m.click(); return [m.getAttribute("aria-expanded"), [...document.querySelectorAll("#sheet-body .hs-sub")].every((e) => e.hidden)]; });
     ok("Fler taxibolag: a second tap closes it", again[0] === "false" && again[1] === true, again);
 
@@ -125,7 +125,7 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
     await page.evaluate(() => document.getElementById("btn-taxi").click()); await wait(page, 900);
     s = await snap(page);
     const uber = s.rows.find((r) => r.t === "Uber hem");
-    ok("home saved: rows = Följ mig hem · Uber hem · Dela taxin · Ändra hemadress · Fler taxibolag", JSON.stringify(titles(s.rows)) === JSON.stringify(["Följ mig hem", "Uber hem", "Dela taxin", "Ändra hemadress", "Fler taxibolag"]) && s.calls === 1 && s.amber === 1, titles(s.rows));
+    ok("home saved: rows = Följ mig hem · Uber hem · Dela taxin · Jag är hemma · Ändra hemadress · Fler taxibolag", JSON.stringify(titles(s.rows)) === JSON.stringify(["Följ mig hem", "Uber hem", "Dela taxin", "Jag är hemma", "Ändra hemadress", "Fler taxibolag"]) && s.calls === 1 && s.amber === 1, titles(s.rows));
     ok("Uber hem = the Uber link with pickup here and drop-off home", !!uber && /m\.uber\.com/.test(uber.href) && /pickup=my_location/.test(uber.href) && /dropoff/.test(uber.href), uber);
     ok("Ändra hemadress shows the distance home", /^Hem: .*(m|km) fågelvägen$/.test((s.rows.find((r) => r.t === "Ändra hemadress") || {}).sub || ""), s.rows);
     ok("home saved: no emoji, 44 px", s.emoji === "" && s.small.length === 0, { e: s.emoji, small: s.small });
@@ -164,7 +164,7 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
     s = await snap(page);
     ok("Mora (no verified taxi): ONE amber button = 'Hitta taxi nära dig', a real link to the map search at my position", s.calls === 1 && s.amber === 1 && /^Hitta taxi nära dig/.test(s.callText) &&
       /^https:\/\/www\.google\.com\/maps\/search\/taxi\/@61\.00\d+,14\.54\d+,14z$/.test(s.callHref || "") && s.callTarget === "_blank", s);
-    ok("Mora: no phone number that we do not know (only tel:112), no 'Fler taxibolag' row, rest of the rows stay", !s.rows.some((r) => /^tel:/.test(r.href || "")) && JSON.stringify(titles(s.rows)) === JSON.stringify(["Följ mig hem", "Dela taxin", "Spara hemadress"]) && titles(s.safe).length === 2, titles(s.rows));
+    ok("Mora: no phone number that we do not know (only tel:112), no 'Fler taxibolag' row, rest of the rows stay", !s.rows.some((r) => /^tel:/.test(r.href || "")) && JSON.stringify(titles(s.rows)) === JSON.stringify(["Följ mig hem", "Dela taxin", "Jag är hemma", "Spara hemadress"]) && titles(s.safe).length === 2, titles(s.rows));
     ok("Mora: no emoji, 44 px, nothing outside", s.emoji === "" && s.small.length === 0 && s.out.length === 0, { e: s.emoji, small: s.small, out: s.out });
     await close(page);
     // the taxi file not there (lazy file failed): still a working amber button
@@ -182,7 +182,7 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
       s = await snap(page);
       ok(`360x640 ${town}: primary shown, no sideways scroll, nothing outside, 44 px, no emoji`, re.test(s.callText) && s.hscroll.every((v) => v <= 0) && s.out.length === 0 && s.small.length === 0 && s.emoji === "", { t: s.callText, hs: s.hscroll, out: s.out, small: s.small, e: s.emoji });
       const reach = await page.evaluate(() => { const b = document.getElementById("sheet-body"); b.scrollTop = 99999; const l = b.querySelector(".hs-sosrow").getBoundingClientRect(); return l.bottom <= innerHeight + 1 && l.top >= 0; });
-      ok(`360x640 ${town}: the last row (SOS) can be scrolled into view`, reach);
+      ok(`360x640 ${town}: 112 and SOS stay in sight when the sheet is scrolled to its end`, reach);
       await ctx.close();
     }
 

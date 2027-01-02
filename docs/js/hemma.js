@@ -250,7 +250,7 @@
     var s = said(); if (!s) return "";
     if (waits(s) && off()) return L("Inget nät. Gruppen vet det inte än. Håll appen öppen, eller skicka sms.", "No signal. Your group does not know it yet. Keep the app open, or send a text.");   // it goes out only while the app is open: a locked phone sends nothing
     var walked = L("De som följde dig vet att du är hemma. Sov gott.", "The people who followed you know that you are home. Sleep well."); if (o.walk) return walked;
-    if (waits(s)) return sending || firstTry(s) ? L("Säger till gruppen …", "Telling the group …") : L("Ingen kontakt med servern. Vi försöker igen.", "No contact with the server. We try again.");
+    if (waits(s)) return sending || firstTry(s) ? L("Säger till gruppen …", "Telling the group …") : L("Ingen kontakt med servern. Håll appen öppen, eller skicka sms.", "No contact with the server. Keep the app open, or send a text.");
     if (s.wid) return walked;
     if (s.told > 0) return L("Gruppen vet att du är hemma. Sov gott.", "Your group knows that you are home. Sleep well.");
     return s.told === 0 ? L("Det syns för gruppen att du är hemma. Sov gott.", "Your group can see that you are home. Sleep well.") : L("Sov gott.", "Sleep well.");

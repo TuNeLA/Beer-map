@@ -67,12 +67,12 @@ test("the clock of the phone is hours wrong: the check-in still counts, with the
 });
 test("'Jag är okej nu' with no network: the card stays and says that the group does not know it; it closes when a group has the line", async () => {
   const p = await send(phone({ fix: { ...OUTSIDE, acc: 10 } })); await p.online(false); p.btn(/^Jag är okej nu/).click(); await p.settle();
-  assert.match(p.card().textContent, /Gruppen vet det inte än.*De tror att du behöver hjälp/); assert.ok(p.btn(/^Försök igen nu/)); assert.ok(!p.toasts.some((t) => /okej/.test(t.t)));
+  assert.match(p.card().textContent, /Gruppen vet det inte än.*De tror att du behöver hjälp/); assert.ok(p.btn(/^Försök igen/)); assert.ok(!p.toasts.some((t) => /okej/.test(t.t)));
   await p.online(true); await p.settle(); assert.equal(p.card(), null); assert.match(p.toasts.at(-1).t, /Gruppen vet att du är okej/); assert.ok(p.lines().some((l) => /^Jag är okej nu/.test(l)));
 });
 test("it tries again by itself and the card does not move: 'Ring 112' is never replaced under the finger", async () => {
   const p = phone({ online: false, fix: { ...OUTSIDE, acc: 10 } }); await send(p); const b = p.btn(/^Ring 112/), n = p.tries("sos").length; await p.run(35e3); assert.ok(p.tries("sos").length >= n + 3); assert.ok(b.isConnected);
-  const q = await send(phone({ fix: { ...OUTSIDE, acc: 10 } })); await q.online(false); q.btn(/^Jag är okej nu/).click(); await q.settle(); const c = q.btn(/^Försök igen nu/); await q.run(35e3); assert.ok(c.isConnected); c.click(); await q.settle(); assert.match(q.card().textContent, /Gruppen vet det inte än/);
+  const q = await send(phone({ fix: { ...OUTSIDE, acc: 10 } })); await q.online(false); q.btn(/^Jag är okej nu/).click(); await q.settle(); const c = q.btn(/^Försök igen/); await q.run(35e3); assert.ok(c.isConnected); c.click(); await q.settle(); assert.match(q.card().textContent, /Gruppen vet det inte än/);
 });
 test("the better place did not get through: my friends still have the old one, so it goes again until it arrives", async () => {
   let ok = false; const { p, geo } = await sent({ rpc: { post_group_msg: (b) => (ok || /checkade in/.test(b.p_body) ? { data: { id: 1 } } : { error: { message: "timeout" }, status: 0 }) } });
@@ -104,7 +104,7 @@ test("no network for a long time: it goes on trying as long as the app is open, 
 });
 test("the server does not answer: it says so and tries again every 10 s", async () => {
   let n = 0; const p = phone({ fix: { ...OUTSIDE, acc: 10 }, rpc: { post_group_msg: { error: { message: "x" } } }, push: (b) => (b.event === "sos" && ++n < 3 ? { error: { message: "500" } } : { data: { sent: 2 } }) });
-  await send(p); assert.match(p.card().textContent, /Ditt SOS är inte skickatServern svarar inte/); assert.ok(p.btn(/^Försök igen nu/));
+  await send(p); assert.match(p.card().textContent, /Ditt SOS är inte skickatServern svarar inte/); assert.ok(p.btn(/^Försök igen/));
   await p.run(25000); assert.equal(n, 3); assert.match(p.card().textContent, /Skickat till 2 telefoner/);
 });
 test("nobody was reached = the card never says that it worked", async () => {

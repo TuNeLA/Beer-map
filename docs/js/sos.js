@@ -166,7 +166,7 @@
   function crews(S) {   // null = no answer: never say "no group"
     return PN.home.groups(50).then(function (g) {
       if (!g || me !== S) return S.groups;
-      S.all = g; S.groups = chosen(g); if (S.step === "ask") paintMe(); return S.groups;
+      S.all = g; S.groups = chosen(g); if (S.step === "ask") paintMe(); else if (S.step === "sent" && S.card) S.card.querySelector(".al-s").textContent = sentSub(S); return S.groups;
     });
   }
   function probe() {
@@ -257,14 +257,15 @@
     else if (s === "sent") o = sentCard(S, cancel);
     else if (s === "ok") o = { kind: "sos", icon: "check", title: L("Säger till gruppen …", "Telling the group …"), sub: L("Håll appen öppen.", "Keep the app open."), btns: [c112()] };
     else if (s === "okno") o = { kind: "sos", icon: "warn", title: L("Gruppen vet det inte än", "Your group does not know it yet"), sub: L("De tror att du behöver hjälp. Ring eller skriv till dem. Vi fortsätter försöka så länge appen är öppen.", "They think that you need help. Call them or write to them. We keep trying while the app is open."),
-      btns: [{ t: L("Försök igen nu", "Try again now"), icon: "refresh", cls: "pri big", fn: function () { okay(); } }, { t: L("Sms:a en kompis", "Text a friend"), icon: "mail", href: "sms:?&body=" + encodeURIComponent(L("Jag är okej nu.", "I am OK now.")) }, c112(), cancel] };
+      btns: [{ t: L("Försök igen", "Try again"), icon: "refresh", cls: "pri big", fn: function () { okay(); } }, { t: L("Sms:a en kompis", "Text a friend"), icon: "mail", href: "sms:?&body=" + encodeURIComponent(L("Jag är okej nu.", "I am OK now.")) }, c112(), cancel] };
     else o = nobody(S, cancel);
     var c = PN.alarm.card(o); c.classList.add("so-" + s); c.setAttribute("data-step", s);
     S.off = PN.alarm(c, { key: "sos-me", kind: "sos" }); S.card = c; listenPlace(S);
     if (s === "sent") { clearTimeout(S.ready); S.ready = setTimeout(function () { var b = c.querySelector(".al-again"); if (b) b.disabled = false; }, Math.max(0, S.sosAt + AGAIN_MS - Date.now())); }   // the server takes one alarm in 3 minutes
   }
+  function sentSub(S) { return L("SOS kl ", "SOS at ") + hhmm(S.at) + (S.groups ? L(" till ", " to ") + names(S.groups) : "") + ". " + (S.words ? L("De vet att du är hemma.", "They know that you are at home.") : placeText(S.told || S.p, true)); }
   function sentCard(S, cancel) {
-    return { kind: "sos", icon: "check", title: reached(S), sub: L("SOS kl ", "SOS at ") + hhmm(S.at) + (S.groups ? L(" till ", " to ") + names(S.groups) : "") + ". " + (S.words ? L("De vet att du är hemma.", "They know that you are at home.") : placeText(S.told || S.p, true)), body: [S.note ? row("warn", S.note) : null, feed(S)],
+    return { kind: "sos", icon: "check", title: reached(S), sub: sentSub(S), body: [S.note ? row("warn", S.note) : null, feed(S)],
       btns: [c112("", S.p), { t: L("Jag är okej nu", "I am OK now"), s: L("Gruppen får veta.", "Your group is told."), icon: "check", cls: "green", fn: function () { okay(); } },
         [{ t: L("Larma igen", "Alert again"), cls: "txt again", off: Date.now() - S.sosAt < AGAIN_MS, fn: resend }, cancel]] };
   }

@@ -61,15 +61,15 @@ test("SEND: the start of a walk follows the same rule", () => {
 });
 function map(w) {
   const on = []; const thing = (k) => (ll, o) => { const x = { k, ll, o, addTo() { on.push(x); return x; }, on() { return x; }, setLatLng(p) { x.ll = p; return x; }, setRadius(r) { x.o.radius = r; return x; }, setLatLngs() { return x; }, getElement: () => null }; return x; };
-  const layers = {}, scope = { ROUGH_M: rough, A: { map: {} }, P: { watching: [w] }, layers, esc: (s) => s, initial: () => "L", info() {}, L: (s) => s, U: { haversine }, window: { PN: { sos, airline: (x, y) => thing("line")([x, y]) }, L: { circle: thing("circle"), marker: thing("marker"), polyline: thing("line"), divIcon: (o) => o, layerGroup: () => ({ addTo() { return this; }, remove() { on.length = 0; } }) } }, String, Object };
-  const { draw } = loadFunctions(["draw", "isRough", "ringOf"].filter(has), scope); draw(); return { on, draw, scope };
+  const layers = {}, scope = { ROUGH_M: rough, A: { map: {} }, P: { watching: [w] }, layers, esc: (s) => s, initial: () => "L", info() {}, L: (s) => s, U: { haversine }, window: { PN: { sos, airline: (x, y) => thing("line")([x, y]) }, L: { circle: thing("circle"), marker: thing("marker"), polyline: thing("line"), divIcon: (o) => o, layerGroup: () => ({ addTo() { return this; }, remove() { on.length = 0; } }) } }, String, Object, Math, sv: () => true };
+  const { draw } = loadFunctions(["draw", "isRough", "ringOf", "roughly", "aboutHTML", "dist"].filter(has), scope); draw(); return { on, draw, scope };
 }
 const lisa = { id: 4, name: "Lisa", live: true, lat: 60.15112, lng: 15.18761, acc: 15, age_s: 3, home_lat: 60.158, home_lng: 15.19 };
 test("SHOW: a good place = a pin; worse than 100 m = a ring with 'ungefär här', no pin, no line, not the exact point", () => {
   const good = map(lisa); assert.ok(good.on.some((x) => x.k === "marker" && x.o.icon.className === "hf-pin")); assert.ok(good.on.some((x) => x.k === "line"));
   const bad = map({ ...lisa, acc: 800 }), pin = bad.on.filter((x) => x.k === "marker" && x.o.icon.className === "hf-pin"), ring = bad.on.find((x) => x.k === "circle" && x.o.className === "hf-ring"), says = bad.on.find((x) => x.k === "marker" && x.o.icon.className === "hf-about");
   assert.equal(pin.length, 0, "no exact pin"); assert.ok(ring && ring.o.radius >= 800); assert.match(ring.o.color, /^#[0-9a-f]{6}$/i, "the map wants a real colour");
-  assert.ok(Math.abs(haversine(says.ll[0], says.ll[1], ring.ll[0], ring.ll[1]) - ring.o.radius) < ring.o.radius * 0.02, "the words stand at the top of the ring, clear of the bars in it"); assert.match(says.o.icon.html, /Lisa · ungefär här/); assert.ok(!bad.on.some((x) => x.k === "line")); assert.ok(!bad.on.some((x) => x.ll[0] === 60.15112));
+  assert.ok(Math.abs(haversine(says.ll[0], says.ll[1], ring.ll[0], ring.ll[1]) - ring.o.radius) < ring.o.radius * 0.02, "the words stand at the top of the ring, clear of the bars in it"); assert.match(says.o.icon.html, /<b>Lisa, ungefär här<\/b><small>inom 2,5 km · nyss<\/small>/); assert.ok(!bad.on.some((x) => x.k === "line")); assert.ok(!bad.on.some((x) => x.ll[0] === 60.15112));
 });
 test("SHOW: the pin turns into a ring and back when the accuracy changes", () => {
   const m = map({ ...lisa }), cls = () => m.on.filter((x) => x.k === "marker").map((x) => x.o.icon.className).join(); assert.match(cls(), /hf-pin/);
