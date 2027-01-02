@@ -104,7 +104,7 @@ html:not(.pn-alarm-on) .al-host{display:none}
 .so-msg small{grid-column:2;grid-row:1;color:var(--ds-muted);font-size:var(--ds-fs-14)}
 .so-msg span{grid-column:1/3;overflow-wrap:anywhere}
 .so-rest{margin:calc(-1*var(--ds-3)) 0 0;padding-left:calc(28px + var(--ds-3));font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text-2)}   /* under the place: the street, the town, the metres */
-.so-112{margin:0;text-align:center;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);color:var(--ds-text-2);font-variant-numeric:tabular-nums}   /* the numbers, after the words (they stand in the button "Ring 112") */
+.so-112{margin:0;text-align:center;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);color:var(--ds-text-2)}   /* the numbers, after the words (they stand in the button "Ring 112") */
 /* who gets my SOS: one big name for each group. A tap takes it away, one more tap brings it back */
 .so-pick{display:flex;flex-wrap:wrap;gap:var(--ds-2)}
 .so-pick[hidden]{display:none}
