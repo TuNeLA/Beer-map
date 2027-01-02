@@ -128,15 +128,17 @@
   // list -> { key: [items] }; an item = { f } or a warm one { f, bar, part }
   function group(list, pre) { var o = {}; list.forEach(function (x) { var k = (pre || "") + (x.f._ck || (x.f._ck = keyOf(x.f.geometry.coordinates[0][0]))); (o[k] || (o[k] = [])).push(x); }); return o; }
   function sigOf(items, lod) { var n = 0; items.forEach(function (x) { if (!x.f._gid) x.f._gid = ++fid; n = (n * 31 + x.f._gid + (x.bar || 0) * 7919) % 2147483647; }); return items.length + ":" + n + ":" + lod + ":" + look.sig; }
+  // about how many triangles a house costs, from its corners and wings (measured in Ludvika and Falun: within 15 %). A block in Stockholm has many more than a villa
+  function cost(f, lod) { var n = f._nc || (f._nc = f.geometry.coordinates.reduce(function (a, r) { return a + r.length - 1; }, 0)), b = f.x ? f.x.list.length : f.properties.r === 1 || f.properties.r === 2 ? 1 : 0; return lod ? n * 5 + b * 14 : n * 3 + b * 10; }
   // which cells of the town get real houses: the middle of the cell within R metres of c (and never more than MAX_TRI triangles, nearest first)
   function plan(list, c, R, weak) {
     var g = group(list), kx = 111320 * Math.cos(c[1] * RAD), out = {}, tri = 0, D = Object.keys(g).map(function (k) { var q = mid(k); return [Math.max(0, Math.hypot((q[0] - c[0]) * kx, (q[1] - c[1]) * KY) - 140), k]; }).sort(function (a, b) { return a[0] - b[0]; });
-    D.forEach(function (d) { if (d[0] > R) return; var lod = d[0] < (weak ? NEAR * 0.4 : NEAR) ? 1 : 0; tri += g[d[1]].length * (lod ? 46 : 27); if (tri > (weak ? MAX_TRI * 0.4 : MAX_TRI)) return; out[d[1]] = { items: g[d[1]], lod: lod, d: d[0] }; }); return out;
+    D.forEach(function (d) { if (d[0] > R) return; var lod = d[0] < (weak ? NEAR * 0.4 : NEAR) ? 1 : 0; tri += g[d[1]].reduce(function (n, x) { return n + cost(x.f, lod); }, 0); if (tri > (weak ? MAX_TRI * 0.4 : MAX_TRI)) return; out[d[1]] = { items: g[d[1]], lod: lod, d: d[0] }; }); return out;
   }
   // A cell is made in steps of STEP houses, so one step never takes long (a cell in the middle of Falun has 150 houses). true = the cell is ready
   function make(k, x) {
     var q = mid(k), t0 = now(), warm = k.charAt(0) === "b", n = x.items.length, at = x.at || 0, part = x.items.slice(at, at + STEP), C = CIRC * Math.cos(q[1] * RAD);
-    (x.bufs || (x.bufs = [])).push(W.HOUSEMESH.build(part, look.fn, { lng: q[0], lat: q[1], near: x.lod ? 1e9 : 0, skin: look.skin })); x.at = at + STEP; var ms = now() - t0;
+    (x.bufs || (x.bufs = [])).push(W.HOUSEMESH.build(part, look.fn, { lng: q[0], lat: q[1], near: x.lod ? 1e9 : -1, skin: look.skin })); x.at = at + STEP; var ms = now() - t0;
     if (x.at < n) { stats.ms += ms; stats.max = Math.max(stats.max, ms); return false; }
     var size = x.bufs.reduce(function (a, r) { return a + r.n; }, 0), all = new Uint8Array(size * 24), o = 0; x.bufs.forEach(function (r) { all.set(new Uint8Array(r.buf), o); o += r.n * 24; });
     var c = { n: size, data: all, O: [mx(q[0]), my(q[1])], C: C, sig: x.sig, lod: x.lod, up: false, vao: null, hx: CELL[1] / 720 * C + 90, hy: CELL[0] / 2 * KY + 90, at: ++tick, warm: warm, glow: null }; x.bufs = null; x.at = 0;
@@ -175,7 +177,7 @@
 
   W.HOUSESGL = {
     LAYER: ID, ok: ok, ensure: ensure, plan: plan, feed: feed, commit: commit, drop: drop, drawn: function () { return Object.keys(show).length > 0; }, busy: function () { return !!(next || ripe); }, key: keyOf, has: function (p) { var k = keyOf(p); return !!(show[k] && cells[k] && cells[k].n); },   // is the house with this first corner drawn here? (tests)
-    why: function () { return bad; }, sig: function () { return look ? look.sig : ""; }, _state: function () { return Object.assign({ shown: Object.keys(show).length, kept: Object.keys(cells).length, houses: Object.keys(show).reduce(function (n, k) { return n + show[k].items.length; }, 0) }, stats); }, _band: band, _calm: calm, _shown: function () { return keys.slice(); }, _made: function (k) { return !!(cells[k] && cells[k].n); }, _group: group, _reset: function () { bad = ""; }
+    why: function () { return bad; }, sig: function () { return look ? look.sig : ""; }, _state: function () { return Object.assign({ shown: Object.keys(show).length, kept: Object.keys(cells).length, houses: Object.keys(show).reduce(function (n, k) { return n + show[k].items.length; }, 0) }, stats); }, _band: band, _calm: calm, _cost: cost, _shown: function () { return keys.slice(); }, _made: function (k) { return !!(cells[k] && cells[k].n); }, _group: group, _reset: function () { bad = ""; }
   };
   if (W.PN && W.PN.mod) W.PN.mod("HOUSESGL");
 })();

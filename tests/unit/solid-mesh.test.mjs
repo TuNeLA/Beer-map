@@ -54,7 +54,16 @@ test("one step never makes more than 24 houses: a full cell of a big town does n
   const v = world(), n = []; const old = v.w.HOUSEMESH.build; v.w.HOUSEMESH.build = (list, s, o) => { n.push(list.length); return old(list, s, o); }; v.feed(town(280, 280, 15)); v.run(6000); assert.ok(n.length > 8 && Math.max(...n) <= 24, n.join()); assert.equal(v.H.verify(v.m), true);
 });
 test("a weak phone gets fewer cells and no details, and never more than the limit of triangles", () => {
-  const L = town(2400, 2400, 25), c = at(1200, 1200), G = world().G, P = (weak) => G.plan(L, c, 1500, weak), a = P(false), b = P(true), tri = (p) => Object.values(p).reduce((n, x) => n + x.items.length * (x.lod ? 46 : 27), 0); assert.ok(tri(a) <= 150000 && tri(a) > 90000); assert.ok(tri(b) <= 60000); assert.ok(Object.values(b).filter((x) => x.lod).length < Object.values(a).filter((x) => x.lod).length);
+  const L = town(2400, 2400, 25), c = at(1200, 1200), G = world().G, P = (weak) => G.plan(L, c, 1500, weak), a = P(false), b = P(true), tri = (p) => Object.values(p).reduce((n, x) => n + x.items.reduce((m, i) => m + G._cost(i.f, x.lod), 0), 0); assert.ok(tri(a) <= 150000 && tri(a) > 90000, String(tri(a))); assert.ok(tri(b) <= 60000); assert.ok(Object.values(b).filter((x) => x.lod).length < Object.values(a).filter((x) => x.lod).length);
+});
+test("far from the middle the houses are made without boards, stone feet and chimneys (fewer triangles)", () => {
+  const v = world(), seen = []; const old = v.w.HOUSEMESH.build; v.w.HOUSEMESH.build = (l, s, o) => { const r = old(l, s, o), d = Math.hypot((o.lng - 15.19) * KX - 1000, (o.lat - LAT) * KY - 1000); seen.push([d, r.n / 3 / l.length]); return r; }; v.go(1000, 1000); v.feed(town(2000, 2000)); v.run(9000);
+  const near = seen.filter((x) => x[0] < 300).map((x) => x[1]), far = seen.filter((x) => x[0] > 800).map((x) => x[1]); assert.ok(near.length && far.length); assert.ok(Math.max(...far) < Math.min(...near) * 0.75, Math.max(...far) + " / " + Math.min(...near));
+});
+test("the limit counts real triangles: a city block with 60 corners and three courtyards is not one villa", () => {
+  const w = world().w, G = w.HOUSESGL, ring = (n, r, x = 0, y = 0) => { const o = Array.from({ length: n }, (_, i) => at(x + Math.cos((i / n) * 2 * Math.PI) * r, y + Math.sin((i / n) * 2 * Math.PI) * r)); return o.concat([o[0]]); }, villa = house(0, 0).f, block = { properties: { h: 18, c: "b", r: 4 }, geometry: { coordinates: [ring(60, 40), ring(16, 6, -18), ring(16, 6, 18), ring(16, 6, 0, 18)] } };
+  for (const f of [villa, block]) for (const lod of [0, 1]) { const real = w.HOUSEMESH.build([{ f }], () => ({ wall: [1, 1, 1], roof: [1, 1, 1], foot: [1, 1, 1], lamp: 0, lit: 0, glow: 0 }), { lng: 15.19, lat: LAT, near: lod ? 1e9 : -1 }).n / 3, est = G._cost(f, lod); assert.ok(est > real * 0.6 && est < real * 1.7, lod + ": " + est + " for " + real); }
+  assert.ok(G._cost(block, 1) > 8 * G._cost(villa, 1));
 });
 test("an error while making or no WebGL 2 or the switch: the old way takes over (Mapbox's layer), the houses never vanish", () => {
   const v = world(); v.w.HOUSEMESH.build = () => { throw new Error("boom"); }; v.feed(town(300, 300)); v.run(3000); assert.equal(v.fails.length, 1, "map3d.js shows the plain blocks again"); assert.equal(v.H._state().way !== "mesh", true); assert.match(v.log.join(), /boom/); assert.ok(!v.layers["olnu-houses-gl"]);
