@@ -113,9 +113,9 @@
   function outRow() {
     var sw = PN.el("span", { class: "switch", "aria-hidden": "true" }), b = PN.el("button", { type: "button", role: "switch", class: "ds-row pn-row mk-out" }, [PN.el("span", { class: "ds-row-t" }, [
       PN.el("span", { text: L("Visa att jag är ute", "Show that I am out") }), PN.el("small", { text: L("Vännerna ser din krog, inte vad du dricker.", "Friends see your bar, not what you drink.") })]), sw]);
-    function look() { var on = showsOut(); b.setAttribute("aria-checked", String(on)); sw.setAttribute("aria-checked", String(on)); b.hidden = !SOFT[own()]; }
-    b.addEventListener("click", function () { U.ls.set(OUT, showsOut() ? "0" : "1"); look(); });
-    b.look = look; look(); return b;
+    function sync() { var on = showsOut(); b.setAttribute("aria-checked", String(on)); sw.setAttribute("aria-checked", String(on)); b.hidden = !SOFT[own()]; }
+    b.addEventListener("click", function () { U.ls.set(OUT, showsOut() ? "0" : "1"); sync(); });
+    b.sync = sync; sync(); return b;
   }
 
   /* ---------- the choice ---------- */
@@ -129,7 +129,7 @@
       KINDS.forEach(function (k) {
         var b = PN.el("button", { type: "button", role: "radio", class: "mk-o", "data-mkk": k, "aria-checked": String(k === now), "aria-label": label(k) }, [face6(k), PN.el("span", { class: "mk-n", text: label(k) })]);
         b.addEventListener("click", function () {
-          choose(k); sw.look(); try { W.FX.vibrate(12); } catch (e) {}
+          choose(k); sw.sync(); try { W.FX.vibrate(12); } catch (e) {}
           box.querySelectorAll(".mk-o").forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); });
         });
         box.appendChild(b);
