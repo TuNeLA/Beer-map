@@ -18,12 +18,13 @@ async function settle(page, ms) {
 // every solid of the data whose middle is in the view must be drawn by one of our layers
 const missing = (page) => page.evaluate(async () => {
   const g = BASEMAP.mapbox().getMapboxMap(), b = __map.getBounds(), D = [0.02, 0.04], out = []; let n = 0;
-  const ids = ["olnu-roofs-3d", "olnu-roofs-rest", "olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d", "olnu-arena-3d"].filter((l) => g.getLayer(l) && g.getZoom() >= (g.getLayer(l).minzoom || 0) && g.getZoom() < (g.getLayer(l).maxzoom || 24));
+  const ids = ["olnu-roofs-3d", "olnu-roofs-rest", "olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d", "olnu-arena-3d", "olnu-bars-body", "olnu-bar-house"].filter((l) => g.getLayer(l) && g.getZoom() >= (g.getLayer(l).minzoom || 0) && g.getZoom() < (g.getLayer(l).maxzoom || 24));
   for (let y = Math.floor(b.getSouth() / D[0]); y <= Math.floor(b.getNorth() / D[0]); y++) for (let x = Math.floor(b.getWest() / D[1]); x <= Math.floor(b.getEast() / D[1]); x++) {
     const r = await fetch("./buildings3d/lm-" + y + "_" + x + ".json"); if (!r.ok) continue;
     for (const f of (await r.json()).features) {
       const q = f.geometry.coordinates[0]; let X = 0, Y = 0; for (let i = 0; i < q.length - 1; i++) { X += q[i][0]; Y += q[i][1]; } X /= q.length - 1; Y /= q.length - 1;
       if (!b.pad(-0.08).contains([Y, X]) || (window.LANDMARKS3D && LANDMARKS3D.owns([X, Y]))) continue; n++;   // owns: drawn by js/landmarks3d.js (test: trees-pw.js)
+      if (g.getZoom() >= HOUSES3D.Z_MIN && MAP3D._stats().roofsOn && MAP3D._has(q[0])) continue;   // true roofs (js/houses-gl.js): not a layer that one can ask
       const pts = [g.project([X, Y])].concat(q.slice(0, 6).map((k) => g.project([k[0] + (X - k[0]) * 0.08, k[1] + (Y - k[1]) * 0.08])));
       if (!pts.some((k) => g.queryRenderedFeatures([[k.x - 2, k.y - 2], [k.x + 2, k.y + 2]], { layers: ids }).length)) out.push([+Y.toFixed(5), +X.toFixed(5), f.properties]);
     }
@@ -65,12 +66,12 @@ async function open(b, style, tag) {
     ok(o === "0", "Ludvika, Carlavägen: Mapbox's own houses are hidden", { o });
     ok(s.mbHid && s.lm > 1000, "the Lantmäteriet solids are there", { lm: s.lm, mbHid: s.mbHid });
     let m = await missing(page); ok(m.n > 30 && m.miss === 0, "EVERY Lantmäteriet house in the view is drawn (" + m.n + ")", m);
-    ok(s.roofs && s.roofs.state === "ok" && s.roofsOn, "real roofs and windows are drawn", s.roofs);
+    ok(s.roofs && s.roofs.state === "ok" && s.roofsOn && s.roofs.way === "mesh" && s.roofs.mesh.tri > 500 && !s.roofs.mesh.err, "real roofs and windows are drawn, by our own layer", s.roofs);
     await view(PIT, 16, 0, 0, "2-2d-far"); m = await missing(page); ok(m.n > 150 && m.miss === 0, "zoom 16: every house is drawn (" + m.n + ")", m);
     await view(PIT, 17, 55, 0, "3-3d"); await view(PIT, 18, 60, -25, "4-pitchers"); await view([60.1503, 15.1905], 16, 58, 0, "5-town"); await view([60.1466, 15.1965], 17, 58, 0, "6-villas"); await view([60.1425, 15.1770], 16, 58, 0, "7-industry");
     await view([59.3326, 18.0649], 17, 0, 0, "8-stockholm"); o = await op();
     ok(/^\["interpolate"/.test(o), "Stockholm (no Lantmäteriet data): Mapbox's houses are back", { o });   // basemap.js buildingsNear() sets this value
-    await view(PIT, 17, 0, 0); ok(await op() === "0", "back in Ludvika: hidden again"); m = await missing(page); ok(m.miss === 0, "and every house is there again (" + m.n + ")", m);
+    await view(PIT, 17, 0, 0); ok(await op() === "0", "back in Ludvika: hidden again"); m = await missing(page); ok(m.miss === 0 && await page.evaluate(() => MAP3D._stats().roofsOn), "and every house is there again with its roof (" + m.n + ")", m);
     ok(errs.length === 0, "no page / console errors", errs); await ctx.close();
   }
   {
