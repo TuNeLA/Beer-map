@@ -59,7 +59,7 @@ test("the sign 'Följ mig hem: på' says who sees me. Never '0 vänner': it says
 test("a friend who walks home with a rough place: the size and the age stand on the map", () => {
   const ringOf = (w) => ({ r: w.acc + 62 }), dist = (d) => (d < 1000 ? Math.round(d / 10) * 10 + " m" : (d / 1000).toFixed(1).replace(".", ",") + " km"), { roughly } = walk(["roughly"], { ringOf, dist });
   assert.equal(roughly({ acc: 400, age_s: 130 }), "inom 500 m · för 2 min sedan"); assert.equal(roughly({ acc: 120, age_s: 12 }), "inom 200 m · nyss"); assert.equal(roughly({ acc: 2400, age_s: 300 }), "inom 2,5 km · för 5 min sedan"); assert.equal(roughly({ acc: 400 }), "inom 500 m");
-  assert.match(functionSource(src("js/hemfolj.js"), "draw"), /aboutHTML\(w\)/);
+  assert.match(functionSource(src("js/hemfolj.js"), "draw"), /aboutHTML\(w\)/); assert.match(src("alarm.css"), /\.hf-about\{[^}]*place-content:center/, "the words stand on the middle of the ring, not beside it");
 });
 test("the files about safety speak plain Swedish: no joke lines, no dialect", () => {
   for (const f of ["js/hemfolj.js", "js/hemma.js", "js/sos.js", "js/care.js", "js/alarm.js", "js/where.js", "js/skjuts.js"]) { const s = code(f); for (const w of [/soldat/i, /Eskorten|Hemmarschen|basen\b|Uppdraget/i, /(?<![\p{L}"])ä(?![\p{L}"])/u]) assert.doesNotMatch(s, w, f); }
@@ -82,6 +82,11 @@ test("Grupper with no answer: the rows say how many members, never how many are 
   const row = (old, g) => { let html = ""; const el = (t, a) => { if (a && a.class === "gsub") html = a.html; return { addEventListener() {} }; }; vm.runInNewContext(functionSource(src("js/app-groups.js"), "groupCard") + "; groupCard(g);", { g, el, mods() {}, showGroupPage() {}, t: (k, a, b) => a + " av " + b + " dricker nu", I18N: { L: (s) => s }, PN: { s: {}, friendList: { old: () => old } } }); return html; };
   const g = { name: "Ludvika Lager", active_count: 3, member_count: 4 }; assert.match(row("", g), /● .*3 av 4 dricker nu/); for (const why of ["off", "slow", "wait"]) assert.equal(row(why, g), "4 medlemmar"); assert.equal(row("off", { ...g, member_count: 1 }), "1 medlem");
   assert.match(src("js/app-groups.js"), /PN\.fill\.say\(list, r \|\| "server", \{ t: \["Kunde inte hämta dina grupper"/, "a real button 'Försök igen', not dead text");
+});
+test("the friends card above the groups says the time of old data too, and nothing in it is green then", () => {
+  const card = (asOf) => { const seen = [], h = (t, a, kids) => ({ cls: (a || {}).class || "", text: (a || {}).text || "", kids: kids || [], appendChild() {}, addEventListener() {} });
+    const r = vm.runInNewContext(functionSource(src("js/pnds.js"), "outCard") + "; outCard();", { h, window: { X8: { asOf: () => asOf }, PN: { pnav: { html: (o) => { seen.push(o.out); return ""; } } } }, outPeople: () => ({ live: [{ name: "Oskar" }, { name: "Lisa" }], plan: [], mine: "ute" }), W: () => null, I18N: { L: (x) => x }, safe: (f, d) => { try { return f(); } catch (e) { return d; } }, names: () => "Oskar och Lisa", ic: () => "", evening: () => true }); return { cls: r.cls, title: r.kids[1].kids[0].text, rings: seen }; };
+  assert.deepEqual(card(""), { cls: "pn-out", title: "2 vänner ute nu", rings: [true, true] }); assert.deepEqual(card("21:40"), { cls: "pn-out pn-none", title: "2 vänner ute kl 21:40", rings: [undefined, undefined] });
 });
 test("'Ute nu' with old data says its time under the title", () => {
   const f = functionSource(src("js/zones.js"), "openOut"); assert.match(f, /window\.X8\.asOf\(\)/); assert.match(f, /"Läget kl " \+ as/); assert.match(f, /as \? "Mest folk kl " \+ as : "Mest folk just nu"/);
