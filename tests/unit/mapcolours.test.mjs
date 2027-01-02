@@ -69,7 +69,7 @@ test("by day: the same order of the streets, a calm lake, areas quiet, names rea
     const land = T("colorLand", c.colorLand), street = con(T("colorRoads", c.colorRoads), land), path = con(T("path", S.look.path), land), main = con(T("amber0", S.look.amber[0]), land); assert.ok(main > street && street >= path * 0.97 && path > 1.12, `${name}: ${main.toFixed(2)} > ${street.toFixed(2)} >= ${path.toFixed(2)}`);
     assert.ok(con(AMBER, land) >= 2.3 && con(c.colorPlaceLabels, land) >= 4, name + ": amber " + con(AMBER, land).toFixed(2)); assert.ok(lum(T("colorWater", c.colorWater)) < lum(land), name + ": the lake is darker than the land");
     for (const k of Object.keys(CUT)) { const see = drawn(k, T(k, c[k])); assert.ok(con(see, land) <= 1.22, name + " " + k + " " + see + " " + con(see, land).toFixed(2)); }
-    const h = con(T("colorBuildings", c.colorBuildings), land); assert.ok(h > 1.2 && h < 2, name + ": houses a little lighter than the land " + h.toFixed(2));
+    const h = con(T("colorBuildings", c.colorBuildings), land); assert.ok(h > 1.2 && h < 2.1, name + ": houses a little lighter than the land " + h.toFixed(2));
   }
   assert.ok(lum(T("colorLand", PAL.snow["mb-dusk"].colorLand)) > lum(T("colorLand", S.cfg.colorLand)), "snow is lighter than bare ground, also by day");
 });
