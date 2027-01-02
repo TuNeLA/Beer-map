@@ -52,7 +52,7 @@
     // (amber on snow land 2.0-2.3:1 before, 4.5-5.3 now). Roofs: js/houses3d.js. Values: research T9-maps, test mapcolours.test.mjs.
     // Snow is a clean, cool grey-blue in both styles (trees-c, 2 Jan 2027: "still violet"): Skymning has the hue of Natt and keeps its own light.
     snow: { "mb-night": { colorLand: "#343d53", colorGreenspace: "#4f5b72", colorWater: "#0f2341", colorBuildings: "#6c7790", colorRoads: "#4a536b", colorIndustrial: "#4f587d", colorCommercial: "#3406ef", colorEducation: "#3a57ca", colorMedical: "#4d5fa8" },
-      "mb-dusk": { colorLand: "#3e4860", colorGreenspace: "#5a667e", colorWater: "#122750", colorBuildings: "#757f95", colorRoads: "#53607a", colorIndustrial: "#546792", colorCommercial: "#2910ff", colorEducation: "#4a73d4", colorMedical: "#5573ba" } },
+      "mb-dusk": { colorLand: "#3e4860", colorGreenspace: "#5a667e", colorWater: "#122750", colorBuildings: "#757f95", colorRoads: "#53607a", colorIndustrial: "#5a608c", colorCommercial: "#5217fb", colorEducation: "#525fd0", colorMedical: "#5d64b3" } },
     autumn: { "mb-night": { colorGreenspace: "#5d3e29" }, "mb-dusk": { colorGreenspace: "#684734" } },
     spring: { "mb-night": { colorGreenspace: "#305238" }, "mb-dusk": { colorGreenspace: "#385c42" } }
   };
