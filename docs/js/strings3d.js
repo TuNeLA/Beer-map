@@ -182,7 +182,7 @@
     var v = []; wires.forEach(function (x, i) { var w = x[0]; v.push(w.a[0], w.a[1], w.a[2], w.sag, w.b[0], w.b[1], w.b[2], x[1], 0, (i * 0.618) % 1); }); poles.forEach(function (q) { v.push(q.p[0], q.p[1], 0, 0, q.p[0], q.p[1], q.p[2] + 0.1, q.u, 1, 0); }); return new Float32Array(v);
   }
   function setup(gl) {
-    var g = { gl: gl, wire: K().program(gl, VSW, FSW), bulb: K().program(gl, VSB, FSB), still: gl.createBuffer(), inst: gl.createBuffer(), vao: gl.createVertexArray(), data: null };
+    var g = { gl: gl, wire: K().program(gl, W.__T ? W.__T(VSW) : VSW, W.__T ? W.__T(FSW) : FSW), bulb: K().program(gl, W.__T ? W.__T(VSB) : VSB, W.__T ? W.__T(FSB) : FSB), still: gl.createBuffer(), inst: gl.createBuffer(), vao: gl.createVertexArray(), data: null };
     gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.still); gl.bufferData(gl.ARRAY_BUFFER, corners(), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, g.inst); [[1, 4, 0], [2, 4, 16], [3, 2, 32]].forEach(function (a) { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 40, a[2]); gl.vertexAttribDivisor(a[0], 1); }); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null); return g;
   }
