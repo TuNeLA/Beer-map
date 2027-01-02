@@ -146,22 +146,23 @@
   // the shopping streets, the best first: the named street with the most bars, restaurants and cafés along it (pedestrian streets count more),
   // in the view's town. A tram stop is a "pedestrian street" called A or B in the map data: the lights of Göteborg hung over the stops (2 Jan 2027)
   // A metre of pedestrian street counts 1, a bar 60, a restaurant or café 25. Long footpaths between homes are pedestrian too: without places a street gets
-  // 60 for its metres at most. An old name of a main street (Storgatan, Kyrkogatan ...) decides in a village where we know no place
+  // 60 for its metres at most. An old name of a main street (Storgatan, Kyrkogatan ...) decides in a village where we know no place. A road with much
+  // traffic (primary, secondary: Sveavägen) counts half: nobody hangs lights there
   var MAIN = /^(stor(a )?(ny)?gat|kyrkogat|köpman|torggat|central|järnvägsg|stationsg|drottningg|kungsg|nygat|gågat|(västra |östra )?långgat)/i;
   function walkers(o, n, any) { return any ? Math.min(o.ped, 60 + 60 * n) : o.ped; }
   function streets(roads, bars, eat) {
     var by = {}, had = {};
     roads.forEach(function (f) {
       var p = f.properties || {}, n = p.name; if (!n || n.length < 3 || p.type === "platform" || CLS.indexOf(p.class) < 0) return;
-      var o = by[n] || (by[n] = { name: n, ls: [], len: 0, ped: 0, bars: {}, eat: {} });
+      var o = by[n] || (by[n] = { name: n, ls: [], len: 0, ped: 0, big: 0, bars: {}, eat: {} });
       lines(f.geometry).forEach(function (l) {
         if (l.length < 2 || had[n + pieceKey(l)]) return; had[n + pieceKey(l)] = 1; o.ls.push(l);
-        for (var i = 1; i < l.length; i++) { var d = dist(l[i - 1], l[i]); o.len += d; if (p.class === "pedestrian") o.ped += d; }
+        for (var i = 1; i < l.length; i++) { var d = dist(l[i - 1], l[i]); o.len += d; if (p.class === "pedestrian") o.ped += d; if (/^(primary|secondary)$/.test(p.class)) o.big += d; }
         var b = l.reduce(function (q, c) { return [Math.min(q[0], c[0]), Math.min(q[1], c[1]), Math.max(q[2], c[0]), Math.max(q[3], c[1])]; }, [180, 90, -180, -90]), X = 45 / kx(b[1]), Y = 45 / 110540;
         [[bars, o.bars, 45], [eat, o.eat, 30]].forEach(function (k) { for (var j = 0, c; j < k[0].length; j++) { c = k[0][j]; if (c[0] > b[0] - X && c[0] < b[2] + X && c[1] > b[1] - Y && c[1] < b[3] + Y && beside(l, c) < k[2]) k[1][c[2]] = 1; } });
       });
     });
-    return Object.keys(by).map(function (n) { var o = by[n], nb = Object.keys(o.bars).length, ne = Object.keys(o.eat).length; o.score = nb * 60 + ne * 25 + walkers(o, nb + ne, bars.length + eat.length) + Math.min(o.len, 600) * 0.05 + (MAIN.test(n) ? 30 : 0); return o; }).filter(function (o) { return o.len > 60; }).sort(function (a, b) { return b.score - a.score; });
+    return Object.keys(by).map(function (n) { var o = by[n], nb = Object.keys(o.bars).length, ne = Object.keys(o.eat).length; o.calm = 1 - 0.5 * o.big / (o.len || 1); o.score = (nb * 60 + ne * 25 + walkers(o, nb + ne, bars.length + eat.length)) * o.calm + Math.min(o.len, 600) * 0.05 + (MAIN.test(n) ? 30 : 0); return o; }).filter(function (o) { return o.len > 60; }).sort(function (a, b) { return b.score - a.score; });
   }
   function beside(l, b) {   // metres from a place to the nearest point of a street
     for (var best = 1e9, X = kx(b[1]), i = 1; i < l.length; i++) { var ax = (l[i - 1][0] - b[0]) * X, ay = (l[i - 1][1] - b[1]) * 110540, dx = (l[i][0] - l[i - 1][0]) * X, dy = (l[i][1] - l[i - 1][1]) * 110540, q = dx * dx + dy * dy, u = q ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / q)) : 0; best = Math.min(best, Math.sqrt(Math.pow(ax + dx * u, 2) + Math.pow(ay + dy * u, 2))); }
@@ -188,7 +189,7 @@
     var used = {}, out = [], left = best.filter(function (o) { return o.name !== st.name && !square(o); });
     if (square(st) && left[0]) { take(left[0]); out.push(left.shift()); }
     function take(o) { [o.bars, o.eat].forEach(function (k) { Object.keys(k).forEach(function (id) { used[id] = 1; }); }); }
-    function own(o) { var n = function (k) { return Object.keys(k).filter(function (id) { return !used[id]; }).length; }, a = n(o.bars), b = n(o.eat); return a + b < 2 ? 0 : a * 60 + b * 25 + Math.min(walkers(o, a + b, 1), 700); }
+    function own(o) { var n = function (k) { return Object.keys(k).filter(function (id) { return !used[id]; }).length; }, a = n(o.bars), b = n(o.eat); return a + b < 2 ? 0 : (a * 60 + b * 25 + Math.min(walkers(o, a + b, 1), 700)) * o.calm; }
     best.forEach(function (o) { if (o.name === st.name) take(o); });
     while (out.length < 2 && left.length) { left.sort(function (a, b) { return own(b) - own(a); }); var o = left.shift(); if (own(o) < Math.max(250, st.score / 3)) break; take(o); out.push(o); }
     return out.map(same);

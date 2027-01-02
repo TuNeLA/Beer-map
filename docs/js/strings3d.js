@@ -85,7 +85,7 @@
     join(I.lines).map(function (c) { var e = c[c.length - 1]; if (e[0] - c[0][0] + (e[1] - c[0][1]) * 0.3 < 0) c.reverse(); return stretch(ruler(c), I); })   // always from west to east: the same sides each time
       .filter(Boolean).sort(function (a, b) { return b.v - a.v; }).forEach(function (w, i, L) {   // a street can have a gap (a square): then its other parts hang too, if there is something beside them
         if (i && (w.v < 2 || w.v < L[0].v * 0.15 || used + w.b - w.a > CAP * 1.3)) return; used += w.b - w.a;
-        hang(w, { houses: close(I.houses, w, function (o) { return o.b; }), roads: close(I.roads, w, box), lanes: close(I.lines, w, box), cross: close(I.cross || [], w, box), big: close(I.big || [], w, box), done: out.wires.slice(), bars: I.bars, tree: I.tree, from: i ? null : I.from, wide: w.wide, reach: w.reach, step: Math.max(12, Math.min(18, w.wide * 0.45)), long: Math.max(30, w.wide + 12), top: TOP + Math.max(0, w.wide - 20) * 0.12 }, out);
+        hang(w, { houses: close(I.houses, w, function (o) { return o.b; }), roads: close(I.roads, w, box), lanes: close(I.lines, w, box), cross: close(I.cross || [], w, box), big: close(I.big || [], w, box), done: out.wires.slice(), bars: I.bars, tree: I.tree, from: i ? null : I.from, wide: w.wide, reach: w.reach, step: Math.max(12, Math.min(18, w.wide * 0.45)), long: Math.max(34, w.wide + 14), top: TOP + Math.max(0, w.wide - 20) * 0.12 }, out);
       });
     out.walls = out.wires.filter(function (x) { return !x.pa && !x.pb; }).length; return out;
   }
@@ -262,10 +262,11 @@
     q = here.filter(function (o) { return due(m, o); }); if (q.length) street(m, k, q[0]); if (q.length > 1) { soon(30); return; }
     gather(); order(m); if (now) m.triggerRepaint(); if (here.some(function (o) { return !base.streets[o.key].plan; })) soon(900);
   }
-  // a street is planned when one sees it from near by. Before that its houses are not loaded, and it would get poles where walls are
+  // a street is planned when one sees 100 m of it from near by. Before that its houses are not loaded, and it would get poles where walls are
   function seen(m, o) {
-    var b = m.getBounds && m.getBounds(); if (!b) return true; var w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth(), x = (e - w) * 0.2, y = (n - s) * 0.2;
-    return m.getZoom() > 14.3 && o.lines.some(function (l) { return l.some(function (p) { return p[0] > w - x && p[0] < e + x && p[1] > s - y && p[1] < n + y; }); });
+    var b = m.getBounds && m.getBounds(), n = 0; if (!b) return true; if (m.getZoom() < 14.3) return false; var w = b.getWest(), e = b.getEast(), s = b.getSouth(), t = b.getNorth(), X = 111320 * Math.cos(s * RAD);
+    o.lines.forEach(function (l) { for (var i = 1; i < l.length; i++) { var p = l[i - 1], q = l[i], d = hyp((q[0] - p[0]) * X, (q[1] - p[1]) * 110540), k = Math.ceil(d / 20), j, x, y; for (j = 0; j < k; j++) { x = p[0] + (q[0] - p[0]) * (j + 0.5) / k; y = p[1] + (q[1] - p[1]) * (j + 0.5) / k; if (x > w && x < e && y > s && y < t) n += d / k; } } });
+    return n > 100;
   }
   function street(m, k, q) {
     var e = base.streets[q.key] || (base.streets[q.key] = { key: q.key, n: base.n++, seen: {}, tries: 0, wait: 0, score: 0, lan: !!q.lanterns }), O = base.O, C = base.C, t0 = W.performance.now();
