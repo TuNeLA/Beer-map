@@ -91,7 +91,7 @@ const P = {
     ok("free: and it is logged as no alcohol", n(calls, "post_soft") === 2, calls.map((c) => c[0]));
     await page.evaluate(() => window.SKJUTS && window.SKJUTS.setDriver(false)); await wait(page, 500); await clean(page); await page.evaluate(() => window.NIGHTLOG.open()); await wait(page, 1300); await shot(page, "05-min-kvall");
     const nl = await page.evaluate(() => (document.querySelector(".nl") || {}).textContent || "");
-    ok("free: 'Min kväll' names them", /Utan alkohol ikväll: 2 alkoholfria öl/.test(nl) && /Ingen alkohol ikväll/.test(nl), nl.slice(0, 200));
+    ok("free: 'Min kväll' names them", /^Ingen alkohol ikväll\.2utan alkohol/.test(nl) && /2 alkoholfria öl/.test(nl) && !/0drycker|–första/.test(nl), nl.slice(0, 200));
     // the third time: the server takes only 3 beers back in a night, so the same line offers 0,0! on the button
     await js(page, "#sheet-close"); await wait(page, 600); await clean(page); await js(page, "#btn-beer"); await wait(page, 2600); await js(page, '.bp-strip [data-bmp-full]'); await wait(page, 500); await js(page, '.bp-strip [data-bpt="alkfri"]'); await wait(page, 2100); await zero(page); await shot(page, "06-byt-till-00"); const c3 = await chip(page);   // js/mycount.js lets a 0 wait 1.2 s before the number goes
     const t3 = (await toasts(page)).join("|"); await js(page, "#toasts .toast button"); await wait(page, 500); const b3 = await big(page);

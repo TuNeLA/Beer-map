@@ -198,12 +198,11 @@
       if (up === root || !n) root.appendChild(el("p", { class: "nl-lead", text: n ? tx("head", { n: n }) : tx("empty") }));   // in "Min kväll" the three numbers say it
       // stats grid
       var span = s.first_at ? hm(s.first_at) : "–", last = s.last_at && s.last_at !== s.first_at ? hm(s.last_at) : "", nb = s.bars | 0;
-      var grid = el("div", { class: "nl-grid nl-g3" });
+      // an evening with 0,0 or water: no "0 drycker" and no "– första" (lane drinks2). The places stand there, and softLine() puts its own number first
+      var dry = d.tonight && !n, grid = el("div", { class: "nl-grid " + (dry ? "nl-gx" : "nl-g3"), "data-dry": dry ? "1" : null });
       // sweepI G30: no "per hour" tile (a pace figure reads as a goal); a count is information only
-      [[String(n), n === 1 ? L("dryck", "drink") : L("drycker", "drinks")],
-        [span, last ? L("till ", "until ") + last : L("första", "first")], [String(nb), nb === 1 ? L("ställe", "place") : L("ställen", "places")]].forEach(function (x) {
-        grid.appendChild(el("div", { class: "nl-stat" }, [el("b", { class: x[0].length > 6 ? "nl-sm" : "", text: x[0] }), el("span", { text: x[1] })]));
-      });
+      (dry ? [] : [[String(n), n === 1 ? L("dryck", "drink") : L("drycker", "drinks")], [span, last ? L("till ", "until ") + last : L("första", "first")]])
+        .concat(dry && !nb ? [] : [[String(nb), nb === 1 ? L("ställe", "place") : L("ställen", "places")]]).forEach(function (x) { grid.appendChild(stat(x)); });
       up.appendChild(grid);
       if (d.tonight) softLine(up, grid, root.querySelector(".nl-lead"));
       var wt = d.tonight && window.DRINKS ? window.DRINKS.waiting() : 0;   // my number on the map has them, the server does not know them yet
@@ -259,22 +258,26 @@
   // review13 T-41 (UX-17): the driver's LÄSK! taps (ride_lask, lask.js) count here too: my_soft_tonight.lask_drv (0545);
   // a server without 0545 → the phone's own count of tonight (LASK.tonightN). An old server without 0538 → that count only.
   var softOff = false;
+  function stat(x) { return el("div", { class: "nl-stat" }, [el("b", { class: x[0].length > 6 ? "nl-sm" : "", text: x[0] }), el("span", { text: x[1] })]); }
   function drvLocal() { try { return window.LASK && window.LASK.tonightN ? window.LASK.tonightN() | 0 : 0; } catch (e) { return 0; } }
   function softLine(root, after, lead) {
     if (!A || !A.LIVE) return;
-    var q = softOff ? Promise.resolve({}) : A.rpc("my_soft_tonight", {}).then(function (r) {
-      if (r.error) { if (missing(r.error)) softOff = true; return softOff ? {} : null; }
-      return A.parseData(r.data) || {};
-    });
-    q.then(function (s) {
-      s = s || {};   // no answer: what this phone knows
+    var p = null, tile = null, dry = after.hasAttribute("data-dry");
+    function put(s) {
       var drv = s.lask_drv != null ? s.lask_drv | 0 : drvLocal(), parts = window.DRINKS ? window.DRINKS.softParts(s.vatten | 0, s.lask | 0, drv) : [];
       if (!parts.length || !document.body.contains(after)) return;
-      var b0 = after.querySelector("b"); if (root.hidden) root.hidden = false;
-      if (lead && b0 && b0.textContent === "0") lead.textContent = L("Ingen alkohol ikväll.", "Nothing with alcohol tonight.");   // a night with 0,0 is not an empty night
-      var p = el("p", { class: "muted nl-soft", text: L("Utan alkohol ikväll: ", "No alcohol tonight: ") + parts.join(" · ") });
-      after.parentNode.insertBefore(p, after.nextSibling);
-    }, function () {});
+      if (!p) {
+        p = el("p", { class: "muted nl-soft" }); after.parentNode.insertBefore(p, after.nextSibling); root.hidden = false;
+        if (dry) { tile = stat(["", L("utan alkohol", "no alcohol")]); after.insertBefore(tile, after.firstChild); if (lead) lead.textContent = L("Ingen alkohol ikväll.", "Nothing with alcohol tonight."); }   // a night with 0,0 is not an empty night
+      }
+      p.textContent = (dry ? "" : L("Utan alkohol ikväll: ", "No alcohol tonight: ")) + parts.join(" · ");
+      if (tile) tile.querySelector("b").textContent = String(parts.reduce(function (n, x) { return n + (parseInt(x, 10) || 0); }, 0));
+    }
+    put({});   // what this phone knows, at once: nothing below jumps when the server answers
+    (softOff ? Promise.resolve(null) : A.rpc("my_soft_tonight", {}).then(function (r) {
+      if (r.error) { if (missing(r.error)) softOff = true; return null; }
+      return A.parseData(r.data) || null;
+    })).then(function (s) { if (s) put(s); }, function () {});
   }
   // T-15: the newest drink is my beer and the server's undo window (PN.beerUndo, app-beer.js) is open → its index, else -1.
   function undoRowAt(d, items) {

@@ -210,4 +210,8 @@ test("'Kvällens spår': the list with 'Stämmer?' stands first when a friend wa
   const s = rd("js/games.js"), f = vm.runInNewContext("(function () { var feed = F; " + functionSource(s, "canCheck") + functionSource(s, "asked") + " return asked(); })", { F: { groups: [{ bingo: { claims: [{ state: "wait", is_me: false }] } }] } }); assert.equal(f(), true);
   assert.match(functionSource(s, "renderMe"), /if \(v\.askFirst == null && feed\) v\.askFirst = asked\(\);[\s\S]*v\.askFirst \? \[trailEvents, trailCards\] : \[trailCards, trailEvents\]/); assert.match(functionSource(s, "trailEvents"), /b\.q - a\.q \|\|/);
 });
+test("Min kväll of a person who drinks no alcohol: her own number and the places, never '0 drycker' and '– första'; what the phone knows comes at once", () => {
+  const s = rd("js/nightlog.js"), d = functionSource(s, "draw"), f = functionSource(s, "softLine"); assert.match(d, /dry = d\.tonight && !n/); assert.match(d, /dry \? \[\] : \[\[String\(n\)/); assert.match(d, /dry && !nb \? \[\]/);
+  assert.match(f, /L\("utan alkohol", "no alcohol"\)/); assert.ok(f.indexOf("put({});") > 0 && f.indexOf("put({});") < f.indexOf('A.rpc("my_soft_tonight"'), "nothing jumps when the server answers");
+});
 
