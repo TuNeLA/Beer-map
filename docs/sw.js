@@ -740,7 +740,9 @@ function ntfQuick(d) {
   if (!who && (m = /^(.{1,40}?) på (?!\d+ öl)(.{1,60})$/.exec(g))) { who = m[1]; bar = m[2]; }
   else if (!who && (m = /^(.{1,40}) är ute$/.exec(g) || /^Kolla läget med (.{1,40})$/.exec(g))) who = m[1];
   if (!who) return null;
-  return { id: id, who: String(who).slice(0, 40), place: String(bar || "").slice(0, 60), since: (String(d.body || "").match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/) || [""])[0] };
+  var q = { id: id, who: String(who).slice(0, 40), place: String(bar || "").slice(0, 60), since: (String(d.body || "").match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/) || [""])[0] };
+  if (/-f10$/.test(String(d.tag || "")) || /^Kolla läget med /.test(g)) q.care = 1;   // 10 drinks: the card must not say "Skåla" before the first poll
+  return q;
 }
 
 self.addEventListener("notificationclick", function (e) {
@@ -765,7 +767,7 @@ self.addEventListener("notificationclick", function (e) {
   } catch (err) { target = self.registration.scope; }
   // lane card: the friend of this push, for the card that stands before the map (beside the opening: nothing waits for it)
   if (data.q && data.q.id && new RegExp("[?&]focus=" + data.q.id + "(&|$)").test(target)) e.waitUntil(caches.open("olnu-pending").then(function (cc) {
-    return cc.put("./__quick", new Response(JSON.stringify({ id: data.q.id, who: data.q.who, place: data.q.place, since: data.q.since, at: Date.now() })));
+    return cc.put("./__quick", new Response(JSON.stringify({ id: data.q.id, who: data.q.who, place: data.q.place, since: data.q.since, care: data.q.care, at: Date.now() })));
   }).catch(function () {}));
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
     for (var i = 0; i < list.length; i++) {

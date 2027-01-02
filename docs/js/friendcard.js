@@ -93,6 +93,8 @@
   /* ---------- 3. where ---------- */
   function hm(iso) { return iso && W.U && W.U.timeHM ? W.U.timeHM(iso) : ""; }
   function drinks(b) { return W.U && W.U.drinks ? W.U.drinks(b) : (b.beer_count | 0) + (b.other_count | 0); }
+  // 10 or more tonight: no button anywhere says "Skåla" to this friend (this card, the rows, the bar card, "Folk här", "Skåla tillbaka"): first "Hör av dig"
+  function care(b) { return !!b && drinks(b) >= CARE; }
   function barOf(b) {
     if (!b || !b.precise) return null;
     var per = safe(function () { return W.BARS.assign([b]).perBar; }, null), k = per && Object.keys(per)[0];
@@ -248,7 +250,7 @@
   }
   function stateOf(c) {
     var b = c.b;
-    return { pin: !!b || !!(c.quick && !c.b), ci: !!c.ci, precise: b ? !!b.precise : !!(c.quick && c.quick.place), n: b ? drinks(b) : 0, skaled: !!(b && b.i_skaled), home: c.home, write: c.can && !!(W.DM && W.DM.openWith) };
+    return { pin: !!b || !!(c.quick && !c.b), ci: !!c.ci, precise: b ? !!b.precise : !!(c.quick && c.quick.place), n: b ? drinks(b) : c.quick && c.quick.care ? CARE : 0, skaled: !!(b && b.i_skaled), home: c.home, write: c.can && !!(W.DM && W.DM.openWith) };
   }
   function stage(c) {
     var s = h("div", { class: "fc-stage" }), pv = c.list[c.i - 1], nx = c.list[c.i + 1];
@@ -670,7 +672,7 @@
       if (!q || !here() || (cur && alive(cur) && cur.id === String(id))) return;
       var b = PN.s.firstLoadDone ? pinOf({ pin: id }) : null; if (b) { open(b, { from: "push" }); return; }
       log("map.face", { w: "push0" });
-      W.PROFCARD.open({ pin: String(id), name: q.who, is_me: false, live: true, quick: { place: q.place ? shortBar(q.place) : "", since: q.since ? T("sedan ", "since ") + q.since : "" } });
+      W.PROFCARD.open({ pin: String(id), name: q.who, is_me: false, live: true, quick: { place: q.place ? shortBar(q.place) : "", since: q.since ? T("sedan ", "since ") + q.since : "", care: q.care ? 1 : 0 } });
       if (a) act(a, id);
     });
   }
@@ -687,6 +689,7 @@
     var c = cur, k = a + id; if (!c || !alive(c) || c.id !== String(id) || did[k]) return;
     did[k] = 1;
     if (a === "skal" && c.skB && !c.skB.classList.contains("fc-talk")) { if (c.skB.disabled) say(c, T("Du har redan skålat med {n}", "You already said cheers to {n}", c.name), "good"); else skal(c); }
+    else if (a === "skal" && c.plan.care) say(c, L("Skriv och fråga hur det är.", "Write and ask how it is going."));
     if (a === "coming" && c.coB) coming(c); else if (a === "coming" && !c.coB && c.b) say(c, L("Platsen är inte exakt. Skriv i stället.", "The place is not exact. Write instead."), "bad");
   }
   // app.js routeOpen: a push that is tapped while the app is open. true = nothing more to do there
@@ -698,7 +701,7 @@
 
   PN.friendCard = {
     open: open, boot: boot, focus: focus, act: act, route: route, quickOk: quickOk, top: top, step: function (d) { return step(d); }, pinTap: pinTap, onPoll: onPoll, person: person, known: known, bare: bare, mapOn: mapOn, mapOff: mapOff, swipe: swipe, cur: function () { return cur && alive(cur) ? cur : null; },
-    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, away: awayText, shortBar: shortBar, order: order, outList: outList, ciList: ciList, farOf: farOf, greet: greet, greeted: function (n) { return !!said["greet" + norm(n)]; }, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
+    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, away: awayText, shortBar: shortBar, order: order, care: care, outList: outList, ciList: ciList, farOf: farOf, greet: greet, greeted: function (n) { return !!said["greet" + norm(n)]; }, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
     came: function (id) { came[String(id)] = 1; var c = cur; if (c && alive(c) && c.id === String(id)) comeMark(c); },
     say: function (t, kind, keep) { if (cur && alive(cur)) { say(cur, t, kind, keep); return true; } return false; },
     skalMark: function (st) { if (cur && alive(cur)) skalMark(cur, st); }, closed: function () { mapOff(); cur = null; }, EVENT: KEY

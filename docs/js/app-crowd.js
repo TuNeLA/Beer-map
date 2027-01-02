@@ -43,7 +43,7 @@
   function skalTell(by, d, away) {
     window.FX.vibrate(25);
     if (!by.length) { toast(away ? tl(d === 1 ? "1 ny skål sen sist" : d + " nya skål sen sist", d + " new cheers since last time") : t("skalUp", d), { cls: "skal", id: "skal" }); return; }
-    var pins = by.map(function (x) { return x.id != null ? beerById(x.id) : null; }).filter(function (b) { return b && !b.i_skaled; });
+    var pins = by.map(function (x) { return x.id != null ? beerById(x.id) : null; }).filter(function (b) { return b && !b.i_skaled && !careFor(b); });
     var tb = toast(skalNames(by.map(function (x) { return x.n; })) + tl(" skålar med dig", by.length > 1 ? " cheer you" : " cheers you"), { cls: "skal", id: "skal", ms: 7000,
       action: pins.length ? { label: tl("Skåla tillbaka", "Cheers back"), fn: function () { pins.forEach(function (b, i) { skalSend(b, { calm: true, silent: i > 0 }); }); if (PN.friendCard && pins.length === 1) PN.friendCard.open(pins[0], { from: "back" }); } } : null });
     if (tb && PN.friendCard) { tb.classList.add("t-face"); tb.insertAdjacentHTML("afterbegin", '<span class="fc-face" aria-hidden="true">' + PN.friendCard.faceHTML(by[0].n) + "</span>"); }
@@ -81,7 +81,8 @@
      server (1-4 s on a bad net). Now: the pin, every button of it and every screen that listens ("pn:skal") say "Skålat" in the same
      frame as the tap. The server's no takes it back, and the caller tells why in the place where the tap was.
      No network, or the app is still starting (a push opened the card): wait() instead of "Skålat", sent when it can be, 15 s at most.
-     → { ok, why: "done" | "own" | "gone" | "offline" | "net", err, already, b }. Never rejects. */
+     A friend at 10 drinks or more gets no skål, whatever button was pressed (an old list, a push): why = "care".
+     → { ok, why: "done" | "own" | "gone" | "care" | "offline" | "net", err, already, b }. Never rejects. */
   var SKAL_WAIT = 15000;
   function skalPaint(b, on, n) {
     b.i_skaled = on; b.skal_count = n; if (on) mySkals[b.id] = n; else delete mySkals[b.id];
@@ -96,6 +97,7 @@
     });
     try { document.dispatchEvent(new CustomEvent("pn:skal", { detail: { id: String(b.id), on: on, n: n } })); } catch (e) {}
   }
+  function careFor(b) { return !!(b && b.friend_name && !b.is_mine && PN.friendCard && PN.friendCard.care(b)); }
   function canSend() { return navigator.onLine !== false && !!(PN.s.authed || PN.s.publicOn || !PN.LIVE); }   // publicOn: no account yet, the call makes it (app-net.js)
   function whenSend() {   // true as soon as a call can go out, false after 15 s
     if (canSend()) return Promise.resolve(true);
@@ -104,6 +106,7 @@
   function skalSend(b, o) {
     o = o || {};
     if (!b || b.i_skaled || b._sk) return Promise.resolve({ ok: false, why: "done", b: b });
+    if (careFor(b)) return Promise.resolve({ ok: false, why: "care", b: b });
     b._sk = 1;   // one tap = one call, also while it waits
     var n0 = skalCount(b), now = canSend();
     if (now) { skalPaint(b, true, n0 + 1); skalFeel(o); } else if (o.wait) o.wait();
@@ -132,7 +135,7 @@
     if (F.feel) F.feel("sent"); else F.vibrate(o.calm ? 18 : [18, 40, 18]);   // feel = lane hands: one tick with one meaning, "it went to other people"
   }
   function skalText(r, row) {   // the server's no in words: what happened + what to do (row = the short form for one line in a list)
-    return r.why === "own" ? t("skalOwn") : r.why === "gone" ? t("skalGone") :
+    return r.why === "own" ? t("skalOwn") : r.why === "gone" ? t("skalGone") : r.why === "care" ? tl("Skriv och fråga hur det är.", "Write and ask how it is going.") :
       r.why === "offline" ? (row ? tl("Ingen täckning. Inte skickat.", "No connection. Not sent.") : tl("Ingen täckning. Skålen gick inte iväg.", "No connection. It was not sent.")) :
       row ? tl("Kom inte fram. Försök igen.", "Not sent. Try again.") : tl("Skålen kom inte fram. Försök igen.", "It did not go through. Try again.");
   }
@@ -327,11 +330,12 @@
     var scrim = document.createElement("div"), box = document.createElement("div");
     scrim.className = "pn-fh-scrim"; box.className = "pn-fh-menu"; box.tabIndex = -1; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", name);
     box.innerHTML = fhHead(b, face, named, name, gs);
-    var go = document.createElement("button"); go.type = "button"; go.className = "skal-btn pn-fh-go"; go.setAttribute("data-skal", String(b.id));
-    go.innerHTML = fhIc("cheers") + "<span>" + U.esc(named ? tl("Skåla med ", "Say cheers to ") + name : tl("Skåla", "Cheers")) + "</span>";
+    var cf = careFor(b), talk = function () { map.closePopup(); if (window.DM && window.DM.openWith) window.DM.openWith({ p_pin: String(b.id) }, name, null); };   // 10 or more: "Hör av dig" stands where Skåla stood
+    var go = document.createElement("button"); go.type = "button"; go.className = (cf ? "" : "skal-btn ") + "pn-fh-go"; if (!cf) go.setAttribute("data-skal", String(b.id));
+    go.innerHTML = cf ? fhIc("chat") + "<span>" + U.esc(tl("Hör av dig till ", "Check on ") + name) + "</span>" : fhIc("cheers") + "<span>" + U.esc(named ? tl("Skåla med ", "Say cheers to ") + name : tl("Skåla", "Cheers")) + "</span>";
     if (b.i_skaled) fhGoDone(go, named, name);
     go.addEventListener("click", function (ev) {
-      ev.preventDefault(); ev.stopPropagation();
+      ev.preventDefault(); ev.stopPropagation(); if (cf) { fhClose(talk); return; }
       doSkal(go, true).then(function (ok) {
         if (!ok) { go.classList.remove("done"); fhMarkDone(b.id, true); return; }   // skalPaint has put the old label back
         if (!fhM || fhM.go !== go) return;
@@ -344,9 +348,7 @@
     if (named && window.PROFCARD && window.PROFCARD.open) box.appendChild(fhRow("user", tl("Visa profil", "Show profile"), function () {
       window.PROFCARD.open({ pin: String(b.id), g: gs.length ? { id: gs[0].id, name: gs[0].name } : null, name: name, is_me: false, live: true, n: U.drinks(b) });
     }));
-    if (named && window.DM && window.DM.openWith) box.appendChild(fhRow("chat", tl("Skriv till ", "Message ") + name, function () {
-      map.closePopup(); window.DM.openWith({ p_pin: String(b.id) }, name, null);
-    }));
+    if (named && !cf && window.DM && window.DM.openWith) box.appendChild(fhRow("chat", tl("Skriv till ", "Message ") + name, talk));
     if (!named) box.insertAdjacentHTML("beforeend", '<div class="pn-fh-mnote">' + U.esc(tl("Du ser inte vem det är. Inget namn, ingen siffra.", "You do not see who it is. No name, no number.")) + "</div>");
     scrim.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); fhClose(); });
     document.body.appendChild(scrim); document.body.appendChild(box);

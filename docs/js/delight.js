@@ -336,11 +336,13 @@
 
   /* ---------- caption banner (own HUD strip above the dock; never over the ÖL! button) ---------- */
   var capQ = [], capCur = null;
+  function capCare(o) { return /\baf-med-cap\b/.test(o.cls || ""); }   // "Kolla till Oskar" (js/after.js)
   function caption(o) {
     if (!o || !o.text) return;
     if (window.CALM && window.CALM.caption(o, caption)) return;   // calm: start-up rule (js/calm.js)
+    if (o.ev) capQ = capQ.filter(function (x) { return !x.ev; });     // a new map event replaces older event captions
+    if (capCur && capCare(capCur) && !capCare(o)) { if (capQ.length < 3) capQ.push(o); return; }   // "Oskar behöver en wingman" comes once for each friend: nothing writes over it, the fun waits for its end
     if (o.ev) {
-      capQ = capQ.filter(function (x) { return !x.ev; });             // a new map event replaces older event captions
       if (capCur && !capCur.ev && !o.now) { clearTimeout(capCur.tm); capQ.unshift(capCur); capShow(o); return; }   // greeting etc. waits
     }
     if (capCur && (o.now || (o.ev && capCur.ev))) { capShow(o); return; }
@@ -352,7 +354,7 @@
   // lane polish: the card has one drawn icon in its head; the line under it is words ("😎 Fredag. …" had the phone's own emoji)
   function capWords(s) { return String(s == null ? "" : s).replace(/(?:\p{Extended_Pictographic}(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic}\uFE0F?)*|[\u{1F1E6}-\u{1F1FF}]{2})\uFE0F?\s*/gu, "").replace(/\s+([.,!?])/g, "$1").trim(); }
   function capShow(o) {
-    if (barOpen()) { o._w = (o._w | 0) + 1; if (o._w <= 6) later(function () { capShow(o); }, 1500); else capNext(); return; }
+    if (barOpen() || (capCur && capCur !== o && capCare(capCur) && !capCare(o))) { o._w = (o._w | 0) + 1; if (o._w <= (capCare(o) ? 40 : 6)) later(function () { capShow(o); }, 1500); else if (!capCur) capNext(); return; }
     var box = $("dl-cap");
     if (!box) {
       box = mk("div", "dl-cap"); box.id = "dl-cap"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite");

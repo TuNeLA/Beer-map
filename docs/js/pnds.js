@@ -668,31 +668,30 @@
       return at.filter(function (c) { return c && !c.is_mine && c.is_friend && c.name; });
     } catch (e) { return []; }
   }
-  // ds51: one row per friend here: own character, night total, Chatta + Skål. Max 3 rows, then "+ N till".
+  // ds51: one row per friend here: own character, Chatta + Skål. Max 3 rows, then "+ N till". One pin = one person (two friends with one name = two
+  // rows), the newest first, never by the number of drinks. 10 or more: no Skål, the chat button is amber ("Hör av dig", the rule of the friend card)
   function friendRows(list, cis) {
-    var by = {}, order = [];
+    var has = {}, rows = [], F = window.PN.friendCard, t0 = function (x) { return Date.parse((x.b._ci || x.b).created_at) || 0; };
     (list || []).forEach(function (b) {
-      var n = b && !b.is_mine && b.friend_name ? String(b.friend_name).trim() : ""; if (!n) return;
-      var o = by[n];
-      if (!o) { by[n] = b; order.push(n); }
-      else if ((b.beer_count | 0) > (o.beer_count | 0) || Date.parse(b.created_at || 0) > Date.parse(o.created_at || 0)) by[n] = b;
+      var n = b && !b.is_mine && b.friend_name ? String(b.friend_name).trim() : ""; if (!n || has["#" + b.id]) return;
+      has["#" + b.id] = has[n] = 1; rows.push({ n: n, b: b });
     });
-    (cis || []).forEach(function (c) { var n = String(c.name).trim(); if (n && !by[n]) { by[n] = { _ci: c, beer_count: 0 }; order.push(n); } });   // fixMo N-09
-    if (!order.length) return null;
-    order.sort(function (a, c) { return (by[c].beer_count | 0) - (by[a].beer_count | 0); });
+    (cis || []).forEach(function (c) { var n = String(c.name).trim(); if (n && !has[n]) { has[n] = 1; rows.push({ n: n, b: { _ci: c } }); } });   // fixMo N-09
+    if (!rows.length) return null;
+    rows.sort(function (x, y) { return t0(y) - t0(x); });
     var box = mk("div", "pn-bs-frs");
-    order.slice(0, 3).forEach(function (n) {
-      var b = by[n], k = b.beer_count | 0, id = esc(String(b.id)), done = !!b.i_skaled, sk = Math.max(0, b.skal_count | 0);
+    rows.slice(0, 3).forEach(function (x) {
+      var n = x.n, b = x.b, id = esc(String(b.id)), done = !!b.i_skaled, sk = Math.max(0, b.skal_count | 0), care = !!(F && F.care && F.care(b)), say = care ? I18N.L("Hör av dig till ", "Check on ") : I18N.L("Chatta med ", "Chat with ");
       if (b._ci) {   // fixMo N-09: checked in, no pin: no Chatta / Skål (both need the pin)
         box.appendChild(mk("div", "pn-bs-fr2 pn-bs-frci", window.PN.friendList.barFace(n, "", favAv(n, true), b._ci)));
         return;
       }
       box.appendChild(mk("div", "pn-bs-fr2", window.PN.friendList.barFace(n, id, favAv(n, true), null, b) +
-        '<button type="button" class="pn-bs-fb pn-bs-chat" data-dmpin="' + id + '" data-dmname="' + esc(n) + '" aria-label="' + I18N.L("Chatta med ", "Chat with ") + esc(n) + '" title="' + I18N.L("Chatta", "Chat") + '">' + ico("chat") + "</button>" +
-        '<button type="button" class="skal-btn pn-bs-fb pn-bs-skal' + (done ? " on" : "") + '" data-skal="' + id + '"' + (done ? " disabled" : "") +
-        ' aria-label="' + esc((done ? I18N.L("Du har skålat med ", "You said cheers to ") : I18N.L("Skåla med ", "Cheers with ")) + n) + '" title="' + I18N.L("Skål", "Cheers") + '">' + ico("cheers") + (sk ? '<i class="pn-bs-sk">' + sk + "</i>" : "") + "</button>"));
+        '<button type="button" class="pn-bs-fb pn-bs-chat' + (care ? " pn-bs-care" : "") + '" data-dmpin="' + id + '" data-dmname="' + esc(n) + '" aria-label="' + say + esc(n) + '" title="' + (care ? I18N.L("Hör av dig", "Check in") : I18N.L("Chatta", "Chat")) + '">' + ico("chat") + "</button>" +
+        (care ? "" : '<button type="button" class="skal-btn pn-bs-fb pn-bs-skal' + (done ? " on" : "") + '" data-skal="' + id + '"' + (done ? " disabled" : "") +
+        ' aria-label="' + esc((done ? I18N.L("Du har skålat med ", "You said cheers to ") : I18N.L("Skåla med ", "Cheers with ")) + n) + '" title="' + I18N.L("Skål", "Cheers") + '">' + ico("cheers") + (sk ? '<i class="pn-bs-sk">' + sk + "</i>" : "") + "</button>")));
     });
-    if (order.length > 3) box.appendChild(mk("p", "pn-bs-more", esc("+ " + (order.length - 3) + I18N.L(" till här", " more here"))));
+    if (rows.length > 3) box.appendChild(mk("p", "pn-bs-more", esc("+ " + (rows.length - 3) + I18N.L(" till här", " more here"))));
     return box;
   }
   // sweepD T-33: a friend face in the bar sheet = the ONE person token (PN.pnav: initial on the chat colour + ring); paintFav below

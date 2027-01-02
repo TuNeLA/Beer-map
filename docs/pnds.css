@@ -1023,6 +1023,7 @@ body #prec-seg>#prec-area[aria-checked="true"]::after{content:"Exakt plats\A Av"
 .pn-bs7 .pn-bs-fb{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0 !important;margin:0 !important;border-radius:var(--r-pill) !important;
   border:0 !important;background:var(--ds-raised) !important;color:var(--ds-text) !important;font-size:0 !important;min-width:0 !important;box-shadow:none !important}
 .pn-bs7 .pn-bs-fb .pi{width:20px;height:20px}
+.pn-bs7 .pn-bs-care{background:var(--ds-amber) !important;color:var(--ds-on-amber) !important}
 .pn-bs7 .pn-bs-skal.on,.pn-bs7 .pn-bs-skal:disabled{color:var(--ds-amber-t) !important;opacity:1 !important}
 .pn-bs7 .pn-bs-sk{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 var(--sp-1);border-radius:var(--r-pill);background:var(--ds-amber);color:#1a1300;
   font:700 var(--fs-12)/18px var(--ds-sans);font-style:normal;text-align:center}

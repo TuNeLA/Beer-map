@@ -17,6 +17,7 @@ export function makeDoc() {
     removeChild(c) { const i = this.childNodes.indexOf(c); if (i >= 0) this.childNodes.splice(i, 1); c.parentNode = null; return c; }
     replaceChildren(...k) { this.childNodes = []; k.forEach(c => this.appendChild(c)); }
     remove() { if (this.parentNode) this.parentNode.removeChild(this); }
+    replaceWith(n) { const p = this.parentNode; if (p) { p.insertBefore(n, this); p.removeChild(this); } }
     get textContent() { return this.childNodes.map(c => c.nodeType === 3 ? c.nodeValue : c.textContent).join(""); }
     set textContent(v) { this.childNodes = []; if (v !== "") this.appendChild({ nodeType: 3, nodeValue: String(v), parentNode: this, remove() {} }); }
     get innerHTML() { return this._html || ""; } set innerHTML(v) { this._html = String(v); this.childNodes = []; const t = strip(v).trim(); if (t) this.appendChild({ nodeType: 3, nodeValue: t, parentNode: this }); }
