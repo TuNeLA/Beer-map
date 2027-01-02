@@ -127,7 +127,7 @@ function crowd(answer, o = {}) {
   const scope = { document: { querySelectorAll: () => [btn], dispatchEvent: (e) => { ev.push(e.detail); } }, CustomEvent: function (t, x) { this.detail = x.detail; }, navigator: { onLine: o.onLine !== false }, window: { FX: { sound: { clink: () => log.push("clink") }, vibrate: () => log.push("buzz"), store: () => !!o.store } },
     PN: { s: { authed: o.authed !== false, beers: [b] }, LIVE: true }, U: { errCode: (e) => (e && e.message) || "" }, mySkals: {}, SKAL_WAIT: 300, setInterval, clearInterval, Date, Promise, Math, String, Object,
     skalCount: (x) => x.skal_count | 0, t: (k, n) => k + ":" + n, tl: (s) => s, parseData: (d) => d, beerById: (id) => (String(id) === "7" ? b : null), refresh: () => { log.push("refresh"); }, skalCall: () => { log.push("call"); return answer(); } };
-  const f = loadFunctions(["skalPaint", "canSend", "whenSend", "skalSend", "skalFeel", "skalText"], scope);
+  const f = loadFunctions(["careFor", "skalPaint", "canSend", "whenSend", "skalSend", "skalFeel", "skalText"], scope);
   return { f, b, btn, ev, log, scope };
 }
 test("skål: 'Skålat' stands in the same moment as the tap, before the server answers", async () => {
@@ -163,7 +163,7 @@ test("skål: a store build makes no clink", async () => {
 function told(pin, o = {}) {
   const said = [], store = o.store || {}, scope = { prevMySkal: o.prev === undefined ? null : o.prev, SEEN_K: "olnu.skalSeen", myBeer: () => pin, skalCount: (b) => b.skal_count | 0, beerById: (id) => (o.pins || []).find((x) => String(x.id) === String(id)) || null,
     U: { ls: { getJSON: (k, d) => (k in store ? store[k] : d), setJSON: (k, v) => { store[k] = plain(v); } } }, tl: (sv) => sv, t: (k, n) => k + ":" + n, toast: (m, q) => { said.push(m + (q && q.action ? " [" + q.action.label + "]" : "")); return null; }, PN: { s: { firstLoadDone: true } }, window: { FX: { vibrate() {} } } };
-  loadFunctions(["skalNames", "skalAlert", "skalTell"], scope).skalAlert(); return { said, store };
+  loadFunctions(["careFor", "skalNames", "skalAlert", "skalTell"], scope).skalAlert(); return { said, store };
 }
 test("a skål to me while the app was closed is told once at the next start (F2: it was never told)", () => {
   const r = told({ id: 7, skal_count: 4 }, { store: { "olnu.skalSeen": { id: "7", n: 1 } } }); assert.deepEqual(r.said, ["3 nya skål sen sist"]); assert.deepEqual(r.store["olnu.skalSeen"], { id: "7", n: 4 });

@@ -28,6 +28,7 @@
     var m = String((e.code || "") + " " + (e.message || e.details || "")), st = +(r.status || e.status || 0);
     if (/PGRST202|could not find the function/i.test(m)) return "old";
     if (/\bbusy\b|PGRST003/.test(m) || st === 503 || st === 504) return "busy";   // before the network test: PGRST003 says "timed out" too
+    if (/^(57014|55P03|53\d{3})$/.test(e.code || "") || /statement timeout|lock timeout/i.test(m)) return "busy";   // our database stopped the call (its limit is 8 s, the limit of the app 15 s): our fault, not the signal
     if (/timeout|timed out|failed to fetch|load failed|networkerror|network|abort|internet/i.test(m) || (!st && !e.code && offline())) return offline() ? "off" : "slow";
     if (/not_authenticated|no_session|\bjwt\b/i.test(m) || st === 401) return "session";
     if (/slow_down|too_many|limit/i.test(m) || st === 429) return "limit";

@@ -211,7 +211,8 @@
     if (st.s === "seek") { if (!st.to || dist(st.to, f) > 30) fly(f); ping(); go("fix"); } else follow(f);
   }
   // is the place that the app uses still the one that I drew? (near places, "Hitta" ... set the same place again, without its time)
-  function same() { var l = PN.s.lastLoc; return !l || l === st.ref || (!!st.cur && dist(l, st.cur) < 150); }
+  // (a place without its accuracy, and I have drawn nothing: the next reading of the GPS knows better)
+  function same() { var l = PN.s.lastLoc; return !l || l === st.ref || (st.cur ? dist(l, st.cur) < 150 : l.acc == null); }
   // my marker moves only for a real step (4 m, or a third of the error): a wobble of the GPS is not a walk
   function put(f, first) {
     var c = st.cur;
@@ -400,7 +401,8 @@
     if (W.FASTPOS) W.FASTPOS.onfix = function (p) { if (!D.hidden && !st.gone) got(p); };
     if (PN.idle) PN.idle.every(beat, 15e3); else setInterval(beat, 15e3);
   }
-  W.LOCATE = { init: start, applyText: paint, tap: tap, mark: mark, state: function () { return st.s; },
+  W.LOCATE = { init: start, onAuthed: function () { st.gone = false; },   // "Fortsätt med nytt konto": signed in again with no reload, so my marker follows me again
+    applyText: paint, tap: tap, mark: mark, state: function () { return st.s; },
     next: next, kind: kind, zoomFor: zoomFor, better: better, coneWidth: coneWidth, tag: tagOf, label: label, RULES: R, STEP: STEP,
     _st: st, _gps: gps, _ori: ori, _beat: beat };
   if (PN.mod) PN.mod("LOCATE");

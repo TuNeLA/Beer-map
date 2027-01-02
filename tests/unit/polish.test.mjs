@@ -46,7 +46,7 @@ function crowdSheet(list, bar) {
     window: { BARS: { describe: (x) => (x.precise ? { kind: "bar", name: "La Parma" } : { kind: "town", name: "Ludvika" }) }, PNI: { has: () => true, svg: (n) => "<svg " + n + "/>" }, GPAGE: { colorOf: () => 3 } },
     openSheet: (title, fn) => { out.title = title; out.body = el("body"); fn(out.body); },
     PN: { since: { line: () => "ute sedan 21:10" }, friendCard: { faceHTML: (n, me) => "FACE " + n + (me ? " me" : "") }, friendList: { fill: (b, fr, o) => { out.rows = fr; out.o = o; } } } };
-  loadFunctions(["crowdSort", "fhIc", "fhGroups", "fhCol", "fhLabel", "fhDone", "fhStranger", "fhMore", "crowdMe", "crowdAnon", "openCrowd"], scope).openCrowd(list, bar);
+  loadFunctions(["crowdSort", "fhIc", "fhGroups", "fhCol", "fhLabel", "fhDone", "fhStranger", "fhMore", "crowdMe", "crowdAnon", "crowdNow", "crowdBox", "openCrowd"], scope).openCrowd(list, bar);
   out.text = out.html.join("\n"); return out;
 }
 const P = (id, o) => Object.assign({ id, lat: 60.15, lng: 15.18, precise: true, created_at: "2027-01-15T19:0" + (id % 10) + ":00Z", beer_count: 2 }, o);

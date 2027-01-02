@@ -751,7 +751,7 @@
         if (!li || li.querySelector(".cm-name.cm-tap") || !window.PROFCARD || !window.PROFCARD.open) return;
         var n = li.querySelector(".cm-name"), nm = n ? String(n.textContent || "").trim() : "", w = li.getAttribute("data-who") || "";
         if (!nm && w.indexOf("n:") === 0) nm = w.slice(2);
-        if (nm) window.PROFCARD.open({ g: { id: g.id, name: g.name }, name: nm, is_me: false, noMsg: !!g.dm, back: function () { openChat(g); } });
+        if (nm) window.PROFCARD.open({ g: { id: g.id, name: g.name, ev: g.ev ? 1 : 0 }, name: nm, is_me: false, noMsg: !!g.dm, back: function () { openChat(g); } });
       }
       list.addEventListener("click", function (e) {
         if (pressOpened) { pressOpened = false; return; }
@@ -961,7 +961,7 @@
             return p;
           };
           var hasActs = !m.is_me && !!m.k && (m.can_remove || all.some(function (x) { return x.is_me && (x.is_owner || x.is_chief); }) || !!window.NEAR);
-          var tap = function () {   /* lane profile (owner 13 Dec): a member = the profile; group admin (CHIEF) sits on that page */ if (window.PROFCARD && window.PROFCARD.open && m.name && window.PROFCARD.open({ g: g, name: m.name, k: m.k || null, is_me: !!m.is_me, admin: !m.is_me && window.CHIEF && window.CHIEF.memberPanel ? function () { return window.CHIEF.memberPanel(g, m, all, function () { showStatus(g); }, null); } : null })) return;
+          var tap = function () {   /* lane profile (owner 13 Dec): a member = the profile; group admin (CHIEF) sits on that page */ if (window.PROFCARD && window.PROFCARD.open && m.name && window.PROFCARD.open({ g: g, name: m.name, k: m.k || null, is_me: !!m.is_me, live: m.live == null ? null : !!m.live, admin: !m.is_me && window.CHIEF && window.CHIEF.memberPanel ? function () { return window.CHIEF.memberPanel(g, m, all, function () { showStatus(g); }, null); } : null })) return;
             if (openPanel && openPanel.row === row) { openPanel.el.remove(); openPanel = null; return; }
             if (openPanel) { openPanel.el.remove(); openPanel = null; }
             var p = hasActs ? panelFor() : null;

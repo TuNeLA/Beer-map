@@ -491,7 +491,8 @@
     var hide = ghost ? !res.v2 : spoke(); ghost = ghost || hide;   // my pin must go: an old server has no p_hidden, or Spökläge came on while the answer was on its way
     saveNight(d, true);
     PN.s.lastAcceptAt = Date.now();
-    if (isFinite(d.lat) && isFinite(d.lng)) PN.s.lastLoc = { lat: +d.lat, lng: +d.lng };
+    // only an exact pin is where I stand. "Bara område" and the home zone come back as a point of the server's grid (up to 400 m off): then my marker stood there all night
+    if (isFinite(d.lat) && isFinite(d.lng) && (spot.precise || !PN.s.lastLoc)) PN.s.lastLoc = PN.placeOf ? PN.placeOf(+d.lat, +d.lng) : { lat: +d.lat, lng: +d.lng };
     // v17 server: d.drinks = total drinks tonight (beers + others). Older server: beers + others we know.
     var total = d.drinks != null && isFinite(d.drinks) ? Math.max(0, d.drinks | 0) : (d.beer_count | 0) + othersNow();
     if (total < 1) total = Math.max(1, (before | 0) + 1);   // ds19: an empty answer never says "Nr 0"
@@ -543,6 +544,7 @@
     mods("onBeerAccepted", d, { precise: !!spot.precise, ghost: ghost, total: total, big: big });
     uiTry("chip", function () { document.querySelectorAll(".pn-beerok").forEach(function (x) { x.remove(); }); });   // I-105 / I-114: no "Öl #N registrerad" chip (pnui.js makes it in the hook above): the card, the burst or the store toast is the one answer
     if (!ghost && spot._ciBar) moveCheckin(spot._ciBar, false, !!spot._ciPick);   // fixJ T-07 + I-158: a pick in "Var dricker du?" = checked in there
+    else if (!ghost && PN.leftCheckin) PN.leftCheckin();   // a drink at no bar, far from my check-in: I have left it
     if (PUSH_ON && !ghost) window.PUSH.setLocation(rpc, +d.lat, +d.lng);
     if (PUSH_ON && window.PUSH.supported() && Notification.permission === "default" && U.ls.get("olnu.notifAsked", "") !== "1") {
       /* ux review: no notification ask on a beer tap. Calm moments only: after a group join, app start with a group. */

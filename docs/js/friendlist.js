@@ -20,14 +20,13 @@
 
   // what one row may do: the same rules as the card (friendCard.plan)
   function act(x) {
-    var b = x.b, p = F().plan({ pin: !!b, ci: !!x.ci, precise: b ? b.precise : false, n: b ? W.U.drinks(b) : 0, skaled: !!(b && b.i_skaled), write: !!(W.DM && W.DM.openWith) });
+    var b = x.b, p = F().plan({ pin: !!b, ci: !!x.ci, precise: b ? b.precise : false, n: b ? W.U.drinks(b) : 0, skaled: !!(b && b.i_skaled), write: !!(W.DM && W.DM.openWith) && (!!b || !F().twins(x.name)) });   // only a check-in, and two have that name: nobody knows whom we would write to
     return p.main === "greet" && F().greeted && F().greeted(x.name) ? "greeted" : p.main;
   }
   function left(fr) { return fr.filter(function (x) { return act(x) === "skal"; }); }
   // the friends who are out now, newest first (never by the number of drinks)
   function out() {
-    var l = F().outList().map(function (b) { return { name: b.friend_name, b: b }; }), names = {}; l.forEach(function (x) { names[x.name] = 1; });
-    ((PN.s && PN.s.checkins) || []).forEach(function (c) { if (c && c.is_friend && !c.is_mine && c.name && !names[c.name]) { names[c.name] = 1; l.push({ name: c.name, ci: c }); } });   // drives or drinks water: checked in, no pin
+    var l = F().outList().map(function (b) { return { name: b.friend_name, b: b }; }).concat(F().ciList().map(function (x) { return { name: x.friend_name, ci: x._ci }; }));   // ciList: drives or drinks water: checked in, no pin (two with one name = two rows)
     return l.sort(function (p, q) { return String((q.b || q.ci).created_at || "") > String((p.b || p.ci).created_at || "") ? 1 : -1; });
   }
   function goBtn(x) {
@@ -39,8 +38,7 @@
         b.disabled = true; b.querySelector("span").textContent = L("Skickar…", "Sending…");
         F().greet(x.name).then(function (ok) { paintGo(b, x); var t = b.closest(".fl-row"), s = t && t.querySelector(".fl-t small"); if (s) s.replaceWith(sub(x, ok ? "" : L("Det gick inte iväg. Försök igen.", "It did not go through. Try again."))); });
       }
-      else if (x.b) W.DM.openWith({ p_pin: String(x.b.id) }, x.name, b);
-      else F().keyFor(x.name).then(function (k) { if (k) W.DM.openWith({ p_key: k }, x.name, b); else openCard(x); });   // a friend with only a check-in has no pin
+      else F().talk(x, b);   // to the id of the person, also when the pin is gone
     });
     try { if (W.FX && W.FX.hapticTrigger) W.FX.hapticTrigger(b); } catch (e) {}
     return b;
@@ -77,13 +75,20 @@
     if (x.b && x.b.i_skaled && PN.skalfx) PN.skalfx.row(av, true);
     return r;
   }
-  function openCard(x) { if (x.b && F().open(x.b, { from: "list" })) return; if (W.PROFCARD) W.PROFCARD.open({ name: x.name, ci: 1, is_me: false, live: true }); }
+  function openCard(x) { if (x.b && F().open(x.b, { from: "list" })) return; if (W.PROFCARD) W.PROFCARD.open({ name: x.name, ci: 1, bar: x.ci ? x.ci.bar_id : null, is_me: false, live: true }); }
+  // the list is closed when the "no" comes: a toast with the names (one for all rows), never silence
+  var lost = [], lostT = 0;
+  function tell(x, q) {
+    lost.push(x.name); clearTimeout(lostT);
+    lostT = setTimeout(function () { var l = lost; lost = []; if (PN.toast) PN.toast(l.slice(0, 2).join(", ") + (l.length > 2 ? " +" + (l.length - 2) : "") + ": " + PN.skalText(q), { err: true, id: "fc" }); }, 250);
+  }
   // one skål from a row. silent = a later one of "alla": one clink for one tap
   function send(x, r, silent) {
     if (!x.b) return Promise.resolve(false);
     return PN.skalSend(x.b, { calm: true, silent: silent, wait: function () { var g = r && r.querySelector(".fl-go"); if (g) { g.disabled = true; g.querySelector("span").textContent = L("Skickar…", "Sending…"); } } }).then(function (q) {
       if (q.b) x.b = q.b;
-      if (q.ok || q.why === "done" || !r) return q.ok;
+      if (q.ok || q.why === "done") return q.ok;
+      if (!r || !r.isConnected || (document.getElementById("sheet") || {}).hidden) { tell(x, q); return false; }
       var s = r.querySelector(".fl-t small"); if (s) s.replaceWith(sub(x, PN.skalText(q, true)));
       paintGo(r.querySelector(".fl-go"), x);
       return false;
@@ -125,12 +130,29 @@
     setTimeout(F().late, 250);
     return sec;
   }
+  /* A list that stands open follows the truth (fixpeople: "Ute nu" said "ute sedan 21:06" with Skål two hours after she went home). After each map poll, and when
+     the net goes or comes, it is built again in the same place, if somebody came, went, moved, or the data got old. now() = the rows as they are now,
+     draw(body) = builds the sheet (it calls keep again), more() = what else the sheet shows */
+  var open = null;
+  function look(o) {
+    return [old(), o.more ? o.more() : ""].concat(o.now().map(function (x) { var l = F().lineOf(x.b || null, x.ci), a = act(x); return [x.b ? x.b.id : "c" + (x.ci && x.ci.bar_id), x.name, a === "skaled" ? "skal" : a, l ? l.place + l.since : ""].join("~"); })).join("|");
+  }
+  function keep(body, now, draw, more) { open = { body: body, mark: body.firstElementChild, now: now, draw: draw, more: more }; open.s = look(open); }
+  function follow() {
+    var o = open, sh = document.getElementById("sheet"), b = o && o.body, s; if (!o) return;
+    if (!o.mark || !o.mark.isConnected || !sh || sh.hidden) { open = null; return; }   // an other sheet stands there now
+    s = look(o); if (s === o.s || [].some.call(b.querySelectorAll(".fl-go"), function (g) { return g.disabled && !g.classList.contains("done"); })) return;   // (a tap is on its way: after the next poll)
+    var top = b.scrollTop, a = document.activeElement, r = a && b.contains(a) && a.closest(".fl-row"), id = r && r.getAttribute("data-id"), go = id && a.classList.contains("fl-go");
+    open = null; b.innerHTML = ""; o.draw(b); b.scrollTop = top;
+    r = id ? b.querySelector('.fl-row[data-id="' + id + '"]') : null; r = r && r.querySelector(go ? ".fl-go" : ".fl-main"); if (r) r.focus({ preventScroll: true });
+  }
+  ["offline", "online"].forEach(function (e) { W.addEventListener(e, function () { setTimeout(follow, 50); }); });
   // the face, the name and since when in a friend's row of the bar card (js/pnds.js friendRows): a tap opens the friend card (js/friendcard.js reads
   // data-fcopen). polish2, user test 2 Jan 2027: "Lisa 2 ikväll. I tap on her face and name. Nothing happens". av = the face (html), ci = only checked in
   function barFace(n, id, av, ci, b) {
     var t = ""; try { t = PN.since.line({ b: b || null, ci: ci || undefined, name: n }); } catch (e) {}
     t = t ? t.charAt(0).toUpperCase() + t.slice(1) : ci ? L("Incheckad", "Checked in") : L("Här nu", "Here now");
-    return '<button type="button" class="pn-bs-fo" data-fcopen="' + id + '" data-fcname="' + esc(n) + '">' + av + '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs">' + (ci ? ic("pin-check") : "") + "<span>" + esc(t) + "</span></small></span></button>";
+    return '<button type="button" class="pn-bs-fo" data-fcopen="' + id + '" data-fcname="' + esc(n) + '"' + (ci ? ' data-fcbar="' + esc(ci.bar_id) + '"' : "") + ">" + av + '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs">' + (ci ? ic("pin-check") : "") + "<span>" + esc(t) + "</span></small></span></button>";
   }
   // nobody is out: say it, and one way forward (tonight's answers of the gang). No network, or the last polls failed: we do not know who is
   // out, and then we say that (lane offline's rule; its helper PN.fill.say draws the line when it is there)
@@ -161,5 +183,5 @@
     body.appendChild(c);
     return c;
   }
-  PN.friendList = { fill: fill, out: out, empty: empty, left: left, act: act, old: old, barFace: barFace };
+  PN.friendList = { keep: keep, onPoll: follow, fill: fill, out: out, empty: empty, left: left, act: act, old: old, barFace: barFace };
 })();

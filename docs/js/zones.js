@@ -639,8 +639,8 @@
   function fdFriends() {
     var seen = {}, out = [];
     try { (A && A.beers ? A.beers() : []).forEach(function (b) {
-      if (!b || !b.friend_name || b.is_mine || !isFinite(b.lat) || !isFinite(b.lng) || seen[b.friend_name]) return;
-      seen[b.friend_name] = 1; out.push({ name: String(b.friend_name), lat: +b.lat, lng: +b.lng });
+      if (!b || !b.friend_name || b.is_mine || !isFinite(b.lat) || !isFinite(b.lng) || seen[b.id]) return;
+      seen[b.id] = 1; out.push({ id: b.id, name: String(b.friend_name), lat: +b.lat, lng: +b.lng });   // one pin = one person (two friends with one name are two faces)
     }); } catch (e) {}
     return out;
   }
@@ -682,7 +682,7 @@
   }
   function fdGo(g) {
     stats.fdTap = (stats.fdTap || 0) + 1;
-    if (g.ps.length === 1) { var p = g.ps[0], F = window.PN && window.PN.friendCard, fb = F && F.pinOf({ name: p.name, friends: true }); if (fb && F.open(fb)) return;   // lane card: a face on the map = that friend's card
+    if (g.ps.length === 1) { var p = g.ps[0], F = window.PN && window.PN.friendCard, fb = F && F.pinOf({ pin: p.id }); if (fb && F.open(fb)) return;   // lane card: a face on the map = that friend's card
       try { map.flyTo([p.lat, p.lng], Math.max(15, zoom()), { duration: 0.9 }); } catch (e) {} return; }
     fitPins(g.ps);
   }
@@ -776,9 +776,8 @@
     if (!A || !A.openSheet || !map) return false;
     stats.outOpen = (stats.outOpen || 0) + 1;
     ask(false);
-    var ar = areaNow();
-    return A.openSheet("Ute nu", function (body) {
-      var FL = window.PN && window.PN.friendList, fr = FL ? FL.out() : [];   // lane card (R4 6.3): the friends first, each with Skål (js/friendlist.js); then the town
+    var draw = function (body) {
+      var ar = areaNow(), FL = window.PN && window.PN.friendList, fr = FL ? FL.out() : [];   // lane card (R4 6.3): the friends first, each with Skål (js/friendlist.js); then the town
       if (fr.length) FL.fill(body, fr); else if (FL && A.authed && A.authed()) FL.empty(body);
       var list = mk("div", "ds-list pn-un-list zn-out");
       var head = mk("div", "ds-row pn-row zn-out-area");
@@ -794,7 +793,9 @@
       var note = mk("p", "muted zn-out-note", "Siffran = alla som har tryckt ÖL! eller ANNAT ikväll i " + (ar.k ? ar.name : "Sverige") + ". Spöken räknas inte. " + (wanted() ? "Den uppdateras varje minut." : "Den uppdateras var 5:e minut och när du öppnar den här."));   // fixMo N-19: the true refresh (AGE_MS / AGE_IN)
       body.appendChild(note);
       if (ar.k && counts) body.appendChild(mk("p", "muted zn-out-swe", "Hela Sverige: " + countWords(counts.total, counts.some)));
-    });
+      if (FL) FL.keep(body, FL.out, draw, function () { var q = areaNow(); return [q.name, q.n, q.some, q.bar, !!counts].join(); });   // open = it is built again when a poll says that somebody came or went
+    };
+    return A.openSheet("Ute nu", draw);
   }
   function hookPill() {
     var el = document.getElementById("live-count"); if (!el || el._znTap) return;

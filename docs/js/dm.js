@@ -134,7 +134,8 @@
     return true;
   }
   function errText(c) {
-    if (c === "not_friends" || c === "invalid_target") return pick("notFriend", T.notFriend);
+    if (c === "invalid_target") return L("Chatten gick inte att öppna. Försök igen från Vänner.", "Could not open the chat. Try again from Friends.");   // (most often the pin of a friend who has gone home: that is no "ni är inte vänner")
+    if (c === "not_friends") return pick("notFriend", T.notFriend);
     if (c === "blocked") return L("Blockerad. Ni kan inte skriva till varandra.", "Blocked. You cannot message each other.");
     if (c === "slow_down") return L("Lugn i stormen! Vänta en stund.", "Slow down a bit.");
     return pick("fail", T.fail);
@@ -147,6 +148,8 @@
     var go = function () {
       rpc("dm_open", p).then(function (r) {
         if (btn) btn.disabled = false;
+        var F = p.p_pin && r.error && codeOf(r.error) === "invalid_target" && window.PN && window.PN.friendCard;
+        if (F) { F.idOf(p.p_pin).then(function (k) { if (k) { delete p.p_pin; p.p_key = k; go(); } else A.toast(errText("invalid_target"), { err: true }); }); return; }   // the pin is dead, the person is known: by key
         if (r.error) { A.toast(off ? L("Meddelanden finns int' på servern än.", "Messages are not on the server yet.") : errText(codeOf(r.error)), { err: true }); return; }
         var t = A.parseData(r.data);
         if (!t || !t.group_id) { A.toast(pick("fail", T.fail), { err: true }); return; }

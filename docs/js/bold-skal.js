@@ -131,7 +131,7 @@
 
   /* ---------- collage (same night) ---------- */
   function loadImg(u) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = u; }); }
-  var colCache = {};   // skal.js redraws the hour sheet every 5 s: keep the same collage while nothing changed
+  var colTry = {}, colCache = {};   // skal.js redraws the hour sheet every 5 s: keep the same collage while nothing changed
   function collage(body, h, photoUrl) {
     if (!on() || !body || !h || !h.mine || typeof photoUrl !== "function") return;
     var posts = (h.posts || []).filter(function (p) { return p.photo_id; }).slice(0, 9);
@@ -146,6 +146,8 @@
     colCache[h.id] = { sig: sig, box: box };
     Promise.all(posts.map(function (p) { return Promise.resolve(photoUrl(p.photo_id)).then(loadImg, function () { return null; }); })).then(function (imgs) {
       draw(cv, posts, imgs, h);
+      // a photo did not come: the next draw (5 s) asks again, 6 times at most, and until then a collage with a hole is not offered to share
+      var k = h.id + "|" + sig; if (imgs.some(function (i) { return !i; }) && (colTry[k] = (colTry[k] | 0) + 1) <= 6 && colCache[h.id] && colCache[h.id].box === box) { delete colCache[h.id]; return; }
       cv.toBlob(function (b) {
         if (!b) return;
         var f = null; try { f = new File([b], "skaltimmen.jpg", { type: "image/jpeg" }); } catch (e) {}

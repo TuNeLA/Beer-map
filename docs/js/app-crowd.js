@@ -85,6 +85,7 @@
      → { ok, why: "done" | "own" | "gone" | "care" | "offline" | "net", err, already, b }. Never rejects. */
   var SKAL_WAIT = 15000;
   function skalPaint(b, on, n) {
+    var x = beerById(b.id); if (x && x !== b) { x.i_skaled = on; x.skal_count = on ? n : Math.max(n, skalCount(x) - 1); }   // a poll made a new pin meanwhile: it says the same (a failed skål could not be sent again)
     b.i_skaled = on; b.skal_count = n; if (on) mySkals[b.id] = n; else delete mySkals[b.id];
     document.querySelectorAll('.skal-btn[data-skal="' + String(b.id).replace(/["\\]/g, "") + '"]').forEach(function (x) {
       if (on && !x.hasAttribute("data-was")) {
@@ -189,8 +190,24 @@
      (a tap = the small menu with Skåla). Before: black boxes with emoji, no face, and one row "Någon" for each stranger.
      bar: the bar these beers belong to, or null (a bubble). SAFE: strangers show no name and no number. */
   function openCrowd(list, bar) {
-    list = (list || []).slice().sort(crowdSort);
-    if (!list.length) return;
+    if (!list || !list.length) return;
+    var l0 = list, n = list.length, ids = function () { return crowdNow(l0, bar).map(function (b) { return b.id; }).join(); };
+    var draw = function (body) {
+      var l = body._cw === l0 ? crowdNow(l0, bar) : l0, X = PN.friendList; body._cw = l0;   // the first time the list of the tap, then the crowd as it is now
+      if (l.length !== n) { n = l.length; var h = document.getElementById("sheet-title"); if (h) h.textContent = t("crowdTitle", n); try { window.SHEETNAV.retitle(t("crowdTitle", n)); } catch (e) {} }
+      if (l.length) crowdBox(body, l, bar); else body.appendChild(el("p", { class: "fl-empty", text: tl("Ingen är här just nu.", "Nobody is here right now.") }));
+      if (X && X.keep) X.keep(body, function () { return crowdNow(l0, bar).filter(function (b) { return b.friend_name && !b.is_mine; }).map(function (b) { return { name: b.friend_name, b: b }; }); }, draw, ids);
+    };
+    openSheet(t("crowdTitle", n), draw);
+  }
+  // the same people as the map has them now: at a bar all who are there, in a bubble those who are still out
+  function crowdNow(list, bar) {
+    if (window.DEMO && window.DEMO.on && window.DEMO.on()) return list;
+    if (bar && bar.id != null) { var a = window.BARS.assign(PN.s.beers).perBar[bar.id]; return a ? a.beers : []; }
+    return list.map(samePin).filter(function (b, i, l) { return b && l.indexOf(b) === i; });
+  }
+  function crowdBox(body, list, bar) {
+    list = list.slice().sort(crowdSort);
     var me = null, fr = [], anon = [], lat = 0, lng = 0, allPrecise = true, where;
     list.forEach(function (b) {
       if (b.is_mine) me = b; else (b.friend_name ? fr : anon).push(b);
@@ -202,15 +219,13 @@
       var d = window.BARS.describe({ lat: lat / list.length, lng: lng / list.length, precise: allPrecise });
       where = d.kind === "unknown" ? t("whereUnknown") : t("where_" + d.kind, d.name);
     }
-    openSheet(t("crowdTitle", list.length), function (body) {
-      var box = el("div", { class: "crowd" }), X = PN.friendList;
-      box.appendChild(el("p", { class: "crowd-where", html: fhIc("pin") + "<span>" + U.esc(where) + "</span>" }));
-      if (me) box.appendChild(crowdMe(me));
-      // at ONE bar the place stands over the list: the row says since when, and the group that we share beside the name
-      if (fr.length && X) X.fill(box, fr.map(function (b) { var g = fhGroups(b); return { name: b.friend_name, b: b, here: bar ? (g.length ? fhLabel(g) : "") : null }; }), { title: tl("Vänner här", "Friends here"), cls: "crowd-fr" });
-      if (anon.length) box.appendChild(crowdAnon(anon, me || fr.length));
-      body.appendChild(box);
-    });
+    var box = el("div", { class: "crowd" }), X = PN.friendList;
+    box.appendChild(el("p", { class: "crowd-where", html: fhIc("pin") + "<span>" + U.esc(where) + "</span>" }));
+    if (me) box.appendChild(crowdMe(me));
+    // at ONE bar the place stands over the list: the row says since when, and the group that we share beside the name
+    if (fr.length && X) X.fill(box, fr.map(function (b) { var g = fhGroups(b); return { name: b.friend_name, b: b, here: bar ? (g.length ? fhLabel(g) : "") : null }; }), { title: tl("Vänner här", "Friends here"), cls: "crowd-fr" });
+    if (anon.length) box.appendChild(crowdAnon(anon, me || fr.length));
+    body.appendChild(box);
   }
   function crowdMe(b) {
     var F = PN.friendCard, n = skalCount(b), s = PN.since.line(b);
@@ -409,12 +424,24 @@
   function personOpen(x) {
     var C = window.PROFCARD, F = PN.friendCard; if (!x || !C || !C.open) return false;
     if (x.b && F && F.open(x.b)) return true;
-    return C.open({ pin: x.b ? String(x.b.id) : null, name: x.name, ci: x.ci ? 1 : 0, is_me: false, live: true, n: x.b ? U.drinks(x.b) : null });
+    return C.open({ pin: x.b ? String(x.b.id) : null, name: x.name, ci: x.ci ? 1 : 0, bar: x.ci ? x.ci.bar_id : null, is_me: false, live: true, n: x.b ? U.drinks(x.b) : null });
+  }
+  // my friends at one bar now: pins, then the ones who only checked in. The rows of fr keep their order, a new friend comes last
+  function friendsIn(bar, fr) {
+    var cn = function (x) { try { return String(window.BARS.canonId(String(x))); } catch (e) { return String(x); } }, a = window.BARS.assign(PN.s.beers).perBar[bar.id], id = function (x) { return x.b ? String(x.b.id) : "c" + x.name; };
+    var l = (a ? a.beers : []).filter(function (b) { return b.friend_name && !b.is_mine; }).map(function (b) { return { name: b.friend_name, b: b }; });
+    if (PN.friendCard) PN.friendCard.ciList().forEach(function (x) { if (cn(x._ci.bar_id) === cn(bar.id)) l.push({ name: x.friend_name, ci: x._ci }); });
+    var was = fr.map(id), at = function (x) { var i = was.indexOf(id(x)); return i < 0 ? 999 : i; };
+    return l.sort(function (x, y) { return at(x) - at(y); });
   }
   function hereNow(fr, bar) {
-    openSheet(tl("Här nu", "Here now") + (bar && bar.name ? " · " + bar.name : ""), function (body) {
-      var X = PN.friendList; if (X) X.fill(body, fr, { all: true, cls: "sg-hn" });
-    });
+    var now = function () { return bar && bar.id != null ? friendsIn(bar, fr) : fr; }, first = true;
+    var draw = function (body) {
+      var X = PN.friendList, l = first ? fr : now(); first = false; if (!X) return;
+      if (!X.fill(body, l, { all: true, cls: "sg-hn" })) body.appendChild(el("p", { class: "fl-empty", text: tl("Ingen av dina vänner är här just nu.", "None of your friends are here right now.") }));
+      if (X.keep) X.keep(body, now, draw);
+    };
+    openSheet(tl("Här nu", "Here now") + (bar && bar.name ? " · " + bar.name : ""), draw);
     return true;
   }
   // Fly to one beer and open its popup. When the pin is still inside a cluster (same spot),

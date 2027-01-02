@@ -3,8 +3,9 @@
    chat) opens the same card: the face, the name, the place and the time, then three answers that always stand at the same place
    under the thumb: Skål (big), Jag kommer, Skriv. The rest of the profile is one tap away ("Visa hela profilen").
    js/profilecard.js owns the page (PROFCARD.open) and calls top(v) here. This file owns:
-   1. WHO: pinOf(o) = the friend's own live pin in PN.s.beers. By pin id; by name only when exactly ONE live friend has that name
-      (two friends called Erik = no guess: no place, no Skål, only Skriv). Never my pin, never a demo pin, never a stranger.
+   1. WHO: pinOf(o) = the friend's own live pin in PN.s.beers. A person is an id, never a name: by pin id; by name only when the name is
+      surely that person (fixpeople, 2 Jan 2027: folk() = friend_list, one row for each friend and group mate, with key and groups).
+      Two called Erik and not clear which = no place, no Skål, only Skriv to the id. Never my pin, a demo pin or a stranger.
    2. WHAT the card may offer: plan(s) (pure, tests/unit/card.test.mjs). A button that the server would refuse is never shown.
    3. WHERE: lineOf(). A rough position says only the town ("Ute i Ludvika"). A person at home has no place at all.
    4. THE MAP: the sheet has no dark cover, the map stays alive and moves so that the friend stands in the free part over the card;
@@ -41,33 +42,77 @@
       var x = beers.filter(function (b) { return b && String(b.id) === String(o.pin); })[0];
       return isFriendPin(x) ? x : null;
     }
-    var nm = norm(o.name); if (!nm || !sure(o)) return null;
-    var hit = beers.filter(function (b) { return isFriendPin(b) && norm(b.friend_name) === nm; });
-    return hit.length === 1 && sameGroup(hit[0], o.g) ? hit[0] : null;
+    var nm = norm(o.name); if (!nm || !(sure(o) || o.ci)) return null;
+    var hit = beers.filter(function (b) { return isFriendPin(b) && norm(b.friend_name) === nm; }), r = rowOf(o);
+    if (r) { hit = hit.filter(function (b) { return fits(b, r); }); if (hit.length === 1 && named(nm).some(function (x) { return x !== r && fits(hit[0], x); })) return null; }
+    else if (twins(nm)) return null;
+    return hit.length === 1 && ((o.key && r) || sameGroup(hit[0], o.g)) ? hit[0] : null;
   }
+  /* who is who: friend_list has ONE row for each friend and group mate { key, friend_id, name, groups, out }; a pin has the name and the groups that we
+     share (shared_groups, 0524). So the pin of an Erik belongs to the Erik with the same groups. Asked only when a name must be read: a card that is
+     opened with no pin, a message, or one name at two places on the map */
+  var folkL = null, folkN = {}, folkT = 0, folkP = null, seenPin = {};   // seenPin: pin id -> the last pin with it (who was it, when it is gone)
+  function folk(age) {
+    if (folkL && Date.now() - folkT < (age || 10 * 60e3)) return Promise.resolve(folkL);
+    if (folkP || !PN.rpc) return folkP || Promise.resolve(folkL || []);
+    return (folkP = Promise.resolve(PN.rpc("friend_list", {})).then(function (r) {
+      folkP = null; var d = r && !r.error ? PN.parseData(r.data) : null, first = !folkL;
+      if (d && Array.isArray(d.people)) {
+        folkL = d.people.filter(Boolean); folkT = Date.now(); folkN = {}; folkL.forEach(function (x) { var k = norm(x.name); folkN[k] = (folkN[k] | 0) + 1; });
+        recheck(); if (first && PN.render && Object.keys(folkN).some(function (k) { return folkN[k] > 1; })) safe(PN.render);   // the map may have put one Erik where the other one is
+      }
+      return folkL || [];
+    }, function () { folkP = null; return folkL || []; }));
+  }
+  document.addEventListener("pn:forget-place", function () { folkL = null; folkT = 0; seenPin = {}; });   // log out
+  function named(nm) { return (folkL || []).filter(function (r) { return norm(r.name) === nm; }); }
+  function inGroup(r, gid) { return (r.groups || []).some(function (x) { return x && String(x.id) === gid; }); }
+  function fits(b, r) { var s = b.shared_groups; return !Array.isArray(s) || !Array.isArray(r.groups) || (s.length > 0 && s.every(function (x) { return x && inGroup(r, String(x.id)); })); }
+  function only(l) { return l.length === 1 ? l[0] : null; }
+  // the row of the person behind a door (a list row, a member, a chat name), or null
+  function rowOf(o) {
+    if (!folkL || !o) return null; var gid = o.g && o.g.id != null && !o.g.dm ? String(o.g.id) : "", by = function (f) { return only(folkL.filter(f)); };
+    if (o.key) return by(function (r) { return r.key === o.key; });
+    if (o.fid != null) return by(function (r) { return String(r.friend_id) === String(o.fid); });
+    return (gid && o.k && by(function (r) { return r.find_key === "g" + gid + ":" + o.k || !!(r.add && String(r.add.g) === gid && r.add.k === o.k); })) ||
+      only(named(norm(o.name)).filter(function (r) { return (!gid || inGroup(r, gid)) && (!o.friends || r.friend); }));
+  }
+  // do I know two people with this name? friend_list knows it; before it is here: the names in the groups that are loaded (js/avatar.js n), the pins, the check-ins
+  // ask = one name stands at two places: now we must know (one call, at most once a minute until it is here)
+  var asked = 0, twM = {};
+  function twins(name, ask) {
+    var nm = norm(name); if (!nm) return false; if (folkL) return folkN[nm] > 1;
+    if (ask && PN.s && PN.s.authed && Date.now() - asked > 60e3) { asked = Date.now(); folk(); }
+    var b = beersNow(), c = cisNow();
+    if (twM.b !== b || twM.c !== c || Date.now() - twM.t > 2000) {
+      var n = {}, add = function (x) { var k = norm(x); n[k] = (n[k] | 0) + 1; }; twM = { b: b, c: c, t: Date.now(), n: {} };
+      var keep = function () { Object.keys(n).forEach(function (k) { if (n[k] > 1) twM.n[k] = 1; }); n = {}; };
+      b.forEach(function (x) { if (isFriendPin(x)) add(x.friend_name); }); keep(); c.forEach(function (x) { if (x && x.is_friend && !x.is_mine) add(x.name); }); keep();
+      (safe(function () { return W.AVATAR._caches(); }, []) || []).forEach(function (q) { Object.keys((q && q.n) || {}).forEach(function (k) { if (q.n[k] > 1) twM.n[norm(k)] = 1; }); });
+    }
+    return !!twM.n[nm];
+  }
+  function keyOfPin(b) { var r = b && only(named(norm(b.friend_name)).filter(function (x) { return fits(b, x); })); return r ? r.key : null; }
+  // the friend key of a pin, also when the friend has gone home and the pin is dead → Promise of a key or null
+  function idOf(id) { var b = seenPin[String(id)]; return b ? folk().then(function () { return keyOfPin(b); }) : Promise.resolve(null); }
   // may I look for this person by name? Only when the door knows that it is my friend or my group mate. A chat with a stranger called
   // Ida, or a friend request from a Kalle, must never show the place of MY friend Ida or Kalle.
-  function sure(o) { return !!(o.key || o.friends || (o.fid && o.live != null) || (o.g && o.g.id && !o.g.dm && !o.noMsg)); }
+  function sure(o) { return !!(o.key || o.friends || (o.fid && o.live != null) || (o.g && o.g.id && !o.g.dm && !o.g.ev && !o.noMsg)); }   // ev = the chat of an event: strangers
   // opened from a group: the pin must be of somebody who is in that group too (shared_groups, 0524; an old server sends none)
   function sameGroup(b, g) { return !g || g.dm || !Array.isArray(b.shared_groups) || b.shared_groups.some(function (x) { return x && String(x.id) === String(g.id); }); }
   // a friend who only checked in (drives, drinks water): a place and a time, but no pin, so the server takes no skål (R4 F6)
+  // A check-in has only a name. o.bar = the door IS this check-in (a face at a bar, a row): then the place is right, whoever it is
   function ciOf(o, cis) {
     var nm = norm(o && o.name); if (!nm || o.is_me || o.live === false || !(sure(o) || o.ci)) return null;
-    var hit = (cis || cisNow()).filter(function (c) { return c && c.is_friend && !c.is_mine && c.bar_name && norm(c.name) === nm; });
-    return hit.length === 1 ? hit[0] : null;
+    var l = (cis || cisNow()).filter(function (c) { return c && c.is_friend && !c.is_mine && c.bar_name && norm(c.name) === nm; });
+    if (twins(nm)) return o.bar == null ? null : only(l.filter(function (c) { return String(c.bar_id) === String(o.bar); }));
+    return o.g && !o.ci && !rowOf(o) ? null : only(l);   // a mate in a group: first friend_list must say that the name is this mate
   }
-  // the friend key of a person that the map knows only by name (a check-in): the avatar cache, else friend_list; two with one name = null
-  function keyFor(name) {
-    var nm = norm(name), ks = {};
-    (safe(function () { return W.AVATAR._caches(); }, []) || []).slice(0, 1).forEach(function (c) { Object.keys((c && c.byK) || {}).forEach(function (k) { if (!c.byK[k].is_me && norm(c.byK[k].name) === nm) ks[k] = 1; }); });
-    if (Object.keys(ks).length === 1) return Promise.resolve(Object.keys(ks)[0]);
-    return Promise.resolve(PN.rpc("friend_list", {})).then(function (r) {
-      var d = r && !r.error ? PN.parseData(r.data) : null, hit = ((d && d.people) || []).filter(function (p) { return p && p.key && norm(p.name) === nm; });
-      return hit.length === 1 ? hit[0].key : null;
-    }, function () { return null; });
-  }
+  // the friend key of a person that the map knows only by name (a check-in): friend_list; two with one name = null (a message never goes to a guess)
+  function keyFor(name) { return folk().then(function () { var r = only(named(norm(name))); return r && r.key ? r.key : null; }); }
   // tonight's answer (Ute / Kanske / Hemma) of a friend, only when exactly one person in the list has the name
   function statusOf(name) {
+    if (twins(name)) return null;
     var d = safe(function () { return W.PNUI._ikv().d; }, null), nm = norm(name);
     var hit = ((d && d.people) || []).filter(function (p) { return p && norm(p.name) === nm; });
     return hit.length === 1 ? hit[0].st || null : null;
@@ -111,7 +156,7 @@
   // the newest check-in of this friend that stands where the pin stands now (a check-in at the bar before this one says nothing any more)
   function ciAt(b) {
     var best = null;
-    if (b && b.precise) cisNow().forEach(function (c) {   // a rough pin never gets a bar
+    if (b && b.precise && !twins(b.friend_name)) cisNow().forEach(function (c) {   // a rough pin never gets a bar
       if (c && c.is_friend && c.bar_name && norm(c.name) === norm(b.friend_name) && (!isFinite(parseFloat(c.lat)) || km(c, b) <= 0.08) && (!best || String(c.created_at) > String(best.created_at))) best = c; });
     return best;
   }
@@ -150,12 +195,17 @@
   }
   // the friends who only checked in, as the same kind of object: they are out too ("1 av 4"). _ci = the check-in; the id is only for this list
   function ciList(beers, cis) {
-    var nm = {}, out = []; outList(beers).forEach(function (b) { nm[norm(b.friend_name)] = 1; });
+    var out = [], nm = {}, l = outList(beers);
     (cis || cisNow()).forEach(function (c) {
-      var k = c && norm(c.name); if (!k || !c.is_friend || c.is_mine || !c.bar_name || nm[k] || !isFinite(parseFloat(c.lat))) return;
-      nm[k] = 1; out.push({ id: "ci:" + k, friend_name: c.name, lat: +c.lat, lng: +c.lng, precise: true, created_at: c.created_at, beer_count: 0, _ci: c });
+      var k = c && norm(c.name), two = k && twins(c.name), id = "ci:" + k + (two ? "@" + c.bar_id : ""); if (!k || !c.is_friend || c.is_mine || !c.bar_name || nm[id] || !isFinite(parseFloat(c.lat)) || pinAt(c, l)) return;
+      nm[id] = 1; out.push({ id: id, friend_name: c.name, lat: +c.lat, lng: +c.lng, precise: true, created_at: c.created_at, beer_count: 0, _ci: c });
     });
     return out;
+  }
+  // the pin of the friend who made this check-in, or null: the pin with the name; two people with that name: only a pin that stands at the same place (150 m, js/bars.js)
+  function pinAt(c, l) {
+    var k = norm(c.name), h = (l || outList()).filter(function (b) { return norm(b.friend_name) === k; }), near = h.filter(function (b) { return km(c, b) <= 0.15; })[0];
+    return near || (h.length && !twins(c.name, true) ? h[0] : null);
   }
   function everyone() { return outList().concat(ciList()); }
   function km(a, b) { var x = (a.lng - b.lng) * Math.cos(a.lat * Math.PI / 180), y = a.lat - b.lat; return Math.sqrt(x * x + y * y) * 111.3; }
@@ -172,7 +222,7 @@
   function personOf(name, me) {
     var A = W.AVATAR; if (!A || !A.on || !A.on()) return null;
     if (me) { var m = A.me && A.me(); return m ? { a: m.spec, r: m.facts ? m.facts.r : 1 } : null; }
-    var cs = safe(function () { return A._caches(); }, []) || [];
+    var cs = twins(name) ? [] : safe(function () { return A._caches(); }, []) || [];   // two with one name: the letter, not the face of the other one
     for (var i = 0; i < cs.length; i++) { var p = cs[i] && cs[i].byName && cs[i].byName[name]; if (p && !p.is_me && p.a) return p; }
     return null;
   }
@@ -219,21 +269,25 @@
      (me, a stranger in a chat): the page stays as it is. The parts are ready in the first frame (no server call here). */
   function top(v) {
     var o = v.o; if (!o || o.is_me || !o.name) return null;
-    var b = pinOf(o), ci = b ? null : ciOf(o), st = statusOf(o.name), home = st === "hemma" && !b;
-    var c = { v: v, o: o, b: b, ci: ci, st: st, home: home, name: o.name, id: b ? String(b.id) : o.pin != null ? String(o.pin) : null, was: !!b, quick: o.quick || null,
-      sure: !!(b || ci || o.quick || sure(o)), can: false };   // not sure: the server says who it is (known())
+    if (o.pin == null) folk();   // opened by a name: friend_list says who that is (recheck())
+    var b = pinOf(o), ci = b ? null : ciOf(o), known0 = !!(b || ci || o.quick || sure(o)), st = known0 ? statusOf(o.name) : null, home = st === "hemma" && !b;
+    // was = she was out (a pin or a check-in that we know): when it is gone the card says "är inte ute längre", never "Ute nu"
+    var c = { v: v, o: o, b: b, ci: ci, st: st, home: home, name: o.name, id: b ? String(b.id) : o.pin != null ? String(o.pin) : null, was: !!b || !!ci || (o.pin != null && !o.quick && !!(PN.s && PN.s.firstLoadDone)), quick: o.quick || null,
+      sure: known0, can: false };   // not sure: the server says who it is (known())
     c.can = c.sure && !o.noMsg;
-    c.at = b || (ci ? ciList().filter(function (x) { return norm(x.friend_name) === norm(o.name); })[0] : null) || null;   // me in the list of friends
-    c.list = c.at ? nav(o, c.at) : []; c.i = 0;
-    c.list.forEach(function (x, i) { if (c.at && String(x.id) === String(c.at.id)) c.i = i; });
+    place(c);
     cur = c; v.fc = c;
     paint(c);
     return c;
   }
+  function place(c) {   // my place in the list of friends
+    c.at = c.b || (c.ci ? ciList().filter(function (x) { return x._ci === c.ci; })[0] : null) || null; c.list = c.at ? nav(c.o, c.at) : []; c.i = 0;
+    c.list.forEach(function (x, i) { if (c.at && String(x.id) === String(c.at.id)) c.i = i; });
+  }
   // the order is made once, when the card opens, and stays while I go from friend to friend (o.fcList = the ids)
   function nav(o, b) {
     var all = everyone();
-    if (o.fcList) return o.fcList.map(function (id) { return all.filter(function (x) { return String(x.id) === id; })[0]; }).filter(Boolean);
+    if (o.fcList && o.fcList.indexOf(String(b.id)) >= 0) return o.fcList.map(function (id) { return all.filter(function (x) { return String(x.id) === id; })[0]; }).filter(Boolean);
     var l = order(all, b); o.fcList = l.map(function (x) { return String(x.id); });
     return l;
   }
@@ -241,7 +295,7 @@
     var v = c.v, p = plan(stateOf(c)), box = h("div", { class: "fc-top" });
     c.plan = p;
     v.page.classList.add("fc"); v.page.setAttribute("data-fc", c.quick && !c.b ? "quick" : p.kind);
-    c.stage = stage(c); box.appendChild(c.stage);
+    c.stage = stage(c); box.appendChild(c.stage); if (v.av) v.av = c.her;
     c.nameEl = h("h2", { class: "pc-name fc-name", text: c.name }); box.appendChild(c.nameEl);
     c.line = h("div", { class: "fc-line", "aria-live": "polite" }); box.appendChild(c.line); lineFill(c);
     c.ans = h("div", { class: "fc-ans" }); box.appendChild(c.ans); answers(c);
@@ -296,6 +350,12 @@
     if (!keep) c.sayT = setTimeout(function () { if (cur === c) lineFill(c); }, 7000);
   }
 
+  // the answer to a tap that comes late: in the card; when the card is closed or shows an other friend, as a toast with the name. A "no" is never silent
+  function tell(c, text, kind, keep) {
+    if (cur === c && alive(c)) { say(c, text, kind, keep); return; }
+    if (PN.toast) PN.toast((text.indexOf(c.name) === 0 ? "" : c.name + ": ") + text, { err: kind === "bad", id: "fc" });
+  }
+
   // the server's answer about the person (profilecard.js, person_profile): the saved character, and may I write
   function person(c, d) {
     if (!d || !d.a) return;
@@ -305,7 +365,21 @@
   }
   function known(c, d) {
     c.sure = !!d.known; c.can = !!d.dm && !c.o.noMsg;
+    if (c.o.pin == null) {   // opened by a name. Known = now we have the key; not known = a stranger who has the name of a friend: nothing of that friend stands here
+      if (d.known && d.key && !c.o.key) c.o.key = d.key; if (!d.known) { c.no = true; c.st = null; c.home = false; }
+      recheck();
+    }
     replan(c); if (!c.line.classList.contains("say")) lineFill(c);
+  }
+  // what we know about the person has changed (friend_list, the server's answer, a poll): the same card, with the right place or with none
+  function recheck() {
+    var c = cur; if (!c || !alive(c) || c.o.pin != null) return;
+    var b = c.no ? null : pinOf(c.o), ci = c.no || b ? null : ciOf(c.o);
+    if (String(b && b.id) !== String(c.b && c.b.id) || String(ci && ci.bar_id) !== String(c.ci && c.ci.bar_id)) redo(c, b, ci);
+  }
+  function redo(c, b, ci) {
+    c.b = b; c.ci = ci; c.id = b ? String(b.id) : null; c.was = !!(b || ci); c.st = c.no ? null : statusOf(c.name); c.home = c.st === "hemma" && !b; place(c);
+    paint(c); if (c.map) { if (b || ci) frame(b || ci, false); else pinOff(); }
   }
   function replan(c) { var p = plan(stateOf(c)); if (JSON.stringify(p) === JSON.stringify(c.plan)) return; c.plan = p; c.v.page.setAttribute("data-fc", p.kind); answers(c); }
   // blocked, or no such person: the name and nothing to press here
@@ -362,7 +436,7 @@
     b.disabled = true; b.classList.add("wait"); label(b, L("Skickar…", "Sending…")); log("card.hej");
     say1(c, HEJ()).then(function (ok) {
       b.classList.remove("wait"); if (ok) { said["greet" + norm(c.name)] = 1; hejMark(c); say(c, T("{n} har fått ett hej i er chatt", "{n} got a hi in your chat", c.name), "good"); return; }
-      b.disabled = false; label(b, T("Säg hej till {n}", "Say hi to {n}", c.name)); say(c, L("Det gick inte iväg. Försök igen.", "It did not go through. Try again."), "bad", true);
+      b.disabled = false; label(b, T("Säg hej till {n}", "Say hi to {n}", c.name)); tell(c, L("Det gick inte iväg. Försök igen.", "It did not go through. Try again."), "bad", true);
     });
   }
   function haptic(b) { try { if (W.FX && W.FX.hapticTrigger) W.FX.hapticTrigger(b); } catch (e) {} }
@@ -381,11 +455,11 @@
     var b = c.b || (c.quick ? { id: +c.id, friend_name: c.name, _quick: 1 } : null); if (!b || !PN.skalSend) return;
     log("card.skal", { q: c.b ? 0 : 1 });
     PN.skalSend(b, { calm: true, wait: function () { skalMark(c, "wait"); } }).then(function (r) {
-      if (r.ok) return;
+      if (r.ok || r.why === "done") return;   // done = said already, or the same tap is on its way
       skalMark(c, "off"); if (PN.skalfx) PN.skalfx.undo(c);
-      say(c, r.why === "gone" ? T("{n} är inte ute längre", "{n} is not out any more", c.name) : r.why === "offline" ? L("Ingen täckning. Skålen gick inte iväg.", "No connection. It was not sent.") :
-        L("Skålen kom inte fram. Försök igen.", "It did not go through. Try again."), "bad", r.why !== "offline");
-      if (r.why === "gone") gone(c);
+      tell(c, r.why === "gone" ? T("{n} är inte ute längre", "{n} is not out any more", c.name) : r.why === "offline" ? L("Ingen täckning. Skålen gick inte iväg.", "No connection. It was not sent.") :
+        r.why === "care" ? PN.skalText(r) : L("Skålen kom inte fram. Försök igen.", "It did not go through. Try again."), "bad", r.why !== "offline");
+      if (r.why === "gone" && cur === c) gone(c);
     });
   }
   // one event for every screen that shows this friend (the card, the rows, "Folk här"): { id, on }
@@ -426,7 +500,7 @@
       var far = farOf(c.ci);
       say1(c, /min$/.test(far) ? T("Jag kommer! Är där om ungefär {n}.", "I'm coming! There in about {n}.", far) : L("Jag kommer!", "I'm coming!")).then(function (ok) {
         b.classList.remove("wait"); if (ok) { came["ci:" + norm(c.name)] = 1; comeMark(c); say(c, T("{n} har fått det i er chatt", "{n} got it in your chat", c.name), "good"); return; }
-        b.disabled = false; say(c, L("Kunde inte skicka. Försök igen.", "Could not send. Try again."), "bad", true);
+        b.disabled = false; tell(c, L("Kunde inte skicka. Försök igen.", "Could not send. Try again."), "bad", true);
       });
       return;
     }
@@ -435,32 +509,55 @@
       var mins = safe(function () { return W.WALKTIME.short(c.b); }, "") || "", t = comeText(r.data, r.error, c.name, mins ? mins + L(" promenad", " walk") : "");
       if (c.wrB) c.wrB.classList.remove("fc-hint");
       if (t.ok) { came[c.id] = 1; comeMark(c); say(c, t.text, "good"); return; }
-      b.disabled = false; say(c, t.text, "bad", true);
+      b.disabled = false; tell(c, t.text, "bad", true);
       if (t.write && c.wrB) { c.wrB.classList.add("fc-hint"); c.ready = L("Jag kommer!", "I'm coming!"); }
-      if (t.gone) gone(c);
+      if (t.gone && cur === c) gone(c);
     });
   }
+  /* A private message goes to an id of the person: the key, the member of the group, then the pin. The pin is the last way: it dies when the friend goes
+     home (and the app said "Ni måste va vänner" about a friend). Nobody sure = no chat opens, and we say so. x = { name, b, id, key, g, k } → Promise of the id */
+  function idFor(x) {
+    var k = x.key || keyOfPin(x.b), live = x.b && beersNow().some(function (b) { return String(b.id) === String(x.b.id); });
+    if (k) return Promise.resolve({ p_key: k });
+    if (x.g && x.g.id && !x.g.ev && x.k) return Promise.resolve({ p_group_id: x.g.id, p_k: x.k });
+    if (live) return Promise.resolve({ p_pin: String(x.b.id) });
+    if (x.b && !seenPin[String(x.b.id)]) seenPin[String(x.b.id)] = x.b;
+    return (x.b || x.id ? idOf(x.b ? x.b.id : x.id) : Promise.resolve(null)).then(function (q) { return q || keyFor(x.name); }).then(function (q) { return q ? { p_key: q } : null; });
+  }
+  function noId() { return folkL ? L("Vi vet inte säkert vem det är. Skriv från Vänner.", "We are not sure who this is. Write from Friends.") : L("Inget svar. Försök igen.", "No answer. Try again."); }
+  // a row of a list (js/friendlist.js): the chat with the person of this pin or check-in
+  function talk(x, btn) { return idFor(x).then(function (p) { if (p) W.DM.openWith(p, x.name, btn); else if (PN.toast) PN.toast(x.name + ": " + noId(), { err: true, id: "fc" }); return !!p; }); }
   function write(c, btn) {
-    var o = c.o, d = c.v.d || {}, p = c.b ? { p_pin: String(c.b.id) } : d.key ? { p_key: d.key } : o.key ? { p_key: o.key } : o.g && o.g.id && o.k ? { p_group_id: o.g.id, p_k: o.k } : c.id ? { p_pin: c.id } : null;
-    if (!p || !W.DM || !W.DM.openWith) { say(c, L("Ni kan inte skriva till varandra här.", "You cannot write to each other here."), "bad"); return; }
+    var o = c.o, d = c.v.d || {};
+    if (!W.DM || !W.DM.openWith) { say(c, L("Ni kan inte skriva till varandra här.", "You cannot write to each other here."), "bad"); return; }
     log("card.write");
     try { if (W.FX) W.FX.vibrate(10); } catch (e) {}
-    W.DM.openWith(p, c.name, btn);
+    idFor({ name: c.name, b: c.b, id: c.id, key: d.key || o.key, g: o.g, k: o.k }).then(function (p) { if (p) W.DM.openWith(p, c.name, btn); else tell(c, noId(), "bad"); });
     if (c.ready) { var t = c.ready, n = 0, iv = setInterval(function () { var f = document.querySelector("#sheet-body .chat-input input, #sheet-body .chat-in input"); if (f && !f.value) { f.value = t; f.dispatchEvent(new Event("input", { bubbles: true })); } if (f || ++n > 40) clearInterval(iv); }, 150); c.ready = ""; }
   }
 
   /* ---------- the poll: the card follows the truth ---------- */
   function gone(c) {
-    c.b = null; c.was = true; c.ci = ciOf(c.o); c.quick = null; c.st = statusOf(c.name); c.plan = plan(stateOf(c));
+    c.b = null; c.was = true; c.ci = c.no ? null : ciOf(c.o); c.quick = null; c.st = statusOf(c.name); c.plan = plan(stateOf(c));
     c.v.page.setAttribute("data-fc", c.plan.kind); answers(c); c.her.classList.remove("on"); pinOff();
     if (!c.line.classList.contains("say")) lineFill(c);
   }
+  // the card is open and there is no pin: she went home, left the bar where she was checked in, or moved. "Ute nu" never stays by itself
+  function noPin(c) {
+    var ci = c.no ? null : ciOf(c.o);
+    if (c.b || c.quick || (c.ci && !ci)) { gone(c); return; }
+    if (ci) { if (!c.ci || String(c.ci.bar_id) !== String(ci.bar_id)) redo(c, null, ci); else c.ci = ci; return; }
+    if (c.o.live === true && !c.was) folk(50e3).then(function () { var r = rowOf(c.o); if (cur === c && alive(c) && !c.was && r && r.out === false) gone(c); });   // out, but no pin that is surely this person: friend_list says when it is over
+  }
   function onPoll() {
+    outList().forEach(function (b) { seenPin[String(b.id)] = b; });
+    if (PN.friendList && PN.friendList.onPoll) safe(PN.friendList.onPoll);
     if (wantList && PN.s.firstLoadDone) { wantList = false; safe(function () { W.ZONES.openOut(); }); return; }
-    var c = cur; if (!c || !alive(c) || (!c.was && !c.quick)) return;
-    var nb = c.id ? beersNow().filter(function (b) { return String(b.id) === c.id; })[0] : pinOf(c.o);
-    if (!isFriendPin(nb)) { if (PN.s && PN.s.firstLoadDone && (c.b || c.quick)) gone(c); return; }
-    var first = !c.b, old = c.b; c.b = nb; c.was = true; c.home = false;
+    var c = cur; if (!c || !alive(c)) return;
+    var nb = c.no ? null : c.id ? beersNow().filter(function (b) { return String(b.id) === c.id; })[0] : pinOf(c.o);
+    if (!isFriendPin(nb)) { if (PN.s && PN.s.firstLoadDone) noPin(c); return; }
+    var first = !c.b, old = c.b; if (first && !c.quick) { redo(c, nb, null); return; }   // she drove or was at home when the card opened: now she has a pin
+    c.b = nb; c.was = true; c.home = false;
     if (first) {   // the push opened this card before the first poll: now the true place, the neighbours and the map
       c.quick = null; c.list = nav(c.o, nb); c.i = Math.max(0, c.list.map(function (x) { return String(x.id); }).indexOf(c.id));
       var busy = c.skB && (c.skB.classList.contains("wait") || c.skB.classList.contains("done")), m = busy && c.skB.classList.contains("done") ? "on" : "wait";
@@ -486,7 +583,7 @@
     var o = c.o, ids = o.fcList, duo = !still() && c.her.getBoundingClientRect(), sd = !still() && c.stage.querySelector(d > 0 ? ".fc-next .fc-face" : ".fc-prev .fc-face"), sr = sd && sd.getBoundingClientRect();
     Object.keys(o).forEach(function (k) { delete o[k]; });
     o.name = b.friend_name; o.is_me = false; o.live = true; o.fcList = ids;
-    if (b._ci) o.ci = 1; else { o.pin = String(b.id); o.n = drinks(b); }
+    if (b._ci) { o.ci = 1; o.bar = b._ci.bar_id; } else { o.pin = String(b.id); o.n = drinks(b); }
     var map = c.map; W.PROFCARD._swap(c.v, o);
     var n = cur; if (!n || n === c) return;
     if (map) mapOn(n, false);
@@ -634,7 +731,7 @@
     var t = e.target && e.target.closest ? e.target.closest("[data-fcopen]") : null; if (!t || !W.PROFCARD) return;
     var id = t.getAttribute("data-fcopen"), b = id ? beersNow().filter(function (x) { return String(x.id) === id; })[0] : null;
     e.preventDefault(); e.stopPropagation(); safe(function () { PN.map.closePopup(); });
-    if (!b || !open(b, { from: "bar" })) W.PROFCARD.open({ name: t.getAttribute("data-fcname"), ci: 1, is_me: false, live: true });
+    if (!b || !open(b, { from: "bar" })) W.PROFCARD.open({ name: t.getAttribute("data-fcname"), ci: 1, bar: t.getAttribute("data-fcbar"), is_me: false, live: true });
   }, true);
   function groupOf(b) { var g = (b.shared_groups || [])[0]; return g && g.id != null && g.name ? { id: g.id, name: g.name } : null; }
   // app-pins.js peoplePins(): a tap on a friend's own pin = the card, not the pop-up (my pin and strangers keep the pop-up)
@@ -687,7 +784,7 @@
   // a button of the push ("Skål", "Jag kommer") = a tap on the same button of the card, once; the answer stands in the card
   function act(a, id) {
     var c = cur, k = a + id; if (!c || !alive(c) || c.id !== String(id) || did[k]) return;
-    did[k] = 1;
+    did[k] = a === "skal" ? c.skB || c.plan.care : c.coB || c.b;   // not yet possible ("Erik är ute": the push has no place): focus() asks again after the first poll
     if (a === "skal" && c.skB && !c.skB.classList.contains("fc-talk")) { if (c.skB.disabled) say(c, T("Du har redan skålat med {n}", "You already said cheers to {n}", c.name), "good"); else skal(c); }
     else if (a === "skal" && c.plan.care) say(c, L("Skriv och fråga hur det är.", "Write and ask how it is going."));
     if (a === "coming" && c.coB) coming(c); else if (a === "coming" && !c.coB && c.b) say(c, L("Platsen är inte exakt. Skriv i stället.", "The place is not exact. Write instead."), "bad");
@@ -701,7 +798,9 @@
 
   PN.friendCard = {
     open: open, boot: boot, focus: focus, act: act, route: route, quickOk: quickOk, top: top, step: function (d) { return step(d); }, pinTap: pinTap, onPoll: onPoll, person: person, known: known, bare: bare, mapOn: mapOn, mapOff: mapOff, swipe: swipe, cur: function () { return cur && alive(cur) ? cur : null; },
-    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, away: awayText, shortBar: shortBar, order: order, care: care, outList: outList, ciList: ciList, farOf: farOf, greet: greet, greeted: function (n) { return !!said["greet" + norm(n)]; }, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
+    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, twins: twins, pinAt: pinAt, idOf: idOf, talk: talk, folk: folk,
+    left: function (c) { if (cur !== c || (!c.quick && !c.was && !c.b)) return false; gone(c); return true; },
+    plan: plan, lineOf: lineOf, away: awayText, shortBar: shortBar, order: order, care: care, outList: outList, ciList: ciList, farOf: farOf, greet: greet, greeted: function (n) { return !!said["greet" + norm(n)]; }, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
     came: function (id) { came[String(id)] = 1; var c = cur; if (c && alive(c) && c.id === String(id)) comeMark(c); },
     say: function (t, kind, keep) { if (cur && alive(cur)) { say(cur, t, kind, keep); return true; } return false; },
     skalMark: function (st) { if (cur && alive(cur)) skalMark(cur, st); }, closed: function () { mapOff(); cur = null; }, EVENT: KEY

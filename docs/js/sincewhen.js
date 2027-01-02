@@ -31,7 +31,7 @@
     if (ok(at, now)) return { at: at, kind: "place" };
     if (b && b.precise === false) return { at: ok(t0, now) ? t0 : 0, kind: "rough" };
     if (!ok(t0, now)) return { at: 0, kind: "" };
-    var one = (b.beer_count | 0) === 1 && !(b.other_count | 0) && !(b.shot_count | 0) && !b._nc;
+    var one = !b.is_mine && (b.beer_count | 0) === 1 && !(b.other_count | 0) && !(b.shot_count | 0) && !b._nc;
     return { at: t0, kind: one && now - t0 > LAST_MS ? "last" : "night" };
   }
   function hm(t) { return PN.U.timeHM(new Date(t).toISOString()); }

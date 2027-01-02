@@ -399,6 +399,7 @@
   }
   // night3 I-99: the person's newest active check-in wins over an OLDER beer pin (any distance: drawn at the check-in place
   // at once, the old position is not shown); a newer beer goes there only within 150 m (I-98). Me: also the local check-in.
+  function twoOf(n) { try { return window.PN.friendCard.twins(n, true); } catch (e) { return false; } }   // (js/friendcard.js)
   function ciSpot(be, cis) {
     if (!(be.is_mine || be.friend_name) || !isFinite(be.lat) || !isFinite(be.lng)) return null;
     var list = (cis || []).slice();
@@ -407,6 +408,7 @@
     for (var i = 0; i < list.length; i++) {
       var c = list[i]; if (!c || c.bar_id == null || !isFinite(c.lat) || !isFinite(c.lng)) continue;
       if (be.is_mine ? !c.is_mine : !(c.is_friend && c.name && String(c.name) === String(be.friend_name))) continue;
+      if (!be.is_mine && U.haversine(be.lat, be.lng, +c.lat, +c.lng) > CI_M && twoOf(be.friend_name)) continue;   // I know two people called Erik: the check-in of the one never moves the pin of the other
       var cAt = Date.parse(c.created_at) || 0;
       if (cAt > bt) { bt = cAt; best = c; }
     }

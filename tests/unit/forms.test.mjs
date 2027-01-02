@@ -45,7 +45,7 @@ function nearPage(win) {
   const w = Object.assign({ document: doc, navigator: {}, U: loadScript("js/util.js").U, setTimeout, clearTimeout, Promise, console }, win); w.window = w;
   const names = ["codeFrom", "stopScan", "canScan", "qrReader", "startScan", "openAdd"].map((n) => functionSource(src, n)).filter(Boolean);
   const c = vm.createContext(Object.assign(w, { A, L: (s) => s, icon: () => "", back() {}, sendRequest: (p, done) => { asked.push(p.p_code); done({ status: "accepted" }); } }));
-  vm.runInContext("var scan = null;\n" + names.join("\n"), c);
+  vm.runInContext("var scan = null, scanNo = 0;\n" + names.join("\n"), c);
   return { c, doc, said, asked, sheet };
 }
 test("a friend link works inside a whole message with more lines, and no address becomes a code", () => {

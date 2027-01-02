@@ -137,7 +137,7 @@
     if (o.is_me && !p) p = o.g && o.g.id && o.k ? { p_group_id: o.g.id, p_k: String(o.k) } : null;
     if (!A.LIVE || !A.rpc) { done(v, "offline"); return; }
     if (o.is_me && !p) { drawMe(v, null); return; }
-    if (!p && o.g && o.g.id) { keyOf(o).then(function (k) { if (!live(v)) return; if (k) { o.k = k; load(v); } else legacy(v); }); return; }
+    if (!p && o.g && o.g.id) { keyOf(o).then(function (k) { if (!live(v)) return; if (k) { o.k = k; load(v); } else if (o.two) twoNames(v); else legacy(v); }); return; }
     if (!p && o.ci && !v.keyT && FC()) { v.keyT = 1; FC().keyFor(o.name).then(function (k) { if (!live(v)) return; if (k) o.key = k; load(v); }); return; }   // lane card: a friend that the map knows by a check-in only
     if (!p || fnOff) { legacy(v); return; }
     A.rpc("person_profile", p).then(function (r) {
@@ -157,8 +157,8 @@
     if (o.k) return Promise.resolve(o.k);
     if (!A || !A.rpc || !o.g || !o.g.id) return Promise.resolve(null);
     return A.rpc("avatars_for", { p_group_id: o.g.id }).then(function (r) {
-      var d = r && !r.error ? A.parseData(r.data) : null, hit = d && (d.people || []).filter(function (p) { return !p.is_me && p.name === o.name; })[0];
-      if (hit && hit.k) o.k = hit.k;
+      var d = r && !r.error ? A.parseData(r.data) : null, hit = d ? (d.people || []).filter(function (p) { return !p.is_me && p.name === o.name; }) : [];
+      if (hit.length === 1 && hit[0].k) o.k = hit[0].k; else if (hit.length > 1) o.two = 1;   // two members with this name: a chat line does not say which one, so nobody is opened
       return o.k || null;
     }, function () { return null; });
   }
@@ -336,8 +336,10 @@
   }
 
   /* ---------- the four pages ---------- */
+  // the page is drawn again in the same sheet (after "Blockera", "Ta bort vän"): first everything of the old page goes
+  function clear(v) { [v.friend, v.acts, v.medals, v.menu, v.info].forEach(function (x) { x.innerHTML = ""; }); v.medals.hidden = v.menu.hidden = v.more.hidden = true; v.more.setAttribute("aria-expanded", "false"); var ok = v.hero.querySelector(".pc-chip.ok"); if (ok) ok.remove(); var fv = v.full.querySelector(".bl-pcf"); if (fv) fv.remove(); }
   function drawPerson(v, d) {
-    var o = v.o; v.d = d;
+    var o = v.o; clear(v); v.d = d;
     paintAv(v, d); rankLine(v, d.r);
     if (v.fc) FC().known(v.fc, d);
     if (d.known) {
@@ -370,7 +372,7 @@
     o.is_me = true;
   }
   function drawBlocked(v, d) {
-    var o = v.o, nm = d.name || o.name;
+    var o = v.o, nm = d.name || o.name; clear(v); v.d = null;
     if (v.fc) { FC().bare(v.fc); v.full.hidden = false; }
     v.av.removeAttribute("data-avk"); v.av.innerHTML = ""; v.av.classList.add("av-ph"); v.av.appendChild(h("span", { html: ic("block", "") }));
     v.friend.appendChild(h("p", { class: "pc-note pc-blk-t", text: L("Du har blockerat " + nm + ". Ni ser inte varandra i appen.", "You blocked " + nm + ". You do not see each other in the app.") }));
@@ -390,9 +392,16 @@
     }
     done(v, "blocked");
   }
+  // the server does not show this person. A card about somebody who was out (a push, a face on the map): she has gone home, and the card says that, with "Skriv"
   function gone(v) {
-    if (v.fc && !v.fc.b) FC().bare(v.fc);
-    v.info.appendChild(h("p", { class: "muted pc-note pc-gone", text: L("Den här profilen går inte att visa.", "This profile cannot be shown.") }));
+    if (v.fc && v.o.pin != null && !v.o.key && FC().left(v.fc)) { if (v.moreB) v.moreB.hidden = true; done(v, "gone"); return; }
+    if (v.fc) { FC().bare(v.fc); v.full.hidden = false; }
+    v.info.innerHTML = ""; v.info.appendChild(h("p", { class: "muted pc-note pc-gone", text: L("Den här profilen går inte att visa.", "This profile cannot be shown.") }));
+    done(v, "gone");
+  }
+  function twoNames(v) {
+    if (v.fc) { FC().bare(v.fc); v.full.hidden = false; }
+    v.info.innerHTML = ""; v.info.appendChild(h("p", { class: "muted pc-note pc-two", text: L("Två i gruppen heter " + v.o.name + ". Öppna rätt person under Om gruppen → Medlemmar.", "Two people in the group are called " + v.o.name + ". Open the right one under About the group → Members.") }));
     done(v, "gone");
   }
   function failed(v) {
@@ -408,7 +417,7 @@
     var o = v.o, g = o.g && o.g.id ? o.g : null;
     if (o.is_me) { drawMe(v, null); return; }
     if (g && !o.k && !v.kTried) { v.kTried = true; keyOf(o).then(function () { if (live(v)) legacy(v); }); return; }
-    var d = v.d = { known: true, key: o.key || null, dm: !!(o.key || (g && o.k) || o.pin != null) };
+    clear(v); var d = v.d = { known: true, key: o.key || null, dm: !!(o.key || (g && o.k) || o.pin != null) };
     if (v.fc) FC().known(v.fc, d);
     if (g && window.FRIENDS2 && window.FRIENDS2.statusRow && o.k) { try { window.FRIENDS2.statusRow(g, { k: o.k, name: o.name }, v.friend); } catch (e) {} }
     if (g && window.MEDALS && window.MEDALS.openMember) {

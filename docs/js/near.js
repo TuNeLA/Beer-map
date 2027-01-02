@@ -325,8 +325,10 @@
     return /:\/\//.test(v) ? "" : v.toUpperCase().replace(/[^A-Z0-9]/g, "");
   }
   function back() { try { if (window.SHEETNAV && window.SHEETNAV.back) { window.SHEETNAV.back(); return; } } catch (e) {} openFriends(); }
-  var scan = null;
-  function stopScan() { if (!scan) return; try { clearTimeout(scan.t); scan.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} scan = null; }
+  // scanNo: the phone answers "may I use the camera?" seconds later. Was the scan stopped meanwhile (the reader did not load, a second tap), that camera is shut at once:
+  // it ran behind a hidden box with the green light on
+  var scan = null, scanNo = 0;
+  function stopScan() { scanNo++; if (!scan) return; try { clearTimeout(scan.t); scan.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} scan = null; }
   // T4 forms: an iPhone has no BarcodeDetector. Its camera app opens a link in Safari, not in the app on the home screen (= a 2nd account), so
   // the app must scan by itself: our ZXing reader (js/barcode.js, the one of the beer scanner; about 430 KB, on the first scan only).
   function canScan() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.BarcodeDetector || (window.Worker && window.WebAssembly && window.PN && window.PN.load))); }
@@ -337,12 +339,12 @@
   }
   function startScan(box, onCode) {
     stopScan();
-    var el = A.el, det = null, no = function () { stopScan(); box.hidden = true; A.toast(L("Kameran gick inte att starta. Klistra in länken i stället.", "Could not start the camera. Paste the link instead."), { err: true }); };
+    var el = A.el, det = null, my = 0, no = function () { stopScan(); box.hidden = true; A.toast(L("Kameran gick inte att starta. Klistra in länken i stället.", "Could not start the camera. Paste the link instead."), { err: true }); };
     var v = el("video", { class: "sa-scan-v", playsinline: "", muted: "", autoplay: "" });
-    box.innerHTML = ""; box.hidden = false; box.appendChild(v);
+    box.innerHTML = ""; box.hidden = false; box.appendChild(v); my = scanNo;
     box.appendChild(el("p", { class: "sa-hint", text: L("Rikta kameran mot kompisens QR-kod.", "Point the camera at your friend's QR code.") }));
     navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }).then(function (st) {
-      if (!document.body.contains(box)) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      if (my !== scanNo || !document.body.contains(box)) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
       scan = { stream: st, t: 0 }; v.srcObject = st; try { v.play(); } catch (e) {}
       (function look() {
         var sh = document.getElementById("sheet");
@@ -355,7 +357,7 @@
           if (scan) scan.t = setTimeout(look, 250);   // 4 looks a second, no per-frame work
         }, function () { if (scan) scan.t = setTimeout(look, 400); });
       })();
-    }, function () { box.hidden = true; A.toast(L("Appen fick inte använda kameran.", "No camera access."), { err: true }); });
+    }, function () { if (my !== scanNo) return; box.hidden = true; A.toast(L("Appen fick inte använda kameran.", "No camera access."), { err: true }); });
     qrReader().then(function (d) { if (d) det = d; else no(); }, no);
   }
   function openAdd(after) {

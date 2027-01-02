@@ -20,7 +20,7 @@ export function makeDoc() {
     replaceWith(n) { const p = this.parentNode; if (p) { p.insertBefore(n, this); p.removeChild(this); } }
     get textContent() { return this.childNodes.map(c => c.nodeType === 3 ? c.nodeValue : c.textContent).join(""); }
     set textContent(v) { this.childNodes = []; if (v !== "") this.appendChild({ nodeType: 3, nodeValue: String(v), parentNode: this, remove() {} }); }
-    get innerHTML() { return this._html || ""; } set innerHTML(v) { this._html = String(v); this.childNodes = []; const t = strip(v).trim(); if (t) this.appendChild({ nodeType: 3, nodeValue: t, parentNode: this }); }
+    get innerHTML() { return this._html || ""; } set innerHTML(v) { this._html = String(v); this.childNodes.forEach(c => { c.parentNode = null; }); this.childNodes = []; const t = strip(v).trim(); if (t) this.appendChild({ nodeType: 3, nodeValue: t, parentNode: this }); }
     insertAdjacentHTML(_, v) { const t = strip(v).trim(); if (t) this.childNodes.unshift({ nodeType: 3, nodeValue: t, parentNode: this }); }
     addEventListener(e, f) { (this._l[e] = this._l[e] || []).push(f); } removeEventListener() {}
     click() { this.fire("click"); } focus() { this.ownerDocument.activeElement = this; } blur() {}
