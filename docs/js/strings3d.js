@@ -14,7 +14,7 @@
 (function () {
   "use strict";
   var W = window, PI = Math.PI, RAD = PI / 180, ID = "olnu-strings";
-  var TOP = 6.6, LOW = 3.4, POLE = 6, OUT = 7.5, CAP = 560, FAR = 32;   // metres
+  var TOP = 6.6, LOW = 3.4, POLE = 6, OUT = 7.5, CAP = 1000, FAR = 32;   // metres
   function K() { return W.TREES3D && W.TREES3D.kit; }
 
   /* ---------- lines: [[x, y], ...] in metres, x = east, y = north ---------- */
@@ -74,7 +74,7 @@
   }
   function inside(H, p) { return H.some(function (o) { if (p[0] < o.b[0] || p[0] > o.b[2] || p[1] < o.b[1] || p[1] > o.b[3]) return false; for (var c = false, r = o.r, i = 1; i < r.length; i++) if ((r[i][1] > p[1]) !== (r[i - 1][1] > p[1]) && p[0] < (r[i - 1][0] - r[i][0]) * (p[1] - r[i][1]) / (r[i - 1][1] - r[i][1]) + r[i][0]) c = !c; return c; }); }
   function free(I, a, b) {   // nothing stands in the way of a wire from hook a to hook b: no house, and not the Christmas tree
-    var d = hyp(b[0] - a[0], b[1] - a[1]), n = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d < 5 || d > I.long || (I.tree && near([a, b], I.tree).d < 9) || I.done.some(function (w) { return near([w.a, w.b], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 10; }) || (I.cross || []).some(function (l) { return near(l, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 13; })) return false;
+    var d = hyp(b[0] - a[0], b[1] - a[1]), n = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d < 5 || d > I.long || (I.tree && near([a, b], I.tree).d < 9) || I.done.some(function (w) { return near([w.a, w.b], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 10; }) || touch(I.cross || [], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 13)) return false;
     return !wall(I.houses, [a[0] + n[0] * 0.5, a[1] + n[1] * 0.5], n, d - 1, Math.min(a[2], b[2]) - 2.5);
   }
 
@@ -91,38 +91,45 @@
   }
   function box(l) { var b = [1e9, 1e9, -1e9, -1e9]; l.forEach(function (p) { b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])]; }); return b; }
   function close(L, w, f) { var p = [], s, b, e = FAR + 3; for (s = w.a; s < w.b + 9; s += 9) p.push(at(w.R, s)); b = box(p); return L.filter(function (x) { var q = f(x); return q[0] < b[2] + e && q[2] > b[0] - e && q[1] < b[3] + e && q[3] > b[1] - e; }); }   // only what stands near this part
-  // the best part of the street, CAP metres at most: houses on both sides, bars and restaurants beside it. wide = metres from wall to wall, as a rule
+  // the best part of the street, CAP metres at most: houses on both sides, a bar, a restaurant or a café within 90 m (the far end of a long street has only
+  // homes), and the Christmas tree stands in it. wide = metres from wall to wall, as a rule
   function stretch(R, I) {
-    var v = [], D = 6, n = Math.floor(R.len / D), H = close(I.houses, { R: R, a: 0, b: R.len }, function (o) { return o.b; }), w = [], W2 = [], i, j, s, best = null, half, reach;
+    var v = [], D = 6, n = Math.floor(R.len / D), H = close(I.houses, { R: R, a: 0, b: R.len }, function (o) { return o.b; }), w = [], W2 = [], i, j, s, best = null, half, reach, dead = [], any = 0, T = I.tree && near(R.c, I.tree), it = T && T.d < 20 ? Math.round(along(R, I.tree) / D) : -1;
     for (i = 0; i <= n; i++) { var p = at(R, i * D), t = dir(R, i * D, 6); w.push([1, -1].map(function (k) { var q = wall(H, p, [-t[1] * k, t[0] * k], FAR, 2.5); return q && q.d > 1.2 ? q.d : 99; })); if (w[i][0] + w[i][1] < 60) W2.push(w[i]); }
     half = [0, 1].map(function (k) { var l = W2.map(function (q) { return q[k]; }).sort(function (a, b) { return a - b; }); return l.length > n * 0.2 ? l[Math.floor(l.length / 2)] : 7; }); reach = half.map(function (d) { return Math.max(11, Math.min(FAR, d + 5)); });
-    for (i = 0; i <= n; i++) { var c = at(R, i * D), b = 0; I.bars.forEach(function (q) { if (hyp(q[0] - c[0], q[1] - c[1]) < 40) b += 0.25; }); v.push([0, 1].reduce(function (x, k) { return x + (w[i][k] < reach[k] ? 0.4 : w[i][k] < FAR ? 0.22 : 0); }, Math.min(b, 0.8) - 0.38)); }
-    for (i = 0; i <= n; i++) for (j = i, s = 0; j <= n && (j - i) * D <= CAP; j++) { s += v[j]; if (j > i && (!best || s > best.v)) best = { v: s, a: i * D, b: j * D }; }
+    i = box(R.c); var B = I.bars.filter(function (q) { return q[0] > i[0] - 90 && q[0] < i[2] + 90 && q[1] > i[1] - 90 && q[1] < i[3] + 90; });
+    for (i = 0; i <= n; i++) { var c = at(R, i * D), b = 0, live = 0; B.forEach(function (q) { var d = hyp(q[0] - c[0], q[1] - c[1]); if (d < 40) b += 0.25; if (d < 90) live = 1; }); any = any || live; v.push([0, 1].reduce(function (x, k) { return x + (w[i][k] < reach[k] ? 0.4 : w[i][k] < FAR ? 0.22 : 0); }, Math.min(b, 0.8) - 0.38)); dead.push(!live); }
+    if (any) v = v.map(function (x, k) { return dead[k] ? Math.min(x, -0.2) : x; });
+    for (i = 0; i <= n; i++) for (j = i, s = 0; j <= n && (j - i) * D <= CAP; j++) { s += v[j]; if (j > i && (it < 0 || (i <= it && it <= j)) && (!best || s > best.v)) best = { v: s, a: i * D, b: j * D }; }
     if (best) { best.R = R; best.half = half; best.wide = half[0] + half[1]; best.reach = { 1: reach[0], "-1": reach[1] }; } return best;
   }
-  function open(I, p, atWall) { return !I.big.some(function (l) { return near(l, p).d < 9; }) && !I.roads.some(function (l) { return near(l, p).d < (atWall ? 2 : 4.5); }) && (atWall || !I.lanes.some(function (l) { return near(l, p).d < 2.8; })) && !I.bars.some(function (b) { return hyp(b[0] - p[0], b[1] - p[1]) < 5; }); }
-  // the places for one hook at s metres, the best first: on a wall, and last a pole. half = metres from the middle of the street to the hooks before
+  function touch(L, p, r) { return L.some(function (l) { var b = l.b || (l.b = box(l)); return p[0] > b[0] - r && p[0] < b[2] + r && p[1] > b[1] - r && p[1] < b[3] + r && near(l, p).d < r; }); }   // does a line of L come nearer to p than r metres
+  function open(I, p, atWall) { return !touch(I.big, p, 9) && !touch(I.roads, p, atWall ? 2 : 4.5) && (atWall || !touch(I.lanes, p, 2.8)) && !I.bars.some(function (b) { return hyp(b[0] - p[0], b[1] - p[1]) < 5; }); }
+  // the places for one hook at s metres on a wall, the best first. half = metres from the middle of the street to the hooks before
   function hooks(R, s, side, I, half) {
-    var o = [], low = null, n = 0, k;
+    var o = [], low = null, n = 0;
     [0, 1.5, -1.5, 3, -3, 4.5, -4.5].forEach(function (x) {
       if (s + x < 0 || s + x > R.len) return; var p = at(R, s + x), t = dir(R, s + x, 6), q = [-t[1] * side, t[0] * side], w = wall(I.houses, p, q, I.reach[side], 0); if (!w) return; n++; low = Math.max(low || 0, w.h);
       if (w.d >= 1.2 && w.h >= LOW + 0.4 && w.f > 0.6) o.push({ p: [p[0] + q[0] * w.d, p[1] + q[1] * w.d, Math.min(I.top, w.h - 0.4)], s: s + x, d: w.d, k: Math.abs(x) * 0.2 + (w.c < 0.8 ? 1 : 0) + (w.h < 5.5 ? 0.8 : 0) + Math.abs(w.d - half) * 0.12 });
     });
-    o.sort(function (a, b) { return a.k - b.k; });
-    for (k = 0; k < 5; k++) {   // a pole stands in front of a low house, never in a house or on a road
+    o.sort(function (a, b) { return a.k - b.k; }); o.low = n > 3 ? low : 9; return o;
+  }
+  // a pole stands in front of a low house, never in a house or on a road
+  function pole(R, s, side, I, half, low) {
+    for (var k = 0; k < 5; k++) {
       var z = s + [0, 2, -2, 4, -4][k]; if (z < 0 || z > R.len) continue; var p = at(R, z), t = dir(R, z, 6), q = [-t[1] * side, t[0] * side], w = wall(I.houses, p, q, I.reach[side], 0), d = Math.max(5, Math.min(OUT, half)); if (w) d = Math.min(d, w.d - 0.45);
-      var e = [p[0] + q[0] * d, p[1] + q[1] * d, n > 3 && low < 4.5 ? Math.max(4.4, low + 1) : POLE]; if (d >= 1.2 && !inside(I.houses, e) && open(I, e, w && w.d - d < 1)) { o.push({ p: e, s: z, d: d, pole: 1 }); break; }
+      var e = [p[0] + q[0] * d, p[1] + q[1] * d, low < 4.5 ? Math.max(4.4, low + 1) : POLE]; if (d >= 1.2 && !inside(I.houses, e) && open(I, e, w && w.d - d < 1)) return { p: e, s: z, d: d, pole: 1 };
     }
-    return o;
+    return null;
   }
   // from the middle of the best part to both ends: wall, other side, wall ... Over a side street the wire is longer
   function hang(w, I, out) {
     var R = w.R, mid = I.from ? along(R, I.from) : (w.a + w.b) / 2, start = null, i, x;
-    for (i = 0; i < 16 && !start; i++) { x = mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 3; if (x >= w.a && x <= w.b) start = hooks(R, x, 1, I, I.wide / 2)[0]; } if (!start) return; out.from = out.from || at(R, start.s);
+    for (i = 0; i < 16 && !start; i++) { x = mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 3; if (x >= w.a && x <= w.b) { var o = hooks(R, x, 1, I, I.wide / 2); start = o[0] || pole(R, x, 1, I, I.wide / 2, o.low); } } if (!start) return; out.from = out.from || at(R, start.s);
     [1, -1].forEach(function (g) {
       var s = start.s, last = start, side = -1, half = start.d, n = 0;
       while (n++ < 90) {
-        var got = null, k, j, L; for (k = 0; k < 3 && !got; k++) { x = s + g * (I.step + k * 7); if (x < w.a || x > w.b) break; L = hooks(R, x, side, I, half); for (j = 0; j < L.length && !got; j++) if (!last || free(I, last.p, L[j].p)) got = L[j]; if (!last) break; }
+        var got = null, k, j, L; for (k = 0; k < 3 && !got; k++) { x = s + g * (I.step + k * 7); if (x < w.a || x > w.b) break; L = hooks(R, x, side, I, half); for (j = 0; j <= L.length && !got; j++) { var h = L[j] || pole(R, x, side, I, half, L.low); if (h && (!last || free(I, last.p, h.p))) got = h; } if (!last) break; }
         if (!got) { s += g * I.step; last = null; if (s < w.a || s > w.b) return; continue; }
         if (last) wire(out, g > 0 ? last : got, g > 0 ? got : last, ((last.s + got.s) / 2 - w.a) / (w.b - w.a || 1));
         last = got; s = got.s; side = -side; half += (got.d - half) * 0.4;

@@ -155,7 +155,7 @@
         [[bars, o.bars, 45], [eat, o.eat, 30]].forEach(function (k) { for (var j = 0, c; j < k[0].length; j++) { c = k[0][j]; if (c[0] > b[0] - X && c[0] < b[2] + X && c[1] > b[1] - Y && c[1] < b[3] + Y && beside(l, c) < k[2]) k[1][c[2]] = 1; } });
       });
     });
-    return Object.keys(by).map(function (n) { var o = by[n], nb = Object.keys(o.bars).length; o.score = nb * 60 + Object.keys(o.eat).length * 25 + o.ped * 0.4 + Math.min(o.len, 600) * 0.05; return o; }).filter(function (o) { return o.len > 60; }).sort(function (a, b) { return b.score - a.score; });
+    return Object.keys(by).map(function (n) { var o = by[n], nb = Object.keys(o.bars).length; o.score = nb * 60 + Object.keys(o.eat).length * 25 + o.ped + Math.min(o.len, 600) * 0.05; return o; }).filter(function (o) { return o.len > 60; }).sort(function (a, b) { return b.score - a.score; });
   }
   function beside(l, b) {   // metres from a place to the nearest point of a street
     for (var best = 1e9, X = kx(b[1]), i = 1; i < l.length; i++) { var ax = (l[i - 1][0] - b[0]) * X, ay = (l[i - 1][1] - b[1]) * 110540, dx = (l[i][0] - l[i - 1][0]) * X, dy = (l[i][1] - l[i - 1][1]) * 110540, q = dx * dx + dy * dy, u = q ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / q)) : 0; best = Math.min(best, Math.sqrt(Math.pow(ax + dx * u, 2) + Math.pow(ay + dy * u, 2))); }
@@ -180,7 +180,7 @@
   function sides(best, st) {
     var used = {}, out = [], left = best.filter(function (o) { return o.name !== st.name; });
     function take(o) { [o.bars, o.eat].forEach(function (k) { Object.keys(k).forEach(function (id) { used[id] = 1; }); }); }
-    function own(o) { var n = function (k) { return Object.keys(k).filter(function (id) { return !used[id]; }).length; }; return n(o.bars) * 60 + n(o.eat) * 25 + Math.min(o.ped, 700) * 0.4; }
+    function own(o) { var n = function (k) { return Object.keys(k).filter(function (id) { return !used[id]; }).length; }, a = n(o.bars), b = n(o.eat); return a + b < 2 ? 0 : a * 60 + b * 25 + Math.min(o.ped, 700); }   // a footpath between homes is no shopping street
     best.forEach(function (o) { if (o.name === st.name) take(o); });
     while (out.length < 2 && left.length) { left.sort(function (a, b) { return own(b) - own(a); }); var o = left.shift(); if (own(o) < Math.max(250, st.score / 3)) break; take(o); out.push(o); }
     return out.map(same);
