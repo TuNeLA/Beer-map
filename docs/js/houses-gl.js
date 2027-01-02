@@ -57,7 +57,7 @@
   var FSG = HEAD + "in float v_d;flat in float v_k;uniform vec3 u_g;out vec4 o;void main(){float q=1.-clamp(v_d,0.,1.);o=vec4(u_g*v_k*q*q*(.35+.65*q),0.);}";
 
   function setup(gl) {
-    var k = W.TREES3D && W.TREES3D.kit, g = { gl: gl, house: k.program(gl, VS, FS), glow: k.program(gl, VSG, FSG) }; return g;
+    var k = W.TREES3D && W.TREES3D.kit, g = { gl: gl, bits: gl.getParameter(gl.DEPTH_BITS) || 24, house: k.program(gl, VS, FS), glow: k.program(gl, VSG, FSG) }; return g;
   }
   function free(c) { var g = G && G.gl; if (c && c.vao && g && !g.isContextLost()) { g.deleteVertexArray(c.vao); g.deleteBuffer(c.buf); if (c.gvao) { g.deleteVertexArray(c.gvao); g.deleteBuffer(c.gbuf); } } if (c) { c.vao = c.gvao = null; c.up = false; } }
   function upload(gl, c) {
@@ -81,8 +81,9 @@
       gl.uniform3fv(u.u_sun, K.SUN); gl.uniform3fv(u.u_amb, L.amb); gl.uniform3fv(u.u_dir, L.dir); gl.uniform1f(u.u_glow, L.glow); gl.uniform3fv(u.u_sky, L.sky); gl.uniform3fv(u["u_lamp[0]"], L.lamps); gl.uniform1f(u.u_dark, L.dark ? 1 : 0);
       keys.forEach(function (k) {
         var c = cells[k]; if (!c || !c.n) return; var m = K.local(M, c.O, c.C); if (!seen(m, c)) return; if (!c.up) upload(gl, c);
-        // a warm coat lies 12 cm outside its house. That is too little for the depth of some phones (and of a machine without a graphics card), so it is pulled a little towards the eye
-        if (c.warm) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-3, -400); }
+        // A warm coat lies 12 cm outside its house: enough for a depth of 24 bits also far away. It is pulled only a hair towards the eye (a strong pull let
+        // it shine through the corner of the house next door); a phone with 16 bits needs one step
+        if (c.warm) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, G.bits < 24 ? -1 : -30); }
         gl.uniformMatrix4fv(u.u_m, false, m); gl.bindVertexArray(c.vao); gl.drawArrays(gl.TRIANGLES, 0, c.n); tri += c.n / 3; calls++; if (c.gvao) glow.push([c, m]);
         if (c.warm) { gl.polygonOffset(0, 0); gl.disable(gl.POLYGON_OFFSET_FILL); }
       });

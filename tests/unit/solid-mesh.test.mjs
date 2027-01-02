@@ -70,6 +70,7 @@ test("the warm coat is closed: at every edge its faces meet outside the house be
   const read = (r) => { const i = new Int16Array(r.buf), b = new Int8Array(r.buf), out = []; for (let k = 0; k < r.n; k++) out.push({ p: [i[k * 12] / 16, i[k * 12 + 1] / 16, i[k * 12 + 2] / 16], n: [b[k * 24 + 8], b[k * 24 + 9], b[k * 24 + 10]] }); return out; };
   const V = read(M.build([{ f, bar: 3 }], skin, o)), near = (a, b, e = 0.1) => Math.abs(a - b) < e, at3 = (x, y, z) => V.filter((q) => near(q.p[0], x) && near(q.p[1], y) && near(q.p[2], z)), dirs = (L) => new Set(L.map((q) => q.n.map((c) => Math.round(c / 127)).join())).size;
   for (const [x, y] of [[-0.12, -0.12], [12.12, -0.12], [12.12, 10.12], [-0.12, 10.12]]) { assert.equal(dirs(at3(x, y, 7.12).filter((q) => q.n[2] < 9)), 2, "two walls meet at " + x + "," + y); assert.ok(V.some((q) => q.n[2] > 100 && near(q.p[2], 7.12) && near(q.p[0], x, 0.2) && near(q.p[1], y, 0.25)), "and the roof comes to them"); } assert.ok(!V.some((q) => q.n[2] > 100 && q.p[2] < 7), "a flat top over the rim of the house");
+  for (const bar of [0, 1, 4]) assert.equal(M.build([{ f, bar }], skin, o).n, V.length, "a restaurant (strength 0) has the same coat: " + bar);
   const N = read(M.build([{ f }], skin, o)); assert.ok(N.some((q) => q.n[2] > 100 && near(q.p[2], 6.55)), "the normal house has its sunken roof behind the rim");
 });
 test("the second way (Mapbox's building layer) gets its warm houses and leaves out the roofs that it cannot make", () => {

@@ -278,7 +278,7 @@
   // same quarter look alike more often (one builder), and a garage has the colours of its house. All colours are mixed into the evening (shown()),
   // so that a warm bar house is always the strongest thing; ochre is pale: a strong yellow is always a bar.
   var WALL = ["#8e3024", "#d0ad72", "#ece6da", "#a3b4c4", "#9bb092", "#4a4c57", "#99563f", "#d8cdb9", "#c4c0ba", "#cb9f8b", "#a39c93", "#9aa6b6", "#5d463d"];
-  var TILE = ["#a64e36", "#3a3b46", "#6e4a3d", "#83838f", "#58ac8a"], FLAT = ["#63646f", "#8f95a1", "#8f867c", "#777883", "#84948d"];   // red tiles, black sheet, brown tiles, grey sheet, copper; then 5 kinds of a flat roof: felt, light sheet, gravel, grey sheet, weathered green sheet
+  var TILE = ["#a64e36", "#3a3b46", "#6e4a3d", "#83838f", "#58ac8a"], FLAT = ["#63646f", "#8f95a1", "#95929a", "#777883", "#84948d"];   // red tiles, black sheet, brown tiles, grey sheet, copper; then 5 kinds of a flat roof: felt, light sheet, gravel, grey sheet, weathered green sheet
   // [share, wall, roofs (TILE, one is picked), white boards]
   var HOME = [[30, 0, "01102", 1], [17, 1, "0012", 1], [21, 2, "01130", 0], [8, 3, "11", 1], [6, 4, "01", 1], [5, 5, "11", 1], [8, 6, "2120", 0], [5, 7, "01", 0]], FLATS = [[24, 1, "0032"], [23, 6, "0122"], [17, 8, "031"], [13, 2, "031"], [8, 4, "03"], [9, 9, "0"], [6, 10, "3"]];
   var SHED = [[50, 0, "112", 1], [14, 12, "1"], [16, 8, "3"], [11, 2, "1"], [9, 5, "1"]], CITY = [[25, 8, "13"], [24, 6, "012"], [17, 1, "01"], [14, 2, "13"], [12, 10, "3"], [8, 9, "0"]], WORKS = [[42, 11, "3"], [24, 8, "3"], [18, 6, "1"], [16, 10, "3"]];
