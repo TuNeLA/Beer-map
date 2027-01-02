@@ -1635,7 +1635,7 @@
   ],
   "gang.paper.small.takeover": "Gänget höll {bar}. Bordet också",
   "gang.paper.small.eta": "Längsta ETA: {name}, {n} min. Pendeln, typ",
-  "gang.paper.small.crowd": "{group} höll {town} vaket. Ingen hälsade, alla såg",
+  "gang.paper.small.crowd": "Hela {town} hörde {group}. Ingen hälsade, alla såg",
   "gang.story.awards.fast": "SNABBAST TILL FRONTEN, SNABBARE ÄN TUBEN",
   "gang.story.voice": "{n} röstmeddelanden avlyssnade av redaktionen. Bakgrundsljud: Stockholm",
   "delight.gud": [

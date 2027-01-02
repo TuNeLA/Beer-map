@@ -3254,7 +3254,7 @@
   "{place} räddade natten",
   "Såsrapport från {place}"
 ],
-  "gang.paper.small.crowd": "{group} höll {town} vaket",
+  "gang.paper.small.crowd": "Hela {town} hörde {group}",
   "gang.paper.small.first": [
   "Först ut: {name} kl. {time}",
   "{name} startade kvällen {time}"
