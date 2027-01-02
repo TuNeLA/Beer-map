@@ -24,7 +24,7 @@
   "use strict";
   var W = window, D = W.document, PI = Math.PI;
   var SRC = "pn-ss", SRC_P = "pn-ss-parks", SRC_M = "pn-ss-tree3d";
-  var L_PARK = "pn-ss-park", L_GLOW = "pn-ss-glow", L_SYM = "pn-ss-deco", L_MODEL = "pn-ss-tree3d", MODEL = "pn-ss-tree";
+  var L_PARK = "pn-ss-park", L_GLOW = "pn-ss-glow", L_TREE = "pn-ss-glow-tree", L_SYM = "pn-ss-deco", L_MODEL = "pn-ss-tree3d", MODEL = "pn-ss-tree";
   var BAR_LAYERS = ["olnu-place", "olnu-bar-dote", "olnu-bar-dot", "olnu-bar-dotb1", "olnu-bar-dotb2", "olnu-bar-lbl", "olnu-bar-full"];
   var CLS = ["street", "street_limited", "pedestrian", "primary", "secondary", "tertiary"];
   var EMPTY = { type: "FeatureCollection", features: [] };
@@ -39,6 +39,8 @@
   // may this piece stand in the town in view? (js/seasoncal.js `at`: Valborg fires only in Sweden and Finland ...)
   function ok(k, T) { var M = cur.map; return !!M[k] && W.PNCal.here(M.at[k], cur.env, T.cc); }
   function frag(m) { try { return m.style && m.style.getFragmentStyle ? m.style.getFragmentStyle("basemap") || null : null; } catch (e) { return null; } }
+  // the first layer with a height. The light of the Christmas tree lies on the ground below it, else it shines over the tree itself and over the walls
+  function solid(m) { return (m.style._order || []).filter(function (id) { var l = m.getLayer(id); return !!l && l.slot === "middle" && /^(fill-extrusion|model|custom)$/.test(l.type); })[0]; }
   function before(m) { for (var i = 0; i < BAR_LAYERS.length; i++) if (m.getLayer(BAR_LAYERS[i])) return BAR_LAYERS[i]; return undefined; }
   function kx(lat) { return 111320 * Math.cos(lat * PI / 180); }
   function dist(a, b) { var dx = (a[0] - b[0]) * kx(a[1]), dy = (a[1] - b[1]) * 110540; return Math.sqrt(dx * dx + dy * dy); }
@@ -87,9 +89,12 @@
       [SRC, SRC_P, SRC_M].forEach(function (id) { if (!m.getSource(id)) m.addSource(id, { type: "geojson", data: EMPTY, tolerance: 0 }); });
       var bf = before(m), Z = ["zoom"], SZ = function (k) { return ["*", k, ["coalesce", ["get", "sz"], 1]]; };
       if (!m.getLayer(L_PARK)) m.addLayer({ id: L_PARK, type: "fill", source: SRC_P, slot: "middle", minzoom: 13, paint: { "fill-pattern": ["get", "pat"], "fill-opacity": ["interpolate", ["linear"], Z, 13, 0, 14, 0.55, 17, 0.75] } });   // slot "middle": under the labels
-      if (!m.getLayer(L_GLOW)) m.addLayer({ id: L_GLOW, type: "circle", source: SRC, minzoom: 15, filter: ["all", ["!=", ["get", "h"], 1], ["has", "glow"]],
-        paint: { "circle-color": ["to-color", ["get", "glow"]], "circle-blur": 1, "circle-pitch-alignment": "map", "circle-emissive-strength": 1,
-          "circle-radius": ["interpolate", ["exponential", 2], Z, 13, 6, 16, 34, 18, 120], "circle-opacity": 0.45 } }, bf);
+      [[L_GLOW, "!="], [L_TREE, "=="]].forEach(function (g) {
+        var l = { id: g[0], type: "circle", source: SRC, minzoom: 15, filter: ["all", ["!=", ["get", "h"], 1], ["has", "glow"], [g[1], ["get", "k"], "tree"]],
+          paint: { "circle-color": ["to-color", ["get", "glow"]], "circle-blur": 1, "circle-pitch-alignment": "map", "circle-emissive-strength": 1,
+            "circle-radius": ["interpolate", ["exponential", 2], Z, 13, 6, 16, 34, 18, 120], "circle-opacity": 0.45 } }, low = g[0] === L_TREE && frag(m);
+        if (low) l.slot = "middle"; if (!m.getLayer(g[0])) m.addLayer(l, low ? solid(m) : bf);
+      });
       if (!m.getLayer(L_SYM)) m.addLayer({ id: L_SYM, type: "symbol", source: SRC, minzoom: 15, filter: ["all", ["!=", ["get", "h"], 1], ["!=", ["get", "k"], "beam"]],
         layout: { "icon-image": ["get", "img"], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-pitch-alignment": "viewport", "icon-rotation-alignment": "viewport",
           "icon-size": ["interpolate", ["linear"], Z, 13, SZ(0.32), 15, SZ(0.55), 17, SZ(0.9), 19, SZ(1.3)], "symbol-sort-key": ["get", "sk"] },
@@ -158,24 +163,27 @@
   }
   // it stays: a look at the lake loads only a part of the streets, and the tree, the lights and the lanterns jumped to an other street.
   // The best street read so far within 1 km of the view wins; a later reading must be better to take its place
-  var shops = [];
+  var shops = [], known = [];
+  // one street is one object with one key, whether it is the shopping street or the second one: else it gets two strings of light, one over the other
+  function same(o) {
+    var x = known.filter(function (k) { return k.name === o.name && k.ls.some(function (l) { return dist(l[0], o.ls[0][0]) < 3000; }); })[0]; if (x) { if (x !== o) more(x, o); return x; }
+    o.key = o.name + known.length; known.push(o); return o;
+  }
   function shop(st, C) {
     var o = shops.filter(function (x) { return x.ls.some(function (l) { return l.some(function (p) { return dist(p, C) < 1000; }); }); }).sort(function (a, b) { return b.score - a.score; })[0];
     if (o && st && o.name === st.name) { more(o, st); return o; }
     if (!st || (o && o.score >= st.score)) return o || null;
-    st.key = st.name + shops.length; shops.push(st); return st;
+    st = same(st); if (shops.indexOf(st) < 0) shops.push(st); return st;
   }
   // a city has more than one: two more streets with at least a third of the life of the best one get strings of light too (they have no tree). A
   // place counts for one street only, the better one: else the back street gets its lights from the bars of the avenue
-  var others = [];
   function sides(best, st) {
     var used = {}, out = [], left = best.filter(function (o) { return o.name !== st.name; });
     function take(o) { [o.bars, o.eat].forEach(function (k) { Object.keys(k).forEach(function (id) { used[id] = 1; }); }); }
     function own(o) { var n = function (k) { return Object.keys(k).filter(function (id) { return !used[id]; }).length; }; return n(o.bars) * 60 + n(o.eat) * 25 + Math.min(o.ped, 700) * 0.4; }
     best.forEach(function (o) { if (o.name === st.name) take(o); });
     while (out.length < 2 && left.length) { left.sort(function (a, b) { return own(b) - own(a); }); var o = left.shift(); if (own(o) < Math.max(250, st.score / 3)) break; take(o); out.push(o); }
-    return out.map(function (o) {
-      var x = others.filter(function (q) { return q.name === o.name && dist(q.ls[0][0], o.ls[0][0]) < 3000; })[0]; if (x) { more(x, o); return x; } o.key = o.name + "+" + others.length; others.push(o); return o; });
+    return out.map(same);
   }
   function pieceKey(l) { return l.length + "|" + l[0].join() + "|" + l[l.length - 1].join(); }   // the same piece comes from several tiles
   // the same street, read again with more tiles: it grows, so the strings of light go on to its end
@@ -414,8 +422,8 @@
     pins: function () { return gm ? pinRects(gm) : []; },
     feats: function () { return feats.map(function (x) { return { k: x.properties.k, h: x.properties.h || 0, p: x.geometry.coordinates }; }); },
     _build: function () { town = null; build(); return stats; },
-    _streets: streets, _sides: sides, _pending: function () { return !!(pend || pinT); },   // tests: a build or a pin check still waits
-    _layers: function () { return [L_PARK, L_GLOW, L_SYM, L_MODEL, "pn-ss-beam"].filter(function (id) { return gm && gm.getLayer(id); }); }
+    _streets: streets, _sides: sides, _shop: shop, _pending: function () { return !!(pend || pinT); },   // tests: a build or a pin check still waits
+    _layers: function () { return [L_PARK, L_GLOW, L_TREE, L_SYM, L_MODEL, "pn-ss-beam"].filter(function (id) { return gm && gm.getLayer(id); }); }
   };
   if (W.PN && W.PN.mod) W.PN.mod("PNSeasonMap");
 })();

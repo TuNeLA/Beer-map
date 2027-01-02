@@ -74,7 +74,7 @@
   }
   function inside(H, p) { return H.some(function (o) { if (p[0] < o.b[0] || p[0] > o.b[2] || p[1] < o.b[1] || p[1] > o.b[3]) return false; for (var c = false, r = o.r, i = 1; i < r.length; i++) if ((r[i][1] > p[1]) !== (r[i - 1][1] > p[1]) && p[0] < (r[i - 1][0] - r[i][0]) * (p[1] - r[i][1]) / (r[i - 1][1] - r[i][1]) + r[i][0]) c = !c; return c; }); }
   function free(I, a, b) {   // nothing stands in the way of a wire from hook a to hook b: no house, and not the Christmas tree
-    var d = hyp(b[0] - a[0], b[1] - a[1]), n = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d < 5 || d > I.long || (I.tree && near([a, b], I.tree).d < 5) || I.done.some(function (w) { return near([w.a, w.b], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 10; }) || (I.cross || []).some(function (l) { return near(l, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 13; })) return false;
+    var d = hyp(b[0] - a[0], b[1] - a[1]), n = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d < 5 || d > I.long || (I.tree && near([a, b], I.tree).d < 9) || I.done.some(function (w) { return near([w.a, w.b], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 10; }) || (I.cross || []).some(function (l) { return near(l, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d < 13; })) return false;
     return !wall(I.houses, [a[0] + n[0] * 0.5, a[1] + n[1] * 0.5], n, d - 1, Math.min(a[2], b[2]) - 2.5);
   }
 
@@ -247,19 +247,24 @@
   function due(m, q) { var e = base.streets[q.key]; return !e || (W.performance.now() > e.wait && (e.len !== points(q.lines) || e.tree !== String(q.tree) || e.lan !== !!q.lanterns || e.D !== ours(m) || e.again)); }
   function update() {   // one street at a time, so that it never stops the map for long
     var k = K(), m = k && k.map(); if (!m || !m.style || !want || !want.length) return; hook(m); order(m);
-    var c = m.getCenter(), x = k.mx(c.lng), y = k.my(c.lat), here, q; if (!base || hyp(x - base.O[0], y - base.O[1]) * base.C > 15000) { base = { O: [x, y], C: k.CIRC * Math.cos(c.lat * RAD), streets: {} }; now = null; }
-    Object.keys(base.streets).forEach(function (i) { var e = base.streets[i]; if (!!want[0].lanterns !== e.lan) delete base.streets[i]; });
-    here = want.filter(function (o) { var p = o.lines[0] && o.lines[0][0]; return p && hyp(k.mx(p[0]) - base.O[0], k.my(p[1]) - base.O[1]) * base.C < 15000; });   // the map is in an other town already, and js/seasonmap.js has not looked yet
+    var c = m.getCenter(), x = k.mx(c.lng), y = k.my(c.lat), here, q; if (!base || hyp(x - base.O[0], y - base.O[1]) * base.C > 15000) { base = { O: [x, y], C: k.CIRC * Math.cos(c.lat * RAD), streets: {}, n: 0 }; now = null; }
+    Object.keys(base.streets).forEach(function (i, j, L) { if (!!want[0].lanterns !== base.streets[i].lan || (L.length - j > 12 && !want.some(function (o) { return o.key === i; }))) delete base.streets[i]; });   // 12 streets at most stay known
+    here = want.filter(function (o) { return base.streets[o.key] || seen(m, o); });
     q = here.filter(function (o) { return due(m, o); }); if (q.length) street(m, k, q[0]); if (q.length > 1) { soon(30); return; }
-    gather(); if (now) m.triggerRepaint(); if (here.some(function (o) { return !base.streets[o.key].plan; })) soon(900);
+    gather(); order(m); if (now) m.triggerRepaint(); if (here.some(function (o) { return !base.streets[o.key].plan; })) soon(900);
+  }
+  // a street is planned when one sees it from near by. Before that its houses are not loaded, and it would get poles where walls are
+  function seen(m, o) {
+    var b = m.getBounds && m.getBounds(); if (!b) return true; var w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth(), x = (e - w) * 0.2, y = (n - s) * 0.2;
+    return m.getZoom() > 14.3 && o.lines.some(function (l) { return l.some(function (p) { return p[0] > w - x && p[0] < e + x && p[1] > s - y && p[1] < n + y; }); });
   }
   function street(m, k, q) {
-    var e = base.streets[q.key] || (base.streets[q.key] = { key: q.key, seen: {}, tries: 0, wait: 0, score: 0, lan: !!q.lanterns }), O = base.O, C = base.C, t0 = W.performance.now();
+    var e = base.streets[q.key] || (base.streets[q.key] = { key: q.key, n: base.n++, seen: {}, tries: 0, wait: 0, score: 0, lan: !!q.lanterns }), O = base.O, C = base.C, t0 = W.performance.now();
     var P = function (p) { return [(k.mx(p[0]) - O[0]) * C, -(k.my(p[1]) - O[1]) * C]; }, all = function (l) { return l.map(P); }, H, sum, p, v;
-    e.D = ours(m); e.again = false; e.len = points(q.lines); e.tree = String(q.tree); H = collect(m, P, q, e);
+    e.D = ours(m); e.again = false; e.lines = q.lines; e.len = points(q.lines); e.tree = String(q.tree); H = collect(m, P, q, e);
     if (!e.plan && (H.length ? !H.own && e.tries < 2 : e.tries < 5)) { e.tries++; e.wait = t0 + 850; e.D = 0; return; }   // the houses come a little after the streets, ours after the ones of Mapbox: no poles that turn into walls
     sum = [e.len, e.tree, H.own, H.length, Math.round(H.reduce(function (n, h) { return n + h.h; }, 0))].join("|"); if (sum === e.sum) return; e.sum = sum;
-    p = plan({ lines: q.lines.map(all), houses: H, roads: q.roads.map(all), big: (q.big || []).map(all), cross: want.slice(0, want.indexOf(q)).reduce(function (l, o) { return l.concat(o.lines.map(all)); }, []), bars: all(q.bars), tree: q.tree ? P(q.tree) : null, from: e.from });
+    p = plan({ lines: q.lines.map(all), houses: H, roads: q.roads.map(all), big: (q.big || []).map(all), cross: Object.keys(base.streets).reduce(function (l, i) { var o = base.streets[i]; return o.n < e.n ? l.concat(o.lines.map(all)) : l; }, []), bars: all(q.bars), tree: q.tree ? P(q.tree) : null, from: e.from });
     v = p.wires.length + p.walls; if (!e.plan || v >= e.score || (H.own && !e.own) || e.was !== e.tree) { e.plan = p; e.from = p.from; e.score = v; e.own = H.own; e.was = e.tree; e.houses = H.length; }   // a look from farther away knows less: the better plan stays
     stats.plans++; stats.ms = Math.round((W.performance.now() - t0) * 10) / 10;
   }
@@ -268,20 +273,25 @@
     var w = [], p = []; L.forEach(function (e) { e.plan.wires.forEach(function (x) { w.push([x, lit[e.key] ? -9 : x.u]); }); e.plan.poles.forEach(function (x) { p.push(x); }); });   // -9: this street is lit already, only a new one lights up
     now = L.length ? { sum: sum, O: base.O, C: base.C, list: L, wires: w.map(function (x) { return x[0]; }), pairs: w, posts: p, n: w.length, poles: p.length, data: pack(w, p), lan: L[0].lan, lit: L.every(function (e) { return lit[e.key]; }), t0: 0, style: style() } : null;
   }
-  // the layer is the last one in slot "middle": after the houses and the trees, under every bar, name and face
+  // the layer is the last one in slot "middle": after our houses and the trees, under every bar, name and face. Mapbox's own houses come after that
+  // slot, and the lights leave no depth: a wall would paint over the end of a wire that hangs on it. So there the layer goes up to slot "top", in the
+  // tilted view only. In the flat view one sees no walls, and the names of the streets stay above the lights
+  function slotNow(m) { return now && m.getPitch() > 4 && now.list.some(function (e) { return !e.own; }) ? "top" : "middle"; }
   function order(m) {
-    var std = K().std(m); try {
-      if (!m.getLayer(ID)) { var l = { id: ID, type: "custom", renderingMode: "3d", render: render, onRemove: freeGL }; if (std) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, K().before(m)); return; }
-      var L = m.style._order || [], i = L.indexOf(ID); if (std && i >= 0 && L.slice(i + 1).some(function (id) { var x = m.getLayer(id); return x && x.slot === "middle"; })) m.moveLayer(ID);
+    var std = K().std(m), s = slotNow(m), l; try {
+      l = m.getLayer(ID); if (!l) { l = { id: ID, type: "custom", renderingMode: "3d", render: render, onRemove: freeGL }; if (std) { l.slot = s; m.addLayer(l); } else m.addLayer(l, K().before(m)); return; }
+      if (std && l.slot !== s && m.setSlot) { m.setSlot(ID, s); l.slot = s; }
+      var L = m.style._order || [], i = L.indexOf(ID); if (std && i >= 0 && L.slice(i + 1).some(function (id) { var x = m.getLayer(id); return x && x.slot === s; })) m.moveLayer(ID);
     } catch (e) { stats.err = String(e && e.message || e); }
   }
   function hook(m) {
     if (hooked === m) return; hooked = m; var last = 0;
     m.on("idle", function () {   // new houses came: look for the walls again
-      if (!want || !base) return; order(m); var t = Date.now(), any = false; want.forEach(function (q) { var e = base.streets[q.key]; if (!e || !e.plan) return; if (e.D !== ours(m)) any = true; else if (!e.own && t - last > 2500 && (e.looks = (e.looks || 0) + 1) < 5) any = e.again = true; });
+      if (!want || !base) return; order(m); var t = Date.now(), any = false; want.forEach(function (q) { var e = base.streets[q.key]; if (!e || !e.plan) { any = any || (!e && seen(m, q)); return; } if (e.D !== ours(m)) any = true; else if (!e.own && t - last > 2500 && (e.looks = (e.looks || 0) + 1) < 5) any = e.again = true; });
       if (any) { last = t; soon(60); }
     });
     m.on("sourcedata", function (x) { if (want && base && x && x.sourceId === "olnu-houses" && x.isSourceLoaded && want.some(function (q) { var e = base.streets[q.key]; return e && e.plan && e.D !== ours(m); })) soon(80); });   // "idle" can wait 40 s while the tree twinkles
+    m.on("pitch", function () { var l = now && m.getLayer(ID); if (l && l.slot && l.slot !== slotNow(m)) order(m); });
     m.on("style.load", function () { if (want) W.setTimeout(update, 600); }); m.on("webglcontextrestored", function () { G = null; });
   }
   function where() {   // [lng, lat] of the wire in the middle: js/seasoncard.js "Visa på kartan"

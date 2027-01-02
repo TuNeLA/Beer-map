@@ -231,11 +231,11 @@ async function runGL(b) {
     ok(st.street && fk.includes("tree") && sl.wires > 5 && (st.churches === 0 || fk.some((k) => k === "advent" || k === "lucia")), "Christmas: the shopping street found in the map data (" + st.street + "), the tree, " + sl.wires + " strings of light over the street (I-198), candles at the churches found (" + st.churches + "), no hand list", { st, fk, sl });
     ok(drawn > 0, "Christmas decorations are drawn on the map (" + drawn + " pieces at most in one view)", drawn);
     ok(worst.length === 0, "NOTHING covers a pin: no drawn decoration box touches a bar icon, a bar name, my marker or a DOM pin (5 zooms)", worst.slice(0, 8));
-    // a layer in a basemap slot ("middle": the park pattern, the 3D tree) is drawn under every root layer (all bar layers are root)
+    // a layer in a basemap slot ("middle": the park pattern, the 3D tree; "top": the strings of light beside Mapbox's own houses) is drawn under every root layer (all bar layers are root)
     const lay = await page.evaluate(() => { const S = __gm().getStyle().layers, L = S.map((l) => l.id), first = L.findIndex((id) => /^olnu-(place|bar-)/.test(id));
       return { ss: PNSeasonMap._layers().map((id) => { const l = S.find((x) => x.id === id); return { id, i: L.indexOf(id), slot: l && l.slot || "" }; }), first }; });
     const str = await page.evaluate(() => { const m = __gm(), L = m.style._order, l = m.getLayer(STRINGS3D.LAYER); return { slot: (l && l.slot) || "", i: L.indexOf(STRINGS3D.LAYER), first: L.findIndex((id) => /^olnu-(place|bar-)/.test(id)) }; });
-    ok(str.i >= 0 && (str.slot === "middle" || str.first < 0 || str.i < str.first), "the strings of light are UNDER the bar layers too: a bar, a name and a face are always in front", str);
+    ok(str.i >= 0 && (/^(middle|top)$/.test(str.slot) || str.first < 0 || str.i < str.first), "the strings of light are UNDER the bar layers too: a bar, a name and a face are always in front", str);
     ok(lay.first < 0 || lay.ss.every((x) => x.slot === "middle" || x.slot === "bottom" || (x.i >= 0 && x.i < lay.first)), "every decoration layer is UNDER the bar layers", lay);
     // the 3D tree only in the tilted view. The rule holds in EVERY tilted view: the 3D tree shows exactly when the tree is not
     // hidden (its box touches no pin), the drawn tree never shows tilted. At least one tilted view (4 directions, z 17, then
