@@ -1,7 +1,7 @@
 /* PintsNow juice (js/juice.js): the squash of ÖL! + the bubble canvas. Only scale, translate and opacity move. */
 .jc-cv{position:fixed;left:0;top:0;width:320px;height:360px;z-index:1400;pointer-events:none;contain:strict}
-/* T6 S1 (1 Jan 2027): ONE squash, on the button itself, from where the finger left it (pnds.css .pn-squash: .94, 3 px down). Before, the whole box
+/* T6 S1 (1 Jan 2027): ONE squash, on the button itself, from where the finger left it (pnds.css .pn-squash: .92, 3 px down; 8 % since 2 Jan 2027, reader motion-e). Before, the whole box
    moved: the wait ring and "Annat" jumped along, 1.16 wide, on top of a second press of the button. scale + translate: the transform stays free. */
 .beer-wrap.jc-pop>#btn-beer{animation:jcPop var(--m-6) var(--e-io);transform-origin:50% 85%}
-@keyframes jcPop{0%{scale:.94;translate:0 3px}22%{scale:1.07 .94;translate:0 1px}50%{scale:.98 1.03;translate:0 0}75%{scale:1.01 .99}100%{scale:1;translate:0 0}}
+@keyframes jcPop{0%{scale:.92;translate:0 3px}24%{scale:1.08 .92;translate:0 2px}50%{scale:.97 1.05;translate:0 0}75%{scale:1.01 .99}100%{scale:1;translate:0 0}}
 @media (prefers-reduced-motion:reduce){.beer-wrap.jc-pop>#btn-beer{animation:none}.jc-cv{display:none}}

@@ -34,7 +34,7 @@
     { id: "imposter", name: L("Imposter", "Imposter"), min: 3, max: 10, m: 5, f: ["party-imposter-words.js", "op-imp.js"], one: L("Alla utom en får samma ord. Vem bluffar?", "Everybody but one gets the same word. Who is bluffing?") },
     { id: "potatis", name: L("Heta potatisen", "Hot potato"), min: 3, max: 10, m: 3, f: ["op-potatis.js"], one: L("Säg ett ord och skicka vidare. Snabbt!", "Say a word and pass it on. Fast!") },
     { id: "tio", name: L("Tio blankt", "Ten flat"), min: 1, max: 10, m: 3, f: ["op-tio.js"], one: L("Stoppa den gömda klockan på 10,00.", "Stop the hidden clock on 10.00.") },
-    { id: "tjugan", name: L("Tjugan", "The twenty"), min: 2, max: 6, m: 5, f: ["op-tjugan-c.js", "op-tjugan.js"], one: L("Tjugo låtsaskronor. Bjud med fingrarna.", "Twenty pretend kronor. Bid with your fingers.") },
+    { id: "tjugan", name: L("Auktionen", "The auction"), min: 2, max: 6, m: 4, f: ["op-tjugan-c.js", "op-tjugan.js"], one: L("Tio låtsaskronor var. Bjud med fingrarna.", "Ten pretend kronor each. Bid with your fingers.") },
     { id: "smyg", name: L("Smygjakten", "The quiet hunt"), min: 3, max: 10, m: 0, f: ["op-smyg.js"], one: L("Hemliga uppdrag mot varandra, hela kvällen.", "Secret missions for each other, all evening.") },
     { id: "forfest", name: L("Förfest", "Pre-party"), min: 2, max: 12, m: 15, f: null, one: L("Läs kortet, gör vad det säger, skicka vidare.", "Read the card, do what it says, pass it on.") }
   ];
@@ -57,7 +57,7 @@
       '<circle cx="48" cy="55" r="38" fill="var(--sn-steel)"/><circle cx="48" cy="55" r="30" fill="var(--sn-pap)"/><path d="M48 25a30 30 0 0125.980 45L48 55z" fill="var(--sn-red)"/><path d="M48 29v5M48 76v5M74 55h-5M27 55h-5" stroke="var(--sn-ink)" stroke-width="3" stroke-linecap="round"/>' +
       '<path d="M48 55l22 12.700" stroke="var(--sn-ink)" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="55" r="5" fill="var(--sn-ink)"/>',
     tjugan: '<g transform="rotate(-10 48 50)"><rect x="6" y="28" width="84" height="46" rx="6" fill="var(--sn-bill2)"/><rect x="6" y="24" width="84" height="46" rx="6" fill="var(--sn-bill)"/><rect x="12" y="30" width="72" height="34" rx="3" fill="none" stroke="var(--sn-bill2)" stroke-width="2.500"/><circle cx="48" cy="47" r="15" fill="var(--sn-pap)"/>' +
-      '<text x="48" y="54.500" font-size="20" text-anchor="middle" fill="var(--sn-ink)" style="font-family:var(--ds-stencil)">20</text><circle cx="21" cy="47" r="3.500" fill="var(--sn-bill2)"/><circle cx="75" cy="47" r="3.500" fill="var(--sn-bill2)"/></g><circle cx="74" cy="76" r="16" fill="var(--sn-gold2)"/>' +
+      '<text x="48" y="54.500" font-size="20" text-anchor="middle" fill="var(--sn-ink)" style="font-family:var(--ds-stencil)">10</text><circle cx="21" cy="47" r="3.500" fill="var(--sn-bill2)"/><circle cx="75" cy="47" r="3.500" fill="var(--sn-bill2)"/></g><circle cx="74" cy="76" r="16" fill="var(--sn-gold2)"/>' +
       '<circle cx="74" cy="73" r="16" fill="var(--sn-gold)"/><circle cx="74" cy="73" r="11" fill="none" stroke="var(--sn-gold2)" stroke-width="2.500"/><path d="M70 66v14M71 74l6-7M72 73l6 7" stroke="var(--sn-ink)" stroke-width="3" stroke-linecap="round" fill="none"/>',
     smyg: '<path d="M48 7c20 0 33 13 33 31 0 11-5 19-12 24l8 29H19l8-29c-7-5-12-13-12-24C15 20 28 7 48 7z" fill="var(--sn-gold2)"/><path d="M48 3c20 0 33 13 33 31 0 11-5 19-12 24l8 29H19l8-29c-7-5-12-13-12-24C15 16 28 3 48 3z" fill="var(--sn-gold)"/>' +
       '<path d="M48 14c13 0 22 8 22 20 0 9-5 16-12 19l6 25H32l6-25c-7-3-12-10-12-19 0-12 9-20 22-20z" fill="var(--sn-ink)"/><path d="M29 35c9-11 29-11 38 0-9 11-29 11-38 0z" fill="var(--sn-pap)"/><circle cx="50" cy="35" r="7.500" fill="var(--sn-bill2)"/><circle cx="50" cy="35" r="3.800" fill="var(--sn-ink)"/><circle cx="52.500" cy="32.500" r="1.600" fill="var(--sn-pap)"/>',
@@ -79,6 +79,13 @@
     var me = l.filter(function (c) { return c && c.is_mine && c.bar_id && young(c); })[0], names = []; if (!me) return { bar: null, names: names };
     l.forEach(function (c) { var n = c && !c.is_mine && c.is_friend && c.bar_id && young(c) && canon(c.bar_id) === canon(me.bar_id) ? String(c.name || "").trim() : ""; if (n && names.indexOf(n) < 0) names.push(n); });
     return { bar: canon(me.bar_id), names: names };
+  }
+
+  // my friends who are out tonight, my own bar first (I see them on the map anyway): the names that one tap puts into a game
+  function mates() {
+    var n = here().names, add = function (x) { var s = x && x.is_friend && !x.is_mine ? String(x.name || "").trim() : ""; if (s && n.indexOf(s) < 0) n.push(s); };
+    try { ((A && A.checkins && A.checkins()) || []).concat((A && A.beers && A.beers()) || []).forEach(add); } catch (e) {}
+    return n;
   }
 
   /* ---------- which game stands on the tile (pure) ---------- */
@@ -184,7 +191,7 @@
     var x = mem().games.smyg; if (!x || !x.s || !x.s.on) return null;
     var pts = (x.s.names || []).map(function (n, i) { return [n, (x.s.pts || [])[i] | 0]; }).sort(function (a, b) { return b[1] - a[1]; }).filter(function (q) { return q[1] > 0; }).slice(0, 2);
     return el("button", { type: "button", class: "sn-hunt", "data-g": "smyg", onclick: function () { play("smyg", { resume: true, g: o && o.g, settle: o && o.settle }); } }, [pic("smyg"),
-      el("span", { class: "sn-tx" }, [el("b", { text: L("Smygjakten pågår", "The quiet hunt is on") }), el("small", { text: pts.length ? pts.map(function (q) { return q[0] + " " + q[1]; }).join(" · ") : L("Ingen har lyckats än", "Nobody has scored yet") })]), el("span", { class: "sn-chev", "aria-hidden": "true" })]);
+      el("span", { class: "sn-tx" }, [el("b", { text: L("Smygjakten pågår", "The quiet hunt is on") }), el("small", { text: pts.length ? pts.map(function (q) { return q[0] + " " + q[1]; }).join(" · ") : L("I din telefon. Ingen har lyckats än.", "On your phone. Nobody has scored yet.") })]), el("span", { class: "sn-chev", "aria-hidden": "true" })]);
   }
   function box(p, o) {
     var kids = [o && o.hub ? heading(L("En telefon räcker", "One phone is enough")) : heading(title(here().names), p && p.k === "room" ? "" : L("En telefon räcker", "One phone is enough")), hunt(o), p ? tileBtn(p, o) : null];
@@ -220,7 +227,7 @@
     return b;
   }
 
-  var api = { GAMES: GAMES, ANIMALS: ANIMALS, animals: animals, setTable: setTable, game: game, pick: pick, title: title, list: list, oldest: oldest, night: night, here: here, known: known, pic: pic, tile: tile, hub: hub, play: play, load: load, need: need, init: function (a) { A = a; } };
+  var api = { GAMES: GAMES, ANIMALS: ANIMALS, animals: animals, setTable: setTable, game: game, pick: pick, title: title, list: list, oldest: oldest, night: night, here: here, mates: mates, known: known, pic: pic, tile: tile, hub: hub, play: play, load: load, need: need, init: function (a) { A = a; } };
   W.SPELNU = api; PN.spelnu = api;
   if (PN.mod) PN.mod("SPELNU");
 })();

@@ -56,13 +56,15 @@
   function make(K) {
     var L = K.L, F = K.F, el = K.el, p = K.p;
     function nm(i) { return K.s.names[i]; }
+    // the hunt lives on ONE phone (reader games-g): each secret card and the last screen say on which one
+    function phone() { var me = K.me(); return me ? F(L("{0} telefon", "{0} phone"), K.gen(me)) : L("den här telefonen", "this phone"); }
     function text(i) { var s = K.s; return F(L("Få {0} att {1}.", "Get {0} to {1}."), nm(s.tgt[i]), K.tx(MISSIONS[s.mis[i]])); }
     function start() {
       var g = K.mem().games.smyg; if (g && g.s && g.s.on) { K.s = g.s; draw(); return; }   // one hunt an evening: a tap on the chip goes back into it
-      K.who({ min: 3, max: 10, named: true, ok: begin });
+      K.who({ min: 3, max: 10, named: true, free: true, ok: begin });
     }
     function begin(n, names) { K.s = circle(n); K.s.names = names; K.s.on = true; K.s.queue = alive(K.s); K.s.open = false; K.s.first = true; K.began(n); K.save(); draw(); }
-    function face(i) { return function () { return [el("span", { class: "op-sk", text: F(L("Ditt mål är {0}", "Your target is {0}"), nm(K.s.tgt[i])) }), el("span", { class: "op-word mis", text: text(i) }), el("span", { class: "op-sm", text: L("Säg inget. Visa inget.", "Say nothing. Show nothing.") })]; }; }
+    function face(i) { return function () { return [el("span", { class: "op-sk", text: F(L("Ditt mål är {0}", "Your target is {0}"), nm(K.s.tgt[i])) }), el("span", { class: "op-word mis", text: text(i) }), el("span", { class: "op-sm", text: F(L("Säg inget. Jakten finns i {0}.", "Say nothing. The hunt is on {0}."), phone()) })]; }; }
     function sDeal() {
       var s = K.s, i = s.queue[0], last = s.queue.length === 1;
       K.pass({ i: i, first: s.first && i === 0, kick: s.first && i === 0 ? L("Först ut är", "First up is") : null, sub: L("Hemligt uppdrag", "Secret mission"), face: face(i), ms: 9000, open: s.open, broke: function () { s.open = true; K.save(); },
@@ -72,7 +74,7 @@
     function renewM(i) { K.s.mis[i] = mission(K.s); }
     function sGo() {
       K.screen({ cls: "op-sgo", main: [PN.spelnu.pic("smyg", "big"), K.big(L("Stoppa undan telefonen", "Put the phone away"), { cls: "op-st", fit: "44,40,36,32", lines: 2 }), p(L("Jakten är igång. Den märks inte, och den tar inte slut förrän ni säger till.", "The hunt is on. Nobody sees it, and it only ends when you say so.")),
-        el("ol", { class: "op-steps" }, [L("Lyckas du? Säg \"Smyg!\" högt och ta fram den här telefonen.", "Did it work? Say \"Sneak!\" out loud and take out this phone."), L("Genomskådad? Då får den som såg det poängen.", "Did somebody see through you? They get the point.")].map(function (x) { return el("li", { text: x }); }))],
+        el("ol", { class: "op-steps" }, [F(L("Lyckas du? Säg \"Smyg!\" högt och ta fram {0}. Jakten finns bara där.", "Did it work? Say \"Sneak!\" out loud and take out {0}. The hunt is only there."), phone()), L("Genomskådad? Då får den som såg det poängen.", "Did somebody see through you? They get the point.")].map(function (x) { return el("li", { text: x }); }))],
         foot: [K.main(L("Klart, ner i fickan", "Done, into the pocket"), function () { K.close(); }), K.sec(L("Visa ställningen", "Show the score"), home)] });
     }
     function home() { K.s.phase = "on"; K.save(); draw(); }
@@ -124,7 +126,7 @@
       K.screen({ cls: "op-send", chip: false, main: [body, max > 0 ? p(F(L("Gick på flest uppdrag: {0}. Tack för att du är så snäll.", "Fell for the most missions: {0}. Thank you for being so kind."), s.names[who]), "op-small") : null], foot: Array.prototype.slice.call(foot.childNodes) });
     }
     function draw() { var s = K.s, ph = s.phase; if (ph === "tell") sTell(); else if (ph === "end") sEnd(); else if (s.queue && s.queue.length) sDeal(); else sHome(); }
-    return { start: start, resume: draw, who: function () { if (K.s && K.s.on) people(); else K.who({ min: 3, max: 10, named: true, force: true, ok: begin }); },
+    return { start: start, resume: draw, who: function () { if (K.s && K.s.on) people(); else K.who({ min: 3, max: 10, named: true, free: true, force: true, ok: begin }); },
       how: [["Alla får en person att lura och ett hemligt uppdrag. Håll fingret på kortet för att se ditt.", "Everybody gets a target and a secret mission. Hold your finger on the card to see yours."], ["Lyckas du under kvällen? Säg \"Smyg!\" och öppna Smygjakten. Erkänner personen får du en poäng och ett nytt uppdrag.", "Did it work during the evening? Say \"Sneak!\" and open the hunt. The target says yes: one point and a new mission."],
         ["Märker någon vad du håller på med får den personen poängen.", "If somebody sees what you are up to, that person gets the point."], ["Avsluta och avslöja när ni vill. Då läses alla hemliga uppdrag upp.", "End and reveal whenever you like. Then all secret missions are read out."]] };
   }

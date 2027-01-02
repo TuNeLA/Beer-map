@@ -1,15 +1,16 @@
-/* PintsNow — Tjugan (lane games, 1 Jan 2027; R7-games 6.3). Everybody has 20 pretend kronor and builds a list: the best Friday, the
+/* PintsNow — Auktionen (lane games, 1 Jan 2027; R7-games 6.3; the id is still "tjugan"). Everybody has 10 pretend kronor and builds a list: the best Friday, the
    best zombie team. One thing comes up, 3-2-1, all show with their fingers what they pay (0-10, never more than they have). Highest
    gets it: tap the name, tap the price. At the end each one sells the list, then all point at the best one.
-   Fingers and no voices: it works in the loudest bar. Each person needs 5 things (2 people), 4 (3 people) or 3 (4-6 people).
-   Nobody wants it = thrown away, 3 times in a game; after that it goes for free to the one with most money who has room. When only one
+   Fingers and no voices: it works in the loudest bar. Each person buys 2 things (3 when they are two people): 6 to 12 sales, about 4 minutes.
+   2 Jan 2027 (reader games-f): it was called "Tjugan", 20 kronor and 3 to 5 things = 12 sales with three taps each, ten minutes. 10 kronor = 10 fingers.
+   Nobody wants it = thrown away, 2 times in a game; after that it goes for free to the one with most money who has room. When only one
    person has room left the rest goes to that person for free: who waits cannot choose. Same bid = those show again, then a coin.
    "Låtsaspengar": no stake, nothing to win. The glass stands on the table: both hands are needed. Cards: js/op-tjugan-c.js. */
 (function () {
   "use strict";
-  var PN = window.PN = window.PN || {}, MONEY = 20, TOP = 10, THROWS = 3;
+  var PN = window.PN = window.PN || {}, MONEY = 10, TOP = 10, THROWS = 2;
   /* ---------- rules (pure). g = {n, money: [], got: [[[card, price]]], at, deck: [], throws} ---------- */
-  function need(n) { return n <= 2 ? 5 : n === 3 ? 4 : 3; }
+  function need(n) { return n <= 2 ? 3 : 2; }
   function rnd0(r) { return r || Math.random; }
   function fresh(n, cards, r) {
     var ids = []; for (var i = 0; i < cards; i++) ids.push(i);
@@ -44,7 +45,7 @@
     function snap() { K.s.last = JSON.stringify(K.s.g); }
     function undo() { var s = K.s; s.g = JSON.parse(s.last); s.last = null; s.told = null; set("show"); }
     function sub() { var g = K.s.g, t = g.n * need(g.n), d = g.got.reduce(function (a, x) { return a + x.length; }, 0); return F(L("{0} av {1} sålda", "{0} of {1} sold"), d, t); }
-    function purse(i) { var g = K.s.g, left = need(g.n) - g.got[i].length; return left ? kr(g.money[i]) + " · " + g.got[i].length + "/" + need(g.n) : L("Klar", "Done"); }
+    function purse(i) { var g = K.s.g, left = need(g.n) - g.got[i].length; return left > 0 ? kr(g.money[i]) + " · " + g.got[i].length + "/" + need(g.n) : L("Klar", "Done"); }
     function bar() {   // everybody's money, always in sight
       var g = K.s.g, row = el("div", { class: "op-purse", role: "list" });
       for (var i = 0; i < g.n; i++) row.appendChild(el("div", { role: "listitem", class: open(g).indexOf(i) < 0 ? "full" : "" }, [K.av(i, "op-avs"), el("b", { text: kr(g.money[i]) }), el("span", { class: "op-dots", "aria-label": F(L("{0} av {1} saker", "{0} of {1} things"), g.got[i].length, need(g.n)) }, Array.apply(null, Array(need(g.n))).map(function (x, k) { return el("i", { class: k < g.got[i].length ? "on" : "" }); }))]));
@@ -57,8 +58,10 @@
       if (o.length === 1) { alone(o[0]); return; }
       var foot = [K.main(L("3, 2, 1, visa!", "3, 2, 1, show!"), bid, { "data-gi": "hand" })];
       foot.push(g.at === 0 ? K.sec(L("Byt kategori", "Another category"), cats) : K.sec(g.throws ? F(L("Ingen vill ha den ({0} kast kvar)", "Nobody wants it ({0} throws left)"), g.throws) : L("Ingen vill ha den", "Nobody wants it"), nobody));
-      K.screen({ cls: "op-auc", busy: g.at > 0, title: K.tx(cat().t), sub: sub(), main: [first ? p(F(L("Ni har 20 låtsaskronor var och ska köpa {0} saker. Visa med fingrarna vad du bjuder, 0 till 10.", "You have 20 pretend kronor each and buy {0} things. Show with your fingers what you bid, 0 to 10."), need(g.n)), "op-small") : s.told ? told() : null, card("op-in1"), bar()], foot: foot });
+      K.screen({ cls: "op-auc", busy: g.at > 0, title: K.tx(cat().t), sub: sub(), main: [first ? p(F(L("Ni har 10 låtsaskronor var och köper {0} saker. Visa med fingrarna vad du bjuder.", "You have 10 pretend kronor each and buy {0} things. Show your bid with your fingers."), need(g.n)), "op-small") : s.told ? told() : null, card("op-in1"), bar(), first && !s.names ? who() : null], foot: foot });
     }
+    // no names: who is which animal (they go round the table from the one who holds the phone)
+    function who() { var l = []; for (var i = 1; i < K.s.n; i++) l.push(K.nm(i)); return p(F(L("{0} håller i telefonen. Sedan runt bordet: {1}.", "{0} holds the phone. Then round the table: {1}."), K.nm(0), l.join(", ")), "op-small op-whois"); }
     function told() { return el("div", { class: "op-told" }, [el("span", { text: K.s.told }), K.s.last ? el("button", { type: "button", class: "op-link", text: L("Ångra", "Undo"), onclick: K.guard(undo) }) : null]); }
     function bid() { K.s.seen = 1; K.save(); K.count({ word: L("Visa!", "SHOW!"), sub: thing(K.s.g.deck[K.s.g.at]), step: 620, wait: 1100, on: function () { set("who"); } }); }
     function sWho() {
@@ -123,7 +126,7 @@
     }
     function draw() { ({ show: sShow, who: sWho, sell: sSell, vote: sVote, end: sEnd }[K.s.phase] || sShow)(); }
     return { start: start, resume: draw, again: function () { if (K.s.phase === "end") round(K.card("tjugan", C().map(function (c) { return c.id; }))); else draw(); }, who: function () { K.who({ min: TW.n, max: 6, force: true, note: L("Fler än sex? Spela i par.", "More than six? Play in pairs."), ok: begin }); },
-      how: [["Ni har 20 låtsaskronor var. Ställ ner glaset, båda händerna behövs.", "You have 20 pretend kronor each. Put the glass down, you need both hands."], ["En sak kommer upp. 3, 2, 1: visa med fingrarna vad du bjuder, 0 till 10.", "One thing comes up. 3, 2, 1: show with your fingers what you bid, 0 to 10."],
+      how: [["Ni har 10 låtsaskronor var: ett finger är en krona. Ställ ner glaset, båda händerna behövs.", "You have 10 pretend kronor each: one finger is one krona. Put the glass down, you need both hands."], ["En sak kommer upp. 3, 2, 1: visa med fingrarna vad du bjuder, 0 till 10.", "One thing comes up. 3, 2, 1: show with your fingers what you bid, 0 to 10."],
         ["Högsta budet får saken. När din lista är klar tar du ner händerna, men du får prata.", "The highest bid gets it. When your list is done your hands go down, but you may talk."], ["Sist säljer alla in sin lista. Peka på den bästa, inte din egen.", "At the end all sell their list. Point at the best one, not your own."]] };
   }
   PN.onephone.reg("tjugan", make, { need: need, fresh: fresh, open: open, max: max, over: over, sell: sell, toss: toss, lucky: lucky });

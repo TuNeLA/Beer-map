@@ -211,7 +211,7 @@ async function partPress(b) {
   }), ms);
   const o = await open(b, { checkin: 1 }), p = o.page;
   const a = await tap(p, 900);
-  ok("ÖL!: the finger sinks the button 3 px to .94", a.down === "0.94 / 0px 3px", a);
+  ok("ÖL!: the finger sinks the button 3 px to .92 (one clear press, 8 %)", a.down === "0.92 / 0px 3px", a);
   ok("ÖL!: one canvas of bubbles, no DOM foam, ONE squash on the button, the box round it and Annat stand still", a.cv === 1 && a.foam === 0 && a.btn.join() === "jcPop" && a.box === 0 && a.other < 0.5, a);
   await p.waitForFunction(() => document.getElementById("btn-beer").classList.contains("undo"), null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(2700);   // the Ångra state takes no tap in its first 2.5 s (lane messages)
   const u = await tap(p, 700); await p.waitForTimeout(400);
@@ -224,7 +224,7 @@ async function partPress(b) {
   ok("pins: the pop (106 %) is in keyframes, no curve with linear() or past 1", pop.n === "pnPop" && pop.top === 1.06 && !pop.lin && pop.t.every((x) => x === "cubic-bezier(.16,1,.3,1)"), pop);
   ok("press: no page error", o.errs.length === 0, o.errs); await o.ctx.close();
   const s = await open(b, { checkin: 1, store: 1 }), q = await tap(s.page, 900); await s.page.waitForTimeout(600);
-  ok("store build: the button sinks and comes back; no foam, no canvas, no squash", s.srv.calls.length === 1 && q.cv === 0 && q.foam === 0 && q.btn.indexOf("jcPop") < 0 && /^0\.94/.test(q.down), { q, calls: s.srv.calls }); await s.ctx.close();
+  ok("store build: the button sinks and comes back; no foam, no canvas, no squash", s.srv.calls.length === 1 && q.cv === 0 && q.foam === 0 && q.btn.indexOf("jcPop") < 0 && /^0\.92/.test(q.down), { q, calls: s.srv.calls }); await s.ctx.close();
 }
 
 (async () => {

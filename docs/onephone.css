@@ -55,6 +55,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-num:active { transform: scale(.94); }
 .op-namescr .op-main { justify-content: flex-start; padding-top: var(--sp-4); }
 .op-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); width: 100%; }
+.op-sug[hidden] { display: none; }
 .op-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 var(--sp-3) 0 var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--op-veil2); background: transparent; color: var(--ds-text); font: 600 var(--fs-16)/1 var(--ds-sans); }
 .op-chip.on { background: var(--op-veil); border-color: var(--ds-amber); }
 .op-chip b { font-weight: 600; }

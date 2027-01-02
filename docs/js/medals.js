@@ -540,22 +540,13 @@
     if (!A || !newTitle) return;
     var line = freshLine("olnu.lvlSeen", LEVEL_LINES).replace(/\{ny\}/g, newTitle).replace(/\{gammal\}/g, oldTitle || "").replace(/^[^\p{L}\p{N}"”'(]+/u, "");   // no emoji in front
     var r = rankOf(total | 0), RK = window.RANKICO, at = RK && RK.indexOf ? RK.indexOf(newTitle) : -1, R2 = window.AFTER2 && window.AFTER2.art;
-    // uifix: "Ny grad! Var är du mest baserad?" (hometown.js) is a row in this card now, not its own toast (one item, not two)
-    var H = window.HOMETOWN, ht = !!(H && H.wantAsk && H.wantAsk());
+    // reader pages-i (2 Jan 2027): a promotion is a party, it asks for nothing. The home town has its row in the profile (js/profile.js "town").
     popup({
       cls: "mx-level", iconHTML: R2 ? '<span class="mx-me">' + R2.mine({ pose: "vinka", mood: "jubel" }) + (at >= 0 ? RK.plate(at, 44) : "") + "</span>" : at >= 0 ? RK.plate(at, 64) : "", delay: 2600, ms: 10000,
       title: L("Befordrad!", "Promoted!"),   // R1-15: no ALL CAPS
       html: '<div class="mx-ranks">' + (oldTitle ? '<span class="mx-old">' + esc(oldTitle) + '</span><span class="mx-arrow" aria-hidden="true">→</span>' : "") +
         '<span class="mx-new">' + esc(newTitle) + "</span></div>" +
-        (r.next && r.nextAt ? '<div class="mx-sub">' + esc(L("Nästa: " + r.next + ". Du har " + (total | 0) + " av " + r.nextAt + " meriter.", "Next: " + r.next + ". You have " + (total | 0) + " of " + r.nextAt + " merits.")) + "</div>" : "") +
-        (ht ? '<div class="mx-ht">' + (window.PNI && PNI.svg ? PNI.svg("pin", "mx-ht-i") : "") + '<span class="mx-ht-t">' +
-          esc(L("Var bor du mest? Visa gänget din hemstad.", "Where are you based? Show your groups your home town.")) +
-          '</span><button type="button" class="btn btn-small mx-ht-b">' + esc(L("Välj", "Pick")) + "</button></div>" : ""),
-      onShow: ht ? function (wrap, close) {
-        if (!H.wantAsk()) { var x = wrap.querySelector(".mx-ht"); if (x) x.remove(); return; }
-        H.markAsked();
-        var b = wrap.querySelector(".mx-ht-b"); if (b) b.addEventListener("click", function (e) { e.stopPropagation(); close(); H.open(); });
-      } : null,
+        (r.next && r.nextAt ? '<div class="mx-sub">' + esc(L("Nästa: " + r.next + ". Du har " + (total | 0) + " av " + r.nextAt + " meriter.", "Next: " + r.next + ". You have " + (total | 0) + " of " + r.nextAt + " merits.")) + "</div>" : ""),
       line: line,
       ok: L("Givakt!", "Salute!"),
       buttons: [{ label: "Uniform", fn: showMine }],

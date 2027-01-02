@@ -208,11 +208,11 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       ok("T15-06: the switch off = game_mute(group, true)", calls(S, "game_mute").some((c) => c.b.p_on === true && c.b.p_group === GID), calls(S, "game_mute"));
       await page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); });
       await wait(page, 600);
-      // Spel from the map: the Min kväll chip sheet has a "Spel" row
+      // Spel from the map: the Min kväll sheet has one game and the button "Fler spel" (reader games-a, 2 Jan 2027; before: a row "Spel")
       const opened = await page.evaluate(() => !!(window.PNIKV && window.PNIKV.open && window.PNIKV.open()));
       await until(page, () => !!document.querySelector("#sheet [data-gi-spel]"), null, 5000);
       const row = await page.evaluate(() => { const r = document.querySelector("#sheet [data-gi-spel]"); return r ? { t: r.innerText.replace(/\s+/g, " "), h: Math.round(r.getBoundingClientRect().height) } : null; });
-      ok("T20-01: 'Spel · Spela med gänget' row in Min kväll (the map's top-left chip), 44 px+", opened && !!row && /^Spel/.test(row.t) && /Spela med gänget/.test(row.t) && row.h >= 44, { opened, row });
+      ok("T20-01: the way to all games in Min kväll (the map's top-left chip): the button 'Fler spel', 44 px+", opened && !!row && /^(Fler|Alla) spel$/.test(row.t.trim()) && row.h >= 44, { opened, row });
       await shot(page, "min-kvall-spel");
       ok("no page errors (4)", errs.length === 0, errs);
       await ctx.close();

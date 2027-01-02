@@ -235,12 +235,12 @@ async function openGroup(page) {
       await page.evaluate(() => { const c = document.getElementById("pn-ikv2"); if (c) c.click(); });
       await page.waitForSelector("#sheet-body .pn-ikm-sw", { timeout: 6000 }).catch(() => {});
       ok("Min kväll has 'Jag kör ikväll'", await page.evaluate(() => /Jag kör ikväll/.test((document.querySelector("#sheet-body .pn-ikm-sw") || {}).textContent || "")));
-      ok("text says it never counts as a drink", await page.evaluate(() => /Räknas aldrig som dryck/.test(document.querySelector("#sheet-body .pn-ikm-sw").textContent)));
       // fixB P-01 (24 Nov): driver mode is refused while drinks are logged (the fixture has 6); this part is about the toggle itself
       await page.evaluate(() => { if (window.LASK) window.LASK.drinksTonight = () => 0; document.querySelector("#sheet-body .pn-ikm-sw").click(); }); await wait(page, 1300);
       const ds = calls.filter((c) => c.fn === "driver_set").pop();
       ok("toggle → driver_set(true)", !!ds && ds.body.p_on === true);
       ok("switch shows on", await page.evaluate(() => document.querySelector("#sheet-body .pn-ikm-sw").getAttribute("aria-checked") === "true"));
+      ok("and then it says that it never counts as a drink", await page.evaluate(() => /Räknas aldrig som dryck/.test(document.querySelector("#sheet-body .pn-ikm-sw").textContent)));
       await shot(page, "17-ikvall-jagkor");
       await page.evaluate(() => document.getElementById("sheet-close") && document.getElementById("sheet-close").click()); await wait(page, 400);
       await openGroup(page);

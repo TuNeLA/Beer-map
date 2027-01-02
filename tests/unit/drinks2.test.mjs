@@ -74,7 +74,7 @@ test("the share sheet says where the picture goes; a chat that does not answer n
 function nu(store = {}, here = []) {   // the real js/spelnu.js with a phone that knows little
   const got = [], w = { localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, navigator: { onLine: true }, document: { createElement: () => ({ setAttribute() {}, addEventListener() {}, appendChild() {} }), createTextNode: (t) => t }, console, Date, JSON, Math, Promise, setTimeout, clearTimeout };
   w.window = w; w.PN = { mod() {} }; w.FORFEST = { open: (g, o) => got.push(o) }; vm.runInContext(rd("js/spelnu.js"), vm.createContext(w), { filename: "spelnu.js" });
-  w.SPELNU.init({ getName: () => "Anton", checkins: () => (here.length ? [{ is_mine: true, bar_id: "p", created_at: new Date().toISOString() }, ...here.map((n) => ({ is_friend: true, bar_id: "p", name: n, created_at: new Date().toISOString() }))] : []) });
+  w.SPELNU.init({ getName: () => "Anton", beers: () => [{ name: "Lisa", is_friend: true }, { name: "Ida", is_friend: true }, { name: "Okänd", is_friend: false }], checkins: () => (here[0] && here[0].bar_id ? here : here.length ? [{ is_mine: true, bar_id: "p", created_at: new Date().toISOString() }, ...here.map((n) => ({ is_friend: true, bar_id: "p", name: n, created_at: new Date().toISOString() }))] : []) });
   return { S: w.SPELNU, store, got, play: () => { w.SPELNU.play("forfest", { settle: (cb) => cb() }); return JSON.parse(JSON.stringify(got.at(-1))); } };
 }
 test("Förfest from 'Spela nu' never opens the old form with a grey button: names = a card, a known number = animals, nothing known = one question", () => {
@@ -123,4 +123,27 @@ test("after the third cider one line asks 'Ska den stora knappen säga CIDER?'; 
   w.W.DRINKS.take("cider"); assert.equal(offers.length, 0); await w.go(6000); assert.equal(offers.length, 1, "when the drink is sent"); assert.equal(offers[0].prio, "social", "only on the free map");
   const n = w.toasts.length; offers[0].show(); assert.equal(w.toasts.length, n + 1); assert.equal(w.toasts.at(-1), "Ska den stora knappen säga CIDER?"); w.last.action.fn(); assert.equal(w.W.MAINKIND.own(), "cider");
   const s = world({ ls: { "olnu.kinds": JSON.stringify({ c: { cider: 9 }, last: "cider", at: Date.parse("2026-11-13T19:00:00Z") }) } }); s.W.DRINKS.open(); assert.doesNotMatch(s.sheet.textContent, /stora knappen/); assert.equal(s.sheet.querySelectorAll(".mk-card").length, 0);
+});
+
+/* ---------- the small rows: motion-e, pages-i, games-f, games-g, the beer-only missions ---------- */
+test("ÖL! has one clear press (8 %), on the button only; reduced motion = still", () => {
+  const j = rd("juice.css"), d = rd("pnds.css"); assert.match(j, /\.beer-wrap\.jc-pop>#btn-beer\{animation:jcPop/); assert.match(j, /@keyframes jcPop\{0%\{scale:\.92;[^}]*\}24%\{scale:1\.08 \.92;/);
+  assert.match(d, /#btn-beer\.pn-squash\{scale:\.92;/); assert.match(d, /@keyframes pnRel\{from\{scale:\.92;/, "the three parts of one press start at the same size"); assert.match(j, /prefers-reduced-motion:reduce\)\{\.beer-wrap\.jc-pop>#btn-beer\{animation:none\}/);
+});
+test("a promotion asks for nothing: no 'Var bor du mest?' in the card; the home town has its row in the profile", () => {
+  const f = functionSource(rd("js/medals.js"), "levelUp"); assert.doesNotMatch(f, /hemstad|HOMETOWN\b|mx-ht|onShow/); assert.match(f, /"Befordrad!"/); assert.doesNotMatch(rd("medals.css"), /mx-ht/); assert.match(rd("js/profile.js"), /data-pf="town"[\s\S]{0,120}Välj hemstad/);
+});
+test("no mission is for beer drinkers only: 'bara öl i loggen', 'Inga shots, inget vin' are missions for everybody", () => {
+  const w = { DIALEKT: { list: (a, b) => b || a } }; w.window = w; vm.runInContext(rd("js/games-content.js"), vm.createContext(w)); const M = w.GAMES_CONTENT.missions, pack = rd("js/dialekt-packs/sv-neutral.js");
+  const bad = M.filter((m) => /bara öl|inget vin|inga shots|till öl hela|första ölen|mellan ölen|varje öl|annan dryck/i.test(m[3])).map((m) => m[0]); assert.deepEqual([...bad], []); assert.ok(!M.some((m) => m[1] === "other_none"), "no mission wins when nobody takes a cider");
+  for (const m of M) assert.ok(pack.includes('"game.mission.' + m[0] + '": ' + JSON.stringify(m[3])), m[0] + " says the same in the neutral pack");
+});
+test("the auction is short: 10 kronor = 10 fingers, two things each; without names it says who is which animal", () => {
+  const s = rd("js/op-tjugan.js"); assert.match(s, /MONEY = 10, TOP = 10, THROWS = 2/); assert.match(s, /return n <= 2 \? 3 : 2;/); assert.match(functionSource(s, "sShow"), /first && !s\.names \? who\(\) : null/); assert.match(functionSource(s, "who"), /håller i telefonen\. Sedan runt bordet/);
+  const g = nu().S.game("tjugan"); assert.equal(g.name, "Auktionen", "a game with 10 kronor is not called Tjugan"); assert.doesNotMatch(rd("js/spelnu.js") + s.replace(/\/\*[\s\S]*?\*\//g, ""), /Tjugan|Tjugo|20 låtsas/);
+});
+test("the quiet hunt: one tap for each friend who is out (my own bar first, never a stranger), and it says on which phone the hunt lives", () => {
+  const now = new Date().toISOString(), c = (name, bar, o) => Object.assign({ name, bar_id: bar, is_friend: true, created_at: now }, o), w = nu({}, [c("Anton", "a", { is_mine: true, is_friend: false }), c("Lisa", "b"), c("Oskar", "a"), c("Kalle K", "a", { is_friend: false })]).S;
+  assert.deepEqual([...w.here().names], ["Oskar"]); assert.deepEqual([...w.mates()], ["Oskar", "Lisa", "Ida"], "my bar, then the others on the map");
+  const o = rd("js/onephone.js"), y = rd("js/op-smyg.js"); assert.match(functionSource(o, "suggest"), /\[myName\(\)\]\.concat\(PN\.spelnu\.mates\(\)/); assert.match(functionSource(o, "nameScreen"), /AVATAR\.forFriends\(\)/); assert.match(functionSource(y, "face"), /Säg inget\. Jakten finns i \{0\}\./); assert.match(functionSource(y, "sGo"), /Jakten finns bara där\./);
 });

@@ -95,8 +95,8 @@ test("Tio blankt: hundredths, the words for a miss, the order", () => {
   assert.deepEqual(J(total([[1010, 1000], [1005, 1005]])).map((x) => x.i), [0, 1], "the same sum: the best single try wins");
 });
 
-/* ---------- Tjugan ---------- */
-test("Tjugan: 5 000 random games end: all places full, nobody pays more than 20 or 10 at once, no card twice", () => {
+/* ---------- Auktionen (id tjugan) ---------- */
+test("Auktionen: 5 000 random games end: all places full, nobody pays more than 10, no card twice; at most 12 sales", () => {
   const G = pure("tjugan"), r = seeded(9), cards = PN.tjuganCards;
   for (let t = 0; t < 5000; t++) {
     const n = 2 + (t % 5), g = G.fresh(n, 21, r); let steps = 0, seen = new Set();
@@ -105,10 +105,10 @@ test("Tjugan: 5 000 random games end: all places full, nobody pays more than 20 
       const o = G.open(g); if (r() < 0.25) { if (!G.toss(g)) assert.ok(G.sell(g, G.lucky(g), 0)); continue; }
       const i = o[Math.floor(r() * o.length)], m = G.max(g, i); assert.ok(!G.sell(g, i, m + 1), "never more than you have"); assert.ok(G.sell(g, i, Math.floor(r() * (m + 1))));
     }
-    for (let i = 0; i < n; i++) { assert.equal(g.got[i].length, G.need(n)); const paid = g.got[i].reduce((a, x) => a + x[1], 0); assert.ok(paid <= 20 && g.money[i] === 20 - paid); }
+    for (let i = 0; i < n; i++) { assert.equal(g.got[i].length, G.need(n)); const paid = g.got[i].reduce((a, x) => a + x[1], 0); assert.ok(paid <= 10 && g.money[i] === 10 - paid); }
   }
-  assert.deepEqual([2, 3, 4, 5, 6].map(G.need), [5, 4, 3, 3, 3]);
-  const g = G.fresh(4, 21, r); for (let k = 0; k < 3; k++) assert.ok(G.toss(g)); assert.equal(G.toss(g), false, "three throws in a game"); g.money = [3, 9, 9, 1]; g.got[1] = [[1, 1]]; assert.equal(G.lucky(g), 2, "most money, then fewest things"); g.got[2] = [[1, 1], [2, 1], [3, 1]]; assert.equal(G.sell(g, 2, 0), false, "full is full");
+  assert.deepEqual([2, 3, 4, 5, 6].map(G.need), [3, 2, 2, 2, 2], "two things each (reader games-f: twelve sales took ten minutes)");
+  const g = G.fresh(4, 21, r); for (let k = 0; k < 2; k++) assert.ok(G.toss(g)); assert.equal(G.toss(g), false, "two throws in a game"); g.money = [3, 9, 9, 1]; g.got[1] = [[1, 1]]; assert.equal(G.lucky(g), 2, "most money, then fewest things"); g.got[2] = [[1, 1], [2, 1], [3, 1]]; assert.equal(G.sell(g, 2, 0), false, "full is full");
   assert.ok(cards.length >= 3); for (const c of cards) { assert.equal(c.c.length, 21, c.id); assert.equal(new Set(c.c.map((x) => x[0])).size, 21, "double in " + c.id); assert.ok(c.t.length === 2 && c.own.length === 2); for (const x of c.c) assert.ok(x.length === 2 && x[0].length <= 42, x[0]); }
 });
 
