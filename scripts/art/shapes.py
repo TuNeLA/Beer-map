@@ -28,6 +28,14 @@ HATS = {
     "s8": dict(h=100, stand=0.62, stand_k=0.5, bend=0.06, belly=0.25, lean=0.65, way=52, z0=40, grav=(0.06, -0.10, -0.24)),
     "s9": dict(h=150, stand=0.42, stand_k=0.35, bend=0.10, belly=0.10, power=1.0, lean=0.62, z0=39.5, nv=84, r1=4, grav=(0.09, -0.03, -0.24), steps=200, puff=0.02),
     "s10": dict(h=104, stand=0.72, stand_k=0.5, bend=0.02, belly=0.3, lean=0.62, z0=39, tilt=8, grav=(0.05, -0.08, -0.26)),
+    # the best three, round 1 (A felt classic, B small and askew, C knitted)
+    "A1": dict(h=98, stand=.47, stand_k=.45, bend=.2, arch=.45, belly=.15, power=1.3, lean=1.05, lp=2.2, tilt=10, z0=39.5, puff=.06, grav=(.11, -.06, -.17), way=10),
+    "B1": dict(h=78, z0=45, r0=25, stand=.5, stand_k=.5, bend=.2, arch=.45, belly=.2, power=1.25, lean=1.0, lp=2.2, tilt=23, nv=52, nu=58, puff=.05, grav=(.10, -.05, -.17), way=8),
+    "C1": dict(h=94, stand=.55, stand_k=.45, bend=.3, arch=.6, belly=.35, power=1.15, lean=1.0, lp=2.2, tilt=9, z0=39, puff=.08, sm=5, grav=(.11, -.06, -.16), way=10),
+    # round 2: thick felt that bends in a round arch, the ball hangs free of the "!"
+    "A2": dict(h=104, stand=.55, stand_k=.5, bend=.25, arch=.85, reach=10, belly=.2, power=1.25, lean=1.1, lp=2.1, tilt=8, z0=39.5, puff=.08, sm=7, grav=(.12, -.05, -.16), way=8),
+    "B2": dict(h=86, z0=43.5, r0=27.4, stand=.5, stand_k=.5, bend=.25, arch=.9, reach=11, belly=.25, power=1.2, lean=1.15, lp=2.0, tilt=16, nv=54, nu=60, puff=.08, sm=7, grav=(.13, -.05, -.15), way=10),
+    "C2": dict(h=102, stand=.55, stand_k=.5, bend=.3, arch=.9, reach=10, belly=.3, power=1.2, lean=1.1, lp=2.1, tilt=8, z0=39, puff=.10, sm=8, grav=(.13, -.05, -.16), way=10),
 }
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

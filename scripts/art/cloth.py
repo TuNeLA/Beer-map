@@ -14,7 +14,8 @@ def hat_cut(h, r0, z0, r1=3.0, nu=64, nv=64, belly=0.10, power=1.0):
 
 
 def drop(rest, start=None, steps=160, iters=10, grav=(0.05, -0.02, -0.30), tip_w=6.0, stand=0.45, stand_k=0.06, bend=0.12, damp=0.965,
-         puff=0.0, ball=50.6, thick=1.6, floor=None, seed=1, noise=0.25, pull=None, target=None, selfc=True, settle=30, shear=0.35):
+         puff=0.0, ball=50.6, thick=1.6, floor=None, seed=1, noise=0.25, pull=None, target=None, selfc=True, settle=30, shear=0.35, arch=0.0, reach=6):
+    # arch = thick felt: it bends in a round arch over `reach` rows, not in a sharp fold
     # stand = the part of the height that keeps its form (a firm lower half), stand_k = how firm. puff = a little air inside
     nv, nu, _ = rest.shape; P = (rest if start is None else start).copy(); g = np.random.default_rng(seed); P[2:] += g.normal(size=P[2:].shape) * noise
     Q = P.copy(); w = np.ones((nv, nu)); w[:2] = 0; w[-2:] = 1 / tip_w
@@ -34,6 +35,11 @@ def drop(rest, start=None, steps=160, iters=10, grav=(0.05, -0.02, -0.30), tip_w
     for o in range(4):
         c = np.arange(o, nu, 4); add(idx[:, c], idx[:, (c + 2) % nu], ru2[:, c], bend)
         q = np.arange(o, nv - 2, 4); add(idx[q], idx[q + 2], rv2[q], bend * 1.4)
+    if arch:
+        ra = L(rest[reach:], rest[:-reach])
+        for o in range(2 * reach):
+            q = np.arange(o, nv - reach, 2 * reach)
+            if len(q): add(idx[q], idx[q + reach], ra[q], arch)
     wf = w.ravel(); X = P.reshape(-1, 3); Y = Q.reshape(-1, 3); Tf = T.reshape(-1, 3); kf = np.repeat(k, nu)[:, None]; near = None
     for s in range(steps):
         v = (X - Y) * (damp if s < steps - settle else 0.86); Y = X.copy(); X = X + (v + G * (1 if s < steps - settle else 0.9)) * (wf > 0)[:, None]

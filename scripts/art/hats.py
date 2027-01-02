@@ -4,7 +4,7 @@ import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
-BOX = [-75, -150, 175, 215]
+BOX = [-60, -108, 145, 130]   # the ten of round 0 were made with [-75, -150, 175, 215]
 
 
 def soft_world(metal=False):
@@ -131,6 +131,30 @@ def s10(d, P):   # velvet, a golden bell, holly on the band
         for i, x in enumerate(t): V += [(x * L, -1.2 * math.sin(math.pi * x), wd[i]), (x * L, -2.0 * math.sin(math.pi * x), 0), (x * L, -1.2 * math.sin(math.pi * x), -wd[i])]
         F = [(3 * i + j, 3 * i + 3 + j, 3 * i + 4 + j, 3 * i + 1 + j) for i in range(14) for j in range(2)]; c0 = M @ np.array([-13, -float(d["r0"]) - 4.5, float(d["z0"]) + 3]); R_ = rot("Y", -14 if s_ > 0 else -152); V = [R_ @ np.array(v) + c0 for v in V]; mesh("leaf", V, F, lf, sub=1)
     for dx, dz in ((-1.8, 1.6), (2.0, 1.2), (0.2, -1.8)): bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=2.3, location=tuple(M @ np.array([-13 + dx, -float(d["r0"]) - 7.5, float(d["z0"]) + 3 + dz]))); bpy.ops.object.shade_smooth(); bpy.context.object.data.materials.append(be)
+
+
+# ---------- the best three ----------
+def wavy(amp=0.07, seed=1):   # a band of fur is never perfectly even
+    g = np.random.default_rng(seed); p = g.random(5) * TAU; return lambda a, v: amp * (0.6 * np.sin(5 * a + p[0]) + 0.5 * np.sin(9 * a + p[1]) + 0.35 * np.sin(14 * a + p[2]))
+def red_soft(c="#cf1a27"): return mat("felt", c, 0.92, sheen=0.55, sheen_tint="#ff8a78", bump=(0.9, 0.10, 0.35), spec=0.25)
+def down(o, c="#cf1a27", n=30000, L=1.3): fuzz(o, hairmat("rf", c, trans=0.25), n, L, 0.045)   # the same red as the felt: a soft edge, no grain
+
+def A1(d, P):
+    o = cloth_obj(finer(P, 2, 2), red_soft(), 1); down(o); w = white_fur()
+    V, F = ring(d, 6.4, 1.08, lump=wavy(0.08, 2)); b = mesh("band", V, F, w); fur("fur", b, 40000, 4.8, 0.16, w, clump=1.25, clump_scale=0.27, jitter=0.28, lean=(0, 0, -0.16))
+    pompom(P[-1].mean(0) + np.array([0.6, -1, -3.5]), 6.6, 4.8, w, 13000)
+def B1(d, P):
+    o = cloth_obj(finer(P, 2, 2), red_soft(), 1); down(o, n=22000); w = white_fur()
+    V, F = ring(d, 5.4, 1.08, lump=wavy(0.08, 3)); b = mesh("band", V, F, w); fur("fur", b, 32000, 4.2, 0.16, w, clump=1.25, clump_scale=0.30, jitter=0.28, lean=(0, 0, -0.12))
+    pompom(P[-1].mean(0) + np.array([0.6, -1, -3]), 5.8, 4.3, w, 11000)
+def C1(d, P, N=26, M=15, amp=1.9, ribs=17):
+    m = mat("yarn", "#cb1826", 0.95, sheen=0.5, sheen_tint="#ff8a78", bump=(2.2, 0.35, 0.5), spec=0.2); o = cloth_obj(knit(P, N, M, amp), m, 0); fuzz(o, hairmat("rf", "#d8303a", trans=0.3), 26000, 1.3, 0.045)
+    w = mat("cuff", "#fbf5ea", 0.95, sheen=0.4, bump=(2.2, 0.35, 0.5), spec=0.2); V, F = ring(d, 7.2, 1.42, 900, 36, lump=lambda a, v: 0.20 * (abs(np.cos(a * ribs)) ** 0.75 - 0.5), out=-0.5); b = mesh("cuff", V, F, w); fur("cf", b, 24000, 1.1, 0.045, hairmat("cf", "#ffffff", glow=0.08), jitter=0.9, clump=0.4, seg=3)
+    c = P[-1].mean(0) + np.array([2, -2, -3.5]); pompom(c, 3.5, 8.8, hairmat("yp", "#fffaf0", glow=0.08), 1900, 0.56, clump=0.5, jitter=0.45, seg=5, tip=0.8, var=0.15, curl=0.12)
+
+def A2(d, P): A1(d, P)
+def B2(d, P): B1(d, P)
+def C2(d, P): C1(d, P, 26, 16, 2.1, 17)
 
 
 ELEV = {"s8": 24, "s2": 10, "s9": 8, "s4": 6}
