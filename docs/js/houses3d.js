@@ -336,10 +336,11 @@
 
   /* ---------- layers ---------- */
   // Mapbox draws a new picture after EVERY set call, also with the same value; a picture ends with "idle", and "idle" asks here again. So the map never rested
-  // (2 to 4 pictures a second for as long as the app was open: battery, 2 Jan 2027). A value goes to the map only when it is new. What a layer has is written on the
-  // layer itself: a new layer (after a change of the map style) gets everything again.
+  // (2 to 4 pictures a second for as long as the app was open: battery, 2 Jan 2027). A value goes to the map only when the map has another one. The map
+  // itself is asked (getLayer() gives a new copy each time: a note on that copy is lost), so a new layer after a change of the map style gets everything.
   function put(m, id, name, v) {
-    var l = m.getLayer(id), t = JSON.stringify(v), had = l && (l._pn || (l._pn = {})); if (!l || had[name] === t) return false; had[name] = t;
+    var l = m.getLayer(id), has; if (!l) return false; try { has = name === "zoom" ? [l.minzoom, l.maxzoom] : name === "visibility" ? m.getLayoutProperty(id, name) || "visible" : m.getPaintProperty(id, name); } catch (e) {}
+    if (JSON.stringify(has) === JSON.stringify(v)) return false;
     if (name === "zoom") m.setLayerZoomRange(id, v[0], v[1]); else if (name === "visibility") m.setLayoutProperty(id, name, v); else m.setPaintProperty(id, name, v); return true;
   }
   function ensure(m, o) {   // o: { std, before, base, dark ("dusk" | "night" | ""), day (0-1), sat }
