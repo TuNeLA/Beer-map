@@ -63,13 +63,19 @@
     return b && Date.now() - b.at <= FIX_MS && b.acc <= ROUGH_M ? b : null;
   }
   function dist(a, b) { return W.U.haversine(a.lat, a.lng, b.lat, b.lng); }
-  function facts(via) { return { via: via || "", walk: !!walk(), home: homeAt(), fix: fix(), bar: bar() }; }
+  // the nearest bar within 60 m that is not closed now, also when I have not checked in there (reader, 2 Jan 2027: no question at a bar at 21:45)
+  function barHere(f) {
+    var l = f ? safe(function () { return W.BARS.around(f.lat, f.lng, 60).bars; }, []) || [] : [];
+    l = l.filter(function (x) { var s = safe(function () { return W.OPPET.barStatus(x.bar); }, null); return !(s && s.open === false); }).sort(function (a, b) { return a.d - b.d; });
+    return l[0] ? l[0].bar : null;
+  }
+  function facts(via) { var f = fix(); return { via: via || "", walk: !!walk(), home: homeAt(), fix: f, bar: bar(), near: barHere(f) }; }
   /* Pure (tests/unit/home-one.test.mjs). One tap is enough ONLY when the phone itself sees that I am at my saved home ("").
-     Everything else asks one question first: "bar" = I stand at the bar where I checked in (also when my home is round the corner) ·
+     Everything else asks one question first: "bar" = I stand at a bar: the one where I checked in, or any other that is open (x.near), also when my home is round the corner ·
      "far" = my saved home is more than 250 m away · "unknown" = no home is saved, or the phone has no position.
      Before 2 Jan 2027 a tap with no saved home was believed: one miss in the pub, and four phones read "hemma" (reader "safety" 2). */
   function doubt(x) {
-    var f = x.fix, slack = f ? Math.min(100, f.acc || 0) : 0, h = f && x.home ? dist(f, x.home) : Infinity, b = f && x.bar ? dist(f, x.bar) : Infinity;
+    var f = x.fix, slack = f ? Math.min(100, f.acc || 0) : 0, h = f && x.home ? dist(f, x.home) : Infinity, b = f ? Math.min(x.bar ? dist(f, x.bar) : Infinity, x.near ? dist(f, x.near) : Infinity) : Infinity;
     if (b <= 60 + slack && b < h) return "bar";
     return h <= NEAR_M + slack ? "" : h < Infinity ? "far" : "unknown";
   }
@@ -82,7 +88,7 @@
     if (mem && !(mem.n > Date.now())) { var x = mem; ls(KEY, null); mem = null; if (x.via !== "auto" && !x.wid && (x.todo || []).indexOf("mark") >= 0) unheard(); }   // after 05:00 a new night
     return mem || null;
   }
-  // "Sparat. Vi säger till gruppen när du har täckning", and the net came after 05:00: the group never heard it. One line, when the person looks (after a walk js/later.js says it)
+  // "Gruppen vet det inte än", and the net came after 05:00: the group never heard it. One line, when the person looks (after a walk js/later.js says it)
   function unheard() {
     if (D.hidden || !api()) { setTimeout(unheard, 2000); return; }
     say(L("Gruppen fick inte veta att du kom hem i natt. Skriv till dem.", "Your group did not hear that you got home last night. Write to them."), { ms: 9000, urgent: 1 });
@@ -117,8 +123,8 @@
 
   /* ---------- I said it ---------- */
   function ask(why) {
-    var b = bar(), w = walk();
-    var t = why === "bar" ? L("Telefonen tror att du är kvar på " + (b && b.name || "krogen") + ".", "The phone thinks that you are still at " + (b && b.name || "the bar") + ".")
+    var f = fix(), b = bar(), w = walk(); if (!(f && b && dist(f, b) <= 60 + Math.min(100, f.acc || 0))) b = barHere(f);
+    var t = why === "bar" ? L("Telefonen tror att du är på " + (b && b.name || "en krog") + ".", "The phone thinks that you are at " + (b && b.name || "a bar") + ".")
       : why === "far" ? L("Telefonen tror att du inte är hemma än.", "The phone thinks that you are not home yet.")
       : fix() ? "" : L("Vi kan inte se var du är.", "We can not see where you are.");   // a good position but no saved home: no first sentence
     t += (t ? " " : "") + (w ? L("Säger du ja slutar dina vänner följa dig, och larmet stängs av.", "If you say yes, your friends stop following you and the alarm goes off.")
@@ -242,7 +248,7 @@
   function firstTry(s) { return !s.todo.length && safe(function () { return W.LATER.list().some(function (j) { return j.key === "walk:" + s.wid && !j.n; }); }, false); }   // only the end of the walk is left, and it is on its way
   function lineNow(o) {
     var s = said(); if (!s) return "";
-    if (waits(s) && off()) return L("Sparat. Vi säger till gruppen när du har täckning.", "Saved. We tell the group when you have signal.");
+    if (waits(s) && off()) return L("Inget nät. Gruppen vet det inte än. Håll appen öppen, eller skicka sms.", "No signal. Your group does not know it yet. Keep the app open, or send a text.");   // it goes out only while the app is open: a locked phone sends nothing
     var walked = L("De som följde dig vet att du är hemma. Sov gott.", "The people who followed you know that you are home. Sleep well."); if (o.walk) return walked;
     if (waits(s)) return sending || firstTry(s) ? L("Säger till gruppen …", "Telling the group …") : L("Ingen kontakt med servern. Vi försöker igen.", "No contact with the server. We try again.");
     if (s.wid) return walked;
@@ -258,12 +264,12 @@
     i.setAttribute("aria-hidden", "true"); i.innerHTML = ic("home"); line.setAttribute("aria-live", "polite");
     b.appendChild(i); b.appendChild(el("h2", "hm-title", L("Skönt att du är hemma", "Good that you are home"))); b.appendChild(line);
     if (n > 0) b.appendChild(el("p", "hm1-n", n === 1 ? L("1 dryck ikväll", "1 drink tonight") : n + L(" drycker ikväll", " drinks tonight")));
+    var way = el("div", "hm1-way"); b.appendChild(way);   // "Skicka sms", the big button while there is no contact (paintCard)
     var r = el("div", "hm-row"), ok = el("button", "btn btn-amber hm-ok", L("Godnatt", "Good night")); ok.type = "button"; ok.addEventListener("click", cardClose); r.appendChild(ok); b.appendChild(r);
-    var way = el("div", "hm1-way"); b.appendChild(way);
     var u = el("button", "hm1-wrong"); u.type = "button"; u.appendChild(el("span", "", L("Inte hemma?", "Not home?"))); u.appendChild(el("b", "", L("Ångra", "Undo")));
     u.addEventListener("click", function () { cardClose(); undo(); }); b.appendChild(u);
     c.appendChild(b); c.addEventListener("click", function (e) { if (e.target === c) cardClose(); });
-    cardUi = { o: o, el: c, line: line, way: way, key: function (e) { if (e.key === "Escape") cardClose(); } };
+    cardUi = { o: o, el: c, line: line, way: way, ok: ok, key: function (e) { if (e.key === "Escape") cardClose(); } };
     D.addEventListener("keydown", cardUi.key); D.body.appendChild(c); paintCard();
     safe(function () { ok.focus({ preventScroll: true }); });
   }
@@ -275,8 +281,8 @@
     var u = cardUi, s = said(); if (!u) return;
     var t = lineNow(u.o), stuck = !!s && waits(s) && (off() || !(sending || firstTry(s))) && !!W.LATER; if (t && u.line.textContent !== t) u.line.textContent = t;
     if (stuck === !!u.sms) return;   // no contact: a text message needs no data network
-    u.sms = stuck; u.way.textContent = ""; if (!stuck) return;
-    var b = el("button", "hm1-wrong"); b.type = "button"; b.appendChild(el("span", "", L("Inget nät?", "No signal?"))); b.appendChild(el("b", "", L("Skicka sms", "Send a text"))); b.addEventListener("click", W.LATER.sms); u.way.appendChild(b);
+    u.sms = stuck; u.ok.classList.toggle("btn-amber", !stuck); if (!stuck) { u.way.style.minHeight = u.way.offsetHeight + "px"; u.way.textContent = ""; return; }   // the place stays free: "Ångra" must not come under a finger that goes to "Godnatt"
+    u.way.textContent = ""; var b = el("button", "btn btn-amber hm-ok", L("Skicka sms", "Send a text")); b.type = "button"; b.addEventListener("click", W.LATER.sms); u.way.appendChild(b);
   }
   function groups(max) {   // null = we do not know (no network, no answer). [] = the server says: no group
     var a = api();
@@ -423,7 +429,7 @@
     if (s) {
       var d = el("div", "hm1-done"); d.innerHTML = '<span class="hm1-i" aria-hidden="true">' + ic("home") + "</span>";
       var t = el("span", "hm1-t"); t.appendChild(el("b", "", L("Du är hemma", "You are home")));
-      t.appendChild(el("small", "", waits(s) ? L("Sparat. Skickas när du har täckning.", "Saved. It is sent when you have signal.") : L("Sedan ", "Since ") + hhmm(s.at))); d.appendChild(t);
+      t.appendChild(el("small", "", waits(s) ? L("Inte skickat än. Håll appen öppen.", "Not sent yet. Keep the app open.") : L("Sedan ", "Since ") + hhmm(s.at))); d.appendChild(t);
       var u = el("button", "hm1-undo", L("Ut igen", "Out again")); u.type = "button"; u.addEventListener("click", function (e) { e.stopPropagation(); undo({ quiet: true }); }); d.appendChild(u);
       return d;
     }
@@ -436,10 +442,10 @@
     return b;
   }
   // Ta dig hem (rundan.js): one row in the sheet's own look. FIRST (top = true) when the phone is at my home or a walk is on. Else (false)
-  // after the ways home: I am still out then. "any" = the Hem screen.
+  // after the ways home: I am still out then. The Hem screen (bold-hem.js) has it only when I am there.
   function row(make, top) {
     if (!live() || own() || (!out() && !walk())) return null;
-    var f = fix(), h = homeAt(), there = !!walk() || !!(f && h && dist(f, h) <= NEAR_M); if (top !== "any" && there !== !!top) return null;
+    var f = fix(), h = homeAt(), there = !!walk() || !!(f && h && dist(f, h) <= NEAR_M); if (there !== !!top) return null;
     return make({ icon: "home", cls: "hs-athome", title: L("Jag är hemma", "I am home"), sub: L("Gruppen får veta", "Your group is told"), fn: function () { arrived("hs"); } });
   }
   /* ---------- "ej hemma än" + the morning box "Kom alla hem?" (after.js) ----------

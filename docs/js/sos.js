@@ -145,7 +145,7 @@
   }
   function reopen() { me.shut = false; me.card = null; paintMe(); }
   function closeMe() { var S = me; if (!S) return; if (!state()) { shutMe(); return; } S.shut = true; S.card = null; if (S.off) S.off(); sign(); }
-  function shutMe() { if (!me) return; clearInterval(me.iv); clearTimeout(me.again); clearTimeout(me.more); clearTimeout(me.ready); if (me.off) me.off(); me = null; sign(); }
+  function shutMe() { if (!me) return; clearInterval(me.iv); clearTimeout(me.again); clearTimeout(me.more); clearTimeout(me.ready); if (me.soon) me.soon(); if (me.off) me.off(); me = null; sign(); }
   function wakeUp() {   // the app has started again
     var k = get(KEEP, null), age = k ? Math.abs(Date.now() - k.t0) : 0; if (!k || me) return;
     if (!(age < KEEP_MS)) { W.U.ls.del(KEEP); return; }
@@ -235,13 +235,19 @@
     return "sms:?&body=" + encodeURIComponent(t);
   }
   // "Ring 112", and under it what to say. p = a place of this minute that is exact; without one only the number.
-  var c112 = function (cls, p) { var b = PN.alarm.call112(), t = p && p.kind === "now" ? words(p.lat, p.lng) : ""; if (cls) b.cls = cls; if (t) b.s = L("Säg: ", "Say: ") + t; return b; };
+  var c112 = function (cls, p) { var b = PN.alarm.call112(), t = p && p.kind === "now" ? words(p.lat, p.lng) : ""; b.cls = (cls || b.cls) + " say"; if (t) b.s = L("Säg: ", "Say: ") + t; return b; };
+  // The town list or the streets came later, or I have moved: the words go into the button that stands there. Its height is the same with and without them
+  function sayIt(S) {
+    var t = S.p && S.p.kind === "now" ? words(S.p.lat, S.p.lng) : "", b = S.card && S.card.querySelector(".al-say"); b = b && b.querySelector(".al-bt"); if (!b || me !== S) return;
+    var s = b.querySelector("small"); if (!s && t) b.appendChild(s = el("small")); if (s) s.textContent = t ? L("Säg: ", "Say: ") + t : "";
+  }
+  function listenPlace(S) { if (S.soon) S.soon(); S.soon = S.p && S.p.kind === "now" ? safe(function () { return PN.where.soon(S.p.lat, S.p.lng, function () { sayIt(S); }); }, null) : null; }
   function paintMe() {
     var S = me; if (!S || S.shut) return;
     var s = S.step, o = null, cancel = { t: L("Stäng", "Close"), cls: "txt", fn: closeMe };
     if (s === "ask" && S.all && !S.all.length) { S.step = s = "none"; S.why = "nogroup"; }
     if (s === "ask" && S.card) {   // only the words and the names change: the button is never replaced under a finger that is on it
-      S.card.querySelector(".al-s").textContent = who(S); drawPick(S); S.at1.lastElementChild.textContent = placeText(S.p); return;
+      S.card.querySelector(".al-s").textContent = who(S); drawPick(S); S.at1.lastElementChild.textContent = placeText(S.p); sayIt(S); return;
     }
     if (s === "ask") {
       S.pick = el("div", "so-pick"); S.at1 = row("pin", placeText(S.p)); drawPick(S);
@@ -254,7 +260,7 @@
       btns: [{ t: L("Försök igen nu", "Try again now"), icon: "refresh", cls: "pri big", fn: function () { okay(); } }, { t: L("Sms:a en kompis", "Text a friend"), icon: "mail", href: "sms:?&body=" + encodeURIComponent(L("Jag är okej nu.", "I am OK now.")) }, c112(), cancel] };
     else o = nobody(S, cancel);
     var c = PN.alarm.card(o); c.classList.add("so-" + s); c.setAttribute("data-step", s);
-    S.off = PN.alarm(c, { key: "sos-me", kind: "sos" }); S.card = c;
+    S.off = PN.alarm(c, { key: "sos-me", kind: "sos" }); S.card = c; listenPlace(S);
     if (s === "sent") { clearTimeout(S.ready); S.ready = setTimeout(function () { var b = c.querySelector(".al-again"); if (b) b.disabled = false; }, Math.max(0, S.sosAt + AGAIN_MS - Date.now())); }   // the server takes one alarm in 3 minutes
   }
   function sentCard(S, cancel) {
@@ -275,7 +281,7 @@
       : w === "fail" ? L("Servern svarar inte. Vi fortsätter försöka så länge appen är öppen.", "The server does not answer. We keep trying while the app is open.")
       : w === "nogroup" ? L("Du är inte med i någon grupp i appen.", "You are not in a group in the app.")
       : S.chat ? L("Det står i gruppchatten, men ingen telefon tog emot larmet.", "It is in the group chat, but no phone received the alert.") : L("Ingen telefon i gruppen tog emot larmet.", "No phone in the group received the alert.");
-    var b = [c112("hot big", S.p), { t: S.p.kind === "none" ? L("Sms:a en kompis", "Text a friend") : L("Sms:a din plats till en kompis", "Text your place to a friend"), icon: "mail", href: smsHref() }], retry = { t: L("Försök igen nu", "Try again now"), icon: "refresh", fn: function () { send(); } };
+    var b = [c112("hot big", S.p), { t: S.p.kind === "none" ? L("Sms:a en kompis", "Text a friend") : L("Sms:a din plats till en kompis", "Text your place to a friend"), icon: "mail", href: smsHref() }], retry = { t: L("Försök igen", "Try again"), icon: "refresh", fn: function () { send(); } };
     if (navigator.contacts && navigator.contacts.select) b.push({ t: L("Ring en kompis", "Call a friend"), icon: "phone", fn: pickFriend });
     if (go || S.chat > 0) b.push([retry, { t: L("Jag är okej nu", "I am OK now"), icon: "check", cls: "green", fn: quit }]); else if (w !== "nogroup") b.push(retry);
     return { kind: "sos", icon: "warn", title: t, sub: x, btns: b.concat(cancel) };

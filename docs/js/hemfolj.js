@@ -1,5 +1,6 @@
 /* Öl Nu — 🏠 FÖLJ MIG HEM (CONTRACT "📸 KROGBILDER · ☀️ UTEVÄDER · 🏠 FÖLJ MIG HEM · 🔍 HITTA KOMPIS", migration 0141, notify-group v26).
    window.HEMFOLJ, in app.js mods(): init, onAuthed, onPoll, hudChipsHTML, hudClick, openWalkLink. Följ mig hem opens from the personal menu (pnikv.js), not from the group "+" (polishA).
+   While it is on, the sign on the map says "Följ mig hem: på", who looks, and how far it is (banner); a tap on it opens the sheet.
    Entry points (no new map button): the "Ta dig hem" sheet (rundan.js → HEMFOLJ.taxiNode = one row) and the personal menu (pnikv.js).
    - Walker: picks friends / whole groups (friend_list = friends + group-mates only), needs the 🏠 Hemzon home point
      (homezone.js, phone only). walk_start → push {event:"walk"} to the chosen people. GPS watchPosition (high accuracy) while
@@ -23,19 +24,7 @@
   function sv() { return !I || I.lang !== "en"; }
   function L(s, e) { return sv() ? s : e; }
   function esc(s) { return U.esc(s); }
-  var lastPick = {};
-  function pick(k, a) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === lastPick[k]) i = (i + 1) % a.length; lastPick[k] = i; return a[i]; }
-  function fill(s, o) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
   var T = {
-    start: ["🏠 Hemmarschen ä igång! {n} kompisar har koll på dig.", "🏠 Eskorten ä på plats: {n} följer dig hem.",
-      "🏠 Operation Hemfärd startad. Håll appen öppen, soldat!", "🏠 Nu går vi hem. {n} st vakar över dig.", "🏠 Marsch hemåt! Radion ä på, {n} lyssnar."],
-    homeMsg: ["✅ {n} ä hemma! 🏠", "✅ {n} ä hemma. Uppdraget slutfört 🏠", "✅ {n} har nått basen. Godnatt! 🏠", "✅ {n} ä hemma i tofflorna 🏠",
-      "✅ Hemma! {n} ä i säkerhet. Över och ut 🏠", "✅ {n} ä hemma. Tack för eskorten! 🏠", "✅ {n} ä hemma. Dörren ä låst, skorna ä av 🏠"],
-    homeMe: ["✅ Hemma! Bra marscherat, soldat.", "✅ Framme vid basen. Drick ett glas vatten!", "✅ Hemma! Gänget har fått beskedet.",
-      "✅ Uppdraget slutfört. Sov gott!", "✅ Hemma. Eskorten ä avlöst – tack för ikväll."],
-    newWalk: ["🏠 {n} går hem och vill att du har koll.", "🏠 {n} ä på väg hem – du ä eskort.", "🏠 Bevakning: {n} går hem nu.", "🏠 {n} har startat hemmarschen. Håll ett öga!"],
-    homeOther: ["✅ {n} ä hemma! 🏠", "✅ {n} har landat hemma.", "✅ {n} ä i säkerhet. Bra eskortat!", "✅ {n} ä hemma. Du kan sova lugnt."],
-    stop: ["🏁 Delningen ä avslutad. Ingen ser dig längre.", "🏁 Eskorten avlöst.", "🏁 Hemmarschen avbruten – positionen ä raderad."],
     err: { no_viewers: ["Välj minst en kompis.", "Pick at least one friend."], too_many: ["Max 30 personer.", "Max 30 people."],
       invalid_home: ["Spara din hemadress först (🏠 Hemzon).", "Save your home first."], slow_down: ["Lugn – vänta lite och försök igen.", "Slow down – try again soon."] }
   };
@@ -88,6 +77,9 @@
   function isRough(acc) { return acc != null && !(acc <= ROUGH_M); }
   function soft(f) { if (!isRough(f.acc)) return f; var b = window.PN.sos.blur(f.lat, f.lng, f.acc); return { lat: b.lat, lng: b.lng, acc: f.acc, at: f.at }; }
   function ringOf(w) { var b = window.PN.sos.blur(w.lat, w.lng, w.acc); b.dy = b.r / 111320; b.dx = b.dy / Math.max(0.1, Math.cos(b.lat * Math.PI / 180)); return b; }   // + the half size of the ring in degrees
+  // "inom 500 m · för 2 min sedan": how wrong the place can be, rounded up, and how old it is (reader "safety", home-i: a huge ring with no time)
+  function roughly(w) { var r = ringOf(w).r, k = r < 1000 ? 100 : 1000, a = w.age_s; return L("inom ", "within ") + dist(Math.ceil(r / k) * k).replace(/[.,]0 km/, " km") + (a == null ? "" : " · " + (a < 60 ? L("nyss", "just now") : L("för " + Math.round(a / 60) + " min sedan", Math.round(a / 60) + " min ago"))); }
+  function aboutHTML(w) { return "<span><b>" + esc(w.name + L(", ungefär här", ", about here")) + "</b><small>" + esc(roughly(w)) + "</small></span>"; }
   function softPos(pos) {   // the same for a GeolocationPosition
     var c = pos && pos.coords; if (!c || !isRough(c.accuracy)) return pos;
     var s = soft({ lat: c.latitude, lng: c.longitude, acc: c.accuracy }); return { coords: { latitude: s.lat, longitude: s.lng, accuracy: s.acc } };
@@ -113,7 +105,7 @@
         }
         if (rough) g.area = Lf.circle([ring.lat, ring.lng], { radius: ring.r, className: "hf-ring", color: "#7fd1ff", weight: 2, opacity: 0.9, dashArray: "6 6", fillColor: "#7fd1ff", fillOpacity: 0.1, interactive: false }).addTo(g.grp);
         g.pin = Lf.marker(pos, { keyboard: false, zIndexOffset: rough ? 5000 : 900, title: w.name,
-          icon: rough ? Lf.divIcon({ className: "hf-about", html: "<span>" + esc(w.name + L(" · ungefär här", " · about here")) + "</span>", iconSize: [0, 0] })
+          icon: rough ? Lf.divIcon({ className: "hf-about", html: aboutHTML(w), iconSize: [0, 0] })
             : Lf.divIcon({ className: "hf-pin", html: '<b>' + esc(initial(w.name)) + '</b><i aria-hidden="true">🚶</i>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(g.grp);
         g.pin.on("click", function () { info(w.id); });
       } else {
@@ -122,14 +114,14 @@
         if (g.line && hm) g.line.setLatLngs([pos, hm]);
       }
       var el = g.pin.getElement && g.pin.getElement();
-      if (el) el.classList.toggle("hf-stale", stale);
+      if (el) { el.classList.toggle("hf-stale", stale); if (rough && el.getAttribute("data-t") !== roughly(w)) { el.setAttribute("data-t", roughly(w)); el.innerHTML = aboutHTML(w); } }   // the age goes on
     });
     Object.keys(layers).forEach(function (id) { if (!live[id]) { try { layers[id].grp.remove(); } catch (e) {} delete layers[id]; } });
   }
   function left(w) { return w && w.lat != null && w.home_lat != null && !isRough(w.acc) ? U.haversine(w.lat, w.lng, w.home_lat, w.home_lng) : null; }
   function info(id) {
     var w = byId(id); if (!w) return;
-    if (isRough(w.acc)) { A.toast(w.name + L(" går hem. Platsen är bara ungefärlig.", " is walking home. The place is only rough."), { id: "hf-info", kind: "safety", ms: 5000 }); return; }
+    if (isRough(w.acc)) { A.toast(w.name + L(" går hem. Platsen är ungefärlig: ", " is walking home. The place is rough: ") + roughly(w) + ".", { id: "hf-info", kind: "safety", ms: 5000 }); return; }
     var age = w.age_s | 0;
     A.toast((age > 180 ? L("📡 Tappad signal – senast för " + Math.round(age / 60) + " min sen. ", "📡 Signal lost – " + Math.round(age / 60) + " min ago. ") : "") +
       "🏠 " + w.name + L(" går hem", " walking home") + (left(w) != null ? " · " + dist(left(w)) + L(" kvar", " left") : ""), { id: "hf-info", ms: 5000 });
@@ -298,7 +290,15 @@
     });
   }
 
-  /* ---------- banner (walker) ---------- */
+  /* ---------- banner (walker) ----------
+     The blind user test (2 Jan 2027): "no sign on the map that following is on". n = the friends that I picked, watching = those who looked in the
+     last 90 s. Never "0 vänner ser dig": it says what it means and what to do. */
+  function eyes(m) {
+    var n = m.n | 0, w = Math.min(m.watching | 0, n);
+    return !n ? L("Ingen vän ser dig än. Skriv till någon också.", "No friend sees you yet. Write to somebody too.")
+      : !w ? L("Ingen tittar just nu. " + n + (n === 1 ? " vän kan se dig" : " vänner kan se dig"), "Nobody looks right now. " + n + (n === 1 ? " friend can see you" : " friends can see you"))
+        : n === 1 ? L("Din vän tittar nu", "Your friend looks now") : w + L(" av ", " of ") + n + L(" vänner tittar nu", " friends look now");
+  }
   var box = null;
   function ensureBox() {
     if (box) return box;
@@ -331,29 +331,25 @@
     b.hidden = !show; document.body.classList.toggle("hf-on", show);
     if (!show) return;
     var h = home(), f = track && track.fix, d = h && f ? U.haversine(f.lat, f.lng, h.lat, h.lng) : null;
-    var sub = (d != null ? dist(d) + L(" kvar", " left") : L("Söker GPS…", "Getting GPS…")) + " · " + (mine.watching | 0) + "/" + (mine.n | 0) + L(" tittar", " watching") +
-      " · " + (track && track.lock ? L("skärmen hålls vaken", "screen kept on") : L("håll appen öppen", "keep the app open"));
+    var sub = eyes(mine) + " · " + (d != null ? dist(d) + L(" kvar", " left") : L("letar efter din plats", "looking for your place")) + (track && track.lock ? "" : L(" · ha skärmen tänd", " · keep the screen on"));
     var pi = function (n, c) { try { return window.PNI ? window.PNI.svg(n, c || "") : ""; } catch (e) { return ""; } };   // ds11: our icons, sentence case
     if (inside()) sub = L("Inne? Tryck Hemma.", "Inside? Tap Home.");
-    var html = '<button type="button" class="hf-b-txt" data-open="1"><b>' + pi("home") + esc(L("Följ mig hem", "Walk me home")) + '</b><span class="hf-b-sub">' + esc(sub) + "</span></button>" +
+    var html = '<button type="button" class="hf-b-txt" data-open="1"><b>' + pi("route-home") + esc(L("Följ mig hem: på", "Walk me home: on")) + '</b><span class="hf-b-sub">' + esc(sub) + "</span></button>" +
       '<button type="button" class="hf-b-go" data-home="1">' + pi("check") + esc(L("Hemma", "Home")) + "</button>" +
       '<button type="button" class="hf-b-x" data-stop="1" aria-label="' + esc(L("Avsluta", "End")) + '">' + (pi("x") || "✕") + "</button>";
     if (b.getAttribute("data-html") !== html && !b.querySelector('[data-sure="1"]')) { b.innerHTML = html; b.setAttribute("data-html", html); }
   }
   function walkSheet() {
     if (!mine || !mine.live) return;
-    A.openSheet(L("🏠 Följ mig hem", "🏠 Walk me home"), function (body) {
-      var el = A.el;
-      if (window.SAFETY && window.SAFETY.sos112) window.SAFETY.sos112(body);   // SAFE: 📞 Ring 112 first
-      body.appendChild(el("p", { text: L("👀 " + (mine.watching | 0) + " av " + (mine.n | 0) + " tittar just nu" + (mine.group_name ? " · ✅ Hemma! skickas till " + mine.group_name : ""),
-        "👀 " + (mine.watching | 0) + " of " + (mine.n | 0) + " watching") }));
-      body.appendChild(el("p", { class: "hf-warn", text: L("📱 Håll appen öppen med skärmen på hela vägen. En webbapp får ingen GPS i bakgrunden – iPhone stänger av direkt, Android efter en stund.",
-        "📱 Keep the app open with the screen on. A web app gets no GPS in the background.") }));
-      body.appendChild(el("p", { class: "muted", text: L("Slutar av sig själv när du ä hemma, eller efter 2 timmar (" + new Date(mine.ends_at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) + ").",
-        "Ends by itself at home or after 2 hours.") }));
+    A.openSheet(L("Följ mig hem: på", "Walk me home: on"), function (body) {
+      var el = A.el, to = mine.group_name || "";
+      body.appendChild(el("p", { class: "hf-lead", text: eyes(mine) + "." + (to ? L(" När du är hemma får " + to + " veta det.", " " + to + " is told when you are home.") : "") }));
+      body.appendChild(el("p", { class: "hf-warn", text: L("Ha appen öppen och skärmen tänd hela vägen. Släcks skärmen ser de bara var du var sist.", "Keep the app open and the screen on all the way. If the screen goes off, they only see where you were last.") }));
+      body.appendChild(el("p", { class: "muted", text: L("Det slutar av sig självt när du är hemma, eller kl ", "It ends by itself when you are home, or at ") + new Date(mine.ends_at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) + "." }));
       try { var gwt2 = window.GW && window.GW.walkTimerNode ? window.GW.walkTimerNode(mine) : null; if (gwt2) body.appendChild(gwt2); } catch (e) {}   // gw 0313
-      body.appendChild(el("div", { class: "row" }, [A.btn(L("✅ Jag ä hemma", "✅ I'm home"), "btn-amber btn-block", function () { A.closeSheet(); arrive(false); })]));
-      body.appendChild(el("div", { class: "row", style: "margin-top:6px" }, [A.btn(L("🏁 Avsluta delningen", "🏁 Stop sharing"), "btn-block", function () { A.closeSheet(); stopWalk(); })]));
+      body.appendChild(el("div", { class: "row" }, [A.btn(L("Jag är hemma", "I am home"), "btn-amber btn-block", function () { A.closeSheet(); arrive(false); })]));
+      body.appendChild(el("div", { class: "row", style: "margin-top:6px" }, [A.btn(L("Sluta dela", "Stop sharing"), "btn-block", function () { A.closeSheet(); stopWalk(); })]));
+      if (window.SAFETY && window.SAFETY.homeSafety) window.SAFETY.homeSafety(body);   // lane safe: 112 and SOS first, as in "Ta dig hem"
     });
   }
 
@@ -363,17 +359,17 @@
     if (!A || !A.LIVE) return;
     if (mine && mine.live) { walkSheet(); return; }
     var h = home();
-    A.openSheet(L("🏠 Följ mig hem", "🏠 Walk me home"), function (body) {
+    A.openSheet(L("Följ mig hem", "Walk me home"), function (body) {
       var el = A.el;
-      if (window.SAFETY && window.SAFETY.sos112) window.SAFETY.sos112(body);   // SAFE: 📞 Ring 112 first
-      if (/iPhone|iPad|iPod/.test(navigator.userAgent || "")) body.appendChild(el("p", { class: "hf-warn hf-ios", text: L("iPhone: håll skärmen på och appen öppen hela vägen. När skärmen låser sig stannar GPS:en, och kompisarna ser dig int' röra dig.",
+      if (window.SAFETY && window.SAFETY.homeSafety) window.SAFETY.homeSafety(body);   // lane safe: 112 and SOS first, as in "Ta dig hem"
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent || "")) body.appendChild(el("p", { class: "hf-warn hf-ios", text: L("iPhone: ha skärmen tänd och appen öppen hela vägen. När skärmen låser sig ser kompisarna bara var du var sist.",
         "iPhone: keep the screen on and the app open. When the screen locks, GPS stops.") }));   // ds42 (ux3): the web limit, said up front
-      body.appendChild(el("p", { class: "hf-lead", text: L("Dina valda kompisar ser dig röra dig på kartan tills du ä hemma. Når du hemzonen skickas \"Hemma!\" och delningen slutar av sig själv (max 2 timmar).",
+      body.appendChild(el("p", { class: "hf-lead", text: L("De kompisar du väljer ser dig röra dig på kartan tills du är hemma. Då får de veta det, och delningen slutar av sig själv (max 2 timmar).",
         "The friends you pick see you move on the map until you are home. At home a \"Home!\" goes out and sharing stops (max 2 hours).") }));
       if (!h) {
-        body.appendChild(el("p", { class: "hf-warn", text: L("Du har ingen hemadress sparad än. Den behövs för att veta när du ä framme (sparas bara på telefonen).",
+        body.appendChild(el("p", { class: "hf-warn", text: L("Du har ingen hemadress sparad än. Den behövs för att veta när du är framme (sparas bara på telefonen).",
           "No home saved yet. It is needed to know when you arrive (kept on this phone).") }));
-        body.appendChild(el("div", { class: "row" }, [A.btn(L("🏠 Spara hemadress", "🏠 Save home"), "btn-amber btn-block", function () {
+        body.appendChild(el("div", { class: "row" }, [A.btn(L("Spara hemadress", "Save home"), "btn-amber btn-block", function () {
           if (window.HOMEZONE && window.HOMEZONE.open) window.HOMEZONE.open({ then: function () { openStart(opts); } }); })]));   // ds39: back to Följ mig hem
         return;
       }
@@ -389,7 +385,7 @@
       body.appendChild(gLine);
       try { var gwt = window.GW && window.GW.walkTimerNode ? window.GW.walkTimerNode(null) : null; if (gwt) body.appendChild(gwt); } catch (e) {}   // gw 0313
       body.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [go]));
-      body.appendChild(el("p", { class: "muted hf-priv", text: L("Bara de du väljer ser dig. Hemmet visas ungefär (±100 m). Ingen historik sparas – positionen raderas när du ä hemma.",
+      body.appendChild(el("p", { class: "muted hf-priv", text: L("Bara de du väljer ser dig. Hemmet visas ungefär (±100 m). Ingen historik sparas – positionen raderas när du är hemma.",
         "Only the people you pick. Home is shown roughly (±100 m). No history is kept.") }));
       var sel = {}, people = [], groups = [], postG = opts.group ? opts.group.id : null, chips = {};
       function count() { return Object.keys(sel).filter(function (k) { return sel[k]; }).length; }
@@ -455,7 +451,7 @@
             try { if (window.GW && window.GW.walkStarted) window.GW.walkStarted(m); } catch (e) {}   // gw 0313
             if (track && c) { track.fix = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, at: Date.now() }; track.sent = { lat: c.latitude, lng: c.longitude }; track.sentAt = Date.now(); }
             push({ event: "walk", walk_id: m.id });
-            A.toast(L("Följ mig hem är på. " + (m.n | 0) + ((m.n | 0) === 1 ? " vän" : " vänner") + " ser dig.", "Walk me home is on. " + (m.n | 0) + ((m.n | 0) === 1 ? " friend sees you." : " friends see you.")), { id: "hf-start", kind: "safety", cls: "skal", ms: 6000 });
+            A.toast(L("Följ mig hem är på. " + ((m.n | 0) ? (m.n | 0) + ((m.n | 0) === 1 ? " vän" : " vänner") + " ser dig." : eyes(m)), "Walk me home is on. " + ((m.n | 0) ? (m.n | 0) + ((m.n | 0) === 1 ? " friend sees you." : " friends see you.") : eyes(m))), { id: "hf-start", kind: "safety", cls: "skal", ms: 6000 });
             banner(); poll(true);
           });
         };
@@ -503,7 +499,7 @@
       row = row || (window.RUNDAN && window.RUNDAN.homeRow);
       if (!row) return null;
       var on = mine && mine.live;
-      return row({ icon: "home", cls: "hf-taxi", title: L("Följ mig hem", "Walk me home"),
+      return row({ icon: "route-home", cls: "hf-taxi", title: L("Följ mig hem", "Walk me home"),
         sub: on ? L("På nu. Tryck för att visa.", "On now. Tap to show.") : L("Vänner ser dig gå hem. Ha skärmen tänd.", "Friends see you walk home. Keep the screen on."),
         fn: function () { openStart({}); } });
     },

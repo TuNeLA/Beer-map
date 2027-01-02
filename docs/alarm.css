@@ -77,7 +77,9 @@ html:not(.pn-alarm-on) .al-host{display:none}
 .hm1-card .hm-line{font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text-2)}
 .hm1-n{margin:0;font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);color:var(--ds-muted)}
 .hm1-card .hm-ok{min-height:56px;font-size:var(--ds-fs-18)}
-.hm1-way:empty{display:none}
+.hm1-way{width:100%}
+.hm1-way:empty:not([style]){display:none}   /* [style] = the button was there: its place stays free, nothing moves under a finger */
+.hm1-way .btn{width:100%}
 .hm1-wrong{display:flex;align-items:center;gap:var(--ds-2);min-height:48px;padding:0 var(--ds-3);border:0;background:none;color:var(--ds-muted);font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans);cursor:pointer}
 .hm1-wrong b{color:var(--ds-amber-t);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 /* the Ute chip asks */
@@ -122,9 +124,11 @@ html body .hud-left .hx-chip.so-chip svg{flex:0 0 auto;width:20px;height:20px;co
 
 /* ---------- a rough place on the map: a ring (drawn by the map) and these words at its top, never a pin (js/hemfolj.js) ---------- */
 .hf-about{display:grid;place-items:center;overflow:visible}
-.hf-about span{display:grid;place-items:center;min-height:44px;padding:0 var(--ds-4);border-radius:var(--ds-r-pill);background:var(--ds-sheet);border:1px solid var(--ds-blue-t);color:var(--ds-text);
+.hf-about>span{display:grid;place-items:center;align-content:center;min-height:48px;padding:var(--ds-1) var(--ds-4);border-radius:var(--ds-r-pill);background:var(--ds-sheet);border:1px solid var(--ds-blue-t);color:var(--ds-text);
   font:600 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);white-space:nowrap;cursor:pointer}
-.hf-about.hf-stale span{opacity:.7}
+.hf-about b{font:inherit}
+.hf-about small{font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);color:var(--ds-text-2)}   /* "inom 500 m · för 2 min sedan" */
+.hf-about.hf-stale>span{opacity:.8}
 
 /* ---------- Kompisvakt: "Går hen att väcka?" (js/care.js) ---------- */
 .ca{display:flex;flex-direction:column;gap:var(--ds-3);margin:0 0 var(--ds-4);padding:var(--ds-4);border:1px solid var(--ds-border-2);border-top:4px solid var(--ds-amber-t);border-radius:var(--ds-r-3);background:var(--ds-card)}

@@ -759,6 +759,7 @@
     ask(false);
     var ar = areaNow();
     return A.openSheet("Ute nu", function (body) {
+      var as = window.X8 && window.X8.asOf(); if (as) body.appendChild(mk("p", "zn-asof", "Läget kl " + as + "." + (window.X8.off() ? " Inget nät just nu." : "")));   // lane safe: old data says its time
       var FL = window.PN && window.PN.friendList, fr = FL ? FL.out() : [];   // lane card (R4 6.3): the friends first, each with Skål (js/friendlist.js); then the town
       if (fr.length) FL.fill(body, fr); else if (FL && A.authed && A.authed()) FL.empty(body);
       var list = mk("div", "ds-list pn-un-list zn-out");
@@ -768,7 +769,7 @@
       list.appendChild(head);
       if (ar.bar && ar.k) {   // zone_counts: the busiest bar of the kommun (only with 3+ there)
         var br = mk("div", "ds-row pn-row zn-out-bar"), bi = mk("span", "ds-row-i"); bi.innerHTML = icon("beer"); br.appendChild(bi);
-        var bt = mk("span", "ds-row-t"); bt.appendChild(mk("span", null, String(ar.bar))); bt.appendChild(mk("small", null, "Mest folk just nu")); br.appendChild(bt);
+        var bt = mk("span", "ds-row-t"); bt.appendChild(mk("span", null, String(ar.bar))); bt.appendChild(mk("small", null, as ? "Mest folk kl " + as : "Mest folk just nu")); br.appendChild(bt);
         list.appendChild(br);
       }
       body.appendChild(list);

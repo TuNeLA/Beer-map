@@ -340,16 +340,6 @@
       ciBtn: "📍 Checka in", get ciDone() { return DIALEKT.v("ci.done", 0, null, "✅ Du är incheckad här"); }, ciBusy: "📍 Checkar in…",
       ciHere: function (names, more) { return "📍 Incheckade här: " + names.join(", ") + (more ? " + " + more + " till" : ""); },
       ciHereAnon: function (n) { return "📍 Incheckade här: " + n + (n === 1 ? " person" : " personer"); },
-      ciToasts: [
-        function (b) { return DIALEKT.v("ci.toast", 0, {b: b}, "📍 Incheckad på {b}. Gruppen är underrättad.", 8); },
-        function (b) { return DIALEKT.v("ci.toast", 1, {b: b}, "📍 Du har anlänt till {b}. Stolen väntar.", 8); },
-        function (b) { return DIALEKT.v("ci.toast", 2, {b: b}, "🫡 På plats vid {b}. Rapport skickad till gruppen.", 8); },
-        function (b) { return DIALEKT.v("ci.toast", 3, {b: b}, "🪖 {b} är intagen. Positionen är säkrad.", 8); },
-        function (b) { return DIALEKT.v("ci.toast", 4, {b: b}, "🛬 Touchdown på {b}! Gruppen vet var du är.", 8); },
-        function (b) { return DIALEKT.v("ci.toast", 5, {b: b}, "🍻 Incheckad på {b}. Nu får kompisarna komma hit.", 8); },
-        function (b) { return DIALEKT.v("ci.toast", 6, {b: b}, "📍 Du är på {b}. Kartan har satt en prick på dig. Den bästa sortens prick.", 8); },
-        function (b) { return DIALEKT.v("ci.toast", 7, {b: b}, "🎺 Fanfar! Du har gjort entré på {b}.", 8); }
-      ],
       get ciGhost() { return DIALEKT.v("ghost.ci", 0, null, "👻 Spökläge är på. Ingen incheckning, ingen vet var du är."); },
       ciWait: function (s) { return "Lugn i leden! Vänta " + s + " s innan du checkar in igen."; },
       ciFail: "Kunde inte checka in. Försök igen.", ciOff: "Incheckning finns int' än. Uppdatera appen snart.",
@@ -970,16 +960,6 @@
       ciBtn: "📍 Check in", ciDone: "✅ You are checked in here", ciBusy: "📍 Checking in…",
       ciHere: function (names, more) { return "📍 Checked in here: " + names.join(", ") + (more ? " + " + more + " more" : ""); },
       ciHereAnon: function (n) { return "📍 Checked in here: " + n + (n === 1 ? " person" : " people"); },
-      ciToasts: [
-        function (b) { return "📍 Checked in at " + b + ". Your group has been told."; },
-        function (b) { return "📍 You have arrived at " + b + ". The beer is waiting."; },
-        function (b) { return "🫡 In position at " + b + ". Report sent to the group."; },
-        function (b) { return "🪖 " + b + " is taken. Position secured."; },
-        function (b) { return "🛬 Touchdown at " + b + "! Your group knows where you are."; },
-        function (b) { return "🍻 Checked in at " + b + ". Now your friends can come here."; },
-        function (b) { return "📡 Signal sent: you are at " + b + "."; },
-        function (b) { return "🎺 Fanfare! You have entered " + b + "."; }
-      ],
       ciGhost: "👻 Ghost mode is on. No check-in, nobody knows where you are.",
       ciWait: function (s) { return "Easy, soldier! Wait " + s + " s before you check in again."; },
       ciFail: "Could not check in. Try again.", ciOff: "Check-in is not available yet. Update the app soon.",

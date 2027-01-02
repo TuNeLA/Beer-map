@@ -113,12 +113,12 @@
     var list = el("div", "bh-list");
     var hasH = W("HEMFOLJ") && W("HEMFOLJ").open;
     if (hasH) {
-      var fb = btn("bh-pri", "home", w ? "Följ mig hem: på" : "Följ mig hem", !net ? "Inget nät just nu" : w ? (w.watching | 0) + " följer dig" : "Gänget ser dig tills du är hemma",
+      var fb = btn("bh-pri", "route-home", w ? "Följ mig hem: på" : "Följ mig hem", !net ? "Inget nät just nu" : w ? (w.watching | 0) + " följer dig" : "Gänget ser dig tills du är hemma",
         then(function () { W("HEMFOLJ").open({}); }));
       if (!net) fb.disabled = true;
       list.appendChild(fb);
     }
-    try { var ah = PN.home.row(function (o) { return btn("bh-athome", o.icon, o.title, o.sub, then(o.fn)); }, "any"); if (ah) list.appendChild(ah); } catch (e) {}   // lane home: "Jag är hemma"
+    try { var ah = PN.home.row(function (o) { return btn("bh-athome", o.icon, o.title, o.sub, then(o.fn)); }, true); if (ah) list.appendChild(ah); } catch (e) {}   // lane home: "Jag är hemma", only when I am there: one house on the screen
     if (!drv) {
       var tx = taxi();
       list.appendChild(btn("bh-taxi" + (tx.kind === "map" ? " bh-map" : ""), "taxi", tx.kind === "tel" ? "Ring taxi" : tx.name,

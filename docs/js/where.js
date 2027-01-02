@@ -49,11 +49,13 @@
     return { bar: b, street: s, town: all[all.length - 1] === t ? t : "", head: b ? L("Vid ", "At ") + b : all[0] || "", rest: all.slice(1).join(", "), text: all.join(", "),
       near: !all.length ? "" : b || s ? L("vid ", "at ") + all.join(", ") : L("i ", "in ") + all[0] };
   }
-  // The map has just flown there and its tiles come in the next seconds: cb once, when the street is known. → stop()
+  // The list of towns is loaded on demand, and the map has perhaps just flown there: its tiles come in the next seconds. cb each time that the
+  // words have become better, until the street and the town are known. → stop()
   function soon(lat, lng, cb) {
-    var n = 0, tm = 0, on = true;
-    (function look() { if (!on) return; if (street(lat, lng)) { on = false; cb(); return; } if (++n < TRIES) tm = setTimeout(look, GAP_MS); })();
-    return function () { on = false; clearTimeout(tm); };
+    var n = 0, tm = 0, was = of(lat, lng).text;
+    safe(function () { PN.towns.ready(); });
+    (function look() { var t = of(lat, lng); if (t.text !== was) { was = t.text; cb(); } if (!(t.street && t.town) && ++n < TRIES) tm = setTimeout(look, GAP_MS); })();
+    return function () { n = TRIES; clearTimeout(tm); };
   }
   PN.where = { of: of, street: street, nearest: nearest, soon: soon, _roads: null };
 })();

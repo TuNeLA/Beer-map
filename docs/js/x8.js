@@ -500,6 +500,7 @@
     // the names of the old queue (now js/outbox.js)
     add: function (s, ghost, at, sentAt, kind, oc) { s = s || {}; return window.OUTBOX.add({ kind: kind, lat: s.lat, lng: s.lng, precise: s.precise, home: s.home, ghost: ghost, at: at, sentAt: sentAt, oc: oc }); },
     list: function () { return window.OUTBOX.list(); }, count: function () { return window.OUTBOX.count(); }, flush: function (w) { return window.OUTBOX.flush(w); },
+    asOf: function () { var at = snapOn ? snapTime : lastGood; return at && now() - at > 120e3 ? hhmm(at) : ""; },   // "21:40" when what stands on the screen is older than 2 minutes, else ""
     pollOk: pollOk, pollFail: pollFail, stale: function () { return staleOn; }, staleShow: show, delay: delay,
     netSeen: netSeen, busy: busyMode, hold: hold, busyLeft: function () { return busyN >= 2 ? Math.max(0, busyUntil - now()) : 0; },
     _busy: function (o) { if (o && o.min != null) { BUSY_MIN = +o.min; BUSY_JIT = +(o.jit || 0); } return { n: busyN, until: busyUntil, hits: busyHits, probeAt: probeAt }; },
