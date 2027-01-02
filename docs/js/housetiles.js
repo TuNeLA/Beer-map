@@ -10,7 +10,8 @@
      shape of the roof. No id, no address, no use of the house. Credit line: js/map3d.js lmCredit().
    - decode() gives the same GeoJSON features as docs/buildings3d had: properties h = top of the roof, r = roof code for Mapbox's layer, c = how to
      draw it (from its size and height, not from a register), and new: e = height of the walls, g = 1 when the roof is a guess. f.x = the blocks of
-     the roof for js/housemesh.js: { s, w, kx (the flat system of the tile), th, o, list }.
+     the roof for js/housemesh.js: { s, w, kx (the flat system of the tile), th, o, list, of }.
+     f.x.of = the large house that this small one belongs to (a garage, a low shop against it): js/houses3d.js skin() gives both the same colours.
    - No address (OLNU_CONFIG.HOUSES_URL empty), no answer, or no Cache: index() gives null and js/map3d.js uses the old files. */
 (function () {
   "use strict";
@@ -39,7 +40,7 @@
       if (code === 1) list.push({ u0: 0, v0: 0, u1: L / 10, v1: D2 / 10, k: k, va: (f >> 5) & 3, e: wall, t: wall + v() / 10 });
       else if (code === 2) for (m = v(); m > 0; m--) { a = b[p++]; var u0 = z() / 10, v0 = z() / 10, lu = v() / 10, lv = v() / 10, e = wall + z() / 10; list.push({ u0: u0, v0: v0, u1: u0 + lu, v1: v0 + lv, k: a & 15, va: a >> 4, e: e, t: e + v() / 10 }); }
       for (j = 0; j < list.length; j++) if (list[j].t > top) top = list[j].t;
-      out.push(feature(F, ring, holes, wall, top, !!(f & 16), code === 3, th, [X / 10, Y / 10], list));
+      var ft = feature(F, ring, holes, wall, top, !!(f & 16), code === 3, th, [X / 10, Y / 10], list); if (f & 128 && out.length) ft.x.of = out[out.length - 1].x.of || out[out.length - 1]; out.push(ft);
     }
     return { type: "FeatureCollection", features: out };
   }
@@ -52,7 +53,7 @@
   }
   function area(r) { var s = 0, i, j; for (i = 0, j = r.length - 1; i < r.length; j = i++) s += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return Math.abs(s / 2); }
   // how to draw it: k shed or garage, b home or flats, v low hall or shop, s other large house. From size and height only.
-  function look(m2, top, wide, pitched) { return m2 < 32 || (m2 < 62 && top < 5) ? "k" : m2 > 700 && top < 13 && !pitched ? "v" : wide <= 17 && (pitched || top > 8 || m2 < 260) ? "b" : top < 13 ? "v" : "s"; }
+  function look(m2, top, wide, pitched) { return (m2 < 32 && top < 6) || (m2 < 62 && top < 5) ? "k" : m2 > 700 && top < 13 && !pitched ? "v" : wide <= 17 && (pitched || top > 8 || m2 < 260) ? "b" : top < 13 ? "v" : "s"; }
   // does the outline stay inside one z14 tile of Mapbox (with the small edge that its building layer allows)?
   function oneTile(g) {
     var N = 16384, P = 163 / 8192, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, i; for (i = 0; i < g.length; i++) { var x = ((g[i][0] + 180) / 360) * N, s = Math.sin(g[i][1] * RAD), y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * N; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

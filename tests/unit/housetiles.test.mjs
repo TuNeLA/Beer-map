@@ -39,4 +39,8 @@ test("house index: the short text of the tiles comes back, also through the read
   const K = ["3007_379", "3007_380", "3007_381", "3008_10", "2999_400", "3400_1"], t = keysText(K), g = []; assert.deepEqual(textKeys(t).sort(), K.slice().sort()); loadScript("js/housetiles.js").HOUSETILES._keys(t, (k) => g.push(k)); assert.deepEqual(g.sort(), K.slice().sort()); assert.deepEqual(textKeys(""), []);
 });
 test("house tiles: a house that stands in the files of two kommuner is there one time", () => { const T = decodeTile(encodeTile(town(50))); assert.equal(joinTiles([T, T.slice(10, 20), []]).length, 50); });
+test("house tile: a garage knows the villa that it belongs to, also in the app", () => {
+  const T = town(30); T[7].of = T[3]; T[9].of = T[3]; const b = encodeTile(T), h = decodeTile(b), f = loadScript("js/housetiles.js").HOUSETILES.decode(new Uint8Array(b), "3007_379").features; assert.equal(h.filter((x) => x.sub).length, 2);
+  for (const [x, y] of [[h, (q) => q.of], [f, (q) => q.x.of]]) { const k = x.filter((q) => y(q)); assert.equal(k.length, 2); assert.equal(y(k[0]), y(k[1])); } const m = h.find((x) => x.sub).of, g = (r) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)); assert.ok(Math.abs(g(m.ring) - g(T[3].ring)) < 8);
+});
 test("no address for the tiles = null, and the app goes on with its old files", async () => { const w = loadScript("js/housetiles.js"); assert.equal(await w.HOUSETILES.index(), null); });

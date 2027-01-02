@@ -82,11 +82,12 @@ function line1(q, z, n, signed, part) {
    pyramid 13, shed 14. PEN = the price of a roof: a more complicated one must be better by so many metres of mean error. */
 const PEN = [0, 0.012, 0.012, 0.03, 0.03, 0.045, 0.045, 0.045, 0.045, 0.02, 0.02, 0.05, 0.05, 0.035, 0.03], RANK = 150;
 export const KIND = ["flat", "gable", "gable", "hip", "hip", "hip 1", "hip 1", "hip 1", "hip 1", "half hip", "half hip", "mansard", "mansard", "pyramid", "shed"];
+const ALONG = [1, 3, 5, 6, 9, 11];   // kinds with the ridge along u
 function fitBlock(u, v, z, n, A, B) {
   const step = Math.max(1, n / RANK), m = Math.min(n, RANK), ru = new Float64Array(m), rv = new Float64Array(m), rz = new Float64Array(m), q = new Float64Array(n); let best = null;
   for (let i = 0; i < m; i++) { const j = Math.floor(i * step); ru[i] = u[j]; rv[i] = v[j]; rz[i] = z[j]; }
   const put = (k, va, du, dv, more) => { for (let i = 0; i < m; i++) q[i] = drop(k, va, ru[i] - du, rv[i] - dv, A, B); const f = line(q, rz, m), c = f.s + PEN[k] + (more || 0); if (!best || (c < best.cost && !(k && tooSteep({ k, var: va, d: f.d })))) best = { k, var: va, du, dv, cost: c, s: f.s, d: f.d }; return f; };
-  const tooSteep = (x) => x.d / (x.k === 14 ? 2 * (x.var < 2 ? B : A) : Math.min(A, B)) > (x.k === 13 ? 4 : 1.9), flat = put(0, 0, 0, 0), ways = A >= B ? [1, 0] : [0, 1];
+  const tooSteep = (x) => { const w = x.k === 14 ? 2 * (x.var < 2 ? B : A) : x.k === 13 ? Math.min(A, B) : ALONG.includes(x.k) ? B : A; return x.d / w > (x.k === 13 ? 4 : x.k === 14 ? (w > 10 ? 0.35 : w > 5 ? 0.6 : 1) : w > 5 ? 1.35 : 1.9); }, flat = put(0, 0, 0, 0), ways = A >= B ? [1, 0] : [0, 1];
   for (const along of ways) {
     const a = along ? A : B, b = along ? B : A, more = b > a * 1.25 ? 0.03 : 0; if (b < 1.2 || (b > a * 1.9 && best.k && best.s < 0.14)) continue;   // a ridge along the short side is possible, but rare
     let g = null, w = 0; for (const w0 of b > 3 ? [0, -0.3, 0.3, -0.6, 0.6, -0.9, 0.9] : [0, -0.3, 0.3]) { const f = put(along ? 1 : 2, 0, along ? 0 : w0, along ? w0 : 0, more + Math.abs(w0) * 0.01); if (!g || f.s + Math.abs(w0) * 0.01 < g.s + Math.abs(w) * 0.01) { g = f; w = w0; } }
@@ -100,7 +101,7 @@ function fitBlock(u, v, z, n, A, B) {
     for (let i = 0; i < n; i++) { const L = al ? u[i] : v[i], x = Math.abs(al ? v[i] - best.dv : u[i] - best.du); if (x < 0.3 * b && Math.abs(L) > a - 0.32 * b && Math.abs(L) < a) e[L > 0 ? 1 : 0].push(f.t - f.d * q[i] - z[i]); }
     if (b > 2.5 && e.every((x) => x.length > 2 && mid(x) > Math.max(0.22, 0.07 * f.d))) { best.k = al ? 9 : 10; best.var = 0; }
   }
-  for (let i = 0; i < n; i++) q[i] = drop(best.k, best.var, u[i] - best.du, v[i] - best.dv, A, B); let f = line(q, z, n); const w = best.k === 14 ? 2 * (best.var < 2 ? B : A) : best.k === 13 ? Math.min(A, B) : [1, 3, 5, 6, 9, 11].includes(best.k) ? B : A;
+  for (let i = 0; i < n; i++) q[i] = drop(best.k, best.var, u[i] - best.du, v[i] - best.dv, A, B); let f = line(q, z, n); const w = best.k === 14 ? 2 * (best.var < 2 ? B : A) : best.k === 13 ? Math.min(A, B) : ALONG.includes(best.k) ? B : A;
   if (best.k && (f.d < 0.45 || f.d / w < 0.08 || flat.s - best.s < 0.03)) { for (let i = 0; i < n; i++) q[i] = 0; f = line(q, z, n); best.k = 0; best.var = 0; }
   return { k: best.k, var: best.var, t: f.t, e: f.t - f.d, s: f.s, inl: f.inl, n };
 }
@@ -131,10 +132,9 @@ export function finish(list, B, Q, z) {   // also for a guessed roof (Q and z em
   return { th: B.th, o: B.o, wall: h.wall, top: Math.max(h.wall, ...h.list.map((b) => b.t)), list: h.list, n: z.length, err: s / Math.max(1, n), inl: inl / Math.max(1, z.length), sure: false };
 }
 // two gables that cross: does the smaller one go on behind the ridge of the other? The points say it; if they do not, it ends at the ridge (a T or an L)
-const AL = [1, 3, 5, 6, 9, 11];
 function cross(h, Q, z) {
   const L = h.list; for (let i = 0; i < L.length; i++) for (let j = 0; j < L.length; j++) {
-    const a = L[i], b = L[j]; if (i === j || !a.k || !b.k || a.k > 12 || b.k > 12 || b.cut || AL.includes(a.k) === AL.includes(b.k) || (j < i && b.t > a.t - 0.1)) continue; const al = AL.includes(a.k), f = al ? ["v0", "v1", "u0", "u1"] : ["u0", "u1", "v0", "v1"];
+    const a = L[i], b = L[j]; if (i === j || !a.k || !b.k || a.k > 12 || b.k > 12 || b.cut || ALONG.includes(a.k) === ALONG.includes(b.k) || (j < i && b.t > a.t - 0.1)) continue; const al = ALONG.includes(a.k), f = al ? ["v0", "v1", "u0", "u1"] : ["u0", "u1", "v0", "v1"];
     if (b[f[2]] < a[f[2]] - 0.8 || b[f[3]] > a[f[3]] + 0.8 || b[f[0]] > a[f[0]] + 0.8 === b[f[1]] < a[f[1]] - 0.8) continue;   // b must go through a from one side
     const out0 = b[f[0]] < a[f[0]] - 0.8, out1 = b[f[1]] > a[f[1]] + 0.8; if (out0 === out1) continue; const mid2 = (a[f[0]] + a[f[1]]) / 2, c = al ? 1 : 0, rest = L.filter((x) => x !== b); let w = 0, o = 0, n = 0;
     for (let p = 0; p < z.length; p++) { const q = Q[p]; if (q[0] < b.u0 || q[0] > b.u1 || q[1] < b.v0 || q[1] > b.v1 || (out0 ? q[c] < mid2 : q[c] > mid2)) continue; n++; w += Math.min(0.7, Math.abs(z[p] - houseZ(h.wall, L, q[0], q[1]))); o += Math.min(0.7, Math.abs(z[p] - houseZ(h.wall, rest, q[0], q[1]))); }

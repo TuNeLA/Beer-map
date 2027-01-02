@@ -4,7 +4,7 @@
 // system of the tile: x = (lng - west) * KX, y = (lat - south) * 110540, KX = 111320 * cos(middle latitude of the tile).
 //   "PNH" 1, varint number of houses, then for each house:
 //   u8  bits 0-1 outline: 0 box, 1 right angles, 2 any, 3 any with holes | bits 2-3 roof: 0 flat, 1 one roof on the box, 2 list of blocks, 3 flat with a rim
-//       | bit 4: the roof is a guess (no laser points) | bits 5-6: variant of the one roof
+//       | bit 4: the roof is a guess (no laser points) | bits 5-6: variant of the one roof | bit 7: part of the house before it (the same colours)
 //   zigzag x, y of the first corner, from the first corner of the house before (the first house: from the corner of the tile)
 //   u16 (not for an outline "any" with a flat roof): bits 0-11 direction of the first wall (180 degrees / 4096), bits 12-15 kind of the one roof
 //   box: varint length, depth (length >= depth, counter-clockwise) | right angles: varint n, then n - 2 varints (length * 2 + 1 when the corner
@@ -62,16 +62,18 @@ export function encodeTile(houses) {
   const w = new Out(); w.u8(80); w.u8(78); w.u8(72); w.u8(1); w.v(houses.length); let px = 0, py = 0;
   for (const h of order(houses)) { const q = one(w, h, px, py); px = q[0]; py = q[1]; } return Buffer.from(w.done());
 }
-function order(hs) {   // a snake through cells of 60 m: the next house stands near
-  const key = (h) => { const x = Math.floor(h.ring[0][0] / 60), y = Math.floor(h.ring[0][1] / 60); return y * 64 + (y % 2 ? 63 - x : x); }; return hs.map((h) => [key(h), h]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+function order(hs) {   // a snake through cells of 60 m: the next house stands near. h.of = the house that h belongs to: it comes right behind it
+  const key = (h) => { const x = Math.floor(h.ring[0][0] / 60), y = Math.floor(h.ring[0][1] / 60); return y * 64 + (y % 2 ? 63 - x : x); }, all = new Set(hs), kids = new Map(), main = []; for (const h of hs) { h.sub = false; if (h.of && h.of !== h && all.has(h.of) && !(h.of.of && all.has(h.of.of))) (kids.get(h.of) || kids.set(h.of, []).get(h.of)).push(h); else main.push(h); }
+  return main.map((h) => [key(h), h]).sort((a, b) => a[0] - b[0]).flatMap((x) => { const k = kids.get(x[1]) || []; for (const q of k) q.sub = true; return [x[1], ...k]; });
 }
+const bits = (h) => (h.guess ? 16 : 0) | (h.sub ? 128 : 0);
 function longWall(r) { let L = -1, t = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > L) { L = l; t = dirOf(a, b); } } return t; }
 function one(w, h, px, py) {
   const holes = (h.holes || []).filter((x) => x.length >= 3), list = h.roof && h.roof.list && h.roof.list.length ? h.roof.list : null, code = list ? 2 : h.roof === "rim" ? 3 : 0;
   let th = h.roof && h.roof.th !== undefined ? h.roof.th : longWall(h.ring), q12 = ang12(th); if (Math.abs(turned((q12 / 4096) * Math.PI, th)) > 1.6) th += Math.PI;   // the same line, in the half circle that the file can say
   let sq = holes.length ? null : square(h.ring, th); if (!sq) return any(w, h, px, py, th, list, code, holes);
   if (sq.R.length === 4) return boxHouse(w, h, px, py, th, sq, list);
-  const p0 = h.ring[sq.st], X = dm(p0[0]), Y = dm(p0[1]), n = sq.R.length; w.u8(1 | (code << 2) | (h.guess ? 16 : 0)); w.z(X - px); w.z(Y - py); w.u16(ang12(th)); w.v(n);
+  const p0 = h.ring[sq.st], X = dm(p0[0]), Y = dm(p0[1]), n = sq.R.length; w.u8(1 | (code << 2) | bits(h)); w.z(X - px); w.z(Y - py); w.u16(ang12(th)); w.v(n);
   for (let i = 0; i < n - 2; i++) { const a = sq.R[i], b = sq.R[i + 1], c = sq.R[(i + 2) % n], l = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]), cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); w.v(l * 2 + (cr < 0 ? 1 : 0)); }
   w.v(dm(h.wall)); if (list) blocksOut(w, h, th, p0, list); return [X, Y];
 }
@@ -80,7 +82,7 @@ function boxHouse(w, h, px, py, th, sq, list) {
   const q12 = ang12(t); if (Math.abs(turned((q12 / 4096) * Math.PI, t)) > 1.6) { st = (st + 2) % 4; t += Math.PI; }
   const p0 = h.ring[st], X = dm(p0[0]), Y = dm(p0[1]); let code = list ? 2 : h.roof === "rim" ? 3 : 0, k = 0, va = 0, b = null;
   if (list && list.length === 1) { b = list[0]; const all = (b.u1 - b.u0) * (b.v1 - b.v0); if (all > 0.93 * L * W / 100 && b.k && Math.abs(b.e - h.wall) < 0.06) { code = 1; [k, va] = toward(b.k, b.var || 0, t - h.roof.th); } }
-  w.u8((code << 2) | (h.guess ? 16 : 0) | (va << 5)); w.z(X - px); w.z(Y - py); w.u16(q12 | (k << 12)); w.v(L); w.v(W); w.v(dm(h.wall)); if (code === 1) w.v(Math.max(0, dm(b.t) - dm(b.e))); else if (code === 2) blocksOut(w, h, t, p0, list); return [X, Y];
+  w.u8((code << 2) | bits(h) | (va << 5)); w.z(X - px); w.z(Y - py); w.u16(q12 | (k << 12)); w.v(L); w.v(W); w.v(dm(h.wall)); if (code === 1) w.v(Math.max(0, dm(b.t) - dm(b.e))); else if (code === 2) blocksOut(w, h, t, p0, list); return [X, Y];
 }
 // a kind of roof seen from a frame that is turned by a (a multiple of 90 degrees). One quarter turn of the frame: old +u = new -v, old +v = new +u
 const QUART = [0, 2, 1, 4, 3, 8, 7, 5, 6, 10, 9, 12, 11, 13, 14];
@@ -94,7 +96,7 @@ function blocksOut(w, h, th, p0, list) {
   }
 }
 function any(w, h, px, py, th, list, code, holes) {
-  const r = h.ring, X = dm(r[0][0]), Y = dm(r[0][1]); w.u8((holes.length ? 3 : 2) | (code << 2) | (h.guess ? 16 : 0)); w.z(X - px); w.z(Y - py); if (code === 2) w.u16(ang12(th));
+  const r = h.ring, X = dm(r[0][0]), Y = dm(r[0][1]); w.u8((holes.length ? 3 : 2) | (code << 2) | bits(h)); w.z(X - px); w.z(Y - py); if (code === 2) w.u16(ang12(th));
   const walk = (ring, x, y) => { w.v(ring.length); for (let i = 1; i < ring.length; i++) { const a = dm(ring[i][0]), b = dm(ring[i][1]); w.z(a - x); w.z(b - y); x = a; y = b; } }; walk(r, X, Y);
   if (holes.length) { w.v(holes.length); for (const q of holes) { const a = dm(q[0][0]), b = dm(q[0][1]); w.z(a - X); w.z(b - Y); walk(q, a, b); } } w.v(dm(h.wall)); if (code === 2) blocksOut(w, h, th, r[0], list); return [X, Y];
 }
@@ -109,10 +111,10 @@ export function decodeTile(b) {
     if (shape === 0) { L = v(); W = v(); ring = [at(0, 0), at(L, 0), at(L, W), at(0, W)]; }
     else if (shape === 1) { const m = v(); let u = 0, w = 0, d = 0; const Q = [[0, 0]]; for (let j = 0; j < m - 2; j++) { const a = v(), l = Math.floor(a / 2); if (d === 0) u += l; else if (d === 1) w += l; else if (d === 2) u -= l; else w -= l; Q.push([u, w]); d = (d + (a % 2 ? 3 : 1)) % 4; } Q.push(d % 2 ? [u, 0] : [0, w]); ring = Q.map((q) => at(q[0], q[1])); }
     else { const walk = (x, y) => { const m = v(), r = [[x / 10, y / 10]]; for (let j = 1; j < m; j++) { x += z(); y += z(); r.push([x / 10, y / 10]); } return r; }; ring = walk(X, Y); if (shape === 3) for (let m = v(); m > 0; m--) { const a = X + z(), e = Y + z(); holes.push(walk(a, e)); } }
-    const wall = v() / 10, h = { ring, holes, wall, top: wall, guess: !!(f & 16), rim: code === 3, th, o: [X / 10, Y / 10], list: [] };
+    const wall = v() / 10, h = { ring, holes, wall, top: wall, guess: !!(f & 16), sub: !!(f & 128), rim: code === 3, th, o: [X / 10, Y / 10], list: [] };
     if (code === 1) h.list.push({ u0: 0, v0: 0, u1: L / 10, v1: W / 10, k, var: (f >> 5) & 3, e: wall, t: wall + v() / 10 });
     else if (code === 2) for (let m = v(); m > 0; m--) { const a = b[p++], u0 = z() / 10, v0 = z() / 10, lu = v() / 10, lv = v() / 10, e = wall + z() / 10, t = e + v() / 10; h.list.push({ u0, v0, u1: u0 + lu, v1: v0 + lv, k: a & 15, var: a >> 4, e, t }); }
-    for (const q of h.list) if (q.t > h.top) h.top = q.t; out.push(h);
+    for (const q of h.list) if (q.t > h.top) h.top = q.t; if (h.sub && out.length) { const m = out[out.length - 1]; h.of = m.of || m; } out.push(h);
   }
   return out;
 }

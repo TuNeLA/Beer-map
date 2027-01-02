@@ -111,7 +111,7 @@ export function mergeParts(list, opt = {}) {
   for (const ids of groups.values()) {
     const regs = ids.length === 1 ? [region(parts, ids)] : regions(parts, ids, near, opt.step || (() => STEP));
     stat.merged += ids.length - regs.length; if (regs.length > 1) stat.stepped += regs.length;
-    for (const s of solids(regs)) out.push(s);
+    for (const s of solids(regs)) { s.grp = ids[0]; out.push(s); }   // grp = the same number for solids that touch each other
   }
   return { solids: out, stat };
 }
