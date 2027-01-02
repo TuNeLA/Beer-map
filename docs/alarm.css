@@ -47,10 +47,12 @@ html:not(.pn-alarm-on) .al-host{display:none}
 .al-bt{display:contents}
 .al-bt b{min-width:0;font-weight:inherit}
 .al-bi+.al-bt b{max-width:calc(100% - 26px - var(--ds-3))}
-.al-bt small{flex:1 0 100%;min-width:0;text-wrap:balance;font-weight:400;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);opacity:.9}
+.al-bt small{flex:1 0 100%;min-width:0;text-wrap:pretty;font-weight:400;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);opacity:.9}
 .al-two{display:grid;grid-template-columns:1.4fr 1fr;gap:var(--ds-3)}
-.al-two .al-b{padding:var(--ds-2);column-gap:var(--ds-2);font-size:var(--ds-fs-16);line-height:var(--ds-lh-16)}
-.al-two.al-even{grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))}   /* side by side from 360 px; under each other on a small phone and with big text */
+.al-two .al-b{padding:var(--ds-2) var(--ds-1);column-gap:var(--ds-2);font-size:var(--ds-fs-16);line-height:var(--ds-lh-16)}
+.al-two .al-bi svg{width:22px;height:22px}
+.al-two .al-bi+.al-bt b{max-width:calc(100% - 22px - var(--ds-2))}
+.al-two.al-even{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}   /* side by side from 320 px, and with big text: "Ring 112" stays in sight under them */
 @media (prefers-reduced-motion:no-preference){
   .al-card{animation:alarmIn var(--m-5) var(--e-in) backwards}
   @keyframes alarmIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
@@ -59,6 +61,9 @@ html:not(.pn-alarm-on) .al-host{display:none}
 
 /* The text size of the phone (js/textsize.js): the cards about safety grow too. Before, only the sheets did, and the SOS card kept its small words */
 html.pn-ts :is(.al-card,.hm1-card .hm-box,.bh-box){zoom:var(--pn-ts,1);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.pn-ts .al-card{gap:var(--ds-3);padding-top:var(--ds-4)}
+html.pn-ts .al-card .al-b.al-big{min-height:72px}
+html.pn-ts .al-card .al-h{font-size:var(--ds-fs-22);line-height:var(--ds-lh-22)}   /* big words, less air: "Ring 112" stays in sight */
 
 /* ---------- "Jag är hemma" (js/hemma.js) ---------- */
 .hm1-b,.hm1-done{box-sizing:border-box;display:flex;align-items:center;gap:var(--ds-3);width:100%;min-height:72px;margin:0 0 var(--ds-4);padding:var(--ds-3) var(--ds-4);border-radius:var(--ds-r-2);
@@ -129,7 +134,7 @@ html body .hud-left .hx-chip.so-chip svg{flex:0 0 auto;width:20px;height:20px;co
 @media (prefers-reduced-motion:no-preference){.so-send .al-ic::after{animation:alarmTurn var(--m-8) var(--e-lin) infinite}@keyframes alarmTurn{to{transform:rotate(360deg)}}}
 
 /* the mark of a friend's SOS on the map (js/social.js showSosLink): a tap opens her card again */
-.sos-mk .sos-lbl{top:20px;padding:var(--ds-2) var(--ds-4);border:0;border-radius:var(--ds-r-pill);background:var(--ds-red);color:var(--ds-on-red);font:700 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans);box-shadow:var(--ds-sh-2)}
+.sos-mk .sos-lbl{top:auto;bottom:34px;padding:var(--ds-2) var(--ds-4);border:0;border-radius:var(--ds-r-pill);background:var(--ds-red);color:var(--ds-on-red);font:700 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans);box-shadow:var(--ds-sh-2)}
 @media (prefers-reduced-motion:reduce){.sos-mk .sos-ring{animation:none}}
 
 /* ---------- a rough place on the map: a ring (drawn by the map) and these words at its top, never a pin (js/hemfolj.js) ---------- */

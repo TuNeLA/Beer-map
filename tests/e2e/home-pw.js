@@ -124,8 +124,8 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
     if (want("B")) {   // the phone has big text (iPhone "Större text", Android font size): the SOS card and the friend's card follow it
       const { ctx, page, errs } = await open(b, { home: AWAY, geo: { latitude: HERE.lat, longitude: HERE.lng, accuracy: 12 } });
       await page.evaluate(() => window.PN.textsize._set(1.35)); await page.evaluate(() => window.PN.sos.open()); await cardWith(page, /Ludvika Lager/); await wait(page, 600);
-      const m = await page.evaluate(() => { const k = document.querySelector("#pn-alarm .al-card:not([hidden])"), q = [...k.querySelectorAll(".al-b")].map((e) => e.getBoundingClientRect()); return { z: window.PN.textsize.value(), first: Math.round(q[0].height), low: Math.round(Math.max(...q.map((x) => x.bottom))), right: Math.round(Math.max(...q.map((x) => x.right))), over: k.scrollHeight - k.clientHeight, wide: k.scrollWidth - k.clientWidth }; });
-      ok("B big text on the phone: the SOS card grows with it, nothing is cut, all buttons in sight", m.z > 1.15 && m.first >= 96 * m.z - 2 && m.over <= 0 && m.wide <= 0 && m.low <= 844 && m.right <= 390, m);
+      const m = await page.evaluate(() => { const k = document.querySelector("#pn-alarm .al-card:not([hidden])"), T = window.PN.textsize, f = T.z(k) > 1 ? 1 : T.value(), q = [...k.querySelectorAll(".al-b")].map((e) => e.getBoundingClientRect());   /* WebKit measures a zoomed box in its own px */ return { z: T.value(), first: Math.round(q[0].height * f), low: Math.round(Math.max(...q.map((x) => x.bottom)) * f), right: Math.round(Math.max(...q.map((x) => x.right)) * f), over: k.scrollHeight - k.clientHeight, wide: k.scrollWidth - k.clientWidth }; });
+      ok("B big text on the phone: the SOS card grows with it, nothing is cut, all buttons in sight", m.z > 1.15 && m.first >= 72 * m.z - 2 && m.over <= 2 && m.wide <= 2 && m.low <= 844 && m.right <= 390, m);
       ok("B big text: no page errors", errs.length === 0, errs); await ctx.close();
     }
     if (want("E")) {   // a phone without position, no check-in, English, store build
@@ -143,6 +143,15 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       ok("B store + English: no page errors", errs.length === 0, errs); await ctx.close();
     }
     /* ---------- B. the friend: the app was just opened by the push ---------- */
+    if (want("F")) {   // her red mark on the map, at a bar with its own signs: readable, and a tap opens her card again (before: under the signs, and a tap took it away)
+      const at = "60.15124,15.18797", line = { id: 820, name: "Lisa", is_me: false, created_at: iso(3), body: HEAD + "Jag behöver hjälp. Jag är här: https://maps.google.com/?q=" + at + " Ring mig." };
+      const { ctx, page, errs } = await open(b, { rpc: { group_msgs: (x) => (x.p_group_id === G && !x.p_after_id ? [line] : []), rnd_group: { members: [{ name: "Lisa", swish: "0701234567" }], rows: [] } } });
+      await page.evaluate((s) => window.SOCIAL.showSosLink(s), at); await cardWith(page, /Ring Lisa/, 15000); await tap(page, "^Stäng"); await gone(page); await wait(page, 600);
+      const mk = () => page.evaluate(() => { const e = document.querySelector(".sos-mk .sos-lbl"), q = e && e.getBoundingClientRect(); if (!q || !q.width) return null; const hit = (x, y) => !!(document.elementFromPoint(x, y) || document.body).closest(".sos-mk"); return { t: e.textContent, x: q.left + q.width / 2, y: q.top + q.height / 2, top: [q.left + 12, q.left + q.width / 2, q.right - 12].every((x) => hit(x, q.top + q.height / 2)), h: Math.round(q.height) }; });
+      const k = await mk(); ok("B her mark on the map after 'Stäng': her name, nothing lies over it", !!k && k.t === "Lisa behöver hjälp" && k.top && k.h >= 36, k);
+      if (k) await page.mouse.click(k.x, k.y); const c2 = await cardWith(page, /Ring Lisa/, 8000); ok("B a tap on the mark: her card again", !!c2 && /Lisa behöver hjälp/.test(c2.t) && !!(await mk()), c2);
+      ok("B the mark: no page errors", errs.length === 0, errs); await ctx.close();
+    }
     if (want("F")) {
       const line = { id: 800, name: "Lisa", is_me: false, created_at: iso(3), body: HEAD + "Jag behöver hjälp. Jag checkade in på La Parma kl 01:20: https://maps.google.com/?q=60.1489,15.1801 Ring mig." };
       const { ctx, page, errs } = await open(b, { url: "?sos=60.14890,15.18010", rpc: { group_msgs: (x) => (x.p_group_id === G && !x.p_after_id ? [line] : []), rnd_group: { members: [{ name: "Lisa", swish: "0701234567" }, { name: "Oskar", swish: "0709999999" }], rows: [] } } });

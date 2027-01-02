@@ -432,6 +432,7 @@
   // s = "lat,lng" of the push link. true = handled here, nothing exact to mark on the map (social.js showSosLink asks).
   function link(s, k) {
     var p = read(s); if (!p || !PN.alarm) return false;
+    safe(function () { var m = api().map; if (!m.getPane("sos")) m.createPane("sos").style.zIndex = 680; });   // her mark lies over every bar sign and face: most alarms come from a bar
     if (k) start(k); else kept().then(function (l) {   // two friends with an unknown place have the same link: take the one that nobody has seen
       l = l.filter(function (x) { return String(x.url || "").indexOf(String(s)) >= 0; }); var seen = seenList();
       start(l.filter(function (x) { return seen.indexOf(seenKey(fromPush(x).at, s)) < 0; }).pop() || l.pop() || null);
@@ -486,7 +487,7 @@
   function whenText(at) {
     if (!at) return "";
     var m = Math.max(0, Math.round((now() - at) / 60000));
-    return m >= 60 ? L("Larmet är från kl ", "The alarm is from ") + hhmm(at) + "." : L("Larm kl ", "Alarm at ") + hhmm(at) + (m < 1 ? L(", nyss.", ", just now.") : L(", för " + m + " min sedan.", ", " + m + " min ago."));
+    return m >= 60 ? L("Larmet är från kl ", "The alarm is from ") + hhmm(at) + "." : L("Larm kl ", "Alarm at ") + hhmm(at) + (m < 1 ? L(", nyss.", ", just now.") : L(", för\u00a0" + m + "\u00a0min sedan.", ", " + m + " min ago."));
   }
   function paintFr(f) {
     if (!alive(f)) return;
