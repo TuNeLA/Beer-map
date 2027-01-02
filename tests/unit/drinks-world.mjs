@@ -41,7 +41,7 @@ export function world(o = {}) {
   const ls = { get: (k, d) => (k in w.ls ? w.ls[k] : d === undefined ? null : d), set: (k, v) => { w.ls[k] = String(v); }, del: (k) => { delete w.ls[k]; }, getJSON: (k, d) => { try { return k in w.ls ? JSON.parse(w.ls[k]) : d; } catch (e) { return d; } }, setJSON: (k, v) => { w.ls[k] = JSON.stringify(v); } };
   const server = o.server || ((fn, a) => {
     if (fn === "post_other_v2") { w.others++; return { data: { accepted: true, beer_count: w.beers, other_count: w.others, drinks: w.beers + w.others, lat: a.p_lat, lng: a.p_lng, wait_seconds: 0, ...(o.undoOther ? { undo_until: new Date(w.now + 120000).toISOString() } : {}) } }; }
-    if (fn === "undo_other") return o.undoOther === "late" ? { data: { ok: false, reason: "too_late" } } : w.noNet ? { error: { message: "network" } } : (w.others--, { data: { ok: true, beer_count: w.beers, other_count: w.others, drinks: w.beers + w.others } });   // o.undoOther: a server with the SQL of lane drinks2
+    if (fn === "undo_other") return o.undoOther === "late" ? { data: { ok: false, reason: "too_late" } } : w.noNet ? (w.noNet === "down" ? "down" : { error: { message: "network" } }) : (w.others--, { data: { ok: true, beer_count: w.beers, other_count: w.others, drinks: w.beers + w.others } });   // o.undoOther: a server with the SQL of lane drinks2
     if (fn === "post_soft") { if (w.now - w.soft.last < 20000) return { error: { message: "slow_down" } }; w.soft.last = w.now; w.soft[a.p_kind]++; return { data: { ok: true, vatten: w.soft.vatten, lask: w.soft.lask } }; }
     if (fn === "my_soft_tonight") return { data: { vatten: w.soft.vatten, lask: w.soft.lask } };
     return { data: { ok: true } };

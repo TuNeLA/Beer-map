@@ -207,7 +207,7 @@
   }
   function takeBack() {
     var k = kept, gone = function (t, o) { toast(t, Object.assign({ ms: 5000, id: "undo" }, o)); repaint(); }; k.busy = true; repaint();
-    PN.rpc("undo_other", {}).then(function (r) {
+    PN.rpc("undo_other", {}).then(null, function (e) { return { error: e || {} }; }).then(function (r) {
       if (kept !== k) return; k.busy = false;
       if (r.error) { gone(L("Det gick inte att ångra. Försök igen.", "Could not undo. Try again."), { err: true }); return; }
       var d = PN.parseData(r.data) || {}, m = me(), mine = PN.myBeer(); endKept();
