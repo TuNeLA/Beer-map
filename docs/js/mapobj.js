@@ -181,6 +181,7 @@
   }
   // [lng, lat] of a sign, or of its item number k (js/seasoncard.js "Visa på kartan", js/seasonshow.js the star)
   function where(id, k) {
+    if (id === "lanterns") return W.STRINGS3D ? W.STRINGS3D.where() : null;   // they hang on the wires between the houses (js/strings3d.js)
     var o = on[id], q = o && !o.gone && o.spot, i = q && k != null && o.items[k]; if (!o || o.gone) return null; if (o.many) return o.many[Math.floor(o.many.length / 2)].p; if (!q) return o.at || null;
     return i ? [q.p[0] + i[1] * q.s / kx(q.p[1]), q.p[1] + i[2] * q.s / KY] : q.p;
   }
