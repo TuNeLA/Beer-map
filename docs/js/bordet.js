@@ -165,10 +165,10 @@
       if (c[0] > 0.3 && o.num && (q[0] === "b" || q[0] === "u")) {   // is it the number that stands in the way? Then it goes to the other corner of the sign
         h2 = shape(i, few, bare, 1); c2 = load(h2); if (c2[0] + 0.3 < c[0]) { h = h2; c = c2; cost += 0.3; }
       }
-      cost += c[0] + Math.min(3.5, c[1]) + (c[2] > 1 ? 0.7 : c[2]) + (c[3] > 1 ? 0.2 : c[3]);
+      cost += c[0] + Math.min(3.5, c[1]) + (c[2] > 1.2 ? 1.2 : c[2]) + (c[3] > 1 ? 0.2 : c[3]);
       if (best && cost >= best.cost) return;
-      var e = Object.assign({}, h.ex); if (c[2] > 1) e.lines = []; if (c[3] > 1) e.counts = false;
-      best = { cost: cost, i: i, ex: e, boxes: h.ps.filter(function (b) { return !(b.small === 1 && c[2] > 1) && !(b.small === 2 && c[3] > 1); }) };
+      var e = Object.assign({}, h.ex); if (c[2] > 1.2) e.lines = []; if (c[3] > 1) e.counts = false;
+      best = { cost: cost, i: i, ex: e, boxes: h.ps.filter(function (b) { return !(b.small === 1 && c[2] > 1.2) && !(b.small === 2 && c[3] > 1); }) };
     };
     for (j = 0; j < (o.first ? 1 : VARY.length) && !(best && best.cost < 6); j++) for (i = 0; i < PLACES.length && !(best && best.cost < 0.3); i++) look(i, VARY[j][0], VARY[j][1], VARY[j][2]);
     if (o.first) return best;
@@ -182,7 +182,7 @@
     if (q.r) { dx = (q[0] + q[2]) / 2 - x; dy = (q[1] + q[3]) / 2 - y; return Math.min(box, R + (q[2] - q[0]) / 2 - Math.sqrt(dx * dx + dy * dy)); }
     dx = Math.max(q[0] - x, 0, x - q[2]); dy = Math.max(q[1] - y, 0, y - q[3]); return Math.min(box, R - Math.sqrt(dx * dx + dy * dy));
   }
-  // what lies under a picture (h = { ps: its parts, hull: the box round all of them }) → [hard things under the faces, the number and the name · soft things there · hard things under the
+  // what lies under a picture (h = { ps: its parts, hull: the box round all of them }) → [hard things under the faces, the number and the name · soft things there · what lies under the
   // line with the names (small 1) · under the counts (small 2)]. Each thing counts once: its whole weight when its middle (or a quarter of it) is hidden, a small part when it is only touched
   function under(h, things, id) {
     var c = [0, 0, 0, 0], B = h.hull, ps = h.ps, most = [0, 0, 0];
@@ -190,13 +190,13 @@
       var t = things[n], x0 = t[0], y0 = t[1], x1 = t[2], y1 = t[3]; if (x0 > B[2] + 2 || x1 < B[0] - 2 || y0 > B[3] + 2 || y1 < B[1] - 2 || t.id === id) continue;
       most[0] = most[1] = most[2] = 0;
       for (var j = 0; j < ps.length; j++) {
-        var b = ps[j], k = b.small; if (b[0] - 2 > x1 || b[2] + 2 < x0 || b[1] - 2 > y1 || b[3] + 2 < y0 || most[k] === 1 || (k && t.soft)) continue;
+        var b = ps[j], k = b.small; if (b[0] - 2 > x1 || b[2] + 2 < x0 || b[1] - 2 > y1 || b[3] + 2 < y0 || most[k] === 1) continue;
         var d = deep(b, t); if (d <= (b.nm ? -2 : -1)) continue;
         if (d <= 1.5) { if (most[k] < 0.02) most[k] = 0.02; continue; }   // side by side: fine, a little more room is better (each box has an empty edge)
         var mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = Math.min(b[2], x1) - Math.max(b[0], x0), g = Math.min(b[3], y1) - Math.max(b[1], y0);
         if (t.hard || (mx > b[0] && mx < b[2] && my > b[1] && my < b[3]) || w * g > 0.25 * (x1 - x0) * (y1 - y0)) most[k] = 1; else if (most[k] < 0.25) most[k] = 0.25;
       }
-      if (t.soft) c[1] += t.w * most[0]; else { c[0] += t.w * most[0]; c[2] += t.w * most[1]; c[3] += t.w * most[2]; }
+      c[t.soft ? 1 : 0] += t.w * most[0]; c[2] += t.w * most[1]; c[3] += t.w * most[2];
     }
     return c;
   }
