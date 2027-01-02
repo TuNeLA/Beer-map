@@ -74,6 +74,10 @@ const drawnNow = () => { const s = MAP3D._stats().roofs || {}; return s.way === 
     ok(w.on && w.kinds.indexOf("bar") >= 0 && w.kinds.indexOf("cap") < 0 && !w.cap && w.at === "n3472634175", way + ": Pitchers' house is warm, no slab, and a tap on it is Pitchers", w);
     await go(page, [60.1503, 15.1905], 16, 60, 10); await shot(page, way + "-z16-3d"); await go(page, PIT, 16, 0, 0); m = await missing(page); ok(m.n > 150 && m.miss === 0, way + ", zoom 16: every house is drawn (" + m.n + ")", m);
     await go(page, PIT, 15.1, 0, 0); m = await missing(page); ok(m.n > 300 && m.miss <= 1, way + ", zoom 15.1 (plain blocks): every house is drawn (" + m.n + ")", m); await shot(page, way + "-z15-2d");
+    // battery (2 Jan 2027, also in the live app): with nobody touching the phone the houses made 2 to 4 new pictures a second, without end. A still map = no set call from them
+    await go(page, PIT, 16.4, 50, 0); await page.waitForTimeout(3000);
+    const rest = await page.evaluate(async () => { const g = __gm(), c = {}, keep = {}; let n = 0; ["setPaintProperty", "setLayoutProperty", "setLayerZoomRange"].forEach((k) => { keep[k] = g[k]; g[k] = function (id) { const w = ((new Error().stack || "").match(/(houses3d|houses-gl|map3d)\.js/) || [])[1]; if (w) { n++; const t = w + " " + k + " " + id; c[t] = (c[t] || 0) + 1; } return keep[k].apply(this, arguments); }; }); await new Promise((r) => setTimeout(r, 12000)); Object.keys(keep).forEach((k) => { g[k] = keep[k]; }); return { n, c }; });
+    ok(rest.n === 0, way + ": 12 s with nobody touching the phone: the houses ask for no new picture", rest);
     // a long jump: plain blocks at once (no empty map while the roofs are made), then the roofs. Wait for the houses, not for a time.
     await go(page, PIT, 17, 0, 0);
     const jump = await page.evaluate(async (l) => {

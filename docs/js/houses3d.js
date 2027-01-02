@@ -136,7 +136,7 @@
       var p = x.f.properties, ring = x.f.geometry.coordinates[0], d = far(ring[0]);
       if (d > R || p.no) { rest.push(x.f); return; } at.push(ring[0]);   // no = only the true mesh can draw this roof (many corners, a courtyard): here a plain block, the roof maker would lose the house without a word
       var r = p.r, L = look(x.f), shed = p.c === "k" || p.c === "e", win = d < RW && !shed;
-      if (d < RW * 1.25) dark.push(shade(ring, p.h, kx));
+      if (d < RW * 1.25) dark.push(shadeOf(x.f, kx));
       var s = house(ring, { c: p.c, cw: L.cw, cr: L.cr, w: hash([ring[0][1], ring[0][0]]), r: ROOF[r] || "flat", h: wallH(p.h, r), b: shed ? 0 : FOOT });
       if (win) walls(ring, s);
     });
