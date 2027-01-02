@@ -207,7 +207,7 @@
     wires.forEach(function (x, i) { var w = x[0]; v.push(w.a[0], w.a[1], w.a[2], w.sag, w.b[0], w.b[1], w.b[2], x[1], 0, (i * 0.618) % 1); }); poles.forEach(function (q) { v.push(q.p[0], q.p[1], 0, 0, q.p[0], q.p[1], q.p[2] + 0.1, q.u, 1, 0); }); return new Float32Array(v);
   }
   function setup(gl) {
-    var g = { gl: gl, wire: K().program(gl, VSW, FSW), bulb: K().program(gl, VSB, FSB), still: gl.createBuffer(), inst: gl.createBuffer(), vao: gl.createVertexArray(), data: null };
+    var g = { gl: gl, wire: K().program(gl, W.__T ? W.__T(VSW) : VSW, W.__T ? W.__T(FSW) : FSW), bulb: K().program(gl, W.__T ? W.__T(VSB) : VSB, W.__T ? W.__T(FSB) : FSB), still: gl.createBuffer(), inst: gl.createBuffer(), vao: gl.createVertexArray(), data: null };
     gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.still); gl.bufferData(gl.ARRAY_BUFFER, corners(), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, g.inst); [[1, 4, 0], [2, 4, 16], [3, 2, 32]].forEach(function (a) { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 40, a[2]); gl.vertexAttribDivisor(a[0], 1); }); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null); return g;
   }
@@ -312,7 +312,7 @@
     LAYER: ID, show: show, hide: hide, where: where,
     init: function (a) { if (api || !a || !a.map) return; api = a; a.map.on("click", tap); },
     _state: function () { var n = function (f) { return now ? now.list.reduce(function (s, e) { return s + f(e); }, 0) : 0; }; return Object.assign({ on: !!now, streets: now ? now.list.map(function (e) { return [e.key, e.plan.wires.length, e.plan.walls, e.plan.poles.length, e.houses, e.own ? "own" : "mapbox"].join(" "); }) : [], wires: now ? now.n : 0, walls: n(function (e) { return e.plan.walls; }), poles: now ? now.poles : 0, lanterns: !!(now && now.lan), bytes: now ? now.data.byteLength : 0 }, stats); },
-    _plan: plan, _join: join, _wall: wall, _pack: pack, _update: update, _spots: spots, _now: function () { return now; }
+    _plan: plan, _stretch: stretch, _ruler: ruler, _want: function () { return want; }, _relight: function () { lit = {}; if (now) now.sum = ""; update(); }, _join: join, _wall: wall, _pack: pack, _update: update, _spots: spots, _now: function () { return now; }
   };
   if (W.PN && W.PN.mod) W.PN.mod("STRINGS3D");
 })();
