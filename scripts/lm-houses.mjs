@@ -79,12 +79,13 @@ function owners(solids) {
   for (const l of G.values()) { if (l.length < 2) continue; l.sort((a, b) => b.m2 - a.m2); const X = l.map((s) => box(s.g.outer)); for (let i = 1; i < l.length; i++) { const s = l[i], b = X[i]; for (let j = 0; j < i; j++) { const t = l[j], c = X[j]; if (s.m2 > 0.45 * t.m2) break; if (c[0] > b[2] + 1 || c[2] < b[0] - 1 || c[1] > b[3] + 1 || c[3] < b[1] - 1 || ringGap(s.g.outer, t.g.outer) > 0.5) continue; s.of = t.of || t; break; } } }
 }
 export function makeHouses(key, unit, env) {
-  const [N, E] = key.split("_").map((v) => +v * 100), t0 = Date.now(), parts = unit.own.concat(unit.guest), st = { parts: unit.own.length, laser: 0, solids: 0, houses: 0, fitted: 0, half: 0, guess: 0, kinds: {}, err: [], learn: [], worst: [], ms: [] };
+  const [N, E] = key.split("_").map((v) => +v * 100), t0 = Date.now(), parts = unit.own.concat(unit.guest), st = { parts: unit.own.length, laser: 0, solids: 0, houses: 0, fitted: 0, half: 0, guess: 0, kinds: {}, err: [], learn: [], worst: [], trouble: [], ms: [] };
   for (const p of parts) { const T = env.store(p.bb), h = T.length ? partHeight(T, p.rings[0], p.bb) : null; if (h !== null) { p.h = Math.max(1.8, h); p.k = "L"; st.laser++; } else { const n = env.height ? env.height(p) : null; p.h = n || guessMid(p.c, p.t, p.m2); p.k = n ? "N" : "G"; } }
-  st.ms.push(Date.now() - t0); const { solids } = mergeParts(parts, { step: STEP }); st.ms.push(Date.now() - t0); const tiles = new Map(), first = new Map(); owners(solids);
+  st.ms.push(Date.now() - t0); let solids; try { solids = mergeParts(parts, { step: STEP }).solids; } catch (e) { st.trouble.push("merge: " + e.message); solids = parts.map((p, i) => ({ g: { outer: ringArea(p.rings[0]) > 0 ? p.rings[0] : p.rings[0].slice().reverse(), holes: p.rings.slice(1) }, h: p.h, c: p.c, t: p.t, parts: [p], grp: i })); }   // never lose a town for one outline
+  st.ms.push(Date.now() - t0); const tiles = new Map(), first = new Map(); owners(solids);
   for (const s of solids) {
     s.bb = box(s.g.outer); const mx = (s.bb[0] + s.bb[2]) / 2, my = (s.bb[1] + s.bb[3]) / 2; if (mx < E || mx >= E + UNIT || my < N || my >= N + UNIT || (s.m2 < 40 && s.m2 / around(s.g.outer) < 0.5)) continue; st.solids++;   // the last rule: a thin strip that a cut has left
-    const out = [], c = sweref99tmToWgs84(mx, my), k = keyOf(c[0], c[1]), F = frame(k), to = (p) => { const w = sweref99tmToWgs84(p[0], p[1]); return [(w[0] - F.w) * F.kx, (w[1] - F.s) * KY]; }; shape(s.g, s, env.store, out, 0);
+    const out = [], c = sweref99tmToWgs84(mx, my), k = keyOf(c[0], c[1]), F = frame(k), to = (p) => { const w = sweref99tmToWgs84(p[0], p[1]); return [(w[0] - F.w) * F.kx, (w[1] - F.s) * KY]; }; try { shape(s.g, s, env.store, out, 0); } catch (e) { st.trouble.push("roof: " + e.message); out.length = 0; try { shape(s.g, s, () => [], out, 9); } catch { continue; } }
     for (const h of out) {
       const f = h.f, o = to(f.o), e = to([f.o[0] + 30 * Math.cos(f.th), f.o[1] + 30 * Math.sin(f.th)]), th = Math.atan2(e[1] - o[1], e[0] - o[0]), m2 = Math.abs(ringArea(h.ring)), flat = !f.list.some((b) => b.k), rim = flat && !f.list.length && m2 > 250 && f.wall > 5.5;
       const H = {}; if (!first.has(s)) first.set(s, H); H.of = first.get(s) !== H ? first.get(s) : s.of || null;   // s.of: see the end

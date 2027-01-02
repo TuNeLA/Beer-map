@@ -58,9 +58,10 @@ function square(r, th) {
 }
 /* house: { ring: [[x, y]…] in metres from the south-west corner of the tile, counter-clockwise, first corner not repeated; holes: [ring…];
    wall, top (metres); roof: null (flat) | "rim" | { th, o: [x, y], list: [{ u0, v0, u1, v1, k, var, e, t }] }; guess: bool } */
-export function encodeTile(houses) {
-  const w = new Out(); w.u8(80); w.u8(78); w.u8(72); w.u8(1); w.v(houses.length); let px = 0, py = 0;
-  for (const h of order(houses)) { const q = one(w, h, px, py); px = q[0]; py = q[1]; } return Buffer.from(w.done());
+// A house that cannot be written (a number that is no number) is left out: one bad outline must not cost a town. bad(house, error) hears of it.
+export function encodeTile(houses, bad) {
+  const w = new Out(), head = new Out(); let px = 0, py = 0, n = 0; for (const h of order(houses)) { const at = w.n; try { const q = one(w, h, px, py); px = q[0]; py = q[1]; n++; } catch (e) { w.n = at; if (bad) bad(h, e); } }
+  head.u8(80); head.u8(78); head.u8(72); head.u8(1); head.v(n); return Buffer.concat([head.done(), w.done()]);
 }
 function order(hs) {   // a snake through cells of 60 m: the next house stands near. h.of = the house that h belongs to: it comes right behind it
   const key = (h) => { const x = Math.floor(h.ring[0][0] / 60), y = Math.floor(h.ring[0][1] / 60); return y * 64 + (y % 2 ? 63 - x : x); }, all = new Set(hs), kids = new Map(), main = []; for (const h of hs) { h.sub = false; if (h.of && h.of !== h && all.has(h.of) && !(h.of.of && all.has(h.of.of))) (kids.get(h.of) || kids.set(h.of, []).get(h.of)).push(h); else main.push(h); }
