@@ -124,7 +124,7 @@ export function fitHouse(ring, holes, P, ground) {
   let A = null; const many = (b, z0) => {   // share of the points in a box above z0 that come from a pulse with more than one echo: a tree 0.5 and more, a tower below 0.25
     if (!A) A = { q: turn(P.x.map((x, i) => [x, P.y[i]]), B.th, B.o) }; let n = 0, m = 0; for (let i = 0; i < P.n; i++) { const q = A.q[i]; if (q[0] < b.u0 || q[0] > b.u1 || q[1] < b.v0 || q[1] > b.v1 || P.z[i] - ground < z0) continue; n++; if (P.f[i] & 2) m++; } return n ? m / n : 1;
   };
-  const sure = list.reduce((s, b) => s + b.inl * b.n, 0) / Math.max(1, list.reduce((s, b) => s + b.n, 0)), h = finish(list, B, Q, z, many, turn(holes.reduce((a, q) => a.concat(q), r), B.th, B.o)); h.sure = z.length >= 12 && Math.max(sure, h.inl) > 0.45 && !(h.wall < 1.9 && h.top > 7); h.mid = mid(dense(z, 3)); return h;
+  const sure = list.reduce((s, b) => s + b.inl * b.n, 0) / Math.max(1, list.reduce((s, b) => s + b.n, 0)), h = finish(list, B, Q, z, many, { ring: turn(r, B.th, B.o), holes: holes.map((q) => turn(q, B.th, B.o)) }); h.sure = z.length >= 12 && Math.max(sure, h.inl) > 0.45 && !(h.wall < 1.9 && h.top > 7); h.mid = mid(dense(z, 3)); return h;
 }
 const same = (x, y, d) => Math.abs(x - y) < d;
 export function finish(list, B, Q, z, many, R) {   // also for a guessed roof (Q and z empty)
@@ -160,11 +160,19 @@ function wrong(h, Q, z, sign, min) {
 function snap(r, lines, Q, z, ok) {
   const pts = []; for (let i = 0; i < z.length; i++) if (Q[i][0] > r.u0 && Q[i][0] < r.u1 && Q[i][1] > r.v0 && Q[i][1] < r.v1 && ok(i)) pts.push(Q[i]); const o = { ...r }; for (const [f, x, g] of [["u0", 0, -1], ["u1", 0, 1], ["v0", 1, -1], ["v1", 1, 1]]) { const V = pts.map((p) => p[x]).sort((a, b) => a - b), e = V.length ? V[g < 0 ? Math.floor(0.02 * V.length) : Math.min(V.length - 1, Math.ceil(0.98 * V.length))] + g * 0.25 : r[f]; let best = e, d = r.S * 0.9 + 0.2; for (const l of lines[x]) if (Math.abs(l - e) < d) { d = Math.abs(l - e); best = l; } o[f] = best; } return o;
 }
+// a raised part must not hang over the edge of the house: pull in the side that hangs out most, half a metre at a time (null = nothing is left)
+function within(r, H) {
+  if (!H) return r; const o = { ...r }, out = (x, y) => !inside(x, y, H.ring) || H.holes.some((h) => inside(x, y, h)), n = 9;
+  for (let k = 0; k < 60; k++) {
+    const du = o.u1 - o.u0, dv = o.v1 - o.v0; if (du < 2 || dv < 2) return null; const e = 0.35, S = { u0: 0, u1: 0, v0: 0, v1: 0 }; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n, x = o.u0 + du * a, y = o.v0 + dv * a; S.u0 += out(o.u0 + e, y); S.u1 += out(o.u1 - e, y); S.v0 += out(x, o.v0 + e); S.v1 += out(x, o.v1 - e); }
+    const f = Object.keys(S).reduce((a, b) => (S[b] > S[a] ? b : a)); if (S[f] <= 1) return o; o[f] += f.endsWith("0") ? 0.5 : -0.5;
+  } return null;
+}
 const linesOf = (R) => [0, 1].map((x) => [...new Set(R.map((p) => Math.round(p[x] * 20) / 20))]);
 // something stands on the roof (a higher wing, a stair house, a machine room, a tower): each rectangle gets the roof that fits its points best
 function raised(h, Q, z, many, R) {
-  const L = linesOf(R || []); let n = 0; for (const r0 of wrong(h, Q, z, 1, 1.3)) {
-    if (n >= 5) break; const up = (i) => z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1]) > 1, r = snap(r0, L, Q, z, up), A = (r.u1 - r.u0) / 2, H = (r.v1 - r.v0) / 2, m2 = 4 * A * H; if (Math.min(A, H) < 1 || m2 < 7) continue; const cu = r.u0 + A, cv = r.v0 + H; if ((m2 < 14 || Math.min(A, H) < 1.15) && h.list.some((b) => b.k && cu > b.u0 && cu < b.u1 && cv > b.v0 && cv < b.v1)) continue;   // a small box on a slope looks like a loose thing
+  const L = linesOf(R ? R.ring.concat(...R.holes) : []); let n = 0; for (const r0 of wrong(h, Q, z, 1, 1.3)) {
+    if (n >= 5) break; const up = (i) => z[i] - houseZ(h.wall, h.list, Q[i][0], Q[i][1]) > 1, r = within(snap(r0, L, Q, z, up), R); if (!r) continue; const A = (r.u1 - r.u0) / 2, H = (r.v1 - r.v0) / 2, m2 = 4 * A * H; if (Math.min(A, H) < 1 || m2 < 7) continue; const cu = r.u0 + A, cv = r.v0 + H; if ((m2 < 14 || Math.min(A, H) < 1.15) && h.list.some((b) => b.k && cu > b.u0 && cu < b.u1 && cv > b.v0 && cv < b.v1)) continue;   // a small box on a slope looks like a loose thing
     const U = [], V = [], Z = [], ids = []; for (let i = 0; i < z.length; i++) { const u = Q[i][0] - r.u0 - A, v = Q[i][1] - r.v0 - H; if (Math.abs(u) > A || Math.abs(v) > H) continue; ids.push(i); U.push(u); V.push(v); Z.push(z[i]); } if (ids.length < 7) continue;
     const st = ids.length / 600; if (st > 1) for (let i = 0; i < 600; i++) { const j = Math.floor(i * st); U[i] = U[j]; V[i] = V[j]; Z[i] = Z[j]; } const nz = Math.min(600, ids.length);   // every so many, not the first ones: the points come cell by cell
     const base = mid(ids.map((i) => houseZ(h.wall, h.list, Q[i][0], Q[i][1]))), tree = many ? many(r, base + 1.3) : 0, f = fitBlock(U, V, Z, nz, A, H); if (tree > 0.35) continue;
