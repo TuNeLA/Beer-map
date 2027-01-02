@@ -543,12 +543,12 @@
     try {
       var p = m.project([e.latlng.lng, e.latlng.lat]);
       var hit = m.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: ["olnu-arena-3d", "olnu-bars-cap", "olnu-bars-3d", "olnu-bars-glow"].filter(function (l) { return m.getLayer(l); }) })[0];
-      if (!hit && window.ARENA3D) { var aid = window.ARENA3D.at(m, p); if (aid) hit = { properties: { id: aid, k: "arena" } }; }
       if (!hit && mbStates.length) {   // a bar / arena in Mapbox's own (highlighted) house
         var tgt = isStd(m) ? { target: { featuresetId: "buildings", importId: "basemap" } } : { layers: ["olnu-mb3d"] };
         var fs = m.queryRenderedFeatures([[p.x - 2, p.y - 2], [p.x + 2, p.y + 2]], tgt);
         mbStates.forEach(function (x) { if (!hit && fs.some(function (f) { return f.id === x.f.id; })) hit = { properties: { id: x.id, k: x.arena ? "arena" : "house" } }; });
       }
+      if (!hit && window.ARENA3D) { var aid = window.ARENA3D.at(m, p); if (aid) hit = { properties: { id: aid, k: "arena" } }; }
       if (!hit || !hit.properties) return;
       var id = hit.properties.id;
       if (hit.properties.k === "arena") { if (window.ARENAPIN && window.ARENAPIN.open) window.ARENAPIN.open(id); return; }
